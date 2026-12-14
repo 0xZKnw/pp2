@@ -46,6 +46,14 @@ function preparerPleinEcran(clavier) {
   });
 }
 
+function preload() {
+  // Charge la planche du joueur, composée de 16 images de 32 × 48 pixels.
+  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
+    frameWidth: 32,
+    frameHeight: 48,
+  });
+}
+
 function create() {
   // Prépare une nouvelle partie et le retour au menu principal.
   quitter.onclick = () => {
@@ -53,7 +61,15 @@ function create() {
     this.scene.start("menu");
   };
   this.grille = this.add.graphics();
-  this.joueur = this.add.rectangle(0, 0, 24, 24, 0xffffff);
+  this.joueur = this.add.sprite(0, 0, "joueur-attente");
+  this.joueur.setScale(2);
+  this.joueur.anims.create({
+    key: "attente",
+    frames: "joueur-attente",
+    duration: 1280, // En millisecondes, pour les 16 images.
+    repeat: -1,
+  });
+  this.joueur.play("attente");
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
@@ -169,6 +185,11 @@ function avancerJoueur(scene, x, y, delta, personnages) {
     scene.dashRestant -= distance;
   }
 
+  // Le personnage est dessiné tourné vers la droite.
+  if (x !== 0) {
+    joueur.flipX = x < 0;
+  }
+
   // La division évite de gagner de la vitesse en diagonale.
   const pas = distance / Math.hypot(x, y);
   deplacerCarre(joueur, x * pas, y * pas, personnages, true);
@@ -180,9 +201,12 @@ if (window.Phaser) {
     parent: "jeu",
     scale: { mode: Phaser.Scale.RESIZE },
     backgroundColor: "#252525",
+    pixelArt: true,
+    // Sans cette option, le navigateur bloque les images quand la page est ouverte en file://.
+    loader: { imageLoadType: "HTMLImageElement" },
     scene: [
       { key: "menu", create: creerMenu },
-      { key: "infini", create, update },
+      { key: "infini", preload, create, update },
     ],
   });
 } else {

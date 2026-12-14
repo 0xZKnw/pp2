@@ -111,7 +111,7 @@ function preparerCompetences(scene) {
         // Applique le choix et met à jour le nombre de compétences acquises.
         scene.competences.push(competence.nom);
         if (competence.nom === "Petit gabarit") {
-          scene.joueur.setScale(0.75);
+          scene.joueur.setScale(1.5);
         }
         liste.replaceChildren();
         menu.close();

@@ -9,7 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Infini** lance la partie sur une carte sans bords. Le carré au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences et F pour le plein écran.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences et F pour le plein écran.
 
 ## Lancer le jeu
 
@@ -37,18 +37,18 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 - À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
 - Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
 
-### Pourquoi les carrés restent séparés
+### Pourquoi les personnages restent séparés
 
 Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 220 à 380 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec trois tentatives d’apparition, puis une toutes les 1,5 seconde, jusqu’à 20 ennemis.
 
-Les positions désignent le **centre** des carrés. Pour un joueur de 24 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `12 + 10 + 2 = 24` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. Petit gabarit réduit le joueur à 18 pixels, donc l’écart devient 21.
+Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut. Petit gabarit réduit ces écarts à 36 et 48 pixels.
 
 `deplacerCarre` traite séparément le déplacement horizontal et le déplacement vertical. Ainsi, on peut longer un voisin. Pour une diagonale, il découpe le trajet en petits pas de 8 pixels maximum par axe pour vérifier aussi le chemin du dash.
 
-`deplacerSurAxe` regarde les voisins devant le carré et ignore ceux qui sont assez décalés sur le côté. Exemple sur une même ligne, avec le joueur à 100 et deux ennemis à 124 et 146.
+`deplacerSurAxe` regarde les voisins devant le carré et ignore ceux qui sont assez décalés sur le côté. Exemple sur une même ligne, avec le joueur à 100 et deux ennemis à 144 et 166.
 
 - **Sans touche**, le premier ennemi au contact fait reculer le joueur de 1,8 pixel en 100 millisecondes. La vitesse totale de recul est limitée à 18 pixels par seconde. Deux pressions égales et opposées s’annulent.
-- **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 127. Pour lui faire de la place, le second passe à 149. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
+- **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 147. Pour lui faire de la place, le second passe à 169. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
 - **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts ne retirent pas de vie.
 
 ### Comment sont proposées les compétences

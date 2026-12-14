@@ -32,8 +32,11 @@ function ajouterEnnemi(scene) {
   }
 }
 
-function ecartMinimum(a, b) {
-  // Additionne les demi-largeurs des deux carrés et l’espace visible entre eux.
+function ecartMinimum(a, b, axe) {
+  // Utilise la hauteur pour les contacts verticaux et la largeur pour les autres.
+  if (axe === "y") {
+    return (a.displayHeight + b.displayHeight) / 2 + espace;
+  }
   return (a.displayWidth + b.displayWidth) / 2 + espace;
 }
 
@@ -61,9 +64,9 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
       continue;
     }
 
-    const ecart = ecartMinimum(carre, voisin);
+    const ecart = ecartMinimum(carre, voisin, axe);
     // Une erreur d’arrondi au contact ne doit pas bloquer le glissement.
-    if (Math.abs(carre[autreAxe] - voisin[autreAxe]) >= ecart - 0.000001) {
+    if (Math.abs(carre[autreAxe] - voisin[autreAxe]) >= ecartMinimum(carre, voisin, autreAxe) - 0.000001) {
       continue;
     }
 
@@ -109,8 +112,10 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   for (const ennemi of ennemis) {
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) <= ecartMinimum(joueur, ennemi) + 0.000001) {
-      if (Math.abs(dx) >= Math.abs(dy)) {
+    const margeX = Math.abs(dx) - ecartMinimum(joueur, ennemi, "x");
+    const margeY = Math.abs(dy) - ecartMinimum(joueur, ennemi, "y");
+    if (margeX <= 0.000001 && margeY <= 0.000001) {
+      if (margeX >= margeY) {
         x += Math.sign(dx);
       } else {
         y += Math.sign(dy);
