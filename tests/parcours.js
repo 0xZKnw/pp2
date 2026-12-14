@@ -211,6 +211,17 @@ async function appuyer(key, code, numero) {
   }
 }
 
+async function verifierIntro() {
+  // Lance puis passe l’intro avec Entrée sans activer le menu placé derrière.
+  assert.ok(await lire('document.querySelector("#menu").inert'));
+  await appuyer("Enter", "Enter", 13);
+  await verifier('document.querySelector("#intro video").currentTime > 0.5');
+  assert.equal(await lire('document.querySelector("#intro video").muted'), false);
+  await appuyer("Enter", "Enter", 13);
+  await verifier('!document.querySelector("#intro") && document.activeElement.id === "ouvrir-histoire"');
+  assert.ok(await lire('document.querySelector("#histoire").hidden'));
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-histoire").focus()');
@@ -373,6 +384,7 @@ async function tester() {
       window.partieTest = scene;
       creerDansLeJeu(scene);
     };`);
+  await verifierIntro();
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");

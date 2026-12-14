@@ -27,8 +27,9 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 
 1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
-3. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
-4. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
+4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
+5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
 
 ### Ce qui se passe à chaque image
 
@@ -102,6 +103,7 @@ Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) v
 | [css/](css/) | Feuilles de style |
 | [html/](html/) | Pages HTML secondaires |
 | [assets/images/](assets/images/) | Sprites, décors et illustrations |
+| [assets/videos/](assets/videos/) | Intro du studio |
 | [assets/audio/](assets/audio/) | Musiques et bruitages |
 | [assets/fonts/](assets/fonts/) | Polices locales |
 
