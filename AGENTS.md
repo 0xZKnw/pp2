@@ -21,6 +21,12 @@ Pour une notion difficile ou une décision dont dépend la suite, marque une pau
 
 Par exemple, pour expliquer le déplacement horizontal, pars d’une position de 100 pixels et d’un déplacement de 3 pixels vers la droite. Demande quelle sera la nouvelle position et quelle valeur changer pour aller deux fois plus loin. Ne passe pas aux collisions si la demande porte uniquement sur le déplacement.
 
+## Développer avec Phaser
+
+- Phaser est le moteur retenu pour le jeu. Utilise ses outils pour les scènes, les animations et les collisions quand la tâche le demande. Explique ce que Phaser prend en charge et ce que notre code décide.
+- Charge Phaser depuis un CDN avec une balise `<script>` dans `index.html`, avant les scripts du jeu. Indique la version exacte dans l’URL pour que toute l’équipe utilise la même.
+- Quand tu ajoutes une ressource, vérifie que Phaser la charge bien depuis la page ouverte en `file://`. Une page qui s’ouvre ne suffit pas à valider l’affichage d’un sprite ou la lecture d’un son.
+
 ## Garantir le lancement par double-clic
 
 - N’installe rien sur la machine, ni globalement ni dans le projet. Ne modifie pas la configuration du système ou du navigateur. Si un outil manque, utilise une méthode déjà disponible ou explique la limite.

@@ -4,7 +4,9 @@ Projet universitaire n° 19 · Groupe V · Université de Montpellier
 
 Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Survivors*. L’objectif est de survivre le plus longtemps possible face à des vagues d’ennemis. Le jeu doit fonctionner directement dans un navigateur.
 
-**État actuel** — Seule l’arborescence est en place. `index.html` est vide. Une page blanche à l’ouverture est donc normale.
+Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur chargera Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet sera nécessaire pour télécharger le moteur.
+
+**État actuel** — Phaser n’est pas encore intégré. `index.html` est vide. Une page blanche à l’ouverture est donc normale.
 
 ## Lancer le jeu
 
@@ -12,7 +14,7 @@ Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Surviv
 2. Choisissez **Code → Download ZIP**, puis décompressez l’archive.
 3. Double-cliquez sur `index.html` à la racine du dossier extrait.
 
-Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape est nécessaire. Gardez les dossiers à côté de `index.html` pour que le navigateur retrouve les fichiers. Le jeu se lance sans installation, sans compilation et sans serveur local. Les bibliothèques externes peuvent être chargées directement dans le HTML. Si elles sont hébergées en ligne, une connexion Internet peut être nécessaire.
+Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape est nécessaire. Gardez les dossiers à côté de `index.html` pour que le navigateur retrouve les fichiers. Le jeu se lance sans installation, sans compilation et sans serveur local.
 
 ## Où mettre les fichiers ?
 
