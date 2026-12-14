@@ -9,7 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences et F pour le plein écran.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences, I pour l’inventaire et F pour le plein écran.
 
 ## Lancer le jeu
 
@@ -41,7 +41,7 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 
 Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 220 à 380 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec trois tentatives d’apparition, puis une toutes les 1,5 seconde, jusqu’à 20 ennemis.
 
-Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut. Petit gabarit réduit ces écarts à 36 et 48 pixels.
+Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
 
 `deplacerCarre` traite séparément le déplacement horizontal et le déplacement vertical. Ainsi, on peut longer un voisin. Pour une diagonale, il découpe le trajet en petits pas de 8 pixels maximum par axe pour vérifier aussi le chemin du dash.
 
@@ -53,9 +53,17 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 ### Comment sont proposées les compétences
 
-Dans [js/competences.js](js/competences.js), `preparerCompetences` met la partie en pause et `afficherChoix` crée les boutons. Fermer sans choisir conserve le tirage. Choisir ajoute le nom à la liste de la partie. Petit gabarit change immédiatement la taille du carré. Les bonus de vitesse et de dash sont lus dans `js/jeu.js`.
+Dans [js/competences.js](js/competences.js), `preparerCompetences` met la partie en pause et `afficherChoix` crée les boutons. Fermer sans choisir conserve le tirage. Chaque choix augmente d’un niveau la compétence sélectionnée. L’inventaire affiche les effets actifs et se vide au début de la partie suivante.
 
-`tirerCompetences` exclut les compétences déjà acquises. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Bénédiction double les poids légendaire et mythique. Sans arme équipée, seuls les choix universels sont proposés.
+| Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
+| --- | --- | --- | --- |
+| Sprint | +15 % | +30 % | +45 % |
+| Pas croisé en diagonale | +25 % | +50 % | +75 % |
+| Recharge rapide | 3 s | 2,5 s | 2 s |
+| Bénédiction, poids légendaire et mythique | ×2 | ×3 | ×4 |
+| Dash prolongé | 180 px | 240 px | 300 px |
+
+`tirerCompetences` exclut les compétences au niveau maximum. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Sans arme équipée, seuls les choix universels sont proposés.
 
 ### Refaire les vérifications
 

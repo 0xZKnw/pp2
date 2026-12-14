@@ -231,3 +231,54 @@ dialog h2 {
   opacity: 0.65;
   cursor: default;
 }
+
+#acquises {
+  text-align: left;
+  line-height: 1.15;
+}
+
+#acquises div {
+  padding: .5em 0;
+  border-top: 2px solid #494288;
+}
+
+#acquises strong {
+  display: block;
+  font-size: 1.15em;
+  font-weight: normal;
+}
+
+dialog footer {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 1.3em;
+}
+
+dialog footer button {
+  margin: 0;
+  width: auto;
+  padding: .5em .8em;
+  font-size: 1em;
+}
+
+dialog footer button[hidden] {
+  display: none;
+}
+
+dialog footer button:hover, dialog footer button:focus-visible {
+  background: #494288;
+  outline: 3px solid #ffcd56;
+}
+
+@media (max-width: 560px) {
+  header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 14px;
+  }
+
+  dialog {
+    padding: .85em;
+  }
+}

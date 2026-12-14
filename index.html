@@ -51,12 +51,18 @@
       <header>
         <h2>Mode Infini</h2>
         <button id="ouvrir" disabled>Compétences (C)</button>
+        <button id="inventaire">Inventaire (I)</button>
         <button id="plein-ecran" hidden>Plein écran (F)</button>
         <button id="quitter">Menu <kbd>Échap</kbd></button>
       </header>
       <dialog aria-labelledby="titre">
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
+        <div id="acquises" hidden></div>
+        <footer>
+          <button id="basculer">Inventaire</button>
+          <button id="fermer">Fermer</button>
+        </footer>
       </dialog>
     </section>
     <div id="jeu"></div>

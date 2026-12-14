@@ -139,13 +139,8 @@ function update(temps, delta) {
   if (demandeDash && enMouvement && temps >= this.prochainDash) {
     this.dashX = x;
     this.dashY = y;
-    this.dashRestant = 120;
-    if (this.competences.includes("Dash prolongé")) {
-      this.dashRestant = 180;
-    }
-    if (this.competences.includes("Recharge rapide")) {
-      this.rechargeDash = 3000;
-    }
+    this.dashRestant = distancesDash[this.competences["Dash prolongé"] || 0];
+    this.rechargeDash = recharges[this.competences["Recharge rapide"] || 0];
     this.prochainDash = temps + this.rechargeDash;
   }
 
@@ -169,12 +164,11 @@ function update(temps, delta) {
 function avancerJoueur(scene, x, y, delta, personnages) {
   // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
   const joueur = scene.joueur;
-  let vitesse = 240;
-  if (scene.competences.includes("Sprint")) {
-    vitesse *= 1.15;
-  }
-  if (x !== 0 && y !== 0 && scene.competences.includes("Pas croisé")) {
-    vitesse *= 1.25;
+  const sprint = scene.competences.Sprint || 0;
+  const diagonale = scene.competences["Pas croisé"] || 0;
+  let vitesse = 240 * (1 + 0.15 * sprint);
+  if (x !== 0 && y !== 0) {
+    vitesse *= 1 + 0.25 * diagonale;
   }
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
