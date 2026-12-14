@@ -46,6 +46,8 @@ Par exemple, pour expliquer le déplacement horizontal, pars d’une position de
 ## Éviter les ajouts génériques
 
 - Choisis la solution la plus simple que le groupe peut relire. Donne aux fonctions et variables des noms qui décrivent leur rôle. N’ajoute ni abstractions anticipées, ni code inutilisé, ni commentaires qui répètent chaque ligne.
-- Explique les choix dans la conversation. Dans le code, réserve les commentaires aux raisons difficiles à déduire, par exemple la nécessité de limiter un déplacement après une pause.
+- Écris du code classique et facile à comprendre, même pour un débutant. Privilégie les étapes explicites, les conditions simples et les boucles classiques comme `for`. Évite les raccourcis qui compliquent la lecture.
+- Au début de chaque fonction, avant la première instruction, écris un court commentaire en français qui explique ce que fait la fonction. Par exemple, `// Déplace le joueur selon les touches enfoncées.`
+- Explique les choix dans la conversation. Dans le reste du code, réserve les commentaires aux raisons difficiles à déduire, par exemple la nécessité de limiter un déplacement après une pause.
 - Respecte la direction visuelle du jeu. N’ajoute pas de slogans, d’effets décoratifs, de faux contenus ou de boutons sans action pour remplir l’écran.
 - Relis le diff final. Chaque changement doit répondre à la demande et chaque résultat annoncé doit correspondre à une vérification réelle.
