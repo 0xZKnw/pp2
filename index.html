@@ -8,6 +8,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/competences.js"></script>
   <script defer src="js/ennemis.js"></script>
+  <script defer src="js/experience.js"></script>
   <script defer src="js/epee.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/jeu.js"></script>
@@ -51,12 +52,17 @@
     <section id="partie" hidden>
       <header>
         <h2>Mode Infini</h2>
-        <button id="ouvrir" disabled>Compétences (C)</button>
         <button id="inventaire">Inventaire (I)</button>
         <button id="plein-ecran" hidden>Plein écran (F)</button>
         <button id="quitter">Menu <kbd>Échap</kbd></button>
       </header>
+      <div id="progression">
+        <span id="niveau">Niv. 1</span>
+        <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>
+        <span id="points">0 / 30 XP</span>
+      </div>
       <dialog aria-labelledby="titre">
+        <p id="palier" hidden></p>
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
         <div id="acquises" hidden></div>

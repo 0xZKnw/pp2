@@ -48,7 +48,8 @@ function preparerPleinEcran(clavier) {
 }
 
 function preload() {
-  // Charge le dessin de l’épée et les 16 images du personnage.
+  // Charge le cristal, l’épée et les 16 images du personnage.
+  this.load.image("cristal", "assets/images/cristal.png");
   this.load.image("epee", "assets/images/epee.png");
   this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
     frameWidth: 32,
@@ -96,6 +97,7 @@ function create() {
   });
   preparerPleinEcran(this.input.keyboard);
   preparerCompetences(this);
+  preparerExperience(this);
   this.ennemis = [];
   this.projectiles = [];
   this.telegraphes = this.add.graphics();

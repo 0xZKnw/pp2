@@ -14,7 +14,9 @@ function creerEpee(scene) {
   scene.sensCoup = 1;
   function apresDeplacement(temps, delta) {
     // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
-    animerEpee(scene, delta);
+    if (!scene.estMort) {
+      animerEpee(scene, delta);
+    }
   }
   scene.events.on("postupdate", apresDeplacement);
   scene.events.once("shutdown", () => {
@@ -70,19 +72,7 @@ function toucherEnnemis(scene, debut, fin) {
       const y = scene.joueur.y + main * Math.sin(angle);
       Phaser.Geom.Line.SetToAngle(lame, x, y, angle, portee);
       if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) {
-        scene.ennemis.splice(i, 1);
-        ennemi.setFillStyle(0xffcd56);
-        scene.tweens.add({
-          targets: ennemi,
-          angle: 45,
-          scale: 0,
-          alpha: 0,
-          duration: 140,
-          onComplete: () => {
-            // Retire le carré de l’affichage une fois l’éclat terminé.
-            ennemi.destroy();
-          },
-        });
+        blesserEnnemi(ennemi, 30, scene);
         break;
       }
     }

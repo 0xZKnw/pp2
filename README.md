@@ -9,7 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences, I pour l’inventaire et F pour le plein écran.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
 
 En mode Infini, déplacez la souris pour viser. L’épée frappe automatiquement deux fois par seconde, sans clic. Les ennemis touchés disparaissent en un coup. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
@@ -27,7 +27,7 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 
 1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
-3. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme d’abord les compétences, puis permet de revenir au menu.
+3. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
 4. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. `adapterEcran` dessine une grille un peu plus grande que la fenêtre. La caméra suit le joueur et le code replace la grille par cases de 64 pixels. On peut donc aller loin sans conserver une carte immense en mémoire. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
 
 ### Ce qui se passe à chaque image
@@ -47,7 +47,7 @@ Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à
 
 ### Pourquoi les personnages restent séparés
 
-Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 220 à 380 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec trois tentatives d’apparition, puis une toutes les 1,5 seconde, jusqu’à 20 ennemis.
+Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec deux tentatives d’apparition, puis une toutes les 2,5 secondes, jusqu’à 20 ennemis.
 
 Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
 
@@ -57,11 +57,19 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 - **Sans touche**, le premier ennemi au contact fait reculer le joueur de 1,8 pixel en 100 millisecondes. La vitesse totale de recul est limitée à 18 pixels par seconde. Deux pressions égales et opposées s’annulent.
 - **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 147. Pour lui faire de la place, le second passe à 169. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
-- **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts ne retirent pas de vie.
+- **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts peuvent faire perdre de la vie. Après la mort, Entrée relance une partie au niveau 1.
+
+### Ramasser de l’expérience et monter de niveau
+
+L’épée inflige 30 points de dégâts. Chaque ennemi éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Approchez-vous à 64 pixels ou moins pour l’attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+
+Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramasser 80 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 50 nécessaires pour atteindre le niveau 4.
 
 ### Comment sont proposées les compétences
 
-Dans [js/competences.js](js/competences.js), `preparerCompetences` met la partie en pause et `afficherChoix` crée les boutons. Fermer sans choisir conserve le tirage. Chaque choix augmente d’un niveau la compétence sélectionnée. L’inventaire affiche les effets actifs et se vide au début de la partie suivante.
+À chaque niveau gagné, [js/competences.js](js/competences.js) met la partie en pause et propose trois compétences différentes, ou celles qui restent si moins de trois sont disponibles. La touche I permet de consulter son inventaire et de revenir au même tirage. Sélectionnez une compétence pour l’apprendre ou l’améliorer. Si plusieurs niveaux ont été gagnés ensemble, les choix se succèdent avant la reprise de la partie.
+
+Après les 15 améliorations, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
 
 | Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
 | --- | --- | --- | --- |
