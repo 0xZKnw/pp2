@@ -2,7 +2,7 @@ const tailleEnnemi = 20;
 const espace = 2;
 
 const typesEnnemis = [
-  { nom: "Standard", couleur: 0xffffff, taille: 20, vitesse: 75, pvMax: 30, degats: 10 },
+  { nom: "Standard", couleur: 0xffffff, taille: 20, vitesse: 55, pvMax: 60, degats: 10 },
   { nom: "Rapide", couleur: 0xffcc33, taille: 16, vitesse: 115, pvMax: 15, degats: 6 },
   { nom: "Tireur", couleur: 0xe04f4f, taille: 22, vitesse: 60, pvMax: 25, degats: 12, porteeTir: 320 },
 ];
@@ -177,11 +177,13 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
         continue;
       }
 
-      if (distance <= ennemi.porteeTir && (temps || 0) >= ennemi.prochainTir) {
-        ennemi.viseeRestante = 700;
-        ennemi.cibleX = joueur.x;
-        ennemi.cibleY = joueur.y;
-        ennemi.prochainTir = (temps || 0) + 2800;
+      if (distance <= ennemi.porteeTir) {
+        if ((temps || 0) >= ennemi.prochainTir) {
+          ennemi.viseeRestante = 700;
+          ennemi.cibleX = joueur.x;
+          ennemi.cibleY = joueur.y;
+          ennemi.prochainTir = (temps || 0) + 2800;
+        }
         continue;
       }
     }

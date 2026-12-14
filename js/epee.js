@@ -72,7 +72,17 @@ function toucherEnnemis(scene, debut, fin) {
       const y = scene.joueur.y + main * Math.sin(angle);
       Phaser.Geom.Line.SetToAngle(lame, x, y, angle, portee);
       if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) {
-        blesserEnnemi(ennemi, 30, scene);
+        const elimine = blesserEnnemi(ennemi, 30, scene);
+        if (!elimine && scene.joueur) {
+          const dx = ennemi.x - scene.joueur.x;
+          const dy = ennemi.y - scene.joueur.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance > 0) {
+            const recul = 28;
+            const personnages = scene.ennemis.concat(scene.joueur);
+            deplacerCarre(ennemi, (dx / distance) * recul, (dy / distance) * recul, personnages);
+          }
+        }
         break;
       }
     }
