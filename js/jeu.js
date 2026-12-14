@@ -57,6 +57,25 @@ function create() {
     // Utilise le même bouton pour ouvrir le menu au clavier.
     ouvrir.click();
   });
+
+  this.ennemis = [];
+  this.maxEnnemis = 20;
+
+  // Fait apparaître 3 ennemis dès le départ, puis un nouveau toutes les 1,5 seconde.
+  for (let i = 0; i < 3; i += 1) {
+    this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+  }
+
+  this.time.addEvent({
+    delay: 1500,
+    loop: true,
+    callback: function () {
+      if (this.ennemis.length < this.maxEnnemis) {
+        this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+      }
+    },
+    callbackScope: this,
+  });
 }
 
 function dessinerRecharge(bulle, progression) {
@@ -103,6 +122,7 @@ function update(temps, delta) {
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
+  deplacerEnnemis(this.ennemis, this.joueur, delta);
 
   if (x === 0 && y === 0 && this.dashRestant <= 0) {
     return;
