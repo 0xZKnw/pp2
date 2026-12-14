@@ -9,7 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Infini** lance le prototype de déplacement. Utilisez les flèches ou ZQSD pour déplacer le carré blanc.
+- **Infini** lance le prototype de déplacement. Utilisez les flèches ou ZQSD pour déplacer le personnage.
 
 ## Lancer le jeu
 
