@@ -94,14 +94,16 @@ function create() {
   preparerPleinEcran(this.input.keyboard);
   preparerCompetences(this);
   this.ennemis = [];
-  for (let i = 0; i < 3; i++) {
+  this.projectiles = [];
+  this.telegraphes = this.add.graphics();
+  for (let i = 0; i < 2; i++) {
     ajouterEnnemi(this);
   }
   this.minuteurEnnemis = this.time.addEvent({
-    delay: 1500,
+    delay: 2500,
     loop: true,
     callback: () => {
-      // Tente une apparition toutes les 1,5 seconde.
+      // Tente une apparition toutes les 2,5 secondes.
       ajouterEnnemi(this);
     },
   });
@@ -207,7 +209,7 @@ function update(temps, delta) {
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
   const personnages = this.ennemis.concat(this.joueur);
-  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages);
+  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
   if (enMouvement || this.dashRestant > 0) {
@@ -216,7 +218,9 @@ function update(temps, delta) {
     repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
-  if (verifierContactEnnemis(joueur, this.ennemis, temps, this)) {
+  const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
+  const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
+  if (degatsContact || degatsProjectile) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
     if (joueur.pv <= 0) {
       declencherMort(this);
