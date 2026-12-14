@@ -2,9 +2,9 @@ const tailleEnnemi = 20;
 const espace = 2;
 
 const typesEnnemis = [
-  { nom: "Standard", couleur: 0xffffff, taille: 20, vitesse: 55, pvMax: 30, degats: 10 },
+  { nom: "Standard", couleur: 0xffffff, taille: 20, vitesse: 55, pvMax: 200, degats: 10 },
   { nom: "Rapide", couleur: 0xffcc33, taille: 16, vitesse: 115, pvMax: 15, degats: 6 },
-  { nom: "Tireur", couleur: 0xe04f4f, taille: 22, vitesse: 60, pvMax: 25, degats: 12, porteeTir: 320 },
+  { nom: "Tireur", couleur: 0xe04f4f, taille: 22, vitesse: 60, pvMax: 50, degats: 12, porteeTir: 320 },
 ];
 
 // Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
@@ -19,14 +19,39 @@ function positionLibre(x, y, taille, ennemis) {
   return true;
 }
 
-// Cherche une place libre entre 450 et 700 pixels du joueur pour un des 3 types d’ennemis.
+function pvEnfer(temps) {
+  // Les ennemis gagnent 10 PV par tranche de 30 secondes jouées.
+  return 20 + 10 * Math.floor(temps / 30000);
+}
+
+function avancerEnfer(scene, delta) {
+  // Conserve les dégâts déjà reçus quand la horde passe au palier suivant.
+  const avant = pvEnfer(scene.tempsEnfer);
+  scene.tempsEnfer += delta;
+  const gain = pvEnfer(scene.tempsEnfer) - avant;
+  if (gain > 0) {
+    for (const ennemi of scene.ennemis) {
+      ennemi.pvMax += gain;
+      ennemi.pv += gain;
+    }
+  }
+  while (scene.tempsEnfer >= scene.prochainSpawnEnnemi) {
+    for (let i = 0; i < 10 && scene.ennemis.length < 180; i++) {
+      ajouterEnnemi(scene);
+    }
+    scene.prochainSpawnEnnemi += 1000;
+  }
+}
+
 function ajouterEnnemi(scene) {
-  if (scene.ennemis.length >= 20) {
+  // Cherche une place libre entre 450 et 700 pixels du joueur.
+  if (scene.ennemis.length >= (scene.enfer ? 180 : 20)) {
     return;
   }
 
   const type = typesEnnemis[Math.floor(Math.random() * typesEnnemis.length)];
-  for (let essai = 0; essai < 10; essai++) {
+  const essais = scene.enfer ? 50 : 10;
+  for (let essai = 0; essai < essais; essai++) {
     const angle = Math.random() * 2 * Math.PI;
     const distance = 450 + Math.random() * 250;
     const x = scene.joueur.x + Math.cos(angle) * distance;
@@ -35,8 +60,8 @@ function ajouterEnnemi(scene) {
       const ennemi = scene.add.rectangle(x, y, type.taille, type.taille, type.couleur);
       ennemi.typeNom = type.nom;
       ennemi.vitesse = type.vitesse;
-      ennemi.pvMax = type.pvMax;
-      ennemi.pv = type.pvMax;
+      ennemi.pvMax = scene.enfer ? pvEnfer(scene.tempsEnfer) : type.pvMax;
+      ennemi.pv = ennemi.pvMax;
       ennemi.degats = type.degats;
       ennemi.porteeTir = type.porteeTir || 0;
       ennemi.viseeRestante = 0;
