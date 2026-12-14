@@ -26,10 +26,13 @@ jobs:
           done
 
       - name: Vérifier la syntaxe JavaScript
-        run: find js -type f -name '*.js' -exec node --check {} +
+        run: find js -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
 
-      - name: Ouvrir la page locale dans Chrome sans serveur
-        run: |
-          google-chrome --headless --disable-gpu --user-data-dir="$RUNNER_TEMP/profil" \
-            --dump-dom "file://$PWD/index.html" > "$RUNNER_TEMP/page.html"
-          grep -qi '<html' "$RUNNER_TEMP/page.html"
+      - name: Tests unitaires des chemins et des balises HTML
+        run: python3 tests/test_jeu.py -v Unitaires
+
+      - name: Tests d’intégration des pages et fichiers locaux
+        run: python3 tests/test_jeu.py -v Integration
+
+      - name: Test de bout en bout dans Chrome sans serveur
+        run: python3 tests/test_jeu.py -v E2E
