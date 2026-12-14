@@ -61,7 +61,7 @@
         <h2>Mode Infini</h2>
         <button id="inventaire">Inventaire (I)</button>
         <button id="plein-ecran" hidden>Plein écran (F)</button>
-        <button id="quitter">Menu <kbd>Échap</kbd></button>
+        <button id="quitter">Pause <kbd>Échap</kbd></button>
       </header>
       <div id="progression">
         <span id="niveau">Niv. 1</span>
@@ -77,6 +77,15 @@
           <button id="basculer">Inventaire</button>
           <button id="fermer">Fermer</button>
         </footer>
+      </dialog>
+      <dialog id="pause" aria-labelledby="titre-pause">
+        <h2 id="titre-pause">Pause</h2>
+        <h3>Compétences acquises</h3>
+        <div id="recap" tabindex="0"></div>
+        <form method="dialog">
+          <button id="reprendre" value="reprendre" autofocus>Reprendre</button>
+          <button id="retour-menu" value="menu">Retour au menu principal</button>
+        </form>
       </dialog>
     </section>
     <div id="jeu"></div>

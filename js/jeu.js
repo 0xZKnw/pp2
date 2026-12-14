@@ -59,10 +59,7 @@ function preload() {
 
 function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
-  quitter.onclick = () => {
-    // Quitte la scène de jeu.
-    this.scene.start("menu");
-  };
+  preparerPause(this);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.joueur = this.add.sprite(0, 0, "joueur-attente");
@@ -178,6 +175,8 @@ function dessinerRecharge(bulle, progression) {
 }
 
 function update(temps, delta) {
+  // Les échéances du dash et des ennemis excluent les pauses manuelles.
+  temps -= this.dureePauses || 0;
   // Déplace le joueur selon les touches, ses compétences et le temps écoulé.
   if (this.estMort) {
     return;
