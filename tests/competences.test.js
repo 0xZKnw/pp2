@@ -96,7 +96,7 @@ function creerScene() {
   const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
-    grille: {},
+    prairie: { width: 960, height: 540 },
     ennemis: [],
     competences: { Sprint: 1 },
     touches: {},
@@ -154,7 +154,7 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
 });
 
 test("la carte continue dans les quatre directions au-delà de l’ancien écran", () => {
-  // Traverse chaque ancienne limite et vérifie que la grille reste près du joueur.
+  // Traverse chaque ancienne limite et vérifie que la prairie reste alignée sur la carte.
   for (const [touche, x, y] of [["Q", -1100, 100], ["D", 1300, 100], ["Z", 100, -1100], ["S", 100, 1300]]) {
     const scene = creerScene();
     scene.competences = {};
@@ -164,8 +164,22 @@ test("la carte continue dans les quatre directions au-delà de l’ancien écran
     }
     assert.equal(scene.joueur.x, x);
     assert.equal(scene.joueur.y, y);
-    assert.equal(scene.grille.x, Math.floor(x / 64) * 64);
-    assert.equal(scene.grille.y, Math.floor(y / 64) * 64);
+    assert.equal(scene.prairie.tilePositionX, x - 480);
+    assert.equal(scene.prairie.tilePositionY, y - 270);
+  }
+});
+
+test("la prairie reste alignée quand on franchit un raccord ou change de fenêtre", () => {
+  // Contrôle le décalage sur plusieurs répétitions de la texture, y compris à gauche du départ.
+  const scene = creerScene();
+  for (const taille of [360, 961, 2560]) {
+    scene.prairie.width = taille;
+    for (const x of [-4097, -2048, -1, 0, 2047, 2048, 4097]) {
+      scene.joueur.x = x;
+      scene.update(0, 16);
+      const centre = scene.prairie.tilePositionX + taille / 2;
+      assert.ok(Math.abs(centre - x) <= 0.5);
+    }
   }
 });
 

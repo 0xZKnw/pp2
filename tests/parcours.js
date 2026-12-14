@@ -81,7 +81,7 @@ async function verifierEpee() {
   const [x, y] = await lire('[innerWidth / 2, innerHeight / 2]');
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: y - 100 });
   await verifier('partieTest.visee < 0 && partieTest.epee.depth < partieTest.joueur.depth');
-  assert.ok(await lire('partieTest.grille.depth < partieTest.trace.depth && partieTest.trace.depth < partieTest.epee.depth'));
+  assert.ok(await lire('partieTest.prairie.depth < partieTest.trace.depth && partieTest.trace.depth < partieTest.epee.depth'));
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 120, y });
   await verifier('partieTest.epee.depth > partieTest.joueur.depth');
   await lire('window.sensInitial = partieTest.sensCoup');
@@ -132,6 +132,8 @@ async function partie(nombre) {
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
   await clic("infini");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
+  await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
+  assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
