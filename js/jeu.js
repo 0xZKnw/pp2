@@ -3,6 +3,7 @@ function adapterEcran() {
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
   this.bulleDash.setPosition(largeur - 36, hauteur - 36);
+  this.barreVie.setPosition(20, hauteur - 42);
   this.grille.clear();
   this.grille.lineStyle(1, 0x343434);
   const margeX = Math.ceil(largeur / 128) * 64 + 64;
@@ -65,6 +66,10 @@ function create() {
   this.grille = this.add.graphics().setDepth(-3);
   this.joueur = this.add.sprite(0, 0, "joueur-attente");
   this.joueur.setScale(2);
+  this.joueur.pvMax = 100;
+  this.joueur.pv = 100;
+  this.joueur.prochainDegat = 0;
+  this.estMort = false;
   this.joueur.anims.create({
     key: "attente",
     frames: "joueur-attente",
@@ -79,8 +84,11 @@ function create() {
   this.dashRestant = 0;
   this.bulleDash = this.add.graphics();
   this.bulleDash.setScrollFactor(0);
+  this.barreVie = this.add.graphics();
+  this.barreVie.setScrollFactor(0);
   this.cameras.main.startFollow(this.joueur);
   adapterEcran.call(this);
+  dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
   this.scale.on("resize", adapterEcran, this);
   this.events.once("shutdown", () => {
     // Ne plus redessiner la grille de la partie quittée lors d’un redimensionnement.
@@ -89,16 +97,66 @@ function create() {
   preparerPleinEcran(this.input.keyboard);
   preparerCompetences(this);
   this.ennemis = [];
-  for (let i = 0; i < 3; i++) {
+  this.projectiles = [];
+  this.telegraphes = this.add.graphics();
+  for (let i = 0; i < 2; i++) {
     ajouterEnnemi(this);
   }
-  this.time.addEvent({
-    delay: 1500,
+  this.minuteurEnnemis = this.time.addEvent({
+    delay: 2500,
     loop: true,
     callback: () => {
-      // Tente une apparition toutes les 1,5 seconde.
+      // Tente une apparition toutes les 2,5 secondes.
       ajouterEnnemi(this);
     },
+  });
+}
+
+// Dessine la barre de vie du joueur en bas à gauche de l’écran.
+function dessinerBarreVie(barre, pv, pvMax) {
+  barre.clear();
+  const largeur = 160;
+  const hauteur = 16;
+  const ratio = Math.max(0, pv / pvMax);
+
+  barre.fillStyle(0x181818);
+  barre.fillRect(0, 0, largeur, hauteur);
+  barre.fillStyle(0xe04f4f);
+  barre.fillRect(2, 2, (largeur - 4) * ratio, hauteur - 4);
+  barre.lineStyle(2, 0xbcbcbc);
+  barre.strokeRect(0, 0, largeur, hauteur);
+}
+
+// Fige la partie, affiche l’écran de mort et permet de relancer avec Entrée.
+function declencherMort(scene) {
+  scene.estMort = true;
+  scene.minuteurEnnemis.paused = true;
+  scene.joueur.anims.stop();
+  scene.joueur.setTint(0x777777);
+
+  const centreX = scene.scale.width / 2;
+  const centreY = scene.scale.height / 2;
+  scene.add
+    .text(centreX, centreY - 16, "Vous êtes mort", {
+      fontSize: "36px",
+      color: "#ffffff",
+      backgroundColor: "#181818",
+      padding: { x: 16, y: 8 },
+    })
+    .setOrigin(0.5)
+    .setScrollFactor(0);
+  scene.add
+    .text(centreX, centreY + 34, "Entrée pour rejouer · Échap pour le menu", {
+      fontSize: "16px",
+      color: "#bcbcbc",
+      backgroundColor: "#181818",
+      padding: { x: 12, y: 6 },
+    })
+    .setOrigin(0.5)
+    .setScrollFactor(0);
+
+  scene.input.keyboard.once("keydown-ENTER", () => {
+    scene.scene.restart();
   });
 }
 
@@ -122,6 +180,10 @@ function dessinerRecharge(bulle, progression) {
 
 function update(temps, delta) {
   // Déplace le joueur selon les touches, ses compétences et le temps écoulé.
+  if (this.estMort) {
+    return;
+  }
+
   const touches = this.touches;
   let x = 0;
   let y = 0;
@@ -150,13 +212,23 @@ function update(temps, delta) {
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
   const personnages = this.ennemis.concat(this.joueur);
-  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages);
+  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
   if (enMouvement || this.dashRestant > 0) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     repousserJoueur(joueur, this.ennemis, delta, personnages);
+  }
+
+  const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
+  const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
+  if (degatsContact || degatsProjectile) {
+    dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
+    if (joueur.pv <= 0) {
+      declencherMort(this);
+      return;
+    }
   }
 
   // Décaler la grille par cases entières conserve les repères sans créer de nouvelles cases.
