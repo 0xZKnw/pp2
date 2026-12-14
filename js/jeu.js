@@ -1,6 +1,9 @@
 function create() {
   // Crée le joueur et prépare les commandes du jeu et du menu.
-  this.joueur = this.add.rectangle(480, 270, 24, 24, 0xffffff);
+  creerSprites(this);
+  this.joueur = this.add.image(480, 270, "joueur");
+  this.armeVisible = this.add.image(480, 270, "pistolet");
+  this.armeVisible.setOrigin(-0.2, 0.5).setVisible(false);
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
@@ -8,6 +11,24 @@ function create() {
   this.bulleDash = this.add.graphics();
   this.bulleDash.setPosition(this.scale.width - 36, this.scale.height - 36);
   this.bulleDash.setScrollFactor(0);
+  creerInventaire(this);
+  this.events.on("postupdate", () => {
+    // Place l’arme après le déplacement du personnage, même pendant le dash.
+    if (!this.curseur || this.arme === epee) {
+      this.armeVisible.setVisible(false);
+      return;
+    }
+    const dx = this.curseur.x - this.joueur.x;
+    const dy = this.curseur.y - this.joueur.y;
+    this.armeVisible.setVisible(true);
+    this.armeVisible.setPosition(this.joueur.x, this.joueur.y);
+    this.armeVisible.setFlipY(dx < 0);
+    this.armeVisible.rotation = Math.atan2(dy, dx);
+  });
+  this.input.on("pointermove", (curseur) => {
+    // Attend le premier mouvement pour éviter de viser le coin par défaut.
+    this.curseur = curseur;
+  });
   this.competences = [];
   const ouvrir = document.querySelector("#ouvrir");
   const menu = document.querySelector("dialog");
@@ -59,6 +80,78 @@ function create() {
   });
 }
 
+function creerInventaire(scene) {
+  // Affiche les trois emplacements et équipe la première arme.
+  const armes = [epee, pistolet, mitraillette];
+  const etiquettes = [];
+  let x = 16;
+  for (let i = 0; i < armes.length; i++) {
+    const texte = (i + 1) + "     " + armes[i].nom;
+    const etiquette = scene.add.text(x, scene.scale.height - 44, texte, {
+      fontFamily: "monospace", fontSize: "16px", padding: { x: 10, y: 6 },
+    });
+    etiquette.setScrollFactor(0).setDepth(10);
+    const icone = scene.add.image(x + 38, etiquette.y + 14, armes[i].id);
+    icone.setDisplaySize(26, 12).setDepth(11).setScrollFactor(0);
+    etiquettes.push(etiquette);
+    x += etiquette.width + 6;
+  }
+
+  function equiper(index) {
+    // Remplace le rythme de l’ancienne arme et souligne le choix actif.
+    if (scene.arme === armes[index]) {
+      return;
+    }
+    if (scene.minuteurAttaque) {
+      scene.minuteurAttaque.remove();
+    }
+    scene.arme = armes[index];
+    scene.joueur.arme = scene.arme.id;
+    scene.armeVisible.setTexture(scene.arme.id);
+    for (let i = 0; i < etiquettes.length; i++) {
+      if (i === index) {
+        etiquettes[i].setBackgroundColor("#ffc568").setColor("#191919");
+      } else {
+        etiquettes[i].setBackgroundColor("#191919").setColor("#bcbcbc");
+      }
+    }
+    scene.minuteurAttaque = scene.time.addEvent({
+      delay: scene.arme.delai,
+      loop: true,
+      callback: attaquer,
+      callbackScope: scene,
+    });
+  }
+
+  equiper(0);
+  scene.input.keyboard.on("keydown", (touche) => {
+    // Utilise la position physique des touches, y compris sur un clavier AZERTY.
+    for (let i = 0; i < armes.length; i++) {
+      const numero = i + 1;
+      if (touche.code === "Digit" + numero || touche.code === "Numpad" + numero) {
+        equiper(i);
+      }
+    }
+  });
+}
+
+function attaquer() {
+  // Calcule la direction du curseur et la transmet à l’arme active.
+  const curseur = this.curseur;
+  if (!curseur) {
+    return;
+  }
+  const joueur = this.joueur;
+  const dx = curseur.x - joueur.x;
+  const dy = curseur.y - joueur.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance === 0) {
+    return;
+  }
+
+  this.arme.attaquer(this, dx / distance, dy / distance);
+}
+
 function dessinerRecharge(bulle, progression) {
   // Dessine la recharge et efface l’anneau quand le dash est prêt.
   bulle.clear();
@@ -66,15 +159,17 @@ function dessinerRecharge(bulle, progression) {
     return;
   }
 
-  const rayon = 18;
-  bulle.lineStyle(3, 0x484848);
-  bulle.strokeCircle(0, 0, rayon);
-
-  const debut = -Math.PI / 2;
-  bulle.lineStyle(3, 0xbcbcbc);
-  bulle.beginPath();
-  bulle.arc(0, 0, rayon, debut, debut + progression * 2 * Math.PI);
-  bulle.strokePath();
+  for (let i = 0; i < 36; i++) {
+    const angle = (i / 36) * 2 * Math.PI - Math.PI / 2;
+    const x = Math.round(6 * Math.cos(angle)) * 3;
+    const y = Math.round(6 * Math.sin(angle)) * 3;
+    if (i / 36 < progression) {
+      bulle.fillStyle(0x80f8ef);
+    } else {
+      bulle.fillStyle(0x64688f);
+    }
+    bulle.fillRect(x, y, 3, 3);
+  }
 }
 
 function update(temps, delta) {
@@ -149,6 +244,7 @@ function update(temps, delta) {
 if (window.Phaser) {
   new Phaser.Game({
     type: Phaser.CANVAS,
+    pixelArt: true,
     parent: "jeu",
     width: 960,
     height: 540,

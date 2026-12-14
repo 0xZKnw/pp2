@@ -11,6 +11,7 @@ body {
 
 canvas {
   display: block;
+  image-rendering: pixelated;
   width: min(94vw, 150dvh, 960px);
   height: auto;
 }
