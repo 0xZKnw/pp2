@@ -22,8 +22,8 @@ async function jouerSon(son) {
 }
 
 function lancerMusiqueMenu() {
-  // Les interactions en partie ne doivent jamais relancer la musique.
-  if (!document.getElementById("menu").hidden && musiqueMenu.paused) {
+  // Le menu est verrouillé pendant l’intro et masqué pendant une partie.
+  if (!menu.inert && !menu.hidden && musiqueMenu.paused) {
     jouerSon(musiqueMenu);
   }
 }

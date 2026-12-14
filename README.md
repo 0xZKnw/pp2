@@ -27,8 +27,9 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 
 1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
-3. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
-4. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
+4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
+5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
 
 ### Ce qui se passe à chaque image
 
@@ -38,6 +39,12 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 - `deplacerEnnemis` fait d’abord avancer chaque ennemi vers le joueur à 100 pixels par seconde. Si le joueur reste immobile, `repousserJoueur` calcule le recul. Sinon, `avancerJoueur` applique les touches ou poursuit le dash.
 - À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
 - Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
+
+### Comment marche le personnage
+
+[La planche de marche](assets/images/joueur-marche.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image avec `flipX`.
+
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 et le personnage se tourne vers la souris.
 
 ### Comment fonctionne l’épée
 
@@ -96,6 +103,7 @@ Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) v
 | [css/](css/) | Feuilles de style |
 | [html/](html/) | Pages HTML secondaires |
 | [assets/images/](assets/images/) | Sprites, décors et illustrations |
+| [assets/videos/](assets/videos/) | Intro du studio et décor animé du menu |
 | [assets/audio/](assets/audio/) | Musiques et bruitages |
 | [assets/fonts/](assets/fonts/) | Polices locales |
 
@@ -103,7 +111,7 @@ Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
 
 ## Musique du menu
 
-Le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com), sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Si le navigateur bloque le son au démarrage, cliquez dans le décor ou utilisez les flèches du clavier.
+Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com) en boucle, sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). La musique s’arrête au lancement d’une partie. Si le navigateur bloque le son, cliquez dans le décor ou utilisez les flèches du clavier.
 
 ## Contribuer avec Git Flow
 
