@@ -78,9 +78,9 @@ function toucherEnnemis(scene, debut, fin) {
           const dy = ennemi.y - scene.joueur.y;
           const distance = Math.hypot(dx, dy);
           if (distance > 0) {
-            const recul = 28;
-            const personnages = scene.ennemis.concat(scene.joueur);
-            deplacerCarre(ennemi, (dx / distance) * recul, (dy / distance) * recul, personnages);
+            ennemi.reculX = (dx / distance) * 240;
+            ennemi.reculY = (dy / distance) * 240;
+            ennemi.reculRestant = 180;
           }
         }
         break;

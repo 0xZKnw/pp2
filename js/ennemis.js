@@ -159,6 +159,13 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 
   for (const ennemi of ennemis) {
+    if (ennemi.reculRestant > 0) {
+      const duree = Math.min(delta, ennemi.reculRestant);
+      ennemi.reculRestant -= duree;
+      deplacerCarre(ennemi, (ennemi.reculX * duree) / 1000, (ennemi.reculY * duree) / 1000, personnages);
+      continue;
+    }
+
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
     const distance = Math.hypot(dx, dy);
@@ -201,6 +208,13 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   let x = 0;
   let y = 0;
   for (const ennemi of ennemis) {
+    if (ennemi.reculRestant > 0) {
+      const duree = Math.min(delta, ennemi.reculRestant);
+      ennemi.reculRestant -= duree;
+      deplacerCarre(ennemi, (ennemi.reculX * duree) / 1000, (ennemi.reculY * duree) / 1000, personnages);
+      continue;
+    }
+
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
     const margeX = Math.abs(dx) - ecartMinimum(joueur, ennemi, "x");
