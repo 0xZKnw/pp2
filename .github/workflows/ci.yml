@@ -1,0 +1,35 @@
+name: Vérification du jeu
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la structure du projet
+        run: |
+          test -f index.html || { echo "index.html absent"; exit 1; }
+          for dossier in js css html assets/images assets/audio assets/fonts; do
+            test -d "$dossier" || { echo "Dossier absent : $dossier"; exit 1; }
+          done
+
+      - name: Vérifier la syntaxe JavaScript
+        run: find js -type f -name '*.js' -exec node --check {} +
+
+      - name: Ouvrir la page locale dans Chrome sans serveur
+        run: |
+          google-chrome --headless --disable-gpu --user-data-dir="$RUNNER_TEMP/profil" \
+            --dump-dom "file://$PWD/index.html" > "$RUNNER_TEMP/page.html"
+          grep -qi '<html' "$RUNNER_TEMP/page.html"
