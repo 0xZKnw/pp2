@@ -125,7 +125,7 @@ function create() {
 
   // Fait apparaître 3 ennemis dès le départ, puis un nouveau toutes les 1,5 seconde.
   for (let i = 0; i < 3; i += 1) {
-    this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+    this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 280, 480));
   }
 
   this.time.addEvent({
@@ -133,7 +133,7 @@ function create() {
     loop: true,
     callback: function () {
       if (this.ennemis.length < this.maxEnnemis) {
-        this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+        this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 280, 480));
       }
     },
     callbackScope: this,
