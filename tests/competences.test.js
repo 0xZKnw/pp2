@@ -31,7 +31,7 @@ test("deux choix liés à l’arme et un choix universel, sans doublon", () => {
       assert.equal(noms.size, 3);
       assert.equal(choix[0].nom, valeur === 0 ? premier : dernier);
       assert.equal(choix[1].effet, arme);
-      assert.equal(choix[2].nom, valeur === 0 ? "Sprint" : "Passe-muraille");
+      assert.equal(choix[2].nom, valeur === 0 ? "Sprint" : "Dash prolongé");
     }
   }
 });
@@ -76,12 +76,12 @@ test("Bénédiction double le poids des deux raretés les plus élevées", () =>
   assert.equal(suivants[0].poids, 8);
 });
 
-test("Sprint conserve la distance du dash et sa recharge de quatre secondes", () => {
-  // Lance un dash, relâche la direction puis réessaie juste avant et à la fin de la recharge.
+function creerScene() {
+  // Prépare une partie sans navigateur pour tester les déplacements.
   const sourceJeu = readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24 },
-    scale: { width: 960, height: 540 },
+    grille: {},
     competences: ["Sprint"],
     touches: {},
     rechargeDash: 4000,
@@ -97,11 +97,6 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
     return touche.isDown;
   }
 
-  function limiter(valeur, minimum, maximum) {
-    // Reproduit les limites du terrain sans navigateur.
-    return Math.max(minimum, Math.min(maximum, valeur));
-  }
-
   function enregistrerRecharge(bulle, progression) {
     // Retient la progression transmise au dessin de l’anneau.
     scene.progression = progression;
@@ -110,10 +105,16 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
   const contexte = {
     window: {},
     document: { querySelector: Object },
-    Phaser: { Input: { Keyboard: { JustDown: touchePressee } }, Math: { Clamp: limiter } },
+    Phaser: { Input: { Keyboard: { JustDown: touchePressee } } },
     enregistrerRecharge,
   };
   scene.update = runInNewContext(sourceJeu + "\ndessinerRecharge = enregistrerRecharge; update", contexte);
+  return scene;
+}
+
+test("Sprint conserve la distance du dash et sa recharge de quatre secondes", () => {
+  // Vérifie la direction conservée et les deux côtés du délai de recharge.
+  const scene = creerScene();
   scene.touches.D.isDown = true;
   scene.touches.SHIFT.isDown = true;
   scene.update(100, 50);
@@ -134,4 +135,40 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
   scene.touches.SHIFT.isDown = true;
   scene.update(4100, 120);
   assert.equal(scene.joueur.x, 367.6);
+});
+
+test("la carte continue dans les quatre directions au-delà de l’ancien écran", () => {
+  // Traverse chaque ancienne limite et vérifie que la grille reste près du joueur.
+  for (const [touche, x, y] of [["Q", -1100, 100], ["D", 1300, 100], ["Z", 100, -1100], ["S", 100, 1300]]) {
+    const scene = creerScene();
+    scene.competences = [];
+    scene.touches[touche].isDown = true;
+    for (let i = 0; i < 50; i++) {
+      scene.update(i * 100, 100);
+    }
+    assert.equal(scene.joueur.x, x);
+    assert.equal(scene.joueur.y, y);
+    assert.equal(scene.grille.x, Math.floor(x / 64) * 64);
+    assert.equal(scene.grille.y, Math.floor(y / 64) * 64);
+  }
+});
+
+test("les deux bonus du dash fonctionnent seuls et ensemble", () => {
+  // Vérifie la distance en diagonale et la date du prochain dash.
+  for (const [bonus, distance, delai] of [
+    [[], 120, 4000],
+    [["Recharge rapide"], 120, 3000],
+    [["Dash prolongé"], 180, 4000],
+    [["Recharge rapide", "Dash prolongé"], 180, 3000],
+  ]) {
+    const scene = creerScene();
+    scene.competences = bonus;
+    scene.touches.Q.isDown = true;
+    scene.touches.Z.isDown = true;
+    scene.touches.SHIFT.isDown = true;
+    scene.update(500, 200);
+    const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
+    assert.ok(Math.abs(trajet - distance) < 0.000001);
+    assert.equal(scene.prochainDash, 500 + delai);
+  }
 });

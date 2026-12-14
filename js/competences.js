@@ -12,9 +12,9 @@ const universelles = [
   { nom: "Sprint", effet: "+15 % de vitesse" },
   { nom: "Petit gabarit", effet: "Taille réduite de 25 %" },
   { nom: "Pas croisé", effet: "+25 % de vitesse en diagonale" },
-  { nom: "Échappée", effet: "+40 % de vitesse à moins de 80 px du bord" },
+  { nom: "Recharge rapide", effet: "Recharge du dash en 3 s au lieu de 4 s" },
   { nom: "Bénédiction", effet: "Poids des légendaires et mythiques doublé" },
-  { nom: "Passe-muraille", effet: "Traverse les bords pour ressortir à l’opposé" },
+  { nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px" },
 ];
 
 const competencesParArme = {
