@@ -226,7 +226,11 @@ test("le dash pousse l’ennemi devant le joueur dans les quatre directions", ()
 });
 
 test("un groupe de vingt ennemis reste séparé pendant la poursuite", () => {
-  // Contrôle toutes les paires pendant 600 images, avec des changements de direction.
+  // Sur main, prolonge la poursuite avec des durées d’image variables et des dashs.
+  const complet = process.env.CIBLE === "main";
+  const durees = [8, 16, 33, 50, 100];
+  const nombreImages = complet ? 18000 : 600;
+  let temps = 0;
   const scene = creerScene();
   for (let i = 0; i < 20; i++) {
     const angle = i * Math.PI / 10;
@@ -237,10 +241,14 @@ test("un groupe de vingt ennemis reste séparé pendant la poursuite", () => {
     });
   }
   const groupe = scene.ennemis.concat(scene.joueur);
-  for (let image = 0; image < 600; image++) {
-    scene.touches.Q.isDown = image >= 200 && image < 400;
-    scene.touches.S.isDown = image >= 300;
-    scene.update(image * 16, 16);
+  for (let image = 0; image < nombreImages; image++) {
+    const phase = image % 600;
+    scene.touches.Q.isDown = phase >= 200 && phase < 400;
+    scene.touches.S.isDown = phase >= 300;
+    scene.touches.SHIFT.isDown = complet && image % 127 === 0;
+    const delta = complet ? durees[image % durees.length] : 16;
+    scene.update(temps, delta);
+    temps += delta;
     for (let i = 0; i < groupe.length; i++) {
       for (let j = 0; j < i; j++) {
         const a = groupe[i];
