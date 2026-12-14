@@ -47,18 +47,31 @@ function ajouterEnnemi(scene) {
   }
 }
 
-// Retire des PV à un ennemi et le supprime s’il n’en a plus.
-function blesserEnnemi(ennemi, degats, ennemis) {
-  ennemi.pv -= degats;
+function blesserEnnemi(ennemi, degats, scene) {
+  // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
+  const index = scene.ennemis.indexOf(ennemi);
+  if (index === -1) {
+    return false;
+  }
+  ennemi.pv = Math.max(0, ennemi.pv - degats);
   if (ennemi.pv > 0) {
     return false;
   }
 
-  const index = ennemis.indexOf(ennemi);
-  if (index !== -1) {
-    ennemis.splice(index, 1);
-  }
-  ennemi.destroy();
+  scene.ennemis.splice(index, 1);
+  deposerCristal(scene, ennemi.x, ennemi.y);
+  ennemi.setFillStyle(0xffcd56);
+  scene.tweens.add({
+    targets: ennemi,
+    angle: 45,
+    scale: 0,
+    alpha: 0,
+    duration: 140,
+    onComplete: () => {
+      // Retire le carré de l’affichage une fois l’éclat terminé.
+      ennemi.destroy();
+    },
+  });
   return true;
 }
 

@@ -104,10 +104,11 @@ function tirerCompetences(arme, niveaux, hasard = Math.random) {
 }
 
 function preparerCompetences(scene) {
-  // Repart de zéro à chaque partie et relie les boutons aux touches C et I.
+  // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
   scene.competences = niveaux;
-  const ouvrir = document.querySelector("#ouvrir");
+  let choixRestants = 0;
+  const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
   const titre = document.querySelector("#titre");
@@ -116,8 +117,6 @@ function preparerCompetences(scene) {
   const basculer = document.querySelector("#basculer");
   const fermer = document.querySelector("#fermer");
   choix.replaceChildren();
-  ouvrir.disabled = false;
-  ouvrir.textContent = "Compétences (C)";
 
   function afficherInventaire() {
     // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
@@ -134,7 +133,7 @@ function preparerCompetences(scene) {
       }
     }
     if (acquises.childElementCount === 0) {
-      acquises.textContent = "Aucune compétence apprise. Choisis ta première compétence avec C.";
+      acquises.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
     }
   }
 
@@ -142,18 +141,25 @@ function preparerCompetences(scene) {
     // Remplace le niveau précédent et ferme le choix jusqu’au prochain tirage.
     niveaux[competence.nom] = competence.niveau;
     choix.replaceChildren();
-    ouvrir.disabled = true;
-    for (const bonus of universelles) {
-      if ((niveaux[bonus.nom] || 0) < 3) {
-        ouvrir.disabled = false;
-        break;
-      }
+    choixRestants--;
+    if (choixRestants > 0) {
+      afficher(false);
+    } else {
+      menu.close();
     }
-    if (ouvrir.disabled) {
-      ouvrir.textContent = "Compétences au max.";
-    }
-    menu.close();
   }
+
+  scene.proposerCompetences = (gains) => {
+    // Réserve un choix par niveau, dans la limite des améliorations encore disponibles.
+    let disponibles = 0;
+    for (const bonus of universelles) {
+      disponibles += 3 - (niveaux[bonus.nom] || 0);
+    }
+    choixRestants = Math.min(gains, disponibles);
+    if (choixRestants > 0) {
+      afficher(false);
+    }
+  };
 
   function afficherChoix() {
     // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
@@ -178,12 +184,15 @@ function preparerCompetences(scene) {
     // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
     choix.hidden = voirInventaire;
     acquises.hidden = !voirInventaire;
-    basculer.hidden = ouvrir.disabled;
+    palier.hidden = voirInventaire;
+    basculer.hidden = choixRestants === 0;
+    fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
       titre.textContent = "Inventaire";
-      basculer.textContent = "Compétences (C)";
+      basculer.textContent = "Retour au choix";
       afficherInventaire();
     } else {
+      palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
       titre.textContent = "Choisis une compétence";
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
@@ -192,16 +201,21 @@ function preparerCompetences(scene) {
       scene.scene.pause();
       menu.showModal();
     }
-    if (voirInventaire) {
+    if (voirInventaire && choixRestants > 0) {
+      basculer.focus();
+    } else if (voirInventaire) {
       fermer.focus();
     } else {
       choix.firstElementChild.focus();
     }
   }
 
-  ouvrir.onclick = () => {
-    // Ouvre le tirage des compétences.
-    afficher(false);
+  menu.oncancel = (event) => {
+    // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
+    if (choixRestants > 0) {
+      event.preventDefault();
+      afficher(false);
+    }
   };
   inventaire.onclick = () => {
     // Consulte les bonus de la partie en cours.
@@ -212,7 +226,7 @@ function preparerCompetences(scene) {
     afficher(acquises.hidden);
   };
   fermer.onclick = () => {
-    // Ferme le menu sans perdre les choix proposés.
+    // Ferme l’inventaire ouvert pendant la partie.
     menu.close();
   };
   menu.onclose = () => {
@@ -220,20 +234,17 @@ function preparerCompetences(scene) {
     scene.scene.resume();
   };
   menu.onkeydown = (event) => {
-    // Pendant la pause, le dialogue reçoit les raccourcis à la place de Phaser.
+    // Pendant la pause, I alterne entre le choix et l’inventaire.
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (event.code === "KeyI") {
-      afficher(true);
-    } else if (event.code === "KeyC" && !ouvrir.disabled) {
+    if (event.key === "Escape" && choixRestants > 0) {
+      event.preventDefault();
       afficher(false);
+    } else if (event.code === "KeyI" && choixRestants > 0) {
+      afficher(acquises.hidden);
     }
   };
-  scene.input.keyboard.on("keydown-C", () => {
-    // Utilise le même tirage qu’un clic sur le bouton.
-    ouvrir.click();
-  });
   scene.input.keyboard.on("keydown-I", () => {
     // Ouvre l’inventaire au clavier.
     inventaire.click();
