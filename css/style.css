@@ -51,7 +51,7 @@ button + button {
   margin-top: max(14px, 2.5dvh);
 }
 
-#menu button:focus, header button:focus, #ouvrir:hover, #quitter:hover {
+#menu button:focus, header button:focus, header button:hover {
   --haut: #fff3a7;
   --bas: #e6853b;
   outline: none;
@@ -138,30 +138,46 @@ li::marker {
   color: #ffcf69;
 }
 
-#partie {
-  width: min(94vw, 148dvh, 960px);
-  margin: auto;
-  padding-top: max(2dvh, 44dvh - 270px);
+#jeu {
+  position: fixed;
+  inset: 0;
+}
+
+/* Phaser doit pouvoir mesurer la fenêtre même pendant le menu. */
+#partie[hidden] + #jeu {
+  visibility: hidden;
 }
 
 header {
-  flex-wrap: wrap;
+  position: fixed;
+  z-index: 1;
+  inset: 14px 14px auto;
   display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 3dvh;
-  font-size: .72em;
+  font-size: clamp(14px, 2.5dvh, 26px);
 }
 
-#ouvrir, #quitter {
+header button {
   margin: 0;
   width: auto;
   padding: .25em .6em;
 }
 
+header button[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  header h2 {
+    display: none;
+  }
+}
+
 canvas {
   display: block;
-  width: 100%;
 }
 
 dialog {
