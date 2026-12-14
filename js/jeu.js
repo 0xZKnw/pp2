@@ -47,7 +47,8 @@ function preparerPleinEcran(clavier) {
 }
 
 function preload() {
-  // Charge la planche du joueur, composée de 16 images de 32 × 48 pixels.
+  // Charge le dessin de l’épée et les 16 images du personnage.
+  this.load.image("epee", "assets/images/epee.png");
   this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
     frameWidth: 32,
     frameHeight: 48,
@@ -60,7 +61,8 @@ function create() {
     // Quitte la scène de jeu.
     this.scene.start("menu");
   };
-  this.grille = this.add.graphics();
+  // La grille reste sous l’épée même quand elle passe derrière le personnage.
+  this.grille = this.add.graphics().setDepth(-3);
   this.joueur = this.add.sprite(0, 0, "joueur-attente");
   this.joueur.setScale(2);
   this.joueur.anims.create({
@@ -70,6 +72,7 @@ function create() {
     repeat: -1,
   });
   this.joueur.play("attente");
+  creerEpee(this);
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
@@ -177,11 +180,6 @@ function avancerJoueur(scene, x, y, delta, personnages) {
     y = scene.dashY;
     distance = Math.min(delta, scene.dashRestant);
     scene.dashRestant -= distance;
-  }
-
-  // Le personnage est dessiné tourné vers la droite.
-  if (x !== 0) {
-    joueur.flipX = x < 0;
   }
 
   // La division évite de gagner de la vitesse en diagonale.

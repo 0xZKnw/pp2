@@ -11,6 +11,8 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences, I pour l’inventaire et F pour le plein écran.
 
+En mode Infini, déplacez la souris pour viser. L’épée frappe automatiquement deux fois par seconde, sans clic. Les ennemis touchés disparaissent en un coup. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+
 ## Lancer le jeu
 
 1. Sur GitHub, sélectionnez la branche `develop` pour récupérer le travail en cours.
@@ -36,6 +38,12 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 - `deplacerEnnemis` fait d’abord avancer chaque ennemi vers le joueur à 100 pixels par seconde. Si le joueur reste immobile, `repousserJoueur` calcule le recul. Sinon, `avancerJoueur` applique les touches ou poursuit le dash.
 - À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
 - Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
+
+### Comment fonctionne l’épée
+
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` mesure la direction entre le centre de l’écran et la souris. Si la souris est exactement au centre, le joueur conserve sa dernière direction.
+
+Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. La poignée avance au milieu du geste. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
 
 ### Pourquoi les personnages restent séparés
 
