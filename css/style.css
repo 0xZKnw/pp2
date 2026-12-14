@@ -282,6 +282,28 @@ dialog h2 {
   background: #32e2bc;
 }
 
+#armes-test:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 1em;
+}
+
+#armes-test button {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: .5em;
+  font-size: 1em;
+}
+
+#armes-test button[aria-pressed="true"] {
+  --haut: #fff3a7;
+  --bas: #e6853b;
+  background: #ffcd56;
+  color: #301838;
+}
+
 #acquises {
   text-align: left;
   line-height: 1.15;

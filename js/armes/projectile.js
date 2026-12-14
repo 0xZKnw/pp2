@@ -2,6 +2,7 @@ function preparerArmes(scene) {
   // Garde l’épée du jeu en première position et affiche les trois raccourcis.
   creerSpritesTir(scene);
   const armes = [{ id: "epee" }, pistolet, mitraillette];
+  const boutons = document.querySelectorAll("#armes-test button");
   const cases = [];
   scene.armeTir = scene.add.image(0, 0, "pistolet").setDepth(2).setVisible(false);
   scene.armeTir.setOrigin(0.1, 0.5).setScale(1.5);
@@ -14,6 +15,10 @@ function preparerArmes(scene) {
     icone.setScale(Math.min(1, 34 / icone.width));
     scene.inventaireArmes.add([fond, numero, icone]);
     cases.push(fond);
+    boutons[i].onclick = () => {
+      // Équipe la même arme que le raccourci correspondant pendant la pause.
+      equiper(armes[i]);
+    };
   }
 
   function equiper(arme) {
@@ -31,6 +36,7 @@ function preparerArmes(scene) {
     }
     for (let i = 0; i < armes.length; i++) {
       cases[i].setStrokeStyle(2, armes[i] === arme ? 0xffda71 : 0x9687db);
+      boutons[i].setAttribute("aria-pressed", armes[i] === arme);
     }
   }
 

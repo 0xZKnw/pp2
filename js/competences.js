@@ -202,6 +202,7 @@ function preparerCompetences(scene) {
   function afficher(voirInventaire) {
     // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
     choix.hidden = voirInventaire;
+    document.querySelector("#armes-test").hidden = !voirInventaire;
     acquises.hidden = !voirInventaire;
     palier.hidden = voirInventaire;
     basculer.hidden = choixRestants === 0;
