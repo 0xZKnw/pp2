@@ -237,7 +237,10 @@ async function verifierEnfer() {
   assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35]);
   await appuyer("Enter", "Enter", 13);
   await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis[0].pv === 20');
-  await clic("quitter");
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await appuyer("Enter", "Enter", 13);
   await verifier('!document.querySelector("#menu").hidden');
 }
 
@@ -257,14 +260,14 @@ async function partie(nombre) {
     assert.ok(await lire('!document.querySelector("dialog").open'));
     await verifierEpee();
   }
-  await clic("inventaire");
+  await appuyer("i", "KeyI", 73);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#acquises strong")');
   assert.ok(await lire('document.querySelector("#basculer").hidden'));
   await verifier('partieTest.scene.isPaused()');
   const tempsPause = await lire("partieTest.tempsCoup");
   await attendre(100);
   assert.equal(await lire("partieTest.tempsCoup"), tempsPause);
-  await clic("fermer");
+  await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive()');
 
   const pvRestants = await lire(`(() => {
@@ -300,7 +303,7 @@ async function partie(nombre) {
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
-  await clic("basculer");
+  await appuyer("i", "KeyI", 73);
   await verifier('!document.querySelector("#acquises").hidden');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && document.querySelector("#choix button")?.offsetWidth');
@@ -329,7 +332,14 @@ async function partie(nombre) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
   }
+  const bilan = await lire('document.querySelector("#acquises").textContent');
   await clic("fermer");
+  await verifier('partieTest.scene.isActive()');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
+  assert.equal(await lire('document.querySelector("#recap").textContent'), bilan);
+  await appuyer("Escape", "Escape", 27);
+  await verifier('partieTest.scene.isActive()');
   if (nombre === 24) {
     await verifier('partieTest.niveau === 26 && !document.querySelector("dialog").open');
   }
@@ -344,6 +354,8 @@ async function partie(nombre) {
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
   }
   await clic("quitter");
+  await verifier('document.querySelector("#pause").open');
+  await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
 }
 

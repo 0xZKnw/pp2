@@ -51,7 +51,7 @@ button + button {
   margin-top: max(14px, 2.5dvh);
 }
 
-#menu button:focus, header button:focus, header button:hover {
+#menu button:focus, #pause button:focus, header button:focus, header button:hover {
   --haut: #fff3a7;
   --bas: #e6853b;
   outline: none;
@@ -282,17 +282,37 @@ dialog h2 {
   background: #32e2bc;
 }
 
-#acquises {
+#pause h3 {
+  font: inherit;
+  text-transform: uppercase;
+  color: #cec6ff;
+}
+
+#pause button {
+  width: 100%;
+  font-size: 1.15em;
+}
+
+#recap {
+  max-height: 30dvh;
+  overflow: auto;
+  background: #171539;
+  padding: .5em .8em;
+  margin-bottom: 1.2em;
+  border-left: 4px solid #8177c4;
+}
+
+#acquises, #recap {
   text-align: left;
   line-height: 1.15;
 }
 
-#acquises div {
+#acquises div, #recap div + div {
   padding: .5em 0;
   border-top: 2px solid #494288;
 }
 
-#acquises strong {
+#acquises strong, #recap strong {
   display: block;
   font-size: 1.15em;
   font-weight: normal;

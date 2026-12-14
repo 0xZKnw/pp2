@@ -132,9 +132,9 @@ function preparerCompetences(scene) {
   const fermer = document.querySelector("#fermer");
   choix.replaceChildren();
 
-  function afficherInventaire() {
+  function afficherInventaire(conteneur = acquises) {
     // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
-    acquises.replaceChildren();
+    conteneur.replaceChildren();
     for (const competence of [...universelles, ...arme]) {
       const niveau = niveaux[competence.nom];
       if (niveau) {
@@ -143,13 +143,14 @@ function preparerCompetences(scene) {
         nom.style.color = raretes[competence.rang].couleur;
         nom.textContent = competence.nom + " · Niv. " + niveau + (arme.includes(competence) ? "/1" : "/3");
         ligne.append(nom, decrireEffet(competence, niveau));
-        acquises.append(ligne);
+        conteneur.append(ligne);
       }
     }
-    if (acquises.childElementCount === 0) {
-      acquises.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
+    if (conteneur.childElementCount === 0) {
+      conteneur.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
     }
   }
+  scene.afficherInventaire = afficherInventaire;
 
   function apprendre(competence) {
     // Remplace le niveau précédent et ferme le choix jusqu’au prochain tirage.
@@ -249,8 +250,10 @@ function preparerCompetences(scene) {
     menu.close();
   };
   menu.onclose = () => {
-    // Relance la partie après un choix ou une fermeture avec Échap.
-    scene.scene.resume();
+    // La pause peut déjà être ouverte quand le navigateur signale la fermeture.
+    if (!document.querySelector("dialog[open]")) {
+      scene.scene.resume();
+    }
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
@@ -260,12 +263,14 @@ function preparerCompetences(scene) {
     if (event.key === "Escape" && choixRestants > 0) {
       event.preventDefault();
       afficher(false);
-    } else if (event.code === "KeyI" && choixRestants > 0) {
-      afficher(acquises.hidden);
+    } else if (event.key.toLowerCase() === "i") {
+      // Empêche le raccourci de la partie de rouvrir aussitôt l’inventaire.
+      event.stopPropagation();
+      if (choixRestants > 0) {
+        afficher(acquises.hidden);
+      } else {
+        menu.close();
+      }
     }
   };
-  scene.input.keyboard.on("keydown-I", () => {
-    // Ouvre l’inventaire au clavier.
-    inventaire.click();
-  });
 }
