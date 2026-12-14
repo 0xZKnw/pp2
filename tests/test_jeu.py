@@ -82,10 +82,7 @@ class E2E(unittest.TestCase):
         self.assertIn("<body", chrome.stdout)
         self.assertNotIn('id="main-frame-error"', chrome.stdout)
         self.assertNotRegex(chrome.stderr, r'CONSOLE:\d+\].*Uncaught')
-        if not page.read_text(encoding="utf-8").strip():
-            print("index.html vide, seule l’ouverture locale a été vérifiée.")
-            return
-        self.assertNotRegex(chrome.stdout, r"<body[^>]*>\s*</body>")
+        self.assertIn("<canvas", chrome.stdout)
 
 
 if __name__ == "__main__":
