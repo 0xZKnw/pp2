@@ -1,0 +1,98 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+
+const sourceEpee = readFileSync("js/epee.js", "utf8");
+
+function sceneDeTest() {
+  // Enregistre les angles de frappe sans lancer le navigateur.
+  const coups = [];
+  function noterCoup(scene, debut, fin) {
+    // Mémorise le secteur parcouru pendant une image.
+    coups.push([debut, fin]);
+  }
+  function ignorerDessin() {
+    // Le rendu est contrôlé séparément dans Chrome.
+  }
+  const animer = runInNewContext(sourceEpee +
+    "\ntoucherEnnemis = noterCoup; dessinerTrace = ignorerDessin; animerEpee", { noterCoup, ignorerDessin });
+  return {
+    animer, coups, tempsCoup: 0, sensCoup: 1, visee: 0,
+    joueur: { x: 1200, y: -500 },
+    input: { activePointer: { x: 600, y: 300 } },
+    scale: { width: 800, height: 600 },
+    epee: { setDepth: ignorerDessin },
+    trace: { clear: ignorerDessin, setDepth: ignorerDessin },
+  };
+}
+
+test("la frappe passe par le curseur dans les 360 directions sans clic", () => {
+  // Vérifie la visée même loin du point de départ de la carte.
+  const scene = sceneDeTest();
+  for (let degre = 0; degre < 360; degre++) {
+    const angle = degre * Math.PI / 180;
+    scene.input.activePointer.x = 400 + 200 * Math.cos(angle);
+    scene.input.activePointer.y = 300 + 200 * Math.sin(angle);
+    scene.tempsCoup = 0;
+    scene.animer(scene, 250);
+    assert.ok(Math.cos(scene.epee.rotation - angle) > 0.999999);
+  }
+  scene.input.activePointer = { x: 400, y: 300 };
+  const direction = scene.visee;
+  scene.animer(scene, 1);
+  assert.equal(scene.visee, direction);
+});
+
+test("les coups alternent sans infliger de dégâts aux extrémités", () => {
+  // Une image lente traverse le changement de sens sans perdre le deuxième coup.
+  const scene = sceneDeTest();
+  scene.animer(scene, 69);
+  assert.equal(scene.coups.length, 0);
+  scene.animer(scene, 361);
+  scene.animer(scene, 60);
+  assert.equal(scene.coups.length, 1);
+  scene.animer(scene, 440);
+  assert.equal(scene.coups.length, 2);
+  const [debut, fin] = scene.coups[0];
+  assert.ok(debut < -1.4 && fin > 1.4);
+  assert.deepEqual(scene.coups[1], [-debut, -fin]);
+  assert.equal(scene.tempsCoup, 430);
+});
+
+test("la lame décrit un demi-tour sans saut à chaque inversion", () => {
+  // Vérifie chaque milliseconde de deux gestes et le mouvement de la poignée.
+  const scene = sceneDeTest();
+  scene.animer(scene, 0);
+  assert.equal(scene.epee.rotation, -Math.PI / 2);
+  for (let temps = 1; temps <= 1000; temps++) {
+    const avant = scene.epee.rotation;
+    scene.animer(scene, 1);
+    const variation = scene.epee.rotation - avant;
+    assert.ok(Math.abs(variation) < 0.01);
+    assert.ok(temps <= 500 ? variation > 0 : variation < 0);
+    if (temps === 250 || temps === 750) {
+      assert.equal(scene.epee.x, scene.joueur.x + 26);
+    }
+    if (temps === 500 || temps === 1000) {
+      assert.ok(Math.abs(variation) < 0.00004);
+      assert.equal(Math.abs(scene.epee.rotation), Math.PI / 2);
+    }
+  }
+});
+
+test("Excalibur couvre chaque tour même si le curseur bouge", () => {
+  // Contrôle chaque milliseconde de deux tours en sens inverses.
+  const scene = sceneDeTest();
+  scene.competences = { Excalibur: 1 };
+  for (let i = 0; i < 1000; i++) {
+    scene.input.activePointer.x = i % 2 === 0 ? 200 : 600;
+    scene.animer(scene, 1);
+    const [debut, fin] = scene.coups[i];
+    const sens = i < 500 ? 1 : -1;
+    assert.ok(Math.abs(fin - debut - sens * 2 * Math.PI / 500) < 1e-12);
+    if (i > 0) {
+      assert.equal(debut, scene.coups[i - 1][1]);
+    }
+  }
+});

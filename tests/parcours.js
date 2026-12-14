@@ -1,0 +1,399 @@
+// Chrome ouvre directement index.html. Le canal de débogage reste local au processus.
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { mkdtempSync, rmSync } = require("node:fs");
+const { tmpdir } = require("node:os");
+const { join } = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { setTimeout: attendre } = require("node:timers/promises");
+
+const profil = mkdtempSync(join(tmpdir(), "survecrasement-"));
+const chrome = spawn(process.env.CHROME || "google-chrome", [
+  "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-pipe",
+  "--user-data-dir=" + profil, "about:blank",
+], { stdio: ["ignore", "ignore", "inherit", "pipe", "pipe"] });
+
+let sessionId;
+let numero = 0;
+let tampon = "";
+const reponses = new Map();
+const erreurs = [];
+
+chrome.stdio[4].setEncoding("utf8");
+chrome.stdio[4].on("data", (texte) => {
+  // Chrome peut livrer plusieurs réponses ou une partie de réponse à la fois.
+  tampon += texte;
+  const messages = tampon.split("\0");
+  tampon = messages.pop();
+  for (const message of messages) {
+    const resultat = JSON.parse(message);
+    if (resultat.method === "Runtime.exceptionThrown") {
+      erreurs.push(resultat.params.exceptionDetails);
+    }
+    if (reponses.has(resultat.id)) {
+      reponses.get(resultat.id)(resultat);
+      reponses.delete(resultat.id);
+    }
+  }
+});
+
+async function envoyer(method, params = {}) {
+  // Associe chaque commande à sa réponse grâce à un numéro unique.
+  const id = ++numero;
+  const reponse = await new Promise((resolve) => {
+    // Mémorise le destinataire avant d’envoyer la commande à Chrome.
+    reponses.set(id, resolve);
+    chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+  });
+  assert.ifError(reponse.error);
+  return reponse.result;
+}
+
+async function lire(expression) {
+  // Exécute une action ou lit une valeur dans la vraie page du jeu.
+  const resultat = await envoyer("Runtime.evaluate", { expression, returnByValue: true });
+  assert.ifError(resultat.exceptionDetails);
+  return resultat.result.value;
+}
+
+async function verifier(expression) {
+  // Attend que Phaser ait terminé la transition, avec une limite de dix secondes.
+  for (let essai = 0; essai < 100; essai++) {
+    assert.deepEqual(erreurs, []);
+    if (await lire(expression)) {
+      return;
+    }
+    await attendre(100);
+  }
+  assert.fail("État attendu dans Chrome : " + expression);
+}
+
+async function clic(id) {
+  // Clique sur un bouton visible et actif.
+  const bouton = 'document.getElementById("' + id + '")';
+  await verifier(bouton + '?.offsetWidth && !' + bouton + '.disabled');
+  await lire(bouton + '.click()');
+}
+
+async function verifierEpee() {
+  // Déplace la souris sans cliquer et contrôle les objets réellement affichés par Phaser.
+  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 51');
+  const [x, y] = await lire('[innerWidth / 2, innerHeight / 2]');
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: y - 100 });
+  await verifier('partieTest.visee < 0 && partieTest.epee.depth < partieTest.joueur.depth');
+  assert.ok(await lire('partieTest.prairie.depth < partieTest.trace.depth && partieTest.trace.depth < partieTest.epee.depth'));
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 120, y });
+  await verifier('partieTest.epee.depth > partieTest.joueur.depth');
+  await lire('window.sensInitial = partieTest.sensCoup');
+  await verifier('partieTest.sensCoup !== window.sensInitial');
+
+  const impacts = await lire(`(() => {
+    // Compare deux coups sur une cible résistante avec des tirs devant et derrière.
+    const cible = partieTest.add.rectangle(70, 0, 20, 20);
+    cible.pv = 100;
+    const test = {
+      joueur: { x: 0, y: 0 }, visee: 0, ennemis: [cible], competences: {},
+      projectiles: [partieTest.add.rectangle(70, 0, 10, 10),
+        partieTest.add.rectangle(-70, 0, 10, 10), partieTest.add.rectangle(80, 0, 10, 10)],
+    };
+    toucherEnnemis(test, -1, 1);
+    const bilan = [cible.pv, test.projectiles.length];
+    test.competences = { Tranchant: 1, Parade: 1 };
+    toucherEnnemis(test, -1, 1);
+    bilan.push(cible.pv, test.projectiles.length, test.projectiles[0].x, cible.reculX, cible.reculY, cible.reculRestant);
+    cible.destroy();
+    test.ennemis = [];
+    test.competences.Excalibur = 1;
+    test.tempsCoup = 0;
+    test.sensCoup = 1;
+    test.scale = partieTest.scale;
+    test.input = partieTest.input;
+    test.epee = partieTest.epee;
+    test.trace = partieTest.trace;
+    animerEpee(test, 500);
+    bilan.push(test.projectiles.length);
+    return bilan;
+  })()`);
+  assert.deepEqual(impacts, [70, 3, 25, 1, -70, 240, 0, 180, 0]);
+
+  const bonus = await lire(`(() => {
+    // Isole les effets de l’épée de la vague aléatoire.
+    const scene = {
+      add: partieTest.add, tweens: partieTest.tweens, barreVie: partieTest.add.graphics(),
+      joueur: { x: 0, y: 0, pv: 99, pvMax: 100 }, competences: {},
+      scale: { width: 200, height: 200 }, input: { activePointer: { x: 200, y: 100 } },
+      events: new Phaser.Events.EventEmitter(), ennemis: [], projectiles: [], cristaux: [],
+    };
+    creerDansLeJeu(scene);
+    const cible = scene.add.rectangle(135, 0, 10, 10);
+    cible.pv = 100;
+    scene.ennemis.push(cible);
+    toucherEnnemis(scene, 0, 0);
+    const bilan = [cible.pv];
+    scene.competences["Grande lame"] = 1;
+    toucherEnnemis(scene, 0, 0);
+    bilan.push(cible.pv);
+    cible.x = 220;
+    scene.competences["Contre-attaque"] = 1;
+    scene.competences.Parade = 1;
+    scene.projectiles.push(scene.add.rectangle(70, 0, 10, 10));
+    toucherEnnemis(scene, 0, 0);
+    bilan.push(scene.projectiles.length, scene.tirsAllies.length);
+    avancerTirs(scene, 320);
+    bilan.push(cible.pv, scene.tirsAllies.length);
+    scene.competences.Agilité = 1;
+    scene.competences["Onde de choc"] = 1;
+    animerEpee(scene, 1000);
+    bilan.push(scene.tempsCoup, scene.tirsAllies.length);
+    animerEpee(scene, 50);
+    bilan.push(scene.tirsAllies.length);
+    avancerTirs(scene, 500);
+    bilan.push(cible.pv);
+    scene.competences.Vampire = 1;
+    scene.competences["Lames fantômes"] = 1;
+    cible.x = -90;
+    animerEpee(scene, 1);
+    bilan.push(scene.fantomes.length, scene.ennemis.length);
+    for (let i = 2; i <= 10; i++) {
+      const ennemi = scene.add.rectangle(70, 0, 10, 10);
+      ennemi.pv = 10;
+      scene.ennemis.push(ennemi);
+      blesserEnnemi(ennemi, 30, scene);
+      if (i === 4 || i === 5 || i === 10) {
+        bilan.push(scene.joueur.pv);
+      }
+    }
+    for (const objet of [...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.barreVie]) {
+      objet.destroy();
+    }
+    return bilan;
+  })()`);
+  assert.deepEqual(bonus, [100, 70, 0, 1, 40, 0, 200, 0, 1, 10, 2, 0, 99, 100, 100]);
+
+  const survivants = await lire(`(() => {
+    // Utilise quatre carrés indépendants de la vague aléatoire du jeu.
+    const devant = partieTest.add.rectangle(70, 0, 20, 20);
+    const cote = partieTest.add.rectangle(50, 50, 20, 20);
+    const derriere = partieTest.add.rectangle(-70, 0, 20, 20);
+    const loin = partieTest.add.rectangle(130, 0, 20, 20);
+    devant.pv = 30;
+    cote.pv = 15;
+    derriere.pv = 30;
+    loin.pv = 25;
+    const test = {
+      ennemis: [devant, cote, derriere, loin],
+      joueur: { x: 0, y: 0 },
+      visee: 0,
+      tweens: partieTest.tweens,
+      add: partieTest.add,
+      cristaux: [],
+    };
+    toucherEnnemis(test, -Math.PI / 3, Math.PI / 3);
+    const positions = [];
+    for (const ennemi of test.ennemis) {
+      positions.push(ennemi.x);
+      ennemi.destroy();
+    }
+    const nombre = test.cristaux.length;
+    for (const cristal of test.cristaux) {
+      cristal.destroy();
+    }
+    return { positions, nombre };
+  })()`);
+  assert.deepEqual(survivants, { positions: [-70, 130], nombre: 2 });
+}
+
+async function appuyer(key, code, numero) {
+  // Envoie une pression et un relâchement du clavier à Chrome.
+  for (const type of ["keyDown", "keyUp"]) {
+    await envoyer("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: numero,
+      text: key === "Enter" && type === "keyDown" ? "\r" : "" });
+  }
+}
+
+async function verifierEnfer() {
+  // Lance Enfer au clavier et simule les paliers sans attendre une minute.
+  await lire('document.querySelector("#ouvrir-histoire").focus()');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "enfer"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  const bilan = await lire(`(() => {
+    // Mesure la limite, les dégâts conservés et les PV d’un renfort.
+    const scene = partieTest;
+    const cible = scene.ennemis[0];
+    const valeurs = [scene.ennemis.length, cible.pv];
+    cible.pv -= 5;
+    avancerEnfer(scene, 29999 - scene.tempsEnfer);
+    valeurs.push(scene.ennemis.length, cible.pv);
+    avancerEnfer(scene, 1);
+    valeurs.push(cible.pv, cible.pvMax);
+    scene.ennemis.pop().destroy();
+    avancerEnfer(scene, 30000);
+    valeurs.push(scene.ennemis.length, scene.ennemis.at(-1).pv, cible.pv);
+    declencherMort(scene);
+    return valeurs;
+  })()`);
+  assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35]);
+  await appuyer("Enter", "Enter", 13);
+  await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis[0].pv === 20');
+  await clic("quitter");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
+async function partie(nombre) {
+  // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
+  await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
+  await clic("infini");
+  await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
+  assert.equal(await lire("partieTest.enfer"), false);
+  await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
+  assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
+  assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
+  assert.ok(await lire('!document.getElementById("ouvrir")'));
+  if (nombre === 1) {
+    await appuyer("c", "KeyC", 67);
+    await attendre(100);
+    assert.ok(await lire('!document.querySelector("dialog").open'));
+    await verifierEpee();
+  }
+  await clic("inventaire");
+  await verifier('document.querySelector("dialog").open && !document.querySelector("#acquises strong")');
+  assert.ok(await lire('document.querySelector("#basculer").hidden'));
+  await verifier('partieTest.scene.isPaused()');
+  const tempsPause = await lire("partieTest.tempsCoup");
+  await attendre(100);
+  assert.equal(await lire("partieTest.tempsCoup"), tempsPause);
+  await clic("fermer");
+  await verifier('partieTest.scene.isActive()');
+
+  const pvRestants = await lire(`(() => {
+    // Relève les PV de chaque cible après chaque impact de 30 dégâts.
+    const scene = partieTest;
+    const cibles = [];
+    for (const type of typesEnnemis) {
+      const cible = scene.add.rectangle(85, cibles.length * 25 - 25, type.taille, type.taille);
+      cible.pv = type.pvMax;
+      cibles.push(cible);
+    }
+    const vague = scene.ennemis;
+    scene.ennemis = cibles.slice();
+    scene.visee = 0;
+    const bilan = [];
+    for (let i = 0; i < 7; i++) {
+      toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
+      bilan.push([cibles[0].pv, cibles[1].pv, cibles[2].pv]);
+    }
+    scene.ennemis = vague;
+    return bilan;
+  })()`);
+  assert.deepEqual(pvRestants, [
+    [170, 0, 20], [140, 0, 0], [110, 0, 0], [80, 0, 0],
+    [50, 0, 0], [20, 0, 0], [0, 0, 0],
+  ]);
+  await verifier('partieTest.cristaux.length === 3 && partieTest.xp === 0');
+  await lire('partieTest.joueur.x = 45');
+  await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
+  assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
+  await verifier('partieTest.scene.isPaused()');
+  const propositions = await lire('document.querySelector("#choix").innerText');
+  assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
+  await clic("basculer");
+  await verifier('!document.querySelector("#acquises").hidden');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("dialog").open && document.querySelector("#choix button")?.offsetWidth');
+  assert.equal(await lire('document.querySelector("#choix").innerText'), propositions);
+  for (let i = 0; i < nombre; i++) {
+    await verifier('document.querySelector("#choix button")?.offsetWidth');
+    assert.equal(await lire('document.querySelector("#palier").textContent'), "Niveau " + (i + 2));
+    await lire('document.querySelector("#choix button").click()');
+    if (i === 0 && nombre === 24) {
+      await verifier('partieTest.scene.isActive()');
+      // Regroupe les 23 paliers suivants pour vérifier les choix en attente.
+      await lire(`for (let i = 0; i < 345; i++) {
+        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+      }`);
+      await verifier('partieTest.niveau === 25 && partieTest.scene.isPaused()');
+    }
+  }
+  await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
+  await clic("inventaire");
+  await verifier('document.querySelector("#acquises strong")?.offsetWidth');
+  if (nombre === 24) {
+    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 14);
+    assert.equal(await lire('document.querySelector("#acquises").innerText.match(/3\\/3/g)?.length'), 5);
+    assert.equal(await lire("partieTest.xp"), 0);
+    await lire(`for (let i = 0; i < 27; i++) {
+      deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+    }`);
+  }
+  await clic("fermer");
+  if (nombre === 24) {
+    await verifier('partieTest.niveau === 26 && !document.querySelector("dialog").open');
+  }
+  if (nombre === 1) {
+    await verifier('partieTest.scene.isActive()');
+    await lire(`deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+      declencherMort(partieTest);`);
+    await attendre(100);
+    assert.deepEqual(await lire('[partieTest.xp, partieTest.cristaux.length]'), [0, 1]);
+    await appuyer("Enter", "Enter", 13);
+    await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
+    assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
+  }
+  await clic("quitter");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
+async function tester() {
+  // Ouvre le jeu sans serveur, vérifie les dimensions puis rejoue sur chaque écran.
+  const onglet = await envoyer("Target.createTarget", { url: "about:blank" });
+  const session = await envoyer("Target.attachToTarget", { targetId: onglet.targetId, flatten: true });
+  sessionId = session.sessionId;
+  await envoyer("Runtime.enable");
+  await envoyer("Page.navigate", { url: pathToFileURL(join(process.cwd(), "index.html")).href });
+  await verifier('document.querySelector("#infini")?.disabled === false');
+  await lire(`const creerDansLeJeu = creerEpee;
+    creerEpee = function (scene) {
+      // Garde la scène accessible au test sans ajouter de variable au jeu publié.
+      window.partieTest = scene;
+      creerDansLeJeu(scene);
+    };`);
+  await clic("ouvrir-histoire");
+  await clic("retour");
+  const complet = process.argv.includes("--complet");
+  const ecrans = complet ? [[360, 640], [844, 390], [1920, 1080]] : [[1200, 720]];
+  for (const [width, height] of ecrans) {
+    console.log("Vérification", width, height);
+    await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    await verifier('document.querySelector("canvas").width === innerWidth && document.querySelector("canvas").height === innerHeight');
+    await verifierEnfer();
+    await partie(complet ? 24 : 1);
+    if (complet) {
+      await partie(1);
+    }
+  }
+  assert.deepEqual(erreurs, []);
+}
+
+const limite = setTimeout(() => {
+  // Fait échouer le contrôle si Chrome ne répond plus.
+  process.exitCode = 1;
+  chrome.kill();
+}, 90000);
+
+chrome.on("close", () => {
+  // Supprime uniquement le profil temporaire de ce test.
+  clearTimeout(limite);
+  if (reponses.size > 0) {
+    process.exitCode = 1;
+  }
+  rmSync(profil, { recursive: true, force: true });
+});
+
+tester().finally(() => {
+  // Arrête le navigateur de test même si une vérification échoue.
+  chrome.kill();
+});

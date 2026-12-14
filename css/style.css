@@ -1,58 +1,351 @@
+@font-face {
+  font-family: "Jersey 10";
+  src: url("../assets/fonts/Jersey10-Regular.ttf");
+}
+
 body {
   margin: 0;
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background: #101010;
-  color: #bcbcbc;
-  font: 14px monospace;
+  background: #161635;
+  color: #fff6db;
+  font: clamp(16px, min(3.5dvh, 6vw), 48px)/1 "Jersey 10", monospace;
   text-align: center;
+}
+
+#menu {
+  min-height: 100dvh;
+  background: url("../assets/images/epoques.png") center bottom / 100% 100% no-repeat;
+}
+
+h1 {
+  margin: 0 0 6dvh;
+  padding-top: 12dvh;
+}
+
+h1 img {
+  display: block;
+  margin: auto;
+  width: min(85vw, 61dvh);
+}
+
+/* Les ombres décalées dessinent les coins carrés et le relief des boutons. */
+button {
+  --haut: #8177c4;
+  --bas: #282353;
+  position: relative;
+  display: block;
+  margin: 0 auto;
+  width: min(72vw, 9em);
+  padding: .38em 0;
+  border: 0;
+  color: inherit;
+  background: #393376;
+  box-shadow: inset 0 4px var(--haut), inset 0 -5px var(--bas),
+    4px 0 #181335, -4px 0 #181335, 0 -4px #181335, 0 6px #181335;
+  font: inherit;
+  font-size: 1.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button + button {
+  margin-top: max(14px, 2.5dvh);
+}
+
+#menu button:focus, header button:focus, header button:hover {
+  --haut: #fff3a7;
+  --bas: #e6853b;
+  outline: none;
+  color: #301838;
+  background: #ffcd56;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+button:active {
+  transform: translateY(3px);
+}
+
+button svg {
+  position: absolute;
+  left: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: .9em;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+#aide {
+  position: absolute;
+  bottom: 2dvh;
+  width: 100%;
+  margin: 0;
+  font-size: .8em;
+}
+
+/* En portrait, prolonger le ciel et garder la pyramide sous les commandes. */
+@media (max-aspect-ratio: 5/4) {
+  #menu {
+    background-color: #25226c;
+    background-image: linear-gradient(#25226c, transparent 30%), url("../assets/images/epoques.png");
+    background-size: 100% 75vw;
+  }
+
+  #aide {
+    position: static;
+    margin-top: 5dvh;
+  }
+}
+
+kbd {
+  display: inline-block;
+  padding: .08em .3em;
+  border: 2px solid #aba5d8;
+  font: inherit;
+}
+
+#histoire {
+  padding-top: 8dvh;
+}
+
+h2 {
+  margin: 0;
+  color: #ffda71;
+  font-size: 2em;
+  font-weight: normal;
+  text-shadow: 0 4px #231737;
+}
+
+#histoire p {
+  margin: .25em 0;
+}
+
+ol {
+  width: fit-content;
+  margin: 3dvh auto 4dvh;
+  padding: .5em 1.5em .5em 2.5em;
+  background: #211d51;
+  border: 3px solid #9687db;
+  list-style: decimal-leading-zero;
+  line-height: 1.6;
+  text-align: left;
+}
+
+li::marker {
+  color: #ffcf69;
+}
+
+#jeu {
+  position: fixed;
+  inset: 0;
+}
+
+/* Phaser doit pouvoir mesurer la fenêtre même pendant le menu. */
+#partie[hidden] + #jeu {
+  visibility: hidden;
+}
+
+header {
+  position: fixed;
+  z-index: 1;
+  inset: 14px 14px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(14px, 2.5dvh, 26px);
+}
+
+header h2 {
+  text-shadow: -2px 0 #181335, 2px 0 #181335, 0 -2px #181335, 0 3px #181335;
+}
+
+header button {
+  margin: 0;
+  width: auto;
+  padding: .25em .6em;
+}
+
+header button[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  header h2 {
+    display: none;
+  }
 }
 
 canvas {
   display: block;
-  image-rendering: pixelated;
-  width: min(94vw, 150dvh, 960px);
-  height: auto;
 }
 
 dialog {
-  width: min(440px, 85vw);
-  background: #252525;
-  color: white;
-  border: 1px solid #666;
+  box-sizing: border-box;
+  width: min(540px, 92vw);
+  padding: 1.2em;
+  background: #211d51;
+  color: #fff6db;
+  border: 4px solid #9687db;
+  box-shadow: 0 0 0 5px #181335, 0 10px #181335;
+  font-size: clamp(18px, 3dvh, 24px);
 }
 
 dialog::backdrop {
-  background: #000a;
+  background: #100d2bc9;
 }
 
-button {
-  background: #191919;
-  color: white;
-  border: 1px solid #777;
-  padding: 12px;
-  margin-top: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover, button:focus-visible {
-  border-color: white;
-  background: #343434;
+dialog h2 {
+  margin-bottom: .7em;
+  font-size: 1.7em;
 }
 
 #choix button {
   width: 100%;
+  padding: .8em 1em;
+  font: inherit;
   text-align: left;
+  text-transform: none;
+}
+
+/* Le fond reste sombre pour que les couleurs de rareté restent lisibles. */
+#choix button:hover {
+  background: #494288;
+}
+
+#choix button:focus-visible {
+  background: #302963;
+  color: #fff6db;
+  outline: 3px solid #ffcd56;
 }
 
 #choix strong {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: .2em;
+  font-size: 1.3em;
+  font-weight: normal;
+  text-shadow: 0 2px #181335;
 }
 
-#ouvrir:disabled {
-  opacity: 0.65;
-  cursor: default;
+#progression {
+  position: fixed;
+  z-index: 1;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 160px));
+  padding: 8px 12px;
+  color: #fff6db;
+  background: #211d51;
+  border: 2px solid #9687db;
+  box-shadow: 0 0 0 4px #181335;
+  font-size: clamp(17px, 2.5dvh, 23px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#niveau, #palier {
+  color: #78ffdb;
+}
+
+#palier {
+  margin: 0 0 .35em;
+  text-transform: uppercase;
+}
+
+#experience {
+  flex: 1;
+  min-width: 0;
+  height: 13px;
+  appearance: none;
+  border: 2px solid #100d2b;
+  background: #393376;
+}
+
+#experience::-webkit-progress-bar {
+  background: #393376;
+}
+
+#experience::-webkit-progress-value {
+  background: #32e2bc;
+  box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
+}
+
+#experience::-moz-progress-bar {
+  background: #32e2bc;
+}
+
+#acquises {
+  text-align: left;
+  line-height: 1.15;
+}
+
+#acquises div {
+  padding: .5em 0;
+  border-top: 2px solid #494288;
+}
+
+#acquises strong {
+  display: block;
+  font-size: 1.15em;
+  font-weight: normal;
+}
+
+dialog footer {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 1.3em;
+}
+
+dialog footer button {
+  margin: 0;
+  width: auto;
+  padding: .5em .8em;
+  font-size: 1em;
+}
+
+dialog footer button[hidden] {
+  display: none;
+}
+
+dialog footer button:hover, dialog footer button:focus-visible {
+  background: #494288;
+  outline: 3px solid #ffcd56;
+}
+
+@media (max-width: 880px) {
+  #progression {
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 560px) {
+  header {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  header button {
+    font-size: 15px;
+    padding: .5em .2em;
+  }
+
+  #progression {
+    width: calc(100vw - 64px);
+    gap: 6px;
+  }
+
+  dialog {
+    padding: .85em;
+  }
 }

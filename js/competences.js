@@ -7,43 +7,79 @@ const raretes = [
   { nom: "Mythique", poids: 0.5, couleur: "#ff8080" },
 ];
 
-// Chaque liste suit l'ordre des raretés, de commune à mythique.
+// Le rang désigne la rareté dans la liste ci-dessus, à partir de zéro.
 const universelles = [
-  { nom: "Sprint", effet: "+15 % de vitesse" },
-  { nom: "Petit gabarit", effet: "Taille réduite de 25 %" },
-  { nom: "Pas croisé", effet: "+25 % de vitesse en diagonale" },
-  { nom: "Échappée", effet: "+40 % de vitesse à moins de 80 px du bord" },
-  { nom: "Bénédiction", effet: "Poids des légendaires et mythiques doublé" },
-  { nom: "Passe-muraille", effet: "Traverse les bords pour ressortir à l’opposé" },
+  { rang: 0, nom: "Sprint", effet: "+15 % de vitesse" },
+  { rang: 2, nom: "Pas croisé", effet: "+25 % de vitesse en diagonale" },
+  { rang: 3, nom: "Recharge rapide", effet: "Recharge du dash en 3 s au lieu de 4 s" },
+  { rang: 4, nom: "Bénédiction", effet: "Probas des compétences des légendaires et mythiques doublé" },
+  { rang: 5, nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px" },
+];
+
+const competencesEpee = [
+  { rang: 0, nom: "Tranchant", effet: "L’épée inflige 45 dégâts au lieu de 30" },
+  { rang: 1, nom: "Agilité", effet: "+20 % de vitesse d’attaque" },
+  { rang: 2, nom: "Grande lame", effet: "+30 % de longueur de lame" },
+  { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers le curseur" },
+  { rang: 4, nom: "Vampire", effet: "Récupère 1 PV toutes les 5 éliminations" },
+  { rang: 4, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
+  { rang: 4, nom: "Parade", effet: "La lame détruit les projectiles qu’elle touche" },
+  { rang: 5, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
+  { rang: 5, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
 ];
 
 const competencesParArme = {
-  epee: ["Tranchant", "Agilité", "Grande lame", "Onde de choc", "Danse des lames", "Excalibur"],
   pistolet: ["Puissance", "Précision", "Ricochet", "Double détente", "Jugement", "Singularité"],
   minigun: ["Frénésie", "Réserve", "Perforation", "Incendiaire", "Saturation", "Infinité"],
 };
 
-function tirerCompetences(arme, acquises, hasard = Math.random) {
+// La première valeur correspond au joueur sans bonus, les suivantes aux niveaux 1 à 3.
+const recharges = [4000, 3000, 2500, 2000];
+const distancesDash = [120, 180, 240, 300];
+
+function decrireEffet(competence, niveau) {
+  // Affiche le bonus total du niveau, sans additionner les anciens bonus.
+  if (niveau === 1) {
+    return competence.effet;
+  }
+  switch (competence.nom) {
+    case "Sprint":
+      return "+" + 15 * niveau + " % de vitesse";
+    case "Pas croisé":
+      return "+" + 25 * niveau + " % de vitesse en diagonale";
+    case "Recharge rapide":
+      return "Recharge du dash en " + (recharges[niveau] / 1000).toLocaleString("fr") + " s";
+    case "Bénédiction":
+      return "Chances relatives des légendaires et mythiques × " + (niveau + 1);
+    case "Dash prolongé":
+      return "Dash de " + distancesDash[niveau] + " px";
+  }
+}
+
+function tirerCompetences(arme, niveaux, hasard = Math.random) {
   // Propose jusqu’à trois compétences, dont deux de l’arme si possible.
   const choix = [];
 
   function piocher(liste, nombre) {
     // Tire les compétences selon leur poids et retire chaque choix de la liste.
     const disponibles = [];
-    for (let rang = 0; rang < liste.length; rang++) {
-      const competence = liste[rang];
-      if (acquises.includes(competence.nom)) {
+    for (const competence of liste) {
+      const rang = competence.rang;
+      const niveau = niveaux[competence.nom] || 0;
+      const maximum = liste === universelles ? 3 : 1;
+      if (niveau >= maximum) {
         continue;
       }
 
       const rarete = raretes[rang];
       let poids = rarete.poids;
-      if (rang >= 4 && acquises.includes("Bénédiction")) {
-        poids *= 2;
+      if (rang >= 4) {
+        poids *= 1 + (niveaux["Bénédiction"] || 0);
       }
       disponibles.push({
         nom: competence.nom,
-        effet: competence.effet,
+        niveau: niveau + 1,
+        effet: decrireEffet(competence, niveau + 1),
         rarete: rarete,
         poids: poids,
       });
@@ -66,14 +102,170 @@ function tirerCompetences(arme, acquises, hasard = Math.random) {
     }
   }
 
-  if (Object.hasOwn(competencesParArme, arme)) {
+  if (arme === "epee") {
+    piocher(competencesEpee, 2);
+  } else if (Object.hasOwn(competencesParArme, arme)) {
     const competencesArme = [];
     for (const nom of competencesParArme[arme]) {
-      competencesArme.push({ nom: nom, effet: arme });
+      competencesArme.push({ nom: nom, effet: arme, rang: competencesArme.length });
     }
     piocher(competencesArme, 2);
   }
 
   piocher(universelles, 3 - choix.length);
   return choix;
+}
+
+function preparerCompetences(scene) {
+  // Prépare l’inventaire et les choix gagnés en montant de niveau.
+  const niveaux = {};
+  const arme = scene.joueur.arme === "epee" ? competencesEpee : [];
+  scene.competences = niveaux;
+  let choixRestants = 0;
+  const palier = document.querySelector("#palier");
+  const inventaire = document.querySelector("#inventaire");
+  const menu = document.querySelector("dialog");
+  const titre = document.querySelector("#titre");
+  const choix = document.querySelector("#choix");
+  const acquises = document.querySelector("#acquises");
+  const basculer = document.querySelector("#basculer");
+  const fermer = document.querySelector("#fermer");
+  choix.replaceChildren();
+
+  function afficherInventaire() {
+    // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
+    acquises.replaceChildren();
+    for (const competence of [...universelles, ...arme]) {
+      const niveau = niveaux[competence.nom];
+      if (niveau) {
+        const ligne = document.createElement("div");
+        const nom = document.createElement("strong");
+        nom.style.color = raretes[competence.rang].couleur;
+        nom.textContent = competence.nom + " · Niv. " + niveau + (arme.includes(competence) ? "/1" : "/3");
+        ligne.append(nom, decrireEffet(competence, niveau));
+        acquises.append(ligne);
+      }
+    }
+    if (acquises.childElementCount === 0) {
+      acquises.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
+    }
+  }
+
+  function apprendre(competence) {
+    // Remplace le niveau précédent et ferme le choix jusqu’au prochain tirage.
+    niveaux[competence.nom] = competence.niveau;
+    choix.replaceChildren();
+    choixRestants--;
+    if (choixRestants > 0) {
+      afficher(false);
+    } else {
+      menu.close();
+    }
+  }
+
+  scene.proposerCompetences = (gains) => {
+    // Réserve un choix par niveau, dans la limite des améliorations encore disponibles.
+    let disponibles = 0;
+    for (const bonus of universelles) {
+      disponibles += 3 - (niveaux[bonus.nom] || 0);
+    }
+    for (const bonus of arme) {
+      if (!niveaux[bonus.nom]) {
+        disponibles++;
+      }
+    }
+    choixRestants = Math.min(gains, disponibles);
+    if (choixRestants > 0) {
+      afficher(false);
+    }
+  };
+
+  function afficherChoix() {
+    // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
+    if (choix.childElementCount > 0) {
+      return;
+    }
+    for (const competence of tirerCompetences(scene.joueur.arme, niveaux)) {
+      const bouton = document.createElement("button");
+      const nom = document.createElement("strong");
+      nom.style.color = competence.rarete.couleur;
+      nom.textContent = competence.nom + " · " + competence.rarete.nom + " · Niv. " + competence.niveau;
+      bouton.append(nom, competence.effet);
+      bouton.onclick = () => {
+        // Applique uniquement le bonus sélectionné.
+        apprendre(competence);
+      };
+      choix.append(bouton);
+    }
+  }
+
+  function afficher(voirInventaire) {
+    // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
+    choix.hidden = voirInventaire;
+    acquises.hidden = !voirInventaire;
+    palier.hidden = voirInventaire;
+    basculer.hidden = choixRestants === 0;
+    fermer.hidden = choixRestants > 0;
+    if (voirInventaire) {
+      titre.textContent = "Inventaire";
+      basculer.textContent = "Retour au choix";
+      afficherInventaire();
+    } else {
+      palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
+      titre.textContent = "Choisis une compétence";
+      basculer.textContent = "Inventaire (I)";
+      afficherChoix();
+    }
+    if (!menu.open) {
+      scene.scene.pause();
+      menu.showModal();
+    }
+    if (voirInventaire && choixRestants > 0) {
+      basculer.focus();
+    } else if (voirInventaire) {
+      fermer.focus();
+    } else {
+      choix.firstElementChild.focus();
+    }
+  }
+
+  menu.oncancel = (event) => {
+    // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
+    if (choixRestants > 0) {
+      event.preventDefault();
+      afficher(false);
+    }
+  };
+  inventaire.onclick = () => {
+    // Consulte les bonus de la partie en cours.
+    afficher(true);
+  };
+  basculer.onclick = () => {
+    // Affiche l’autre vue du menu.
+    afficher(acquises.hidden);
+  };
+  fermer.onclick = () => {
+    // Ferme l’inventaire ouvert pendant la partie.
+    menu.close();
+  };
+  menu.onclose = () => {
+    // Relance la partie après un choix ou une fermeture avec Échap.
+    scene.scene.resume();
+  };
+  menu.onkeydown = (event) => {
+    // Pendant la pause, I alterne entre le choix et l’inventaire.
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (event.key === "Escape" && choixRestants > 0) {
+      event.preventDefault();
+      afficher(false);
+    } else if (event.code === "KeyI" && choixRestants > 0) {
+      afficher(acquises.hidden);
+    }
+  };
+  scene.input.keyboard.on("keydown-I", () => {
+    // Ouvre l’inventaire au clavier.
+    inventaire.click();
+  });
 }

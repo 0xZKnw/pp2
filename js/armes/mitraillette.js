@@ -1,10 +1,7 @@
 const mitraillette = {
   id: "minigun",
-  nom: "Mitraillette",
-  delai: 100,
-
-  attaquer(scene, directionX, directionY) {
-    // Tire de petits projectiles à cadence rapide.
-    lancerProjectile(scene, directionX, directionY, "balleRapide");
-  },
+  delai: 100, // Millisecondes entre deux tirs.
+  degats: 10,
+  balle: "balleRapide",
+  rayon: 2,
 };

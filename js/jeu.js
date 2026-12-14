@@ -1,155 +1,164 @@
-function create() {
-  // Crée le joueur et prépare les commandes du jeu et du menu.
-  creerSprites(this);
-  this.joueur = this.add.image(480, 270, "joueur");
-  this.armeVisible = this.add.image(480, 270, "pistolet");
-  this.armeVisible.setOrigin(-0.2, 0.5).setVisible(false);
+function adapterEcran() {
+  // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
+  const largeur = this.scale.width;
+  const hauteur = this.scale.height;
+  this.bulleDash.setPosition(largeur - 36, hauteur - 36);
+  this.inventaireArmes.setPosition(largeur / 2, hauteur - 92);
+  this.barreVie.setPosition(20, hauteur - 42);
+  this.prairie.setSize(largeur, hauteur);
+  positionnerPrairie(this);
+}
+
+function positionnerPrairie(scene) {
+  // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
+  const prairie = scene.prairie;
+  prairie.tilePositionX = Math.round(scene.joueur.x - prairie.width / 2);
+  prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
+}
+
+function preparerPleinEcran(clavier) {
+  // Active le bouton et le raccourci si le navigateur autorise le plein écran.
+  const bouton = document.querySelector("#plein-ecran");
+  if (!document.fullscreenEnabled) {
+    return;
+  }
+  bouton.hidden = false;
+  bouton.onclick = async () => {
+    // Agrandit toute la page pour garder le menu accessible pendant la partie.
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      bouton.textContent = "Plein écran refusé · Réessayer (F)";
+    }
+  };
+  document.onfullscreenchange = () => {
+    // Actualise aussi le bouton quand Échap ferme le plein écran.
+    bouton.textContent = document.fullscreenElement ? "Quitter (F)" : "Plein écran (F)";
+  };
+  clavier.on("keydown-F", (event) => {
+    // Ignore les répétitions et les raccourcis du navigateur.
+    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      bouton.click();
+    }
+  });
+}
+
+function preload() {
+  // Charge le sol, le cristal, l’épée et les 16 images du personnage.
+  this.load.image("prairie", "assets/images/prairie.png");
+  this.load.image("cristal", "assets/images/cristal.png");
+  this.load.image("epee", "assets/images/epee.png");
+  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
+    frameWidth: 32,
+    frameHeight: 48,
+  });
+}
+
+function create(options) {
+  // Prépare une nouvelle partie et le retour au menu principal.
+  quitter.onclick = () => {
+    // Quitte la scène de jeu.
+    this.scene.start("menu");
+  };
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
+  this.joueur = this.add.sprite(0, 0, "joueur-attente");
+  this.joueur.setScale(2);
+  this.joueur.pvMax = 100;
+  this.joueur.pv = 100;
+  this.joueur.prochainDegat = 0;
+  this.estMort = false;
+  this.joueur.anims.create({
+    key: "attente",
+    frames: "joueur-attente",
+    duration: 1280, // En millisecondes, pour les 16 images.
+    repeat: -1,
+  });
+  this.joueur.play("attente");
+  creerEpee(this);
+  preparerArmes(this);
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
   this.dashRestant = 0;
   this.bulleDash = this.add.graphics();
-  this.bulleDash.setPosition(this.scale.width - 36, this.scale.height - 36);
   this.bulleDash.setScrollFactor(0);
-  creerInventaire(this);
-  this.events.on("postupdate", () => {
-    // Place l’arme après le déplacement du personnage, même pendant le dash.
-    if (!this.curseur || this.arme === epee) {
-      this.armeVisible.setVisible(false);
-      return;
-    }
-    const dx = this.curseur.x - this.joueur.x;
-    const dy = this.curseur.y - this.joueur.y;
-    this.armeVisible.setVisible(true);
-    this.armeVisible.setPosition(this.joueur.x, this.joueur.y);
-    this.armeVisible.setFlipY(dx < 0);
-    this.armeVisible.rotation = Math.atan2(dy, dx);
+  this.barreVie = this.add.graphics();
+  this.barreVie.setScrollFactor(0);
+  this.cameras.main.startFollow(this.joueur);
+  adapterEcran.call(this);
+  dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
+  this.scale.on("resize", adapterEcran, this);
+  this.events.once("shutdown", () => {
+    // Ne plus redimensionner la prairie de la partie quittée lors d’un redimensionnement.
+    this.scale.off("resize", adapterEcran, this);
   });
-  this.input.on("pointermove", (curseur) => {
-    // Attend le premier mouvement pour éviter de viser le coin par défaut.
-    this.curseur = curseur;
-  });
-  this.competences = [];
-  const ouvrir = document.querySelector("#ouvrir");
-  const menu = document.querySelector("dialog");
-  const liste = document.querySelector("#choix");
-  ouvrir.disabled = false;
-  ouvrir.onclick = () => {
-    // Met le jeu en pause et affiche les choix conservés ou un nouveau tirage.
-    if (menu.open) {
-      return;
-    }
-    if (liste.childElementCount === 0) {
-      const choix = tirerCompetences(this.joueur.arme, this.competences);
-      for (const competence of choix) {
-        const bouton = document.createElement("button");
-        const titre = document.createElement("strong");
-        titre.style.color = competence.rarete.couleur;
-        titre.textContent = competence.nom + " · " + competence.rarete.nom;
-        bouton.append(titre, competence.effet);
-        bouton.onclick = () => {
-          // Applique le choix et met à jour le nombre de compétences acquises.
-          this.competences.push(competence.nom);
-          if (competence.nom === "Petit gabarit") {
-            this.joueur.setScale(0.75);
-          }
-          liste.replaceChildren();
-          menu.close();
-          ouvrir.textContent = "Compétences (C) · " + this.competences.length;
-          ouvrir.disabled = true;
-          for (const universelle of universelles) {
-            if (!this.competences.includes(universelle.nom)) {
-              ouvrir.disabled = false;
-              break;
-            }
-          }
-        };
-        liste.append(bouton);
-      }
-    }
-    this.scene.pause();
-    menu.showModal();
-  };
-  menu.onclose = () => {
-    // Relance le jeu à la fermeture du menu, même sans sélection.
-    this.scene.resume();
-  };
-  this.input.keyboard.on("keydown-C", () => {
-    // Utilise le même bouton pour ouvrir le menu au clavier.
-    ouvrir.click();
-  });
+  preparerPleinEcran(this.input.keyboard);
+  preparerCompetences(this);
+  preparerExperience(this);
+  this.ennemis = [];
+  this.projectiles = [];
+  this.telegraphes = this.add.graphics();
+  this.enfer = options.enfer;
+  this.tempsEnfer = 0;
+  const nombreInitial = this.enfer ? 100 : 2;
+  for (let i = 0; i < nombreInitial; i++) {
+    ajouterEnnemi(this);
+  }
+  this.delaiSpawnEnnemis = 2500;
+  this.prochainSpawnEnnemi = this.enfer ? 1000 : 2500;
 }
 
-function creerInventaire(scene) {
-  // Affiche les trois emplacements et équipe la première arme.
-  const armes = [epee, pistolet, mitraillette];
-  const etiquettes = [];
-  let x = 16;
-  for (let i = 0; i < armes.length; i++) {
-    const texte = (i + 1) + "     " + armes[i].nom;
-    const etiquette = scene.add.text(x, scene.scale.height - 44, texte, {
-      fontFamily: "monospace", fontSize: "16px", padding: { x: 10, y: 6 },
-    });
-    etiquette.setScrollFactor(0).setDepth(10);
-    const icone = scene.add.image(x + 38, etiquette.y + 14, armes[i].id);
-    icone.setDisplaySize(26, 12).setDepth(11).setScrollFactor(0);
-    etiquettes.push(etiquette);
-    x += etiquette.width + 6;
-  }
+// Dessine la barre de vie du joueur en bas à gauche de l’écran.
+function dessinerBarreVie(barre, pv, pvMax) {
+  barre.clear();
+  const largeur = 160;
+  const hauteur = 16;
+  const ratio = Math.max(0, pv / pvMax);
 
-  function equiper(index) {
-    // Remplace le rythme de l’ancienne arme et souligne le choix actif.
-    if (scene.arme === armes[index]) {
-      return;
-    }
-    if (scene.minuteurAttaque) {
-      scene.minuteurAttaque.remove();
-    }
-    scene.arme = armes[index];
-    scene.joueur.arme = scene.arme.id;
-    scene.armeVisible.setTexture(scene.arme.id);
-    for (let i = 0; i < etiquettes.length; i++) {
-      if (i === index) {
-        etiquettes[i].setBackgroundColor("#ffc568").setColor("#191919");
-      } else {
-        etiquettes[i].setBackgroundColor("#191919").setColor("#bcbcbc");
-      }
-    }
-    scene.minuteurAttaque = scene.time.addEvent({
-      delay: scene.arme.delai,
-      loop: true,
-      callback: attaquer,
-      callbackScope: scene,
-    });
-  }
-
-  equiper(0);
-  scene.input.keyboard.on("keydown", (touche) => {
-    // Utilise la position physique des touches, y compris sur un clavier AZERTY.
-    for (let i = 0; i < armes.length; i++) {
-      const numero = i + 1;
-      if (touche.code === "Digit" + numero || touche.code === "Numpad" + numero) {
-        equiper(i);
-      }
-    }
-  });
+  barre.fillStyle(0x181818);
+  barre.fillRect(0, 0, largeur, hauteur);
+  barre.fillStyle(0xe04f4f);
+  barre.fillRect(2, 2, (largeur - 4) * ratio, hauteur - 4);
+  barre.lineStyle(2, 0xbcbcbc);
+  barre.strokeRect(0, 0, largeur, hauteur);
 }
 
-function attaquer() {
-  // Calcule la direction du curseur et la transmet à l’arme active.
-  const curseur = this.curseur;
-  if (!curseur) {
-    return;
-  }
-  const joueur = this.joueur;
-  const dx = curseur.x - joueur.x;
-  const dy = curseur.y - joueur.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance === 0) {
-    return;
-  }
+// Fige la partie, affiche l’écran de mort et permet de relancer avec Entrée.
+function declencherMort(scene) {
+  scene.estMort = true;
+  scene.joueur.anims.stop();
+  scene.joueur.setTint(0x777777);
 
-  this.arme.attaquer(this, dx / distance, dy / distance);
+  const centreX = scene.scale.width / 2;
+  const centreY = scene.scale.height / 2;
+  scene.add
+    .text(centreX, centreY - 16, "Vous êtes mort", {
+      fontSize: "36px",
+      color: "#ffffff",
+      backgroundColor: "#181818",
+      padding: { x: 16, y: 8 },
+    })
+    .setOrigin(0.5)
+    .setScrollFactor(0);
+  scene.add
+    .text(centreX, centreY + 34, "Entrée pour rejouer · Échap pour le menu", {
+      fontSize: "16px",
+      color: "#bcbcbc",
+      backgroundColor: "#181818",
+      padding: { x: 12, y: 6 },
+    })
+    .setOrigin(0.5)
+    .setScrollFactor(0);
+
+  scene.input.keyboard.once("keydown-ENTER", () => {
+    // Recommence dans le mode choisi avec une difficulté remise à zéro.
+    scene.scene.restart({ enfer: scene.enfer });
+  });
 }
 
 function dessinerRecharge(bulle, progression) {
@@ -159,21 +168,23 @@ function dessinerRecharge(bulle, progression) {
     return;
   }
 
-  for (let i = 0; i < 36; i++) {
-    const angle = (i / 36) * 2 * Math.PI - Math.PI / 2;
-    const x = Math.round(6 * Math.cos(angle)) * 3;
-    const y = Math.round(6 * Math.sin(angle)) * 3;
-    if (i / 36 < progression) {
-      bulle.fillStyle(0x80f8ef);
-    } else {
-      bulle.fillStyle(0x64688f);
-    }
-    bulle.fillRect(x, y, 3, 3);
-  }
+  const rayon = 18;
+  bulle.lineStyle(3, 0x484848);
+  bulle.strokeCircle(0, 0, rayon);
+
+  const debut = -Math.PI / 2;
+  bulle.lineStyle(3, 0xbcbcbc);
+  bulle.beginPath();
+  bulle.arc(0, 0, rayon, debut, debut + progression * 2 * Math.PI);
+  bulle.strokePath();
 }
 
 function update(temps, delta) {
   // Déplace le joueur selon les touches, ses compétences et le temps écoulé.
+  if (this.estMort) {
+    return;
+  }
+
   const touches = this.touches;
   let x = 0;
   let y = 0;
@@ -189,68 +200,86 @@ function update(temps, delta) {
   if (touches.Z.isDown || touches.UP.isDown) {
     y--;
   }
-  if (Phaser.Input.Keyboard.JustDown(touches.SHIFT) && (x !== 0 || y !== 0) && temps >= this.prochainDash) {
+  const demandeDash = Phaser.Input.Keyboard.JustDown(touches.SHIFT);
+  const enMouvement = x !== 0 || y !== 0;
+  if (demandeDash && enMouvement && temps >= this.prochainDash) {
     this.dashX = x;
     this.dashY = y;
-    this.dashRestant = 120;
+    this.dashRestant = distancesDash[this.competences["Dash prolongé"] || 0];
+    this.rechargeDash = recharges[this.competences["Recharge rapide"] || 0];
     this.prochainDash = temps + this.rechargeDash;
   }
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
-
-  if (x === 0 && y === 0 && this.dashRestant <= 0) {
-    return;
+  if (this.enfer) {
+    avancerEnfer(this, delta);
+  } else if (temps >= this.prochainSpawnEnnemi) {
+    ajouterEnnemi(this);
+    this.delaiSpawnEnnemis = Math.max(700, this.delaiSpawnEnnemis - 50);
+    this.prochainSpawnEnnemi = temps + this.delaiSpawnEnnemis;
   }
+  const personnages = this.ennemis.concat(this.joueur);
+  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
-  const largeur = this.scale.width;
-  const hauteur = this.scale.height;
-  let vitesse = 240;
-  if (this.competences.includes("Sprint")) {
-    vitesse *= 1.15;
-  }
-  if (x !== 0 && y !== 0 && this.competences.includes("Pas croisé")) {
-    vitesse *= 1.25;
-  }
-  const distanceAuBord = Math.min(joueur.x, joueur.y, largeur - joueur.x, hauteur - joueur.y);
-  if (distanceAuBord < 80 && this.competences.includes("Échappée")) {
-    vitesse *= 1.4;
+  if (enMouvement || this.dashRestant > 0) {
+    avancerJoueur(this, x, y, delta, personnages);
+  } else {
+    repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
+  const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
+  const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
+  if (degatsContact || degatsProjectile) {
+    dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
+    if (joueur.pv <= 0) {
+      declencherMort(this);
+      return;
+    }
+  }
+
+  positionnerPrairie(this);
+}
+
+function avancerJoueur(scene, x, y, delta, personnages) {
+  // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
+  const joueur = scene.joueur;
+  const sprint = scene.competences.Sprint || 0;
+  const diagonale = scene.competences["Pas croisé"] || 0;
+  let vitesse = 240 * (1 + 0.15 * sprint);
+  if (x !== 0 && y !== 0) {
+    vitesse *= 1 + 0.25 * diagonale;
+  }
   let distance = (vitesse * delta) / 1000;
-  if (this.dashRestant > 0) {
+  if (scene.dashRestant > 0) {
     // On garde la direction de départ et on avance de 1 pixel par milliseconde.
-    x = this.dashX;
-    y = this.dashY;
-    distance = Math.min(delta, this.dashRestant);
-    this.dashRestant -= distance;
+    x = scene.dashX;
+    y = scene.dashY;
+    distance = Math.min(delta, scene.dashRestant);
+    scene.dashRestant -= distance;
   }
 
   // La division évite de gagner de la vitesse en diagonale.
   const pas = distance / Math.hypot(x, y);
-  const prochainX = joueur.x + x * pas;
-  const prochainY = joueur.y + y * pas;
-  if (this.competences.includes("Passe-muraille")) {
-    joueur.x = Phaser.Math.Wrap(prochainX, 0, largeur);
-    joueur.y = Phaser.Math.Wrap(prochainY, 0, hauteur);
-  } else {
-    const bord = joueur.displayWidth / 2;
-    joueur.x = Phaser.Math.Clamp(prochainX, bord, largeur - bord);
-    joueur.y = Phaser.Math.Clamp(prochainY, bord, hauteur - bord);
-  }
+  deplacerCarre(joueur, x * pas, y * pas, personnages, true);
 }
 
 if (window.Phaser) {
   new Phaser.Game({
     type: Phaser.CANVAS,
-    pixelArt: true,
     parent: "jeu",
-    width: 960,
-    height: 540,
-    backgroundColor: "#252525",
-    scene: { create, update },
+    scale: { mode: Phaser.Scale.RESIZE },
+    backgroundColor: "#509e4e",
+    pixelArt: true,
+    // Sans cette option, le navigateur bloque les images quand la page est ouverte en file://.
+    loader: { imageLoadType: "HTMLImageElement" },
+    scene: [
+      { key: "menu", create: creerMenu },
+      { key: "infini", preload, create, update },
+    ],
   });
 } else {
-  document.querySelector("#ouvrir").textContent = "Phaser indisponible. Vérifiez votre connexion et rechargez la page.";
+  document.querySelector("#aide").textContent =
+    "Phaser indisponible. Vérifiez votre connexion et rechargez la page.";
 }
