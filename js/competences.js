@@ -16,8 +16,19 @@ const universelles = [
   { rang: 5, nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px" },
 ];
 
+const competencesEpee = [
+  { rang: 0, nom: "Tranchant", effet: "L’épée inflige 45 dégâts au lieu de 30" },
+  { rang: 1, nom: "Agilité", effet: "+20 % de vitesse d’attaque" },
+  { rang: 2, nom: "Grande lame", effet: "+30 % de longueur de lame" },
+  { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers le curseur" },
+  { rang: 4, nom: "Vampire", effet: "Récupère 1 PV toutes les 5 éliminations" },
+  { rang: 4, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
+  { rang: 4, nom: "Parade", effet: "La lame détruit les projectiles qu’elle touche" },
+  { rang: 5, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
+  { rang: 5, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
+];
+
 const competencesParArme = {
-  epee: ["Tranchant", "Agilité", "Grande lame", "Onde de choc", "Danse des lames", "Excalibur"],
   pistolet: ["Puissance", "Précision", "Ricochet", "Double détente", "Jugement", "Singularité"],
   minigun: ["Frénésie", "Réserve", "Perforation", "Incendiaire", "Saturation", "Infinité"],
 };
@@ -91,7 +102,9 @@ function tirerCompetences(arme, niveaux, hasard = Math.random) {
     }
   }
 
-  if (Object.hasOwn(competencesParArme, arme)) {
+  if (arme === "epee") {
+    piocher(competencesEpee, 2);
+  } else if (Object.hasOwn(competencesParArme, arme)) {
     const competencesArme = [];
     for (const nom of competencesParArme[arme]) {
       competencesArme.push({ nom: nom, effet: arme, rang: competencesArme.length });
@@ -106,6 +119,7 @@ function tirerCompetences(arme, niveaux, hasard = Math.random) {
 function preparerCompetences(scene) {
   // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
+  const arme = scene.joueur.arme === "epee" ? competencesEpee : [];
   scene.competences = niveaux;
   let choixRestants = 0;
   const palier = document.querySelector("#palier");
@@ -121,13 +135,13 @@ function preparerCompetences(scene) {
   function afficherInventaire() {
     // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
     acquises.replaceChildren();
-    for (const competence of universelles) {
+    for (const competence of [...universelles, ...arme]) {
       const niveau = niveaux[competence.nom];
       if (niveau) {
         const ligne = document.createElement("div");
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
-        nom.textContent = competence.nom + " · Niv. " + niveau + "/3";
+        nom.textContent = competence.nom + " · Niv. " + niveau + (arme.includes(competence) ? "/1" : "/3");
         ligne.append(nom, decrireEffet(competence, niveau));
         acquises.append(ligne);
       }
@@ -154,6 +168,11 @@ function preparerCompetences(scene) {
     let disponibles = 0;
     for (const bonus of universelles) {
       disponibles += 3 - (niveaux[bonus.nom] || 0);
+    }
+    for (const bonus of arme) {
+      if (!niveaux[bonus.nom]) {
+        disponibles++;
+      }
     }
     choixRestants = Math.min(gains, disponibles);
     if (choixRestants > 0) {

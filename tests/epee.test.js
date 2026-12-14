@@ -80,3 +80,19 @@ test("la lame décrit un demi-tour sans saut à chaque inversion", () => {
     }
   }
 });
+
+test("Excalibur couvre chaque tour même si le curseur bouge", () => {
+  // Contrôle chaque milliseconde de deux tours en sens inverses.
+  const scene = sceneDeTest();
+  scene.competences = { Excalibur: 1 };
+  for (let i = 0; i < 1000; i++) {
+    scene.input.activePointer.x = i % 2 === 0 ? 200 : 600;
+    scene.animer(scene, 1);
+    const [debut, fin] = scene.coups[i];
+    const sens = i < 500 ? 1 : -1;
+    assert.ok(Math.abs(fin - debut - sens * 2 * Math.PI / 500) < 1e-12);
+    if (i > 0) {
+      assert.equal(debut, scene.coups[i - 1][1]);
+    }
+  }
+});
