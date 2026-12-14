@@ -75,13 +75,54 @@ async function clic(id) {
   await lire(bouton + '.click()');
 }
 
+async function verifierEpee() {
+  // Déplace la souris sans cliquer et contrôle les objets réellement affichés par Phaser.
+  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 51');
+  const [x, y] = await lire('[innerWidth / 2, innerHeight / 2]');
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: y - 100 });
+  await verifier('partieTest.visee < 0 && partieTest.epee.depth < partieTest.joueur.depth');
+  assert.ok(await lire('partieTest.grille.depth < partieTest.trace.depth && partieTest.trace.depth < partieTest.epee.depth'));
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 120, y });
+  await verifier('partieTest.epee.depth > partieTest.joueur.depth');
+  await lire('window.sensInitial = partieTest.sensCoup');
+  await verifier('partieTest.sensCoup !== window.sensInitial');
+
+  const survivants = await lire(`(() => {
+    // Utilise quatre carrés indépendants de la vague aléatoire du jeu.
+    const devant = partieTest.add.rectangle(70, 0, 20, 20);
+    const cote = partieTest.add.rectangle(50, 50, 20, 20);
+    const derriere = partieTest.add.rectangle(-70, 0, 20, 20);
+    const loin = partieTest.add.rectangle(130, 0, 20, 20);
+    const test = {
+      ennemis: [devant, cote, derriere, loin],
+      joueur: { x: 0, y: 0 },
+      visee: 0,
+      tweens: partieTest.tweens,
+    };
+    toucherEnnemis(test, -Math.PI / 3, Math.PI / 3);
+    const positions = [];
+    for (const ennemi of test.ennemis) {
+      positions.push(ennemi.x);
+      ennemi.destroy();
+    }
+    return positions;
+  })()`);
+  assert.deepEqual(survivants, [-70, 130]);
+}
+
 async function partie(nombre) {
   // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
   await clic("infini");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && !document.getElementById("ouvrir").disabled');
+  if (nombre === 1) {
+    await verifierEpee();
+  }
   await clic("inventaire");
   await verifier('document.querySelector("dialog").open && !document.querySelector("#acquises strong")');
+  const tempsPause = await lire("partieTest.tempsCoup");
+  await attendre(100);
+  assert.equal(await lire("partieTest.tempsCoup"), tempsPause);
   await clic("basculer");
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
@@ -116,6 +157,12 @@ async function tester() {
   await envoyer("Runtime.enable");
   await envoyer("Page.navigate", { url: pathToFileURL(join(process.cwd(), "index.html")).href });
   await verifier('document.querySelector("#infini")?.disabled === false');
+  await lire(`const creerDansLeJeu = creerEpee;
+    creerEpee = function (scene) {
+      // Garde la scène accessible au test sans ajouter de variable au jeu publié.
+      window.partieTest = scene;
+      creerDansLeJeu(scene);
+    };`);
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");
