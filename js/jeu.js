@@ -57,7 +57,7 @@ function preload() {
   });
 }
 
-function create() {
+function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
   quitter.onclick = () => {
     // Quitte la scène de jeu.
@@ -101,11 +101,14 @@ function create() {
   this.ennemis = [];
   this.projectiles = [];
   this.telegraphes = this.add.graphics();
-  for (let i = 0; i < 2; i++) {
+  this.enfer = options.enfer;
+  this.tempsEnfer = 0;
+  const nombreInitial = this.enfer ? 100 : 2;
+  for (let i = 0; i < nombreInitial; i++) {
     ajouterEnnemi(this);
   }
   this.delaiSpawnEnnemis = 2500;
-  this.prochainSpawnEnnemi = 2500;
+  this.prochainSpawnEnnemi = this.enfer ? 1000 : 2500;
 }
 
 // Dessine la barre de vie du joueur en bas à gauche de l’écran.
@@ -151,7 +154,8 @@ function declencherMort(scene) {
     .setScrollFactor(0);
 
   scene.input.keyboard.once("keydown-ENTER", () => {
-    scene.scene.restart();
+    // Recommence dans le mode choisi avec une difficulté remise à zéro.
+    scene.scene.restart({ enfer: scene.enfer });
   });
 }
 
@@ -206,7 +210,9 @@ function update(temps, delta) {
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
-  if (temps >= this.prochainSpawnEnnemi) {
+  if (this.enfer) {
+    avancerEnfer(this, delta);
+  } else if (temps >= this.prochainSpawnEnnemi) {
     ajouterEnnemi(this);
     this.delaiSpawnEnnemis = Math.max(700, this.delaiSpawnEnnemis - 50);
     this.prochainSpawnEnnemi = temps + this.delaiSpawnEnnemis;

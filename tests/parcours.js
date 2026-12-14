@@ -206,8 +206,39 @@ async function verifierEpee() {
 async function appuyer(key, code, numero) {
   // Envoie une pression et un relâchement du clavier à Chrome.
   for (const type of ["keyDown", "keyUp"]) {
-    await envoyer("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: numero });
+    await envoyer("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: numero,
+      text: key === "Enter" && type === "keyDown" ? "\r" : "" });
   }
+}
+
+async function verifierEnfer() {
+  // Lance Enfer au clavier et simule les paliers sans attendre une minute.
+  await lire('document.querySelector("#ouvrir-histoire").focus()');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "enfer"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  const bilan = await lire(`(() => {
+    // Mesure la limite, les dégâts conservés et les PV d’un renfort.
+    const scene = partieTest;
+    const cible = scene.ennemis[0];
+    const valeurs = [scene.ennemis.length, cible.pv];
+    cible.pv -= 5;
+    avancerEnfer(scene, 29999 - scene.tempsEnfer);
+    valeurs.push(scene.ennemis.length, cible.pv);
+    avancerEnfer(scene, 1);
+    valeurs.push(cible.pv, cible.pvMax);
+    scene.ennemis.pop().destroy();
+    avancerEnfer(scene, 30000);
+    valeurs.push(scene.ennemis.length, scene.ennemis.at(-1).pv, cible.pv);
+    declencherMort(scene);
+    return valeurs;
+  })()`);
+  assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35]);
+  await appuyer("Enter", "Enter", 13);
+  await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis[0].pv === 20');
+  await clic("quitter");
+  await verifier('!document.querySelector("#menu").hidden');
 }
 
 async function partie(nombre) {
@@ -215,6 +246,7 @@ async function partie(nombre) {
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
   await clic("infini");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
+  assert.equal(await lire("partieTest.enfer"), false);
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
   assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
@@ -235,8 +267,8 @@ async function partie(nombre) {
   await clic("fermer");
   await verifier('partieTest.scene.isActive()');
 
-  await lire(`(() => {
-    // Place trois ennemis hors de portée du ramassage et les élimine avec la vraie frappe.
+  const pvRestants = await lire(`(() => {
+    // Relève les PV de chaque cible après chaque impact de 30 dégâts.
     const scene = partieTest;
     const cibles = [];
     for (const type of typesEnnemis) {
@@ -245,11 +277,20 @@ async function partie(nombre) {
       cibles.push(cible);
     }
     const vague = scene.ennemis;
-    scene.ennemis = cibles;
+    scene.ennemis = cibles.slice();
     scene.visee = 0;
-    toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
+    const bilan = [];
+    for (let i = 0; i < 7; i++) {
+      toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
+      bilan.push([cibles[0].pv, cibles[1].pv, cibles[2].pv]);
+    }
     scene.ennemis = vague;
+    return bilan;
   })()`);
+  assert.deepEqual(pvRestants, [
+    [170, 0, 20], [140, 0, 0], [110, 0, 0], [80, 0, 0],
+    [50, 0, 0], [20, 0, 0], [0, 0, 0],
+  ]);
   await verifier('partieTest.cristaux.length === 3 && partieTest.xp === 0');
   await lire('partieTest.joueur.x = 45');
   await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
@@ -328,6 +369,7 @@ async function tester() {
     console.log("Vérification", width, height);
     await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await verifier('document.querySelector("canvas").width === innerWidth && document.querySelector("canvas").height === innerHeight');
+    await verifierEnfer();
     await partie(complet ? 24 : 1);
     if (complet) {
       await partie(1);

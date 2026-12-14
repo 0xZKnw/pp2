@@ -4,6 +4,8 @@ const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
 const retour = document.getElementById("retour");
 const infini = document.getElementById("infini");
+const enfer = document.getElementById("enfer");
+const boutonsAccueil = [ouvrirHistoire, infini, enfer];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 
@@ -22,7 +24,7 @@ retour.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [ouvrirHistoire, infini]) {
+for (const bouton of boutonsAccueil) {
   bouton.onpointerenter = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -48,11 +50,10 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
-    if (document.activeElement === ouvrirHistoire) {
-      infini.focus();
-    } else {
-      ouvrirHistoire.focus();
-    }
+    const index = boutonsAccueil.indexOf(document.activeElement);
+    const sens = event.key === "ArrowDown" ? 1 : -1;
+    const nombre = boutonsAccueil.length;
+    boutonsAccueil[(index + sens + nombre) % nombre].focus();
   }
 });
 
@@ -60,13 +61,14 @@ function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
   partie.hidden = true;
   menu.hidden = false;
-  infini.disabled = false;
   ouvrirHistoire.focus();
-
-  infini.onclick = () => {
-    // Laisse Phaser démarrer une nouvelle partie en mode Infini.
-    menu.hidden = true;
-    partie.hidden = false;
-    this.scene.start("infini");
-  };
+  for (const bouton of [infini, enfer]) {
+    bouton.disabled = false;
+    bouton.onclick = () => {
+      // Les deux modes utilisent la même scène avec des règles d’apparition différentes.
+      menu.hidden = true;
+      partie.hidden = false;
+      this.scene.start("infini", { enfer: bouton === enfer });
+    };
+  }
 }
