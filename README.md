@@ -6,7 +6,10 @@ Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Surviv
 
 Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur charge Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet est nécessaire pour télécharger le moteur.
 
-**État actuel** — Le premier prototype permet de déplacer un carré blanc avec les flèches ou ZQSD.
+**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
+
+- **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
+- **Infini** lance le prototype de déplacement. Utilisez les flèches ou ZQSD pour déplacer le carré blanc.
 
 ## Lancer le jeu
 

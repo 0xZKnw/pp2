@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 102 46" shape-rendering="crispEdges">
+  <title>Time Travel</title>
+  <defs>
+    <linearGradient id="ivoire" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".55" stop-color="#fff7cf"/>
+      <stop offset=".55" stop-color="#ffe4a0"/>
+      <stop offset="1" stop-color="#ffbf60"/>
+    </linearGradient>
+    <linearGradient id="or" x2="0" y2="1">
+      <stop stop-color="#fff6ac"/>
+      <stop offset=".16" stop-color="#ffe269"/>
+      <stop offset=".54" stop-color="#ffc337"/>
+      <stop offset=".54" stop-color="#ffab31"/>
+      <stop offset="1" stop-color="#ff753b"/>
+    </linearGradient>
+
+    <!-- Les deux mots partagent les mêmes lettres T et E. -->
+    <path id="T" d="M0 0H15V5H10V17H5V5H0Z"/>
+    <path id="E" d="M0 0H13V4H5V7H12V10H5V13H13V17H0Z"/>
+    <g id="time">
+      <use href="#T"/>
+      <path d="M17 0H26V4H24V13H26V17H17V13H19V4H17Z"/>
+      <path d="M28 0H34V2H36V5H39V2H41V0H47V17H42V7H41V10H39V13H36V10H34V7H33V17H28Z"/>
+      <use href="#E" x="49"/>
+    </g>
+    <g id="travel">
+      <use href="#T"/>
+      <path fill-rule="evenodd" d="M17 0H30V2H32V10H29V12H31V14H32V17H26V14H25V12H22V17H17Z M22 4V8H27V4Z"/>
+      <path fill-rule="evenodd" d="M34 17V4H36V2H38V0H45V2H47V4H49V17H44V13H39V17Z M39 5V9H44V5Z"/>
+      <path d="M51 0H56V9H57V12H60V9H61V0H66V10H64V14H62V17H55V14H53V10H51Z"/>
+      <use href="#E" x="68"/>
+      <path d="M83 0H88V13H96V17H83Z"/>
+    </g>
+    <g id="titre">
+      <use href="#time" x="17"/>
+      <use href="#travel" y="20"/>
+    </g>
+  </defs>
+  <!-- Le contour et le relief reprennent exactement la forme du titre. -->
+  <g stroke="#1b1039" stroke-width="4">
+    <use href="#titre" y="3"/>
+    <use href="#titre"/>
+  </g>
+  <use href="#titre" y="2" fill="#9b3550"/>
+  <use href="#time" x="17" fill="url(#ivoire)"/>
+  <use href="#travel" y="20" fill="url(#or)"/>
+</svg>

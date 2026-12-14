@@ -1,5 +1,9 @@
 function create() {
-  // Crée le joueur et prépare les commandes du jeu et du menu.
+  // Prépare une nouvelle partie et le retour au menu principal.
+  quitter.onclick = () => {
+    // Quitte la scène de jeu.
+    this.scene.start("menu");
+  };
   this.joueur = this.add.rectangle(480, 270, 24, 24, 0xffffff);
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
@@ -12,6 +16,8 @@ function create() {
   const ouvrir = document.querySelector("#ouvrir");
   const menu = document.querySelector("dialog");
   const liste = document.querySelector("#choix");
+  liste.replaceChildren();
+  ouvrir.textContent = "Compétences (C)";
   ouvrir.disabled = false;
   ouvrir.onclick = () => {
     // Met le jeu en pause et affiche les choix conservés ou un nouveau tirage.
@@ -173,8 +179,12 @@ if (window.Phaser) {
     width: 960,
     height: 540,
     backgroundColor: "#252525",
-    scene: { create, update },
+    scene: [
+      { key: "menu", create: creerMenu },
+      { key: "infini", create, update },
+    ],
   });
 } else {
-  document.querySelector("#ouvrir").textContent = "Phaser indisponible. Vérifiez votre connexion et rechargez la page.";
+  document.querySelector("#aide").textContent =
+    "Phaser indisponible. Vérifiez votre connexion et rechargez la page.";
 }

@@ -3,21 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Survécrasement</title>
+  <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/competences.js"></script>
   <script defer src="js/ennemis.js"></script>
+  <script defer src="js/menu.js"></script>
   <script defer src="js/jeu.js"></script>
 </head>
 <body>
   <main>
-    <div id="jeu"></div>
-    <button id="ouvrir" disabled>Compétences (C)</button>
-    <dialog aria-labelledby="titre">
-      <h2 id="titre">Choisis une compétence</h2>
-      <div id="choix"></div>
-    </dialog>
+    <div id="menu">
+      <section id="accueil">
+        <h1><img src="assets/images/titre.svg" alt="Time Travel"></h1>
+        <button id="ouvrir-histoire">
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 1H7V2H9V3H11V2H13V1H20V14H13V15H7V14H0Z
+              M2 3V12H7V13H9V5H7V3Z M18 3H13V5H11V13H13V12H18Z"/>
+          </svg>
+          Histoire
+        </button>
+        <button id="infini" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 5H2V3H7V5H9V6H11V5H13V3H18V5H20V11H18V13H13V11H11V10H9V11H7V13H2V11H0Z
+              M2 6V10H6V9H8V7H6V6Z M18 6H14V7H12V9H14V10H18Z"/>
+          </svg>
+          Infini
+        </button>
+        <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
+      </section>
+
+      <section id="histoire" hidden>
+        <h2>Mode Histoire</h2>
+        <p>Niveaux à venir</p>
+        <ol>
+          <li>Époque moderne</li>
+          <li>Moyen Âge</li>
+          <li>Antiquité</li>
+          <li>Préhistoire</li>
+          <li>Jurassique</li>
+        </ol>
+        <button id="retour">← Retour</button>
+      </section>
+    </div>
+
+    <section id="partie" hidden>
+      <header>
+        <h2>Mode Infini</h2>
+        <button id="ouvrir" disabled>Compétences (C)</button>
+        <button id="quitter">Menu <kbd>Échap</kbd></button>
+      </header>
+      <div id="jeu"></div>
+      <dialog aria-labelledby="titre">
+        <h2 id="titre">Choisis une compétence</h2>
+        <div id="choix"></div>
+      </dialog>
+    </section>
   </main>
 </body>
 </html>
