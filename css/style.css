@@ -173,7 +173,7 @@ kbd {
   font: inherit;
 }
 
-#histoire {
+#histoire, #parametres {
   padding-top: 8dvh;
 }
 
@@ -202,6 +202,84 @@ ol {
 
 li::marker {
   color: #ffcf69;
+}
+
+#volumes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(86vw, 17em);
+  margin: 4dvh auto;
+  padding: .8em 1em;
+  color: #fff6db;
+  background: #211d51;
+  border: 4px solid #9687db;
+  box-shadow: 0 0 0 4px #181335, 0 9px #181335;
+  font-size: 1.15em;
+}
+
+#volumes label {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+}
+
+#volumes svg {
+  width: .8em;
+  fill: #78ffdb;
+}
+
+#volumes output {
+  color: #ffda71;
+}
+
+/* La piste reste fine, mais toute la hauteur du curseur réagit au toucher. */
+#volumes input {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 1.3em;
+  margin: .15em 0 0;
+  font: inherit;
+  background: linear-gradient(to right, #45e7bf var(--niveau), #554e91 0) center / 100% .42em no-repeat;
+  cursor: pointer;
+  --poignee: #fff6db;
+}
+
+#volumes input:first-of-type {
+  margin-bottom: .6em;
+}
+
+#volumes input:focus-visible {
+  outline: 2px solid #ffcd56;
+  outline-offset: 3px;
+}
+
+#volumes input:hover, #volumes input:focus {
+  --poignee: #ffcd56;
+}
+
+#volumes input::-webkit-slider-thumb {
+  appearance: none;
+  width: .65em;
+  height: .95em;
+  background: var(--poignee);
+  box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
+}
+
+#volumes input::-moz-range-thumb {
+  width: .65em;
+  height: .95em;
+  border: none;
+  border-radius: 0;
+  background: var(--poignee);
+  box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
+}
+
+#parametres p {
+  margin: 4dvh 0 0;
+  font-size: .85em;
 }
 
 #jeu {

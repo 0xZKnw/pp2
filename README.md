@@ -9,6 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Dans les modes Infini et Enfer, I ouvre ou ferme l’inventaire. En cours de partie, Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
+- **Paramètres** règle séparément la musique du menu et les bruitages des boutons. Déplacez les curseurs à la souris ou utilisez ↑ et ↓ pour choisir, puis ← et → pour régler le volume. Échap revient à l’accueil. Le navigateur mémorise les réglages si le stockage local est autorisé.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
 
 En mode Infini, déplacez la souris pour viser. L’épée frappe automatiquement deux fois par seconde, sans clic. Les ennemis touchés disparaissent en un coup. Ouvrir les compétences ou l’inventaire suspend l’attaque.

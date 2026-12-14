@@ -4,9 +4,13 @@ const accueil = document.getElementById("accueil");
 const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
 const retour = document.getElementById("retour");
+const parametres = document.getElementById("parametres");
+const ouvrirParametres = document.getElementById("ouvrir-parametres");
+const retourParametres = document.getElementById("retour-parametres");
+const choixParametres = [volumeMusique, volumeSons, retourParametres];
 const infini = document.getElementById("infini");
 const enfer = document.getElementById("enfer");
-const boutonsAccueil = [ouvrirHistoire, infini, enfer];
+const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
@@ -26,8 +30,22 @@ retour.onclick = () => {
   ouvrirHistoire.focus();
 };
 
+ouvrirParametres.onclick = () => {
+  // Ouvre les réglages sur le premier curseur sans interrompre la musique.
+  accueil.hidden = true;
+  parametres.hidden = false;
+  volumeMusique.focus();
+};
+
+retourParametres.onclick = () => {
+  // Replace la sélection sur le bouton qui a ouvert les réglages.
+  parametres.hidden = true;
+  accueil.hidden = false;
+  ouvrirParametres.focus();
+};
+
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsPause]) {
+for (const bouton of [...boutonsAccueil, ...boutonsPause, retourParametres]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -48,13 +66,20 @@ document.addEventListener("keydown", (event) => {
   if (document.querySelector("dialog").open || event.target.id === "recap") {
     return;
   }
+  if (!parametres.hidden && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    // Après une partie, Phaser intercepterait ces touches avant le réglage du volume.
+    event.stopPropagation();
+    return;
+  }
   if (!partie.hidden && !pause.open && event.key.toLowerCase() === "i"
       && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
     document.getElementById("inventaire").click();
     return;
   }
   if (event.key === "Escape" && !pause.open && !event.repeat) {
-    if (!histoire.hidden) {
+    if (!parametres.hidden) {
+      retourParametres.click();
+    } else if (!histoire.hidden) {
       retour.click();
     } else if (!partie.hidden) {
       event.preventDefault();
@@ -63,16 +88,22 @@ document.addEventListener("keydown", (event) => {
   }
 
   // En partie, on laisse Phaser gérer les flèches pour déplacer le joueur.
-  if (!pause.open && (menu.hidden || accueil.hidden)) {
+  if (!pause.open && (menu.hidden || !histoire.hidden)) {
     return;
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
-    const boutons = pause.open ? boutonsPause : boutonsAccueil;
-    const index = boutons.indexOf(document.activeElement);
+    // Les flèches gauche et droite restent disponibles pour le volume.
+    let choix = boutonsAccueil;
+    if (pause.open) {
+      choix = boutonsPause;
+    } else if (!parametres.hidden) {
+      choix = choixParametres;
+    }
+    const index = choix.indexOf(document.activeElement);
     const sens = event.key === "ArrowDown" ? 1 : -1;
-    const nombre = boutons.length;
-    boutons[(index + sens + nombre) % nombre].focus();
+    const nombre = choix.length;
+    choix[(index + sens + nombre) % nombre].focus();
   }
 });
 

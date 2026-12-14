@@ -53,6 +53,14 @@
           </svg>
           Enfer
         </button>
+        <button id="ouvrir-parametres">
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 2H4V0H8V2H20V4H8V6H4V4H0Z
+              M0 7H12V5H16V7H20V9H16V11H12V9H0Z
+              M0 12H5V10H9V12H20V14H9V16H5V14H0Z"/>
+          </svg>
+          Paramètres
+        </button>
         <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
       </section>
 
@@ -67,6 +75,31 @@
           <li>Jurassique</li>
         </ol>
         <button id="retour">← Retour</button>
+      </section>
+
+      <section id="parametres" hidden>
+        <h2>Paramètres</h2>
+        <div id="volumes">
+          <label for="volume-musique">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M4 3H8V2H12V1H16V12H15V13H11V12H10V10H11V9H14V5H10V6H6V14H5V15H1V14H0V12H1V11H4Z"/>
+            </svg>
+            Musique
+          </label>
+          <output for="volume-musique"></output>
+          <input id="volume-musique" type="range" min="0" max="100" step="5" value="35">
+          <label for="volume-sons">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M0 5H3V4H4V3H5V2H6V1H8V15H6V14H5V13H4V12H3V11H0Z
+                M10 5H12V11H10Z M12 2H14V4H12Z M14 4H16V12H14Z M12 12H14V14H12Z"/>
+            </svg>
+            Bruitages
+          </label>
+          <output for="volume-sons"></output>
+          <input id="volume-sons" type="range" min="0" max="100" step="5" value="45">
+        </div>
+        <button id="retour-parametres">← Retour</button>
+        <p><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>←</kbd> <kbd>→</kbd> Régler</p>
       </section>
     </div>
 

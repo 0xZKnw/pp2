@@ -226,9 +226,27 @@ async function verifierIntro() {
   assert.ok(await lire('document.querySelector("#histoire").hidden'));
 }
 
+async function verifierParametres() {
+  // Règle chaque volume au clavier sans modifier l’autre, puis revient à l’accueil.
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "ouvrir-parametres"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier("document.activeElement === volumeMusique");
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  assert.ok(await lire("musiqueMenu.volume === 0.4 && sonClic.volume === 0.45"));
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("document.activeElement === volumeSons");
+  await appuyer("Home", "Home", 36);
+  assert.ok(await lire("sonClic.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  assert.ok(await lire("sonClic.volume === 0.05 && sonSurvol.volume > 0"));
+  await appuyer("Escape", "Escape", 27);
+  await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
-  await lire('document.querySelector("#ouvrir-histoire").focus()');
+  await lire('document.querySelector("#ouvrir-parametres").focus()');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "enfer"');
   await verifier("musiqueMenu.loop && !musiqueMenu.paused && musiqueMenu.currentTime > 0");
@@ -409,6 +427,8 @@ async function tester() {
       await partie(1);
     }
   }
+  // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
+  await verifierParametres();
   assert.deepEqual(erreurs, []);
 }
 
