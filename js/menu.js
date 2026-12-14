@@ -1,4 +1,5 @@
 const menu = document.getElementById("menu");
+const decor = document.getElementById("decor");
 const accueil = document.getElementById("accueil");
 const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
@@ -100,11 +101,18 @@ function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
   partie.hidden = true;
   menu.hidden = false;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    decor.play().catch(() => {
+      // Si le navigateur refuse la lecture, conserver l’image fixe du menu.
+      decor.load();
+    });
+  }
   ouvrirHistoire.focus();
   for (const bouton of [infini, enfer]) {
     bouton.disabled = false;
     bouton.onclick = () => {
       // Les deux modes utilisent la même scène avec des règles d’apparition différentes.
+      decor.pause();
       menu.hidden = true;
       partie.hidden = false;
       this.scene.start("infini", { enfer: bouton === enfer });
