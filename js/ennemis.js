@@ -59,6 +59,15 @@ function blesserEnnemi(ennemi, degats, scene) {
   }
 
   scene.ennemis.splice(index, 1);
+  if (scene.competences?.Vampire) {
+    scene.eliminations++;
+    if (scene.eliminations === 5) {
+      scene.eliminations = 0;
+      const joueur = scene.joueur;
+      joueur.pv = Math.min(joueur.pvMax, joueur.pv + 1);
+      dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+    }
+  }
   deposerCristal(scene, ennemi.x, ennemi.y);
   ennemi.setFillStyle(0xffcd56);
   scene.tweens.add({

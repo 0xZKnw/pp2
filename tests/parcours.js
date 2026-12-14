@@ -87,6 +87,89 @@ async function verifierEpee() {
   await lire('window.sensInitial = partieTest.sensCoup');
   await verifier('partieTest.sensCoup !== window.sensInitial');
 
+  const impacts = await lire(`(() => {
+    // Compare deux coups sur une cible résistante avec des tirs devant et derrière.
+    const cible = partieTest.add.rectangle(70, 0, 20, 20);
+    cible.pv = 100;
+    const test = {
+      joueur: { x: 0, y: 0 }, visee: 0, ennemis: [cible], competences: {},
+      projectiles: [partieTest.add.rectangle(70, 0, 10, 10),
+        partieTest.add.rectangle(-70, 0, 10, 10), partieTest.add.rectangle(80, 0, 10, 10)],
+    };
+    toucherEnnemis(test, -1, 1);
+    const bilan = [cible.pv, test.projectiles.length];
+    test.competences = { Tranchant: 1, Parade: 1 };
+    toucherEnnemis(test, -1, 1);
+    bilan.push(cible.pv, test.projectiles.length, test.projectiles[0].x, cible.reculX, cible.reculY, cible.reculRestant);
+    cible.destroy();
+    test.ennemis = [];
+    test.competences.Excalibur = 1;
+    test.tempsCoup = 0;
+    test.sensCoup = 1;
+    test.scale = partieTest.scale;
+    test.input = partieTest.input;
+    test.epee = partieTest.epee;
+    test.trace = partieTest.trace;
+    animerEpee(test, 500);
+    bilan.push(test.projectiles.length);
+    return bilan;
+  })()`);
+  assert.deepEqual(impacts, [70, 3, 25, 1, -70, 240, 0, 180, 0]);
+
+  const bonus = await lire(`(() => {
+    // Isole les effets de l’épée de la vague aléatoire.
+    const scene = {
+      add: partieTest.add, tweens: partieTest.tweens, barreVie: partieTest.add.graphics(),
+      joueur: { x: 0, y: 0, pv: 99, pvMax: 100 }, competences: {},
+      scale: { width: 200, height: 200 }, input: { activePointer: { x: 200, y: 100 } },
+      events: new Phaser.Events.EventEmitter(), ennemis: [], projectiles: [], cristaux: [],
+    };
+    creerDansLeJeu(scene);
+    const cible = scene.add.rectangle(135, 0, 10, 10);
+    cible.pv = 100;
+    scene.ennemis.push(cible);
+    toucherEnnemis(scene, 0, 0);
+    const bilan = [cible.pv];
+    scene.competences["Grande lame"] = 1;
+    toucherEnnemis(scene, 0, 0);
+    bilan.push(cible.pv);
+    cible.x = 220;
+    scene.competences["Contre-attaque"] = 1;
+    scene.competences.Parade = 1;
+    scene.projectiles.push(scene.add.rectangle(70, 0, 10, 10));
+    toucherEnnemis(scene, 0, 0);
+    bilan.push(scene.projectiles.length, scene.tirsAllies.length);
+    avancerTirs(scene, 320);
+    bilan.push(cible.pv, scene.tirsAllies.length);
+    scene.competences.Agilité = 1;
+    scene.competences["Onde de choc"] = 1;
+    animerEpee(scene, 1000);
+    bilan.push(scene.tempsCoup, scene.tirsAllies.length);
+    animerEpee(scene, 50);
+    bilan.push(scene.tirsAllies.length);
+    avancerTirs(scene, 500);
+    bilan.push(cible.pv);
+    scene.competences.Vampire = 1;
+    scene.competences["Lames fantômes"] = 1;
+    cible.x = -90;
+    animerEpee(scene, 1);
+    bilan.push(scene.fantomes.length, scene.ennemis.length);
+    for (let i = 2; i <= 10; i++) {
+      const ennemi = scene.add.rectangle(70, 0, 10, 10);
+      ennemi.pv = 10;
+      scene.ennemis.push(ennemi);
+      blesserEnnemi(ennemi, 30, scene);
+      if (i === 4 || i === 5 || i === 10) {
+        bilan.push(scene.joueur.pv);
+      }
+    }
+    for (const objet of [...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.barreVie]) {
+      objet.destroy();
+    }
+    return bilan;
+  })()`);
+  assert.deepEqual(bonus, [100, 70, 0, 1, 40, 0, 200, 0, 1, 10, 2, 0, 99, 100, 100]);
+
   const survivants = await lire(`(() => {
     // Utilise quatre carrés indépendants de la vague aléatoire du jeu.
     const devant = partieTest.add.rectangle(70, 0, 20, 20);
@@ -185,29 +268,29 @@ async function partie(nombre) {
     await verifier('document.querySelector("#choix button")?.offsetWidth');
     assert.equal(await lire('document.querySelector("#palier").textContent'), "Niveau " + (i + 2));
     await lire('document.querySelector("#choix button").click()');
-    if (i === 0 && nombre === 15) {
+    if (i === 0 && nombre === 24) {
       await verifier('partieTest.scene.isActive()');
-      // Regroupe les 14 paliers suivants pour vérifier les choix en attente.
-      await lire(`for (let i = 0; i < 147; i++) {
+      // Regroupe les 23 paliers suivants pour vérifier les choix en attente.
+      await lire(`for (let i = 0; i < 345; i++) {
         deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
       }`);
-      await verifier('partieTest.niveau === 16 && partieTest.scene.isPaused()');
+      await verifier('partieTest.niveau === 25 && partieTest.scene.isPaused()');
     }
   }
   await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
   await clic("inventaire");
   await verifier('document.querySelector("#acquises strong")?.offsetWidth');
-  if (nombre === 15) {
-    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 5);
+  if (nombre === 24) {
+    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 14);
     assert.equal(await lire('document.querySelector("#acquises").innerText.match(/3\\/3/g)?.length'), 5);
     assert.equal(await lire("partieTest.xp"), 0);
-    await lire(`for (let i = 0; i < 18; i++) {
+    await lire(`for (let i = 0; i < 27; i++) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
   }
   await clic("fermer");
-  if (nombre === 15) {
-    await verifier('partieTest.niveau === 17 && !document.querySelector("dialog").open');
+  if (nombre === 24) {
+    await verifier('partieTest.niveau === 26 && !document.querySelector("dialog").open');
   }
   if (nombre === 1) {
     await verifier('partieTest.scene.isActive()');
@@ -245,7 +328,7 @@ async function tester() {
     console.log("Vérification", width, height);
     await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await verifier('document.querySelector("canvas").width === innerWidth && document.querySelector("canvas").height === innerHeight');
-    await partie(complet ? 15 : 1);
+    await partie(complet ? 24 : 1);
     if (complet) {
       await partie(1);
     }

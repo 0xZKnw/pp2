@@ -30,7 +30,11 @@ test("deux choix liés à l’arme et un choix universel, sans doublon", () => {
       }
       assert.equal(noms.size, 3);
       assert.equal(choix[0].nom, valeur === 0 ? premier : dernier);
-      assert.equal(choix[1].effet, arme);
+      if (arme === "epee") {
+        assert.equal(choix[1].nom, valeur === 0 ? "Agilité" : "Lames fantômes");
+      } else {
+        assert.equal(choix[1].effet, arme);
+      }
       assert.equal(choix[2].nom, valeur === 0 ? "Sprint" : "Dash prolongé");
     }
   }
@@ -80,15 +84,15 @@ test("les cinq compétences restent proposées jusqu’au niveau 3 sans doublons
 });
 
 test("Bénédiction double le poids des deux raretés les plus élevées", () => {
-  // Vérifie les poids avec et sans bonus sur les trois derniers rangs.
+  // Vérifie les poids avec et sans bonus des compétences d’épée.
   const normal = tirer("epee", {}, hasardFixe(0.99999));
   const bonus = tirer("epee", { Bénédiction: 1 }, hasardFixe(0.99999));
   assert.equal(normal[0].poids, 0.5);
-  assert.equal(normal[1].poids, 3.5);
+  assert.equal(normal[1].poids, 0.5);
   assert.equal(bonus[0].poids, 1);
-  assert.equal(bonus[1].poids, 7);
-  const suivants = tirer("epee", { Bénédiction: 1, Excalibur: 1, "Danse des lames": 1 }, hasardFixe(0.99999));
-  assert.equal(suivants[0].poids, 8);
+  assert.equal(bonus[1].poids, 1);
+  const suivants = tirer("epee", { Bénédiction: 1, Excalibur: 1, "Lames fantômes": 1 }, hasardFixe(0.99999));
+  assert.equal(suivants[0].poids, 7);
 });
 
 function creerScene() {
@@ -333,5 +337,31 @@ test("les trois niveaux améliorent la vitesse et le tirage des raretés", () =>
     assert.ok(Math.abs(trajet - vitesse) < 0.000001);
     const choix = tirer(undefined, scene.competences, hasardFixe(0.99999));
     assert.equal(choix[0].poids, poids);
+  }
+});
+
+test("les 512 combinaisons de compétences d’épée respectent les choix restants", () => {
+  // Essaie chaque ensemble de bonus déjà appris avec les deux extrêmes du tirage.
+  const noms = ["Tranchant", "Agilité", "Grande lame", "Onde de choc", "Vampire",
+    "Contre-attaque", "Parade", "Lames fantômes", "Excalibur"];
+  for (let masque = 0; masque < 512; masque++) {
+    const niveaux = {};
+    for (let i = 0; i < noms.length; i++) {
+      if (masque & (1 << i)) {
+        niveaux[noms[i]] = 1;
+      }
+    }
+    for (const valeur of [0, 0.99999]) {
+      const choix = tirer("epee", niveaux, hasardFixe(valeur));
+      const armes = new Set();
+      for (const bonus of choix) {
+        assert.ok(!niveaux[bonus.nom]);
+        if (noms.includes(bonus.nom)) {
+          armes.add(bonus.nom);
+        }
+      }
+      assert.equal(choix.length, 3);
+      assert.equal(armes.size, Math.min(2, noms.length - Object.keys(niveaux).length));
+    }
   }
 });
