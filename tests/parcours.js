@@ -100,7 +100,7 @@ async function verifierEpee() {
     const bilan = [cible.pv, test.projectiles.length];
     test.competences = { Tranchant: 1, Parade: 1 };
     toucherEnnemis(test, -1, 1);
-    bilan.push(cible.pv, test.projectiles.length, test.projectiles[0].x);
+    bilan.push(cible.pv, test.projectiles.length, test.projectiles[0].x, cible.reculX, cible.reculY, cible.reculRestant);
     cible.destroy();
     test.ennemis = [];
     test.competences.Excalibur = 1;
@@ -114,7 +114,7 @@ async function verifierEpee() {
     bilan.push(test.projectiles.length);
     return bilan;
   })()`);
-  assert.deepEqual(impacts, [70, 3, 25, 1, -70, 0]);
+  assert.deepEqual(impacts, [70, 3, 25, 1, -70, 240, 0, 180, 0]);
 
   const bonus = await lire(`(() => {
     // Isole les effets de l’épée de la vague aléatoire.

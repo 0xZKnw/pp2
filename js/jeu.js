@@ -104,14 +104,8 @@ function create() {
   for (let i = 0; i < 2; i++) {
     ajouterEnnemi(this);
   }
-  this.minuteurEnnemis = this.time.addEvent({
-    delay: 2500,
-    loop: true,
-    callback: () => {
-      // Tente une apparition toutes les 2,5 secondes.
-      ajouterEnnemi(this);
-    },
-  });
+  this.delaiSpawnEnnemis = 2500;
+  this.prochainSpawnEnnemi = 2500;
 }
 
 // Dessine la barre de vie du joueur en bas à gauche de l’écran.
@@ -132,7 +126,6 @@ function dessinerBarreVie(barre, pv, pvMax) {
 // Fige la partie, affiche l’écran de mort et permet de relancer avec Entrée.
 function declencherMort(scene) {
   scene.estMort = true;
-  scene.minuteurEnnemis.paused = true;
   scene.joueur.anims.stop();
   scene.joueur.setTint(0x777777);
 
@@ -213,6 +206,11 @@ function update(temps, delta) {
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
+  if (temps >= this.prochainSpawnEnnemi) {
+    ajouterEnnemi(this);
+    this.delaiSpawnEnnemis = Math.max(700, this.delaiSpawnEnnemis - 50);
+    this.prochainSpawnEnnemi = temps + this.delaiSpawnEnnemis;
+  }
   const personnages = this.ennemis.concat(this.joueur);
   deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 

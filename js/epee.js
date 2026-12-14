@@ -97,7 +97,17 @@ function toucherEnnemis(scene, debut, fin, fantome = false) {
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (touche(ennemi)) {
-      blesserEnnemi(ennemi, degats, scene);
+      const elimine = blesserEnnemi(ennemi, degats, scene);
+      if (!elimine && scene.joueur) {
+        const dx = ennemi.x - scene.joueur.x;
+        const dy = ennemi.y - scene.joueur.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance > 0) {
+          ennemi.reculX = (dx / distance) * 240;
+          ennemi.reculY = (dy / distance) * 240;
+          ennemi.reculRestant = 180;
+        }
+      }
     }
   }
   if (scene.competences?.Parade || scene.competences?.["Contre-attaque"]) {
