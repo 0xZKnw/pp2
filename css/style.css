@@ -1,54 +1,214 @@
+@font-face {
+  font-family: "Jersey 10";
+  src: url("../assets/fonts/Jersey10-Regular.ttf");
+}
+
 body {
   margin: 0;
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background: #101010;
-  color: #bcbcbc;
-  font: 14px monospace;
+  background: #161635;
+  color: #fff6db;
+  font: clamp(16px, min(3.5dvh, 6vw), 48px)/1 "Jersey 10", monospace;
   text-align: center;
+}
+
+#menu {
+  min-height: 100dvh;
+  background: url("../assets/images/epoques.png") center bottom / 100% 100% no-repeat;
+}
+
+h1 {
+  margin: 0 0 6dvh;
+  padding-top: 12dvh;
+}
+
+h1 img {
+  display: block;
+  margin: auto;
+  width: min(85vw, 61dvh);
+}
+
+/* Les ombres décalées dessinent les coins carrés et le relief des boutons. */
+button {
+  --haut: #8177c4;
+  --bas: #282353;
+  position: relative;
+  display: block;
+  margin: 0 auto;
+  width: min(72vw, 9em);
+  padding: .38em 0;
+  border: 0;
+  color: inherit;
+  background: #393376;
+  box-shadow: inset 0 4px var(--haut), inset 0 -5px var(--bas),
+    4px 0 #181335, -4px 0 #181335, 0 -4px #181335, 0 6px #181335;
+  font: inherit;
+  font-size: 1.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button + button {
+  margin-top: max(14px, 2.5dvh);
+}
+
+#menu button:focus, header button:focus, #ouvrir:hover, #quitter:hover {
+  --haut: #fff3a7;
+  --bas: #e6853b;
+  outline: none;
+  color: #301838;
+  background: #ffcd56;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+button:active {
+  transform: translateY(3px);
+}
+
+button svg {
+  position: absolute;
+  left: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: .9em;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+#aide {
+  position: absolute;
+  bottom: 2dvh;
+  width: 100%;
+  margin: 0;
+  font-size: .8em;
+}
+
+/* En portrait, prolonger le ciel et garder la pyramide sous les commandes. */
+@media (max-aspect-ratio: 5/4) {
+  #menu {
+    background-color: #25226c;
+    background-image: linear-gradient(#25226c, transparent 30%), url("../assets/images/epoques.png");
+    background-size: 100% 75vw;
+  }
+
+  #aide {
+    position: static;
+    margin-top: 5dvh;
+  }
+}
+
+kbd {
+  display: inline-block;
+  padding: .08em .3em;
+  border: 2px solid #aba5d8;
+  font: inherit;
+}
+
+#histoire {
+  padding-top: 8dvh;
+}
+
+h2 {
+  margin: 0;
+  color: #ffda71;
+  font-size: 2em;
+  font-weight: normal;
+  text-shadow: 0 4px #231737;
+}
+
+#histoire p {
+  margin: .25em 0;
+}
+
+ol {
+  width: fit-content;
+  margin: 3dvh auto 4dvh;
+  padding: .5em 1.5em .5em 2.5em;
+  background: #211d51;
+  border: 3px solid #9687db;
+  list-style: decimal-leading-zero;
+  line-height: 1.6;
+  text-align: left;
+}
+
+li::marker {
+  color: #ffcf69;
+}
+
+#partie {
+  width: min(94vw, 148dvh, 960px);
+  margin: auto;
+  padding-top: max(2dvh, 44dvh - 270px);
+}
+
+header {
+  flex-wrap: wrap;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 3dvh;
+  font-size: .72em;
+}
+
+#ouvrir, #quitter {
+  margin: 0;
+  width: auto;
+  padding: .25em .6em;
 }
 
 canvas {
   display: block;
-  width: min(94vw, 150dvh, 960px);
-  height: auto;
+  width: 100%;
 }
 
 dialog {
-  width: min(440px, 85vw);
-  background: #252525;
-  color: white;
-  border: 1px solid #666;
+  box-sizing: border-box;
+  width: min(540px, 92vw);
+  padding: 1.2em;
+  background: #211d51;
+  color: #fff6db;
+  border: 4px solid #9687db;
+  box-shadow: 0 0 0 5px #181335, 0 10px #181335;
+  font-size: clamp(18px, 3dvh, 24px);
 }
 
 dialog::backdrop {
-  background: #000a;
+  background: #100d2bc9;
 }
 
-button {
-  background: #191919;
-  color: white;
-  border: 1px solid #777;
-  padding: 12px;
-  margin-top: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover, button:focus-visible {
-  border-color: white;
-  background: #343434;
+dialog h2 {
+  margin-bottom: .7em;
+  font-size: 1.7em;
 }
 
 #choix button {
   width: 100%;
+  padding: .8em 1em;
+  font: inherit;
   text-align: left;
+  text-transform: none;
+}
+
+/* Le fond reste sombre pour que les couleurs de rareté restent lisibles. */
+#choix button:hover {
+  background: #494288;
+}
+
+#choix button:focus-visible {
+  background: #302963;
+  color: #fff6db;
+  outline: 3px solid #ffcd56;
 }
 
 #choix strong {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: .2em;
+  font-size: 1.3em;
+  font-weight: normal;
+  text-shadow: 0 2px #181335;
 }
 
 #ouvrir:disabled {
