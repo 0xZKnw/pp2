@@ -160,6 +160,10 @@ header {
   font-size: clamp(14px, 2.5dvh, 26px);
 }
 
+header h2 {
+  text-shadow: -2px 0 #181335, 2px 0 #181335, 0 -2px #181335, 0 3px #181335;
+}
+
 header button {
   margin: 0;
   width: auto;

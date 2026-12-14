@@ -1,19 +1,18 @@
 function adapterEcran() {
-  // Couvre la fenêtre avec une marge de grille et garde la recharge en bas à droite.
+  // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
   this.bulleDash.setPosition(largeur - 36, hauteur - 36);
   this.barreVie.setPosition(20, hauteur - 42);
-  this.grille.clear();
-  this.grille.lineStyle(1, 0x343434);
-  const margeX = Math.ceil(largeur / 128) * 64 + 64;
-  const margeY = Math.ceil(hauteur / 128) * 64 + 64;
-  for (let x = -margeX; x <= margeX; x += 64) {
-    this.grille.lineBetween(x, -margeY, x, margeY);
-  }
-  for (let y = -margeY; y <= margeY; y += 64) {
-    this.grille.lineBetween(-margeX, y, margeX, y);
-  }
+  this.prairie.setSize(largeur, hauteur);
+  positionnerPrairie(this);
+}
+
+function positionnerPrairie(scene) {
+  // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
+  const prairie = scene.prairie;
+  prairie.tilePositionX = Math.round(scene.joueur.x - prairie.width / 2);
+  prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
 }
 
 function preparerPleinEcran(clavier) {
@@ -48,7 +47,8 @@ function preparerPleinEcran(clavier) {
 }
 
 function preload() {
-  // Charge le cristal, l’épée et les 16 images du personnage.
+  // Charge le sol, le cristal, l’épée et les 16 images du personnage.
+  this.load.image("prairie", "assets/images/prairie.png");
   this.load.image("cristal", "assets/images/cristal.png");
   this.load.image("epee", "assets/images/epee.png");
   this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
@@ -63,8 +63,8 @@ function create() {
     // Quitte la scène de jeu.
     this.scene.start("menu");
   };
-  // La grille reste sous l’épée même quand elle passe derrière le personnage.
-  this.grille = this.add.graphics().setDepth(-3);
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.joueur = this.add.sprite(0, 0, "joueur-attente");
   this.joueur.setScale(2);
   this.joueur.pvMax = 100;
@@ -92,7 +92,7 @@ function create() {
   dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
   this.scale.on("resize", adapterEcran, this);
   this.events.once("shutdown", () => {
-    // Ne plus redessiner la grille de la partie quittée lors d’un redimensionnement.
+    // Ne plus redimensionner la prairie de la partie quittée lors d’un redimensionnement.
     this.scale.off("resize", adapterEcran, this);
   });
   preparerPleinEcran(this.input.keyboard);
@@ -233,9 +233,7 @@ function update(temps, delta) {
     }
   }
 
-  // Décaler la grille par cases entières conserve les repères sans créer de nouvelles cases.
-  this.grille.x = Math.floor(joueur.x / 64) * 64;
-  this.grille.y = Math.floor(joueur.y / 64) * 64;
+  positionnerPrairie(this);
 }
 
 function avancerJoueur(scene, x, y, delta, personnages) {
@@ -266,7 +264,7 @@ if (window.Phaser) {
     type: Phaser.CANVAS,
     parent: "jeu",
     scale: { mode: Phaser.Scale.RESIZE },
-    backgroundColor: "#252525",
+    backgroundColor: "#509e4e",
     pixelArt: true,
     // Sans cette option, le navigateur bloque les images quand la page est ouverte en file://.
     loader: { imageLoadType: "HTMLImageElement" },
