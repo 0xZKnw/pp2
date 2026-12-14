@@ -8,6 +8,24 @@ function create() {
   this.bulleDash = this.add.graphics();
   this.bulleDash.setPosition(this.scale.width - 36, this.scale.height - 36);
   this.bulleDash.setScrollFactor(0);
+  this.ennemis = [];
+  this.maxEnnemis = 20;
+
+  // Fait apparaître 3 ennemis dès le départ, puis un nouveau toutes les 1,5 seconde.
+  for (let i = 0; i < 3; i += 1) {
+    this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+  }
+
+  this.time.addEvent({
+    delay: 1500,
+    loop: true,
+    callback: function () {
+      if (this.ennemis.length < this.maxEnnemis) {
+        this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 220, 380));
+      }
+    },
+    callbackScope: this,
+  });
 }
 
 // Dessine l’anneau de recharge jusqu’à ce que le dash soit disponible.
@@ -58,6 +76,7 @@ function update(temps, delta) {
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
+  deplacerEnnemis(this.ennemis, this.joueur, delta);
 }
 
 if (window.Phaser) {
