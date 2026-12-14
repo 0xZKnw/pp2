@@ -47,11 +47,15 @@ function preparerPleinEcran(clavier) {
 }
 
 function preload() {
-  // Charge le sol, le cristal, l’épée et les 16 images du personnage.
+  // Charge le sol, le cristal, l’épée et les images du personnage.
   this.load.image("prairie", "assets/images/prairie.png");
   this.load.image("cristal", "assets/images/cristal.png");
   this.load.image("epee", "assets/images/epee.png");
   this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
+    frameWidth: 32,
+    frameHeight: 48,
+  });
+  this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
     frameWidth: 32,
     frameHeight: 48,
   });
@@ -95,6 +99,7 @@ function create(options) {
   preparerPleinEcran(this.input.keyboard);
   preparerCompetences(this);
   preparerExperience(this);
+  creerMarche(this);
   this.ennemis = [];
   this.projectiles = [];
   this.telegraphes = this.add.graphics();
@@ -223,6 +228,8 @@ function update(temps, delta) {
   if (enMouvement || this.dashRestant > 0) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
+    joueur.marcheX = 0;
+    joueur.marcheY = 0;
     repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
@@ -256,6 +263,8 @@ function avancerJoueur(scene, x, y, delta, personnages) {
     distance = Math.min(delta, scene.dashRestant);
     scene.dashRestant -= distance;
   }
+  joueur.marcheX = x;
+  joueur.marcheY = y;
 
   // La division évite de gagner de la vitesse en diagonale.
   const pas = distance / Math.hypot(x, y);
