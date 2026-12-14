@@ -22,7 +22,7 @@ test("deux choix liés à l’arme et un choix universel, sans doublon", () => {
     ["minigun", "Frénésie", "Infinité"],
   ]) {
     for (const valeur of [0, 0.99999]) {
-      const choix = tirer(arme, [], hasardFixe(valeur));
+      const choix = tirer(arme, {}, hasardFixe(valeur));
       assert.equal(choix.length, 3);
       const noms = new Set();
       for (const competence of choix) {
@@ -36,54 +36,69 @@ test("deux choix liés à l’arme et un choix universel, sans doublon", () => {
   }
 });
 
-test("répartition du premier choix sur 1000 tirages régulièrement espacés", () => {
+test("répartition du premier choix sur 720 tirages régulièrement espacés", () => {
   // Compare le nombre de tirages de chaque rareté à son poids.
   const compte = {};
-  for (let i = 0; i < 1000; i++) {
-    const [choix] = tirer(undefined, [], hasardFixe(i / 1000));
+  for (let i = 0; i < 720; i++) {
+    const [choix] = tirer(undefined, {}, hasardFixe(i / 720));
     const nom = choix.rarete.nom;
     compte[nom] = (compte[nom] || 0) + 1;
   }
   assert.deepEqual(compte, {
-    Commune: 450, "Peu commune": 280, Rare: 150, Épique: 80, Légendaire: 35, Mythique: 5,
+    Commune: 450, Rare: 150, Épique: 80, Légendaire: 35, Mythique: 5,
   });
 });
 
-test("sans arme reconnue, les compétences acquises sortent du tirage", () => {
-  // Épuise les choix universels et vérifie que le dernier tirage est vide.
-  const acquises = [];
-  for (let i = 0; i <= 6; i++) {
-    const choix = tirer("inconnue", acquises, hasardFixe(0));
-    assert.equal(choix.length, Math.min(3, 6 - i));
-    for (const competence of choix) {
-      assert.equal(acquises.includes(competence.nom), false);
+test("les cinq compétences restent proposées jusqu’au niveau 3 sans doublons", () => {
+  // Parcourt les 1 024 combinaisons de niveaux avec deux valeurs de tirage.
+  const noms = ["Sprint", "Pas croisé", "Recharge rapide", "Bénédiction", "Dash prolongé"];
+  for (let cas = 0; cas < 1024; cas++) {
+    let code = cas;
+    const niveaux = {};
+    let disponibles = 0;
+    for (const nom of noms) {
+      niveaux[nom] = code % 4;
+      code = Math.floor(code / 4);
+      if (niveaux[nom] < 3) {
+        disponibles++;
+      }
     }
-    if (choix.length > 0) {
-      acquises.push(choix[0].nom);
+    for (const valeur of [0, 0.99999]) {
+      const choix = tirer("inconnue", niveaux, hasardFixe(valeur));
+      assert.equal(choix.length, Math.min(3, disponibles));
+      const vus = new Set();
+      for (const bonus of choix) {
+        assert.ok(noms.includes(bonus.nom));
+        assert.equal(bonus.niveau, niveaux[bonus.nom] + 1);
+        assert.ok(bonus.niveau <= 3);
+        assert.ok(bonus.effet);
+        assert.ok(!vus.has(bonus.nom));
+        vus.add(bonus.nom);
+      }
     }
   }
 });
 
 test("Bénédiction double le poids des deux raretés les plus élevées", () => {
   // Vérifie les poids avec et sans bonus sur les trois derniers rangs.
-  const normal = tirer("epee", [], hasardFixe(0.99999));
-  const bonus = tirer("epee", ["Bénédiction"], hasardFixe(0.99999));
+  const normal = tirer("epee", {}, hasardFixe(0.99999));
+  const bonus = tirer("epee", { Bénédiction: 1 }, hasardFixe(0.99999));
   assert.equal(normal[0].poids, 0.5);
   assert.equal(normal[1].poids, 3.5);
   assert.equal(bonus[0].poids, 1);
   assert.equal(bonus[1].poids, 7);
-  const suivants = tirer("epee", ["Bénédiction", "Excalibur", "Danse des lames"], hasardFixe(0.99999));
+  const suivants = tirer("epee", { Bénédiction: 1, Excalibur: 1, "Danse des lames": 1 }, hasardFixe(0.99999));
   assert.equal(suivants[0].poids, 8);
 });
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
     grille: {},
     ennemis: [],
-    competences: ["Sprint"],
+    competences: { Sprint: 1 },
     touches: {},
     rechargeDash: 4000,
     prochainDash: 0,
@@ -142,7 +157,7 @@ test("la carte continue dans les quatre directions au-delà de l’ancien écran
   // Traverse chaque ancienne limite et vérifie que la grille reste près du joueur.
   for (const [touche, x, y] of [["Q", -1100, 100], ["D", 1300, 100], ["Z", 100, -1100], ["S", 100, 1300]]) {
     const scene = creerScene();
-    scene.competences = [];
+    scene.competences = {};
     scene.touches[touche].isDown = true;
     for (let i = 0; i < 50; i++) {
       scene.update(i * 100, 100);
@@ -157,17 +172,19 @@ test("la carte continue dans les quatre directions au-delà de l’ancien écran
 test("les deux bonus du dash fonctionnent seuls et ensemble", () => {
   // Vérifie la distance en diagonale et la date du prochain dash.
   for (const [bonus, distance, delai] of [
-    [[], 120, 4000],
-    [["Recharge rapide"], 120, 3000],
-    [["Dash prolongé"], 180, 4000],
-    [["Recharge rapide", "Dash prolongé"], 180, 3000],
+    [{}, 120, 4000],
+    [{ "Recharge rapide": 2, "Dash prolongé": 2 }, 240, 2500],
+    [{ "Recharge rapide": 3, "Dash prolongé": 3 }, 300, 2000],
+    [{ "Recharge rapide": 1 }, 120, 3000],
+    [{ "Dash prolongé": 1 }, 180, 4000],
+    [{ "Recharge rapide": 1, "Dash prolongé": 1 }, 180, 3000],
   ]) {
     const scene = creerScene();
     scene.competences = bonus;
     scene.touches.Q.isDown = true;
     scene.touches.Z.isDown = true;
     scene.touches.SHIFT.isDown = true;
-    scene.update(500, 200);
+    scene.update(500, 300);
     const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
     assert.ok(Math.abs(trajet - distance) < 0.000001);
     assert.equal(scene.prochainDash, 500 + delai);
@@ -187,14 +204,14 @@ test("une file d’ennemis repousse doucement le joueur sans se superposer", () 
   assert.equal(scene.ennemis[1].x, 146);
 });
 
-test("le dash pousse l’ennemi devant le joueur, même avec Petit gabarit", () => {
-  // Vérifie chaque sens et les deux tailles du joueur avec un dash en une seule image.
+test("le dash pousse l’ennemi devant le joueur dans les quatre directions", () => {
+  // Vérifie la largeur et la hauteur du personnage avec un dash en une seule image.
   for (const [touche, x, y] of [["D", 1, 0], ["Q", -1, 0], ["Z", 0, -1], ["S", 0, 1]]) {
-    for (const [largeur, hauteur] of [[48, 72], [64, 96]]) {
+    for (const [largeur, hauteur] of [[64, 96], [24, 24]]) {
       const scene = creerScene();
       scene.joueur.displayWidth = largeur;
       scene.joueur.displayHeight = hauteur;
-      scene.competences = ["Dash prolongé"];
+      scene.competences = { "Dash prolongé": 1 };
       scene.touches[touche].isDown = true;
       scene.touches.SHIFT.isDown = true;
       scene.ennemis.push({ x: 100 + x * 90, y: 100 + y * 90, displayWidth: 20, displayHeight: 20 });
@@ -242,7 +259,7 @@ test("la marche pousse toute une file, dans les deux ordres de parcours", () => 
     for (let nombre = 1; nombre <= 20; nombre++) {
       for (const inverse of [false, true]) {
         const scene = creerScene();
-        scene.competences = [];
+        scene.competences = {};
         scene.touches.D.isDown = sens === 1;
         scene.touches.Q.isDown = sens === -1;
         for (let i = 0; i < nombre; i++) {
@@ -280,4 +297,19 @@ test("les poussées opposées s’annulent et un ennemi éloigné ne pousse pas"
   assert.ok(scene.joueur.y < 100);
   assert.equal(scene.ennemis[0].x, 76);
   assert.equal(scene.ennemis[1].x, 124);
+});
+
+test("les trois niveaux améliorent la vitesse et le tirage des raretés", () => {
+  // Compare chaque trajet diagonal et le poids mythique à la progression prévue.
+  for (const [niveau, vitesse, poids] of [[1, 345, 1], [2, 468, 1.5], [3, 609, 2]]) {
+    const scene = creerScene();
+    scene.competences = { Sprint: niveau, "Pas croisé": niveau, Bénédiction: niveau };
+    scene.touches.D.isDown = true;
+    scene.touches.S.isDown = true;
+    scene.update(1000, 1000);
+    const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
+    assert.ok(Math.abs(trajet - vitesse) < 0.000001);
+    const choix = tirer(undefined, scene.competences, hasardFixe(0.99999));
+    assert.equal(choix[0].poids, poids);
+  }
 });

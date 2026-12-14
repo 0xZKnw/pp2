@@ -7,14 +7,13 @@ const raretes = [
   { nom: "Mythique", poids: 0.5, couleur: "#ff8080" },
 ];
 
-// Chaque liste suit l'ordre des raretés, de commune à mythique.
+// Le rang désigne la rareté dans la liste ci-dessus, à partir de zéro.
 const universelles = [
-  { nom: "Sprint", effet: "+15 % de vitesse" },
-  { nom: "Petit gabarit", effet: "Taille réduite de 25 %" },
-  { nom: "Pas croisé", effet: "+25 % de vitesse en diagonale" },
-  { nom: "Recharge rapide", effet: "Recharge du dash en 3 s au lieu de 4 s" },
-  { nom: "Bénédiction", effet: "Poids des légendaires et mythiques doublé" },
-  { nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px" },
+  { rang: 0, nom: "Sprint", effet: "+15 % de vitesse" },
+  { rang: 2, nom: "Pas croisé", effet: "+25 % de vitesse en diagonale" },
+  { rang: 3, nom: "Recharge rapide", effet: "Recharge du dash en 3 s au lieu de 4 s" },
+  { rang: 4, nom: "Bénédiction", effet: "Probas des compétences des légendaires et mythiques doublé" },
+  { rang: 5, nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px" },
 ];
 
 const competencesParArme = {
@@ -23,27 +22,53 @@ const competencesParArme = {
   minigun: ["Frénésie", "Réserve", "Perforation", "Incendiaire", "Saturation", "Infinité"],
 };
 
-function tirerCompetences(arme, acquises, hasard = Math.random) {
+// La première valeur correspond au joueur sans bonus, les suivantes aux niveaux 1 à 3.
+const recharges = [4000, 3000, 2500, 2000];
+const distancesDash = [120, 180, 240, 300];
+
+function decrireEffet(competence, niveau) {
+  // Affiche le bonus total du niveau, sans additionner les anciens bonus.
+  if (niveau === 1) {
+    return competence.effet;
+  }
+  switch (competence.nom) {
+    case "Sprint":
+      return "+" + 15 * niveau + " % de vitesse";
+    case "Pas croisé":
+      return "+" + 25 * niveau + " % de vitesse en diagonale";
+    case "Recharge rapide":
+      return "Recharge du dash en " + (recharges[niveau] / 1000).toLocaleString("fr") + " s";
+    case "Bénédiction":
+      return "Chances relatives des légendaires et mythiques × " + (niveau + 1);
+    case "Dash prolongé":
+      return "Dash de " + distancesDash[niveau] + " px";
+  }
+}
+
+function tirerCompetences(arme, niveaux, hasard = Math.random) {
   // Propose jusqu’à trois compétences, dont deux de l’arme si possible.
   const choix = [];
 
   function piocher(liste, nombre) {
     // Tire les compétences selon leur poids et retire chaque choix de la liste.
     const disponibles = [];
-    for (let rang = 0; rang < liste.length; rang++) {
-      const competence = liste[rang];
-      if (acquises.includes(competence.nom)) {
+    for (const competence of liste) {
+      const rang = competence.rang;
+      const niveau = niveaux[competence.nom] || 0;
+      const maximum = liste === universelles ? 3 : 1;
+      if (niveau >= maximum) {
         continue;
       }
 
       const rarete = raretes[rang];
       let poids = rarete.poids;
-      if (rang >= 4 && acquises.includes("Bénédiction")) {
-        poids *= 2;
+      if (rang >= 4) {
+        poids *= 1 + (niveaux["Bénédiction"] || 0);
       }
       disponibles.push({
         nom: competence.nom,
-        effet: competence.effet,
+        niveau: niveau + 1,
+        effet: decrireEffet(competence, niveau + 1),
         rarete: rarete,
         poids: poids,
       });
@@ -69,7 +94,7 @@ function tirerCompetences(arme, acquises, hasard = Math.random) {
   if (Object.hasOwn(competencesParArme, arme)) {
     const competencesArme = [];
     for (const nom of competencesParArme[arme]) {
-      competencesArme.push({ nom: nom, effet: arme });
+      competencesArme.push({ nom: nom, effet: arme, rang: competencesArme.length });
     }
     piocher(competencesArme, 2);
   }
@@ -78,67 +103,139 @@ function tirerCompetences(arme, acquises, hasard = Math.random) {
   return choix;
 }
 
-function toutesUniversellesAcquises(acquises) {
-  // Ignore les éventuelles compétences d’arme pour vérifier ce qui reste à choisir.
-  for (const competence of universelles) {
-    if (!acquises.includes(competence.nom)) {
-      return false;
+function preparerCompetences(scene) {
+  // Repart de zéro à chaque partie et relie les boutons aux touches C et I.
+  const niveaux = {};
+  scene.competences = niveaux;
+  const ouvrir = document.querySelector("#ouvrir");
+  const inventaire = document.querySelector("#inventaire");
+  const menu = document.querySelector("dialog");
+  const titre = document.querySelector("#titre");
+  const choix = document.querySelector("#choix");
+  const acquises = document.querySelector("#acquises");
+  const basculer = document.querySelector("#basculer");
+  const fermer = document.querySelector("#fermer");
+  choix.replaceChildren();
+  ouvrir.disabled = false;
+  ouvrir.textContent = "Compétences (C)";
+
+  function afficherInventaire() {
+    // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
+    acquises.replaceChildren();
+    for (const competence of universelles) {
+      const niveau = niveaux[competence.nom];
+      if (niveau) {
+        const ligne = document.createElement("div");
+        const nom = document.createElement("strong");
+        nom.style.color = raretes[competence.rang].couleur;
+        nom.textContent = competence.nom + " · Niv. " + niveau + "/3";
+        ligne.append(nom, decrireEffet(competence, niveau));
+        acquises.append(ligne);
+      }
+    }
+    if (acquises.childElementCount === 0) {
+      acquises.textContent = "Aucune compétence apprise. Choisis ta première compétence avec C.";
     }
   }
-  return true;
-}
 
-function preparerCompetences(scene) {
-  // Prépare le menu de la partie et conserve le tirage si on ferme sans choisir.
-  scene.competences = [];
-  const ouvrir = document.querySelector("#ouvrir");
-  const menu = document.querySelector("dialog");
-  const liste = document.querySelector("#choix");
-  liste.replaceChildren();
-  ouvrir.textContent = "Compétences (C)";
-  ouvrir.disabled = false;
+  function apprendre(competence) {
+    // Remplace le niveau précédent et ferme le choix jusqu’au prochain tirage.
+    niveaux[competence.nom] = competence.niveau;
+    choix.replaceChildren();
+    ouvrir.disabled = true;
+    for (const bonus of universelles) {
+      if ((niveaux[bonus.nom] || 0) < 3) {
+        ouvrir.disabled = false;
+        break;
+      }
+    }
+    if (ouvrir.disabled) {
+      ouvrir.textContent = "Compétences au max.";
+    }
+    menu.close();
+  }
 
   function afficherChoix() {
-    // Crée un bouton par compétence tirée et applique celle que le joueur sélectionne.
-    const choix = tirerCompetences(scene.joueur.arme, scene.competences);
-    for (const competence of choix) {
+    // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
+    if (choix.childElementCount > 0) {
+      return;
+    }
+    for (const competence of tirerCompetences(scene.joueur.arme, niveaux)) {
       const bouton = document.createElement("button");
-      const titre = document.createElement("strong");
-      titre.style.color = competence.rarete.couleur;
-      titre.textContent = competence.nom + " · " + competence.rarete.nom;
-      bouton.append(titre, competence.effet);
+      const nom = document.createElement("strong");
+      nom.style.color = competence.rarete.couleur;
+      nom.textContent = competence.nom + " · " + competence.rarete.nom + " · Niv. " + competence.niveau;
+      bouton.append(nom, competence.effet);
       bouton.onclick = () => {
-        // Applique le choix et met à jour le nombre de compétences acquises.
-        scene.competences.push(competence.nom);
-        if (competence.nom === "Petit gabarit") {
-          scene.joueur.setScale(1.5);
-        }
-        liste.replaceChildren();
-        menu.close();
-        ouvrir.textContent = "Compétences (C) · " + scene.competences.length;
-        ouvrir.disabled = toutesUniversellesAcquises(scene.competences);
+        // Applique uniquement le bonus sélectionné.
+        apprendre(competence);
       };
-      liste.append(bouton);
+      choix.append(bouton);
+    }
+  }
+
+  function afficher(voirInventaire) {
+    // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
+    choix.hidden = voirInventaire;
+    acquises.hidden = !voirInventaire;
+    basculer.hidden = ouvrir.disabled;
+    if (voirInventaire) {
+      titre.textContent = "Inventaire";
+      basculer.textContent = "Compétences (C)";
+      afficherInventaire();
+    } else {
+      titre.textContent = "Choisis une compétence";
+      basculer.textContent = "Inventaire (I)";
+      afficherChoix();
+    }
+    if (!menu.open) {
+      scene.scene.pause();
+      menu.showModal();
+    }
+    if (voirInventaire) {
+      fermer.focus();
+    } else {
+      choix.firstElementChild.focus();
     }
   }
 
   ouvrir.onclick = () => {
-    // Met le jeu en pause et affiche les choix conservés ou un nouveau tirage.
-    if (menu.open) {
-      return;
-    }
-    if (liste.childElementCount === 0) {
-      afficherChoix();
-    }
-    scene.scene.pause();
-    menu.showModal();
+    // Ouvre le tirage des compétences.
+    afficher(false);
+  };
+  inventaire.onclick = () => {
+    // Consulte les bonus de la partie en cours.
+    afficher(true);
+  };
+  basculer.onclick = () => {
+    // Affiche l’autre vue du menu.
+    afficher(acquises.hidden);
+  };
+  fermer.onclick = () => {
+    // Ferme le menu sans perdre les choix proposés.
+    menu.close();
   };
   menu.onclose = () => {
-    // Relance le jeu à la fermeture du menu, même sans sélection.
+    // Relance la partie après un choix ou une fermeture avec Échap.
     scene.scene.resume();
   };
+  menu.onkeydown = (event) => {
+    // Pendant la pause, le dialogue reçoit les raccourcis à la place de Phaser.
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (event.code === "KeyI") {
+      afficher(true);
+    } else if (event.code === "KeyC" && !ouvrir.disabled) {
+      afficher(false);
+    }
+  };
   scene.input.keyboard.on("keydown-C", () => {
-    // Utilise le même bouton pour ouvrir le menu au clavier.
+    // Utilise le même tirage qu’un clic sur le bouton.
     ouvrir.click();
+  });
+  scene.input.keyboard.on("keydown-I", () => {
+    // Ouvre l’inventaire au clavier.
+    inventaire.click();
   });
 }
