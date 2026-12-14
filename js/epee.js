@@ -71,6 +71,7 @@ function toucherEnnemis(scene, debut, fin) {
       Phaser.Geom.Line.SetToAngle(lame, x, y, angle, portee);
       if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) {
         scene.ennemis.splice(i, 1);
+        deposerCristal(scene, ennemi.x, ennemi.y);
         ennemi.setFillStyle(0xffcd56);
         scene.tweens.add({
           targets: ennemi,

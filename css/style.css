@@ -227,9 +227,55 @@ dialog h2 {
   text-shadow: 0 2px #181335;
 }
 
-#ouvrir:disabled {
-  opacity: 0.65;
-  cursor: default;
+#progression {
+  position: fixed;
+  z-index: 1;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 160px));
+  padding: 8px 12px;
+  color: #fff6db;
+  background: #211d51;
+  border: 2px solid #9687db;
+  box-shadow: 0 0 0 4px #181335;
+  font-size: clamp(17px, 2.5dvh, 23px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#niveau, #palier {
+  color: #78ffdb;
+}
+
+#palier {
+  margin: 0 0 .35em;
+  text-transform: uppercase;
+}
+
+#experience {
+  flex: 1;
+  min-width: 0;
+  height: 13px;
+  appearance: none;
+  border: 2px solid #100d2b;
+  background: #393376;
+}
+
+#experience::-webkit-progress-bar {
+  background: #393376;
+}
+
+#experience::-webkit-progress-value {
+  background: #32e2bc;
+  box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
+}
+
+#experience::-moz-progress-bar {
+  background: #32e2bc;
 }
 
 #acquises {
@@ -274,8 +320,21 @@ dialog footer button:hover, dialog footer button:focus-visible {
 @media (max-width: 560px) {
   header {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
     font-size: 14px;
+  }
+
+  header button {
+    font-size: 15px;
+    padding: .5em .2em;
+  }
+
+  #progression {
+    left: 12px;
+    transform: none;
+    width: calc(100vw - 120px);
+    gap: 6px;
   }
 
   dialog {

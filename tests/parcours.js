@@ -98,6 +98,8 @@ async function verifierEpee() {
       joueur: { x: 0, y: 0 },
       visee: 0,
       tweens: partieTest.tweens,
+      add: partieTest.add,
+      cristaux: [],
     };
     toucherEnnemis(test, -Math.PI / 3, Math.PI / 3);
     const positions = [];
@@ -105,46 +107,100 @@ async function verifierEpee() {
       positions.push(ennemi.x);
       ennemi.destroy();
     }
-    return positions;
+    const nombre = test.cristaux.length;
+    for (const cristal of test.cristaux) {
+      cristal.destroy();
+    }
+    return { positions, nombre };
   })()`);
-  assert.deepEqual(survivants, [-70, 130]);
+  assert.deepEqual(survivants, { positions: [-70, 130], nombre: 2 });
+}
+
+async function appuyer(key, code, numero) {
+  // Envoie une pression et un relâchement du clavier à Chrome.
+  for (const type of ["keyDown", "keyUp"]) {
+    await envoyer("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: numero });
+  }
 }
 
 async function partie(nombre) {
   // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
   await clic("infini");
-  await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && !document.getElementById("ouvrir").disabled');
+  await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
+  assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
+  assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
+    await appuyer("c", "KeyC", 67);
+    await attendre(100);
+    assert.ok(await lire('!document.querySelector("dialog").open'));
     await verifierEpee();
   }
   await clic("inventaire");
   await verifier('document.querySelector("dialog").open && !document.querySelector("#acquises strong")');
+  assert.ok(await lire('document.querySelector("#basculer").hidden'));
+  await verifier('partieTest.scene.isPaused()');
   const tempsPause = await lire("partieTest.tempsCoup");
   await attendre(100);
   assert.equal(await lire("partieTest.tempsCoup"), tempsPause);
-  await clic("basculer");
+  await clic("fermer");
+  await verifier('partieTest.scene.isActive()');
+
+  await lire(`(() => {
+    // Place trois ennemis hors de portée du ramassage et les élimine avec la vraie frappe.
+    const scene = partieTest;
+    const cibles = [];
+    for (const y of [-25, 0, 25]) {
+      cibles.push(scene.add.rectangle(85, y, 20, 20));
+    }
+    const vague = scene.ennemis;
+    scene.ennemis = cibles;
+    scene.visee = 0;
+    toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
+    scene.ennemis = vague;
+  })()`);
+  await verifier('partieTest.cristaux.length === 3 && partieTest.xp === 0');
+  await lire('partieTest.joueur.x = 45');
+  await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
+  assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
+  await verifier('partieTest.scene.isPaused()');
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
   await clic("basculer");
-  await clic("basculer");
+  await verifier('!document.querySelector("#acquises").hidden');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('document.querySelector("dialog").open && document.querySelector("#choix button")?.offsetWidth');
   assert.equal(await lire('document.querySelector("#choix").innerText'), propositions);
   for (let i = 0; i < nombre; i++) {
-    if (i > 0) {
-      await clic("ouvrir");
-    }
     await verifier('document.querySelector("#choix button")?.offsetWidth');
+    assert.equal(await lire('document.querySelector("#palier").textContent'), "Niveau " + (i + 2));
     await lire('document.querySelector("#choix button").click()');
-    await verifier('!document.querySelector("dialog").open');
+    if (i === 0 && nombre === 15) {
+      await verifier('partieTest.scene.isActive()');
+      // Regroupe les 14 paliers suivants pour vérifier les choix en attente.
+      await lire(`for (let i = 0; i < 147; i++) {
+        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+      }`);
+      await verifier('partieTest.niveau === 16 && partieTest.scene.isPaused()');
+    }
   }
+  await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
   await clic("inventaire");
   await verifier('document.querySelector("#acquises strong")?.offsetWidth');
   if (nombre === 15) {
     assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 5);
     assert.equal(await lire('document.querySelector("#acquises").innerText.match(/3\\/3/g)?.length'), 5);
-    assert.ok(await lire('document.querySelector("#ouvrir").disabled'));
+    assert.equal(await lire("partieTest.xp"), 0);
+    await lire(`for (let i = 0; i < 18; i++) {
+      deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+    }`);
   }
   await clic("fermer");
+  if (nombre === 15) {
+    await verifier('partieTest.niveau === 17 && !document.querySelector("dialog").open');
+  }
   await clic("quitter");
   await verifier('!document.querySelector("#menu").hidden');
 }
