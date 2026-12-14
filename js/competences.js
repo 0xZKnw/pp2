@@ -77,3 +77,68 @@ function tirerCompetences(arme, acquises, hasard = Math.random) {
   piocher(universelles, 3 - choix.length);
   return choix;
 }
+
+function toutesUniversellesAcquises(acquises) {
+  // Ignore les éventuelles compétences d’arme pour vérifier ce qui reste à choisir.
+  for (const competence of universelles) {
+    if (!acquises.includes(competence.nom)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function preparerCompetences(scene) {
+  // Prépare le menu de la partie et conserve le tirage si on ferme sans choisir.
+  scene.competences = [];
+  const ouvrir = document.querySelector("#ouvrir");
+  const menu = document.querySelector("dialog");
+  const liste = document.querySelector("#choix");
+  liste.replaceChildren();
+  ouvrir.textContent = "Compétences (C)";
+  ouvrir.disabled = false;
+
+  function afficherChoix() {
+    // Crée un bouton par compétence tirée et applique celle que le joueur sélectionne.
+    const choix = tirerCompetences(scene.joueur.arme, scene.competences);
+    for (const competence of choix) {
+      const bouton = document.createElement("button");
+      const titre = document.createElement("strong");
+      titre.style.color = competence.rarete.couleur;
+      titre.textContent = competence.nom + " · " + competence.rarete.nom;
+      bouton.append(titre, competence.effet);
+      bouton.onclick = () => {
+        // Applique le choix et met à jour le nombre de compétences acquises.
+        scene.competences.push(competence.nom);
+        if (competence.nom === "Petit gabarit") {
+          scene.joueur.setScale(1.5);
+        }
+        liste.replaceChildren();
+        menu.close();
+        ouvrir.textContent = "Compétences (C) · " + scene.competences.length;
+        ouvrir.disabled = toutesUniversellesAcquises(scene.competences);
+      };
+      liste.append(bouton);
+    }
+  }
+
+  ouvrir.onclick = () => {
+    // Met le jeu en pause et affiche les choix conservés ou un nouveau tirage.
+    if (menu.open) {
+      return;
+    }
+    if (liste.childElementCount === 0) {
+      afficherChoix();
+    }
+    scene.scene.pause();
+    menu.showModal();
+  };
+  menu.onclose = () => {
+    // Relance le jeu à la fermeture du menu, même sans sélection.
+    scene.scene.resume();
+  };
+  scene.input.keyboard.on("keydown-C", () => {
+    // Utilise le même bouton pour ouvrir le menu au clavier.
+    ouvrir.click();
+  });
+}

@@ -46,6 +46,14 @@ function preparerPleinEcran(clavier) {
   });
 }
 
+function preload() {
+  // Charge la planche du joueur, composée de 16 images de 32 × 48 pixels.
+  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
+    frameWidth: 32,
+    frameHeight: 48,
+  });
+}
+
 function create() {
   // Prépare une nouvelle partie et le retour au menu principal.
   quitter.onclick = () => {
@@ -53,7 +61,15 @@ function create() {
     this.scene.start("menu");
   };
   this.grille = this.add.graphics();
-  this.joueur = this.add.rectangle(0, 0, 24, 24, 0xffffff);
+  this.joueur = this.add.sprite(0, 0, "joueur-attente");
+  this.joueur.setScale(2);
+  this.joueur.anims.create({
+    key: "attente",
+    frames: "joueur-attente",
+    duration: 1280, // En millisecondes, pour les 16 images.
+    repeat: -1,
+  });
+  this.joueur.play("attente");
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
@@ -68,75 +84,18 @@ function create() {
     this.scale.off("resize", adapterEcran, this);
   });
   preparerPleinEcran(this.input.keyboard);
-  this.competences = [];
-  const ouvrir = document.querySelector("#ouvrir");
-  const menu = document.querySelector("dialog");
-  const liste = document.querySelector("#choix");
-  liste.replaceChildren();
-  ouvrir.textContent = "Compétences (C)";
-  ouvrir.disabled = false;
-  ouvrir.onclick = () => {
-    // Met le jeu en pause et affiche les choix conservés ou un nouveau tirage.
-    if (menu.open) {
-      return;
-    }
-    if (liste.childElementCount === 0) {
-      const choix = tirerCompetences(this.joueur.arme, this.competences);
-      for (const competence of choix) {
-        const bouton = document.createElement("button");
-        const titre = document.createElement("strong");
-        titre.style.color = competence.rarete.couleur;
-        titre.textContent = competence.nom + " · " + competence.rarete.nom;
-        bouton.append(titre, competence.effet);
-        bouton.onclick = () => {
-          // Applique le choix et met à jour le nombre de compétences acquises.
-          this.competences.push(competence.nom);
-          if (competence.nom === "Petit gabarit") {
-            this.joueur.setScale(0.75);
-          }
-          liste.replaceChildren();
-          menu.close();
-          ouvrir.textContent = "Compétences (C) · " + this.competences.length;
-          ouvrir.disabled = true;
-          for (const universelle of universelles) {
-            if (!this.competences.includes(universelle.nom)) {
-              ouvrir.disabled = false;
-              break;
-            }
-          }
-        };
-        liste.append(bouton);
-      }
-    }
-    this.scene.pause();
-    menu.showModal();
-  };
-  menu.onclose = () => {
-    // Relance le jeu à la fermeture du menu, même sans sélection.
-    this.scene.resume();
-  };
-  this.input.keyboard.on("keydown-C", () => {
-    // Utilise le même bouton pour ouvrir le menu au clavier.
-    ouvrir.click();
-  });
-
+  preparerCompetences(this);
   this.ennemis = [];
-  this.maxEnnemis = 20;
-
-  // Fait apparaître 3 ennemis dès le départ, puis un nouveau toutes les 1,5 seconde.
-  for (let i = 0; i < 3; i += 1) {
-    this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 280, 480));
+  for (let i = 0; i < 3; i++) {
+    ajouterEnnemi(this);
   }
-
   this.time.addEvent({
     delay: 1500,
     loop: true,
-    callback: function () {
-      if (this.ennemis.length < this.maxEnnemis) {
-        this.ennemis.push(faireApparaitreEnnemiAutour(this, this.joueur, 280, 480));
-      }
+    callback: () => {
+      // Tente une apparition toutes les 1,5 seconde.
+      ajouterEnnemi(this);
     },
-    callbackScope: this,
   });
 }
 
@@ -175,7 +134,9 @@ function update(temps, delta) {
   if (touches.Z.isDown || touches.UP.isDown) {
     y--;
   }
-  if (Phaser.Input.Keyboard.JustDown(touches.SHIFT) && (x !== 0 || y !== 0) && temps >= this.prochainDash) {
+  const demandeDash = Phaser.Input.Keyboard.JustDown(touches.SHIFT);
+  const enMouvement = x !== 0 || y !== 0;
+  if (demandeDash && enMouvement && temps >= this.prochainDash) {
     this.dashX = x;
     this.dashY = y;
     this.dashRestant = 120;
@@ -190,37 +151,48 @@ function update(temps, delta) {
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
   dessinerRecharge(this.bulleDash, progression);
-  deplacerEnnemis(this.ennemis, this.joueur, delta);
-
-  if (x === 0 && y === 0 && this.dashRestant <= 0) {
-    return;
-  }
+  const personnages = this.ennemis.concat(this.joueur);
+  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages);
 
   const joueur = this.joueur;
-  let vitesse = 240;
-  if (this.competences.includes("Sprint")) {
-    vitesse *= 1.15;
+  if (enMouvement || this.dashRestant > 0) {
+    avancerJoueur(this, x, y, delta, personnages);
+  } else {
+    repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
-  if (x !== 0 && y !== 0 && this.competences.includes("Pas croisé")) {
-    vitesse *= 1.25;
-  }
-  let distance = (vitesse * delta) / 1000;
-  if (this.dashRestant > 0) {
-    // On garde la direction de départ et on avance de 1 pixel par milliseconde.
-    x = this.dashX;
-    y = this.dashY;
-    distance = Math.min(delta, this.dashRestant);
-    this.dashRestant -= distance;
-  }
-
-  // La division évite de gagner de la vitesse en diagonale.
-  const pas = distance / Math.hypot(x, y);
-  joueur.x += x * pas;
-  joueur.y += y * pas;
 
   // Décaler la grille par cases entières conserve les repères sans créer de nouvelles cases.
   this.grille.x = Math.floor(joueur.x / 64) * 64;
   this.grille.y = Math.floor(joueur.y / 64) * 64;
+}
+
+function avancerJoueur(scene, x, y, delta, personnages) {
+  // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
+  const joueur = scene.joueur;
+  let vitesse = 240;
+  if (scene.competences.includes("Sprint")) {
+    vitesse *= 1.15;
+  }
+  if (x !== 0 && y !== 0 && scene.competences.includes("Pas croisé")) {
+    vitesse *= 1.25;
+  }
+  let distance = (vitesse * delta) / 1000;
+  if (scene.dashRestant > 0) {
+    // On garde la direction de départ et on avance de 1 pixel par milliseconde.
+    x = scene.dashX;
+    y = scene.dashY;
+    distance = Math.min(delta, scene.dashRestant);
+    scene.dashRestant -= distance;
+  }
+
+  // Le personnage est dessiné tourné vers la droite.
+  if (x !== 0) {
+    joueur.flipX = x < 0;
+  }
+
+  // La division évite de gagner de la vitesse en diagonale.
+  const pas = distance / Math.hypot(x, y);
+  deplacerCarre(joueur, x * pas, y * pas, personnages, true);
 }
 
 if (window.Phaser) {
@@ -229,9 +201,12 @@ if (window.Phaser) {
     parent: "jeu",
     scale: { mode: Phaser.Scale.RESIZE },
     backgroundColor: "#252525",
+    pixelArt: true,
+    // Sans cette option, le navigateur bloque les images quand la page est ouverte en file://.
+    loader: { imageLoadType: "HTMLImageElement" },
     scene: [
       { key: "menu", create: creerMenu },
-      { key: "infini", create, update },
+      { key: "infini", preload, create, update },
     ],
   });
 } else {
