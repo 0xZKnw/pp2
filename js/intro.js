@@ -26,10 +26,12 @@ function passerIntro() {
 }
 
 function fermerIntro() {
-  // Retire l’intro et sélectionne le premier bouton du menu.
+  // Coupe le son de la vidéo avant de lancer la musique, même si on passe l’intro.
   document.removeEventListener("keydown", toucheIntro);
+  videoIntro.pause();
   intro.remove();
   menu.inert = false;
+  lancerMusiqueMenu();
   ouvrirHistoire.focus();
 }
 

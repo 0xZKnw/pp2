@@ -33,19 +33,42 @@ body {
 }
 
 #menu {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
-  background: url("../assets/images/epoques.png") center bottom / 100% 100% no-repeat;
+  background: #25226c;
+}
+
+#decor {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* Garder la bande du bas libre pour le passage des monuments. */
+#accueil {
+  font-size: clamp(16px, min(3.12dvh, 6vw), 48px);
 }
 
 h1 {
-  margin: 0 0 6dvh;
-  padding-top: 12dvh;
+  margin: 0 0 3.4dvh;
+  padding-top: 5.2dvh;
 }
 
 h1 img {
   display: block;
   margin: auto;
-  width: min(85vw, 61dvh);
+  width: min(85vw, 51dvh);
+}
+
+#accueil button {
+  width: min(72vw, 12.3em);
+  font-size: 1.28em;
 }
 
 /* Les ombres décalées dessinent les coins carrés et le relief des boutons. */
@@ -72,6 +95,17 @@ button + button {
   margin-top: max(14px, 2.5dvh);
 }
 
+@media (max-height: 510px) {
+  #accueil button {
+    font-size: 1.15em;
+    padding: .25em 0;
+  }
+
+  #accueil button + button {
+    margin-top: 11px;
+  }
+}
+
 #menu button:focus, #pause button:focus, header button:focus, header button:hover {
   --haut: #fff3a7;
   --bas: #e6853b;
@@ -83,6 +117,18 @@ button + button {
 button:disabled {
   opacity: .6;
   cursor: default;
+}
+
+/* Le bouton grandit autour de son centre sans déplacer les autres. */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: scale 150ms ease-out;
+  }
+
+  body.au-clavier button:focus,
+  body:not(.au-clavier) button:enabled:hover {
+    scale: 1.05;
+  }
 }
 
 button:active {
@@ -107,12 +153,11 @@ button svg {
   font-size: .8em;
 }
 
-/* En portrait, prolonger le ciel et garder la pyramide sous les commandes. */
+/* En portrait, prolonger le ciel sans étirer les silhouettes. */
 @media (max-aspect-ratio: 5/4) {
-  #menu {
-    background-color: #25226c;
-    background-image: linear-gradient(#25226c, transparent 30%), url("../assets/images/epoques.png");
-    background-size: 100% 75vw;
+  #decor {
+    height: 75vw;
+    mask-image: linear-gradient(transparent, black 10%);
   }
 
   #aide {

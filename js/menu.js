@@ -1,4 +1,5 @@
 const menu = document.getElementById("menu");
+const decor = document.getElementById("decor");
 const accueil = document.getElementById("accueil");
 const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
@@ -33,8 +34,17 @@ for (const bouton of [...boutonsAccueil, ...boutonsPause]) {
   };
 }
 
+document.addEventListener("pointermove", () => {
+  // Le survol reprend la priorité dès que la souris bouge.
+  document.body.classList.remove("au-clavier");
+});
+
 document.addEventListener("keydown", (event) => {
-  // Gère le retour et la sélection au clavier en laissant le dialogue gérer Échap.
+  // Un pointeur immobile ne doit pas agrandir un deuxième bouton.
+  if (event.key === "Tab" || event.key === "ArrowUp" || event.key === "ArrowDown") {
+    document.body.classList.add("au-clavier");
+  }
+
   if (document.querySelector("dialog").open || event.target.id === "recap") {
     return;
   }
@@ -100,11 +110,21 @@ function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
   partie.hidden = true;
   menu.hidden = false;
+  lancerMusiqueMenu();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    decor.play().catch(() => {
+      // Si le navigateur refuse la lecture, conserver l’image fixe du menu.
+      decor.load();
+    });
+  }
   ouvrirHistoire.focus();
   for (const bouton of [infini, enfer]) {
     bouton.disabled = false;
     bouton.onclick = () => {
       // Les deux modes utilisent la même scène avec des règles d’apparition différentes.
+      musiqueMenu.pause();
+      musiqueMenu.currentTime = 0;
+      decor.pause();
       menu.hidden = true;
       partie.hidden = false;
       this.scene.start("infini", { enfer: bouton === enfer });

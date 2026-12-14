@@ -103,11 +103,15 @@ Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) v
 | [css/](css/) | Feuilles de style |
 | [html/](html/) | Pages HTML secondaires |
 | [assets/images/](assets/images/) | Sprites, décors et illustrations |
-| [assets/videos/](assets/videos/) | Intro du studio |
+| [assets/videos/](assets/videos/) | Intro du studio et décor animé du menu |
 | [assets/audio/](assets/audio/) | Musiques et bruitages |
 | [assets/fonts/](assets/fonts/) | Polices locales |
 
 Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
+
+## Musique du menu
+
+Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com) en boucle, sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). La musique s’arrête au lancement d’une partie. Si le navigateur bloque le son, cliquez dans le décor ou utilisez les flèches du clavier.
 
 ## Contribuer avec Git Flow
 
