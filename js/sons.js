@@ -2,9 +2,48 @@ const musiqueMenu = document.getElementById("musique-menu");
 const sonSurvol = document.getElementById("son-survol");
 const sonClic = document.getElementById("son-clic");
 
-musiqueMenu.volume = 0.35;
-sonSurvol.volume = 0.35;
-sonClic.volume = 0.45;
+const volumeMusique = document.getElementById("volume-musique");
+const volumeSons = document.getElementById("volume-sons");
+
+function reglerVolume(curseur) {
+  // Affiche le pourcentage et le convertit en volume audio compris entre 0 et 1.
+  const volume = curseur.valueAsNumber / 100;
+  document.querySelector('output[for="' + curseur.id + '"]').value = curseur.value + " %";
+  curseur.style.setProperty("--niveau", curseur.value + "%");
+  if (curseur === volumeMusique) {
+    musiqueMenu.volume = volume;
+  } else {
+    sonClic.volume = volume;
+    // Conserve le survol un peu plus discret que le clic.
+    sonSurvol.volume = volume * 35 / 45;
+  }
+}
+
+for (const curseur of [volumeMusique, volumeSons]) {
+  const cle = "time-travel-" + curseur.id;
+  try {
+    curseur.value = localStorage.getItem(cle) ?? curseur.defaultValue;
+  } catch {
+    // Certains navigateurs refusent le stockage quand on ouvre index.html en local.
+  }
+  reglerVolume(curseur);
+
+  curseur.oninput = () => {
+    // Applique le volume pendant le déplacement du curseur.
+    reglerVolume(curseur);
+  };
+  curseur.onchange = () => {
+    // Fait écouter le nouveau volume des bruitages et mémorise le réglage choisi.
+    if (curseur === volumeSons) {
+      jouerSon(sonClic);
+    }
+    try {
+      localStorage.setItem(cle, curseur.value);
+    } catch {
+      // Sans stockage, les réglages restent actifs jusqu’à la fermeture de la page.
+    }
+  };
+}
 
 async function jouerSon(son) {
   // Un deuxième survol peut arriver avant la fin du premier bruitage.
