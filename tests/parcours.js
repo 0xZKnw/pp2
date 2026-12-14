@@ -216,8 +216,12 @@ async function verifierEnfer() {
   await lire('document.querySelector("#ouvrir-histoire").focus()');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "enfer"');
+  await verifier("musiqueMenu.loop && !musiqueMenu.paused && musiqueMenu.currentTime > 0");
+  await verifier("sonSurvol.currentTime > 0");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  await verifier("sonClic.currentTime > 0");
+  assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   const bilan = await lire(`(() => {
     // Mesure la limite, les dégâts conservés et les PV d’un renfort.
     const scene = partieTest;
@@ -250,6 +254,7 @@ async function partie(nombre) {
   await clic("infini");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
   assert.equal(await lire("partieTest.enfer"), false);
+  assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
   assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
@@ -357,6 +362,7 @@ async function partie(nombre) {
   await verifier('document.querySelector("#pause").open');
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
+  await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");
 }
 
 async function tester() {

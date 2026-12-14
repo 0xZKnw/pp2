@@ -98,6 +98,18 @@ button:disabled {
   cursor: default;
 }
 
+/* Le bouton grandit autour de son centre sans déplacer les autres. */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: scale 150ms ease-out;
+  }
+
+  body.au-clavier button:focus,
+  body:not(.au-clavier) button:enabled:hover {
+    scale: 1.05;
+  }
+}
+
 button:active {
   transform: translateY(3px);
 }

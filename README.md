@@ -101,6 +101,10 @@ Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) v
 
 Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
 
+## Musique du menu
+
+Le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com), sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Si le navigateur bloque le son au démarrage, cliquez dans le décor ou utilisez les flèches du clavier.
+
 ## Contribuer avec Git Flow
 
 `main` accueille les versions stables. `develop` rassemble le travail en cours. Pour une nouvelle fonctionnalité, partez de `develop` et créez une branche `feature/` dédiée. Avec Git déjà disponible, voici un exemple pour travailler sur les déplacements.
