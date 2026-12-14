@@ -78,10 +78,11 @@ test("Bénédiction double le poids des deux raretés les plus élevées", () =>
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24 },
     grille: {},
+    ennemis: [],
     competences: ["Sprint"],
     touches: {},
     rechargeDash: 4000,
@@ -171,4 +172,111 @@ test("les deux bonus du dash fonctionnent seuls et ensemble", () => {
     assert.ok(Math.abs(trajet - distance) < 0.000001);
     assert.equal(scene.prochainDash, 500 + delai);
   }
+});
+
+test("une file d’ennemis repousse doucement le joueur sans se superposer", () => {
+  // Un ennemi au contact fait reculer le joueur de 1,8 pixel en un dixième de seconde.
+  const scene = creerScene();
+  scene.ennemis = [
+    { x: 124, y: 100, displayWidth: 20 },
+    { x: 150, y: 100, displayWidth: 20 },
+  ];
+  scene.update(100, 100);
+  assert.equal(scene.joueur.x, 98.2);
+  assert.equal(scene.ennemis[0].x, 124);
+  assert.equal(scene.ennemis[1].x, 146);
+});
+
+test("le dash pousse l’ennemi devant le joueur, même avec Petit gabarit", () => {
+  // Vérifie chaque sens et les deux tailles du joueur avec un dash en une seule image.
+  for (const [touche, x, y] of [["D", 1, 0], ["Q", -1, 0], ["Z", 0, -1], ["S", 0, 1]]) {
+    for (const taille of [18, 24]) {
+      const scene = creerScene();
+      scene.joueur.displayWidth = taille;
+      scene.competences = ["Dash prolongé"];
+      scene.touches[touche].isDown = true;
+      scene.touches.SHIFT.isDown = true;
+      scene.ennemis.push({ x: 100 + x * 90, y: 100 + y * 90, displayWidth: 20 });
+      scene.update(180, 180);
+      const ecart = taille / 2 + 12;
+      assert.equal(scene.joueur.x, 100 + x * 180);
+      assert.equal(scene.joueur.y, 100 + y * 180);
+      assert.equal(scene.ennemis[0].x, scene.joueur.x + x * ecart);
+      assert.equal(scene.ennemis[0].y, scene.joueur.y + y * ecart);
+    }
+  }
+});
+
+test("un groupe de vingt ennemis reste séparé pendant la poursuite", () => {
+  // Contrôle toutes les paires pendant 600 images, avec des changements de direction.
+  const scene = creerScene();
+  for (let i = 0; i < 20; i++) {
+    const angle = i * Math.PI / 10;
+    scene.ennemis.push({
+      x: 100 + Math.cos(angle) * 220,
+      y: 100 + Math.sin(angle) * 220,
+      displayWidth: 20,
+    });
+  }
+  const groupe = scene.ennemis.concat(scene.joueur);
+  for (let image = 0; image < 600; image++) {
+    scene.touches.Q.isDown = image >= 200 && image < 400;
+    scene.touches.S.isDown = image >= 300;
+    scene.update(image * 16, 16);
+    for (let i = 0; i < groupe.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = groupe[i];
+        const b = groupe[j];
+        const ecart = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        const minimum = (a.displayWidth + b.displayWidth) / 2 + 2;
+        assert.ok(ecart >= minimum - 0.000001, "Contact incorrect à l’image " + image);
+      }
+    }
+  }
+});
+
+test("la marche pousse toute une file, dans les deux ordres de parcours", () => {
+  // Essaie chaque longueur de file possible à gauche et à droite du joueur.
+  for (const sens of [-1, 1]) {
+    for (let nombre = 1; nombre <= 20; nombre++) {
+      for (const inverse of [false, true]) {
+        const scene = creerScene();
+        scene.competences = [];
+        scene.touches.D.isDown = sens === 1;
+        scene.touches.Q.isDown = sens === -1;
+        for (let i = 0; i < nombre; i++) {
+          scene.ennemis.push({ x: 100 + sens * (24 + i * 22), y: 100, displayWidth: 20 });
+        }
+        if (inverse) {
+          scene.ennemis.reverse();
+        }
+        scene.update(100, 100);
+        assert.equal(scene.joueur.x, 100 + sens * 24);
+        if (inverse) {
+          scene.ennemis.reverse();
+        }
+        for (let i = 0; i < nombre; i++) {
+          assert.equal(scene.ennemis[i].x, scene.joueur.x + sens * (24 + i * 22));
+        }
+      }
+    }
+  }
+});
+
+test("les poussées opposées s’annulent et un ennemi éloigné ne pousse pas", () => {
+  // Le joueur reste au centre puis peut s’échapper vers le haut.
+  const scene = creerScene();
+  scene.ennemis = [
+    { x: 76, y: 100, displayWidth: 20 },
+    { x: 124, y: 100, displayWidth: 20 },
+    { x: 100, y: 200, displayWidth: 20 },
+  ];
+  scene.update(100, 100);
+  assert.equal(scene.joueur.x, 100);
+  assert.equal(scene.joueur.y, 100);
+  scene.touches.Z.isDown = true;
+  scene.update(200, 100);
+  assert.ok(scene.joueur.y < 100);
+  assert.equal(scene.ennemis[0].x, 76);
+  assert.equal(scene.ennemis[1].x, 124);
 });

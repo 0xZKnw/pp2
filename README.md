@@ -9,7 +9,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Échap revient au menu.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Infini** lance le prototype de déplacement. Utilisez les flèches ou ZQSD pour déplacer le carré blanc.
+- **Infini** lance la partie sur une carte sans bords. Le carré au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), C pour les compétences et F pour le plein écran.
 
 ## Lancer le jeu
 
@@ -18,6 +18,50 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 3. Double-cliquez sur `index.html` à la racine du dossier extrait.
 
 Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape est nécessaire. Gardez les dossiers à côté de `index.html` pour que le navigateur retrouve les fichiers. Le jeu se lance sans installation, sans compilation et sans serveur local.
+
+## Comprendre le code du jeu
+
+### De la page à la partie
+
+1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
+2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
+3. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme d’abord les compétences, puis permet de revenir au menu.
+4. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. `adapterEcran` dessine une grille un peu plus grande que la fenêtre. La caméra suit le joueur et le code replace la grille par cases de 64 pixels. On peut donc aller loin sans conserver une carte immense en mémoire. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+
+### Ce qui se passe à chaque image
+
+Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. Le jeu utilise `temps` pour savoir si le dash est prêt et `delta`, la durée depuis l’image précédente, pour calculer les distances.
+
+- Droite ajoute 1 à la direction horizontale, gauche enlève 1. Bas ajoute 1 à la direction verticale, haut enlève 1. Deux touches opposées s’annulent.
+- `deplacerEnnemis` fait d’abord avancer chaque ennemi vers le joueur à 100 pixels par seconde. Si le joueur reste immobile, `repousserJoueur` calcule le recul. Sinon, `avancerJoueur` applique les touches ou poursuit le dash.
+- À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
+- Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
+
+### Pourquoi les carrés restent séparés
+
+Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 220 à 380 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec trois tentatives d’apparition, puis une toutes les 1,5 seconde, jusqu’à 20 ennemis.
+
+Les positions désignent le **centre** des carrés. Pour un joueur de 24 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `12 + 10 + 2 = 24` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. Petit gabarit réduit le joueur à 18 pixels, donc l’écart devient 21.
+
+`deplacerCarre` traite séparément le déplacement horizontal et le déplacement vertical. Ainsi, on peut longer un voisin. Pour une diagonale, il découpe le trajet en petits pas de 8 pixels maximum par axe pour vérifier aussi le chemin du dash.
+
+`deplacerSurAxe` regarde les voisins devant le carré et ignore ceux qui sont assez décalés sur le côté. Exemple sur une même ligne, avec le joueur à 100 et deux ennemis à 124 et 146.
+
+- **Sans touche**, le premier ennemi au contact fait reculer le joueur de 1,8 pixel en 100 millisecondes. La vitesse totale de recul est limitée à 18 pixels par seconde. Deux pressions égales et opposées s’annulent.
+- **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 127. Pour lui faire de la place, le second passe à 149. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
+- **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts ne retirent pas de vie.
+
+### Comment sont proposées les compétences
+
+Dans [js/competences.js](js/competences.js), `preparerCompetences` met la partie en pause et `afficherChoix` crée les boutons. Fermer sans choisir conserve le tirage. Choisir ajoute le nom à la liste de la partie. Petit gabarit change immédiatement la taille du carré. Les bonus de vitesse et de dash sont lus dans `js/jeu.js`.
+
+`tirerCompetences` exclut les compétences déjà acquises. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Bénédiction double les poids légendaire et mythique. Sans arme équipée, seuls les choix universels sont proposés.
+
+### Refaire les vérifications
+
+Lancez Infini et attendez quelques secondes. Un ennemi doit repousser doucement le joueur sans le recouvrir. Avancez vers lui, puis utilisez Maj. Les ennemis devant vous doivent se déplacer en gardant un espace visible. Revenez au menu et relancez Infini pour vérifier que la partie repart de zéro.
+
+Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) vérifient les tirages, les déplacements, les dashs et les collisions. Les tests Python de [tests/test_jeu.py](tests/test_jeu.py) vérifient les chemins des fichiers et l’ouverture de la page dans Chrome. Ces outils servent à vérifier le projet. Ils ne sont pas nécessaires pour jouer.
 
 ## Où mettre les fichiers ?
 
