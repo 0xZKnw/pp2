@@ -391,19 +391,101 @@ async function verifierEnfer() {
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
   await verifier("sonClic.currentTime > 0");
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
+  assert.ok(await lire(`partieTest.ennemis.every(ennemi => {
+    // Le dessin suit sa zone de collision et utilise une vraie image de la planche.
+    const sprite = ennemi.sprite;
+    const type = typesEnnemis.find(type => type.nom === ennemi.typeNom);
+    return sprite.texture.key === type.image && sprite.frame.name !== "__BASE"
+      && sprite.x === ennemi.x && sprite.y === ennemi.y && !ennemi.visible;
+  })`));
+  for (const [image, fin] of [["rat", 47], ["colosse", 15], ["tireur", 15], ["explosion-tank", 9]]) {
+    assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
+  }
+  const vuesRat = await lire(`(() => {
+    // Change la direction sans déplacer le rat pour comparer les lignes à pose égale.
+    const sprite = partieTest.add.image(0, 0, "rat", 0);
+    const rat = { ...typesEnnemis[1], typeNom: "Rapide", x: 0, y: 0, pose: 0, sprite };
+    const vues = [];
+    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      animerEnnemis([rat], { x, y });
+      vues.push([Number(sprite.frame.name), sprite.flipX]);
+    }
+    sprite.destroy();
+    return vues;
+  })()`);
+  assert.deepEqual(vuesRat, [[0, false], [0, true], [16, false], [32, false]]);
+  const tirSniper = await lire(`(() => {
+    // Vérifie la balle en vol puis son changement de direction après un renvoi.
+    const scene = { add: partieTest.add, projectiles: [], tirsAllies: [], ennemis: [{ x: 100, y: 0 }] };
+    tirerProjectile(scene, { typeNom: "Tireur", x: 0, y: 0, cibleX: 0, cibleY: 100, degats: 15 });
+    const tir = scene.projectiles.pop();
+    const bilan = [tir.texture.key, tir.displayWidth, tir.displayHeight, tir.angle, tir.vy, tir.degats];
+    renvoyerTir(scene, tir);
+    bilan.push(tir.texture.key, tir.angle);
+    tir.destroy();
+    return bilan;
+  })()`);
+  assert.deepEqual(tirSniper, ["balleSniper", 12, 12, 90, 273, 15, "balle", 0]);
+  const tirTank = await lire(`(() => {
+    // Le tank doit attendre et garder la cible initiale si le joueur se décale.
+    const type = typesEnnemis.find(type => type.nom === "Standard");
+    const tank = { ...type, typeNom: type.nom, x: 0, y: 0, prochainTir: 0, viseeRestante: 0 };
+    const joueur = { x: 390, y: 0, pv: 100, prochainDegat: 0 };
+    const scene = {
+      add: partieTest.add, tweens: partieTest.tweens, telegraphes: partieTest.telegraphes,
+      joueur, projectiles: [], ennemis: [], tirsAllies: [], competences: {},
+    };
+    deplacerEnnemis([tank], joueur, 16, [], scene, 0);
+    joueur.y = 200;
+    deplacerEnnemis([tank], joueur, 1099, [], scene, 1099);
+    const avant = scene.projectiles.length;
+    deplacerEnnemis([tank], joueur, 1, [], scene, 1100);
+    const tir = scene.projectiles[0];
+    const resultat = [avant, tir.texture.key, tir.cibleY, tank.prochainTir];
+    mettreAJourProjectiles(scene, 100, 1200);
+    const premierPas = tir.x;
+    mettreAJourProjectiles(scene, 100, 1300);
+    resultat.push(tir.x - premierPas > premierPas);
+    // Une esquive de 120 pixels sort de la zone. À 60 pixels, un seul impact est attendu.
+    joueur.y = 120;
+    mettreAJourProjectiles(scene, 1000, 2300);
+    resultat.push(joueur.pv, scene.projectiles.length);
+    joueur.y = 60;
+    tirerProjectile(scene, tank);
+    mettreAJourProjectiles(scene, 1000, 3300);
+    resultat.push(joueur.pv, scene.projectiles.length);
+    // Vérifie aussi le renvoi d’une image Phaser au lieu d’un simple carré.
+    const cible = scene.add.rectangle(100, 0, 20, 20);
+    cible.pv = 50;
+    scene.ennemis.push(cible);
+    tirerProjectile(scene, tank);
+    renvoyerTir(scene, scene.projectiles.pop());
+    avancerTirs(scene, 250);
+    resultat.push(cible.pv, scene.tirsAllies.length);
+    // Les deux impacts et le missile renvoyé doivent jouer la même animation.
+    window.impactsTest = partieTest.children.list.filter(objet => objet.texture?.key === "explosion-tank");
+    resultat.push(impactsTest.length);
+    cible.destroy();
+    return resultat;
+  })()`);
+  assert.deepEqual(tirTank, [0, "missile", 0, 4200, true, 100, 0, 75, 0, 25, 0, 3]);
+  await verifier('impactsTest.every(e => !e.active)');
   const bilan = await lire(`(() => {
     // Mesure la limite, les dégâts conservés et les PV d’un renfort.
     const scene = partieTest;
     const cible = scene.ennemis[0];
-    const valeurs = [scene.ennemis.length, cible.pv];
+    const bases = { Standard: 100, Rapide: 20, Tireur: 40 };
+    const base = bases[cible.typeNom];
+    const valeurs = [scene.ennemis.length, cible.pv - base];
     cible.pv -= 5;
     avancerEnfer(scene, 29999 - scene.tempsEnfer);
-    valeurs.push(scene.ennemis.length, cible.pv);
+    valeurs.push(scene.ennemis.length, cible.pv - base);
     avancerEnfer(scene, 1);
-    valeurs.push(cible.pv, cible.pvMax);
+    valeurs.push(cible.pv - base, cible.pvMax - base);
     scene.ennemis.pop().destroy();
     avancerEnfer(scene, 30000);
-    valeurs.push(scene.ennemis.length, scene.ennemis.at(-1).pv, cible.pv);
+    const renfort = scene.ennemis.at(-1);
+    valeurs.push(scene.ennemis.length, renfort.pv - bases[renfort.typeNom], cible.pv - base);
     // Simule une partie où Vampire s’est déclenché une fois.
     scene.competences.Vampire = 1;
     scene.tempsSurvie = 127500;
@@ -416,12 +498,12 @@ async function verifierEnfer() {
     valeurs.push(scene.totalEliminations - avant, scene.eliminations);
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35, 6, 1]);
+  assert.deepEqual(bilan, [100, 0, 180, -5, 5, 10, 180, 20, 15, 6, 1]);
   assert.ok(await lire('finPartie.open && document.querySelector("#competences-fin").textContent.includes("Vampire")'));
   assert.deepEqual(await lire('Array.from(document.querySelectorAll("#bilan dd"), caseBilan => caseBilan.textContent)'),
     ["02:07", String(await lire("partieTest.totalEliminations")), "2"]);
   await appuyer("Enter", "Enter", 13);
-  await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis[0].pv === 20');
+  await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis.every(e => e.pv === typesEnnemis.find(t => t.nom === e.typeNom).pvEnfer)');
   assert.ok(await lire("!finPartie.open && partieTest.tempsSurvie < 127500 && partieTest.totalEliminations === 0"));
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
@@ -447,6 +529,7 @@ async function partie(nombre) {
   await clic("infini");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
   assert.equal(await lire("partieTest.enfer"), false);
+  assert.equal(await lire("partieTest.ennemis.length"), 4);
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
   assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
@@ -456,6 +539,10 @@ async function partie(nombre) {
     await appuyer("c", "KeyC", 67);
     await attendre(100);
     assert.ok(await lire('!document.querySelector("dialog").open'));
+    await lire(`for (let i = 0; i < 30; i++) {
+      ajouterEnnemi(partieTest);
+    }`);
+    assert.equal(await lire("partieTest.ennemis.length"), 26);
     await verifierEpee();
     await verifierCapacites();
     await verifierCombinaisons();
@@ -495,7 +582,7 @@ async function partie(nombre) {
     scene.ennemis = cibles.slice();
     scene.visee = 0;
     const bilan = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 12; i++) {
       toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
       bilan.push([cibles[0].pv, cibles[1].pv, cibles[2].pv]);
     }
@@ -503,8 +590,9 @@ async function partie(nombre) {
     return bilan;
   })()`);
   assert.deepEqual(pvRestants, [
-    [170, 0, 20], [140, 0, 0], [110, 0, 0], [80, 0, 0],
-    [50, 0, 0], [20, 0, 0], [0, 0, 0],
+    [330, 0, 40], [300, 0, 10], [270, 0, 0], [240, 0, 0],
+    [210, 0, 0], [180, 0, 0], [150, 0, 0], [120, 0, 0],
+    [90, 0, 0], [60, 0, 0], [30, 0, 0], [0, 0, 0],
   ]);
   await verifier('partieTest.cristaux.length === 3 && partieTest.xp === 0');
   await lire('partieTest.joueur.x = 45');
