@@ -340,28 +340,37 @@ test("les trois niveaux améliorent la vitesse et le tirage des raretés", () =>
   }
 });
 
-test("les 512 combinaisons de compétences d’épée respectent les choix restants", () => {
-  // Essaie chaque ensemble de bonus déjà appris avec les deux extrêmes du tirage.
+test("les 1 024 combinaisons de compétences d’épée respectent les niveaux maximums", () => {
+  // Combine les 256 ensembles de bonus simples avec les quatre états de Knockback.
   const noms = ["Tranchant", "Agilité", "Grande lame", "Onde de choc", "Vampire",
-    "Contre-attaque", "Parade", "Lames fantômes", "Excalibur"];
-  for (let masque = 0; masque < 512; masque++) {
+    "Contre-attaque", "Lames fantômes", "Excalibur"];
+  for (let masque = 0; masque < 256; masque++) {
     const niveaux = {};
     for (let i = 0; i < noms.length; i++) {
       if (masque & (1 << i)) {
         niveaux[noms[i]] = 1;
       }
     }
-    for (const valeur of [0, 0.99999]) {
-      const choix = tirer("epee", niveaux, hasardFixe(valeur));
-      const armes = new Set();
-      for (const bonus of choix) {
-        assert.ok(!niveaux[bonus.nom]);
-        if (noms.includes(bonus.nom)) {
-          armes.add(bonus.nom);
+    const restants = noms.length - Object.keys(niveaux).length;
+    for (let niveau = 0; niveau <= 3; niveau++) {
+      niveaux.Knockback = niveau;
+      for (const valeur of [0, 0.99999]) {
+        const choix = tirer("epee", niveaux, hasardFixe(valeur));
+        const armes = new Set();
+        for (const bonus of choix) {
+          if (bonus.nom === "Knockback") {
+            assert.ok(niveau < 3);
+            assert.equal(bonus.niveau, niveau + 1);
+            assert.equal(bonus.effet, "+" + 50 * (niveau + 1) + " % de vitesse de recul des ennemis");
+            armes.add(bonus.nom);
+          } else if (noms.includes(bonus.nom)) {
+            assert.ok(!niveaux[bonus.nom]);
+            armes.add(bonus.nom);
+          }
         }
+        assert.equal(choix.length, 3);
+        assert.equal(armes.size, Math.min(2, restants + (niveau < 3 ? 1 : 0)));
       }
-      assert.equal(choix.length, 3);
-      assert.equal(armes.size, Math.min(2, noms.length - Object.keys(niveaux).length));
     }
   }
 });
