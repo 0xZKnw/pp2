@@ -175,17 +175,40 @@ for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, ...para
   };
 }
 
-document.addEventListener("pointermove", () => {
-  // Le survol reprend la priorité dès que la souris bouge.
-  document.body.classList.remove("au-clavier");
+document.addEventListener("pointermove", (event) => {
+  // Réaffiche la flèche avant de sélectionner le bouton survolé.
+  if (event.pointerType === "mouse") {
+    document.body.classList.remove("au-clavier");
+  }
+}, true);
+
+document.addEventListener("click", (event) => {
+  // Ignore les validations au clavier et les clics simulés par le jeu.
+  if (!event.detail || !event.target.closest("button:enabled, a[href]") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const eclat = document.createElement("span");
+  eclat.className = "eclat-clic";
+  eclat.style.left = event.clientX + "px";
+  eclat.style.top = event.clientY + "px";
+  // Une fenêtre ouverte recouvre le reste de la page, y compris les effets.
+  const conteneur = document.querySelector("dialog[open]") || document.body;
+  conteneur.append(eclat);
+  // Nettoie aussi l’éclat si la fenêtre se ferme avant la fin de l’animation.
+  setTimeout(() => eclat.remove(), 300);
 });
 
+const touchesNavigation = ["tab", "enter", "escape", " ", "shift", "z", "q", "s", "d", "i"];
 document.addEventListener("keydown", (event) => {
-  // Un pointeur immobile ne doit pas agrandir un deuxième bouton.
-  if (event.key === "Tab" || event.key === "ArrowUp" || event.key === "ArrowDown") {
+  // Masque le pointeur pour les menus et les déplacements en partie.
+  if (event.key.startsWith("Arrow") || touchesNavigation.includes(event.key.toLowerCase())) {
     document.body.classList.add("au-clavier");
   }
+}, true);
 
+document.addEventListener("keydown", (event) => {
+  // Traite la navigation de l’écran ouvert.
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
