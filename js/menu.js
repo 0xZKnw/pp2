@@ -23,7 +23,8 @@ const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
-const boutonsAccueil = [ouvrirHistoire, bossDemo, infini, ouvrirParametres, ouvrirCredits];
+const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
+const boutonsAccueil = [...lignesAccueil, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
@@ -298,11 +299,20 @@ document.addEventListener("keydown", (event) => {
   if (!pause.open && (menu.hidden || !histoire.hidden)) {
     return;
   }
+  // Boss et Crédits partagent la dernière ligne de l’accueil.
+  if (event.key === "ArrowLeft" && document.activeElement === ouvrirCredits) {
+    event.preventDefault();
+    bossDemo.focus();
+  } else if (event.key === "ArrowRight" && document.activeElement === bossDemo) {
+    event.preventDefault();
+    ouvrirCredits.focus();
+  }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
     // Les flèches gauche et droite restent disponibles pour le volume.
-    let choix = difficulte.hidden ? boutonsAccueil : boutonsDifficulte;
+    let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
     let ligne = document.activeElement;
+    if (ligne === bossDemo) ligne = ouvrirCredits;
     if (!parametres.hidden) {
       choix = lignesParametres;
       if (ligne === retourParametres) ligne = reinitialiser;

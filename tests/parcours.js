@@ -1062,8 +1062,16 @@ async function tester() {
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
   assert.ok(await lire('getComputedStyle(ouvrirHistoire).cursor.includes("curseur-main.svg")'));
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement === infini');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement === ouvrirHistoire');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === ouvrirCredits');
   assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 17, y: 80 });
   await verifier('getComputedStyle(ouvrirCredits).cursor.includes("curseur-main.svg")');
