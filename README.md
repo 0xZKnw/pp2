@@ -47,17 +47,29 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 
 ### Comment marche et court le personnage
 
-[La planche de marche](assets/images/joueur-marche.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image avec `flipX`.
+[La planche de marche](assets/images/joueur-marche-sans-bras.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image.
 
-`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 mais `regardX` et `regardY` gardent la dernière direction. Après un déplacement vers le haut ou le bas, diagonales comprises, le personnage reste immobile dans cette direction. Après un déplacement horizontal, il se tourne vers l’ennemi le plus proche.
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 mais `regardX` et `regardY` gardent la dernière direction pour les compétences actives. Le corps, lui, se tourne vers l’ennemi le plus proche.
 
-À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
+À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
 ### Comment fonctionne l’épée
 
 Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
-Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. La poignée avance au milieu du geste. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
+Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
+
+[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et son bras mécanique ont des images séparées.
+
+1. `choisirPosture` lit le temps écoulé dans le coup et choisit la pose : la direction du corps, l’image des jambes, la position de la tête et l’élan vers l’ennemi.
+2. `dessinerCorps` recopie le personnage ligne par ligne. La tête se décale de quelques pixels, les pieds restent au sol et les lignes du milieu suivent. Le personnage penche ainsi sans devenir flou.
+3. `tenirLame` place [le bras](assets/images/joueur-bras.png) sur l’épaule, choisit parmi ses 24 angles celui qui vise l’ennemi, puis pose l’épée dans la main.
+
+Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Chaque coup ouvre [trois entailles](assets/images/entaille.png), plus grandes au troisième.
+
+`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur départ, leur distance, leur angle ou leur taille dans `entaillesSimples` et `entaillesFinales`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
+
+Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
 
 ### Pourquoi les personnages restent séparés
 

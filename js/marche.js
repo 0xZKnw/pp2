@@ -6,13 +6,13 @@ function creerMarche(scene) {
     const premiere = i * 16;
     joueur.anims.create({
       key: "marche-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-marche", { start: premiere, end: premiere + 15 }),
+      frames: joueur.anims.generateFrameNumbers("joueur-marche-sans-bras", { start: premiere, end: premiere + 15 }),
       duration: 640, // En millisecondes, pour deux pas.
       repeat: -1,
     });
     joueur.anims.create({
       key: "course-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-course", { start: premiere, end: premiere + 15 }),
+      frames: joueur.anims.generateFrameNumbers("joueur-course-sans-bras", { start: premiere, end: premiere + 15 }),
       duration: 480, // En millisecondes, pour deux foulées.
       repeat: -1,
     });
@@ -21,7 +21,7 @@ function creerMarche(scene) {
       joueur.anims.create({
         key: "arret-" + vues[i],
         // Sur la septième image, le personnage se tient droit.
-        frames: joueur.anims.generateFrameNumbers("joueur-marche", { frames: [premiere + 6] }),
+        frames: joueur.anims.generateFrameNumbers("joueur-marche-sans-bras", { frames: [premiere + 6] }),
       });
     }
   }

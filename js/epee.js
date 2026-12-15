@@ -22,6 +22,7 @@ function creerEpee(scene) {
   scene.tempsCoup = 0;
   scene.ageExcalibur = null;
   scene.sensCoup = 1;
+  scene.coupCombo = 0;
   function apresDeplacement(temps, delta) {
     // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
     scene.etincelles.clear();
@@ -175,6 +176,8 @@ function animerEpee(scene, delta) {
     }
     delta -= dureeCoup - avant;
     scene.sensCoup *= -1;
+    // Les coups 0, 1 et 2 forment un combo qui recommence.
+    scene.coupCombo = (scene.coupCombo + 1) % 3;
     scene.tempsCoup = 0;
   }
   const angle = angleDuCoup(scene.tempsCoup, tourComplet);
@@ -194,12 +197,7 @@ function animerEpee(scene, delta) {
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
     scene.lameJumelle.setDepth(Math.sin(rotation) > 0.5 ? -1 : 2);
   }
-
-  // Excalibur conserve la fin du tour précédent lors du changement de sens.
-  const precedent = angleDuCoup(Math.max(0, scene.tempsCoup - 140), tourComplet);
-  if (scene.tempsCoup > 0 || tourComplet) {
-    dessinerTrace(scene, angle, angle - precedent);
-  }
+  dessinerTrace(scene, angle);
 }
 
 function lancerVagues(scene) {

@@ -920,12 +920,11 @@ function dessinerActives(scene) {
 
   // Garde le vrai personnage en couleurs au premier plan, même au milieu du vortex.
   if (etats.length || vortexActif) {
-    const cadre = joueur.frame;
+    const corps = scene.corpsJoueur;
     crayon.save();
     crayon.globalCompositeOperation = "destination-out";
-    crayon.translate(round(cx), round(cy));
-    if (joueur.flipX) crayon.scale(-1, 1);
-    crayon.drawImage(cadre.source.image, cadre.cutX, cadre.cutY, 32, 48, -11, -16, 22, 32);
+    crayon.translate(round(cx + (corps.x - joueur.x) / 3), round(cy + (corps.y - joueur.y) / 3));
+    crayon.drawImage(corps.frame.source.image, -21, -21, 43, 43);
     crayon.restore();
   }
   scene.etatActives.setPosition(floor(scene.scale.width / 2), max(60, min(88, round(scene.scale.height / 11))));
