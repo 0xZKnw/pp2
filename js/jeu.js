@@ -2,7 +2,7 @@ function adapterEcran() {
   // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
-  this.bulleDash.setPosition(largeur - 36, hauteur - 36);
+  this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
   // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
   const margeArmes = largeur <= 880 ? 150 : 92;
   this.inventaireArmes.setPosition(largeur / 2, hauteur - margeArmes);
@@ -88,8 +88,7 @@ function create(options) {
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
   this.dashRestant = 0;
-  this.bulleDash = this.add.graphics();
-  this.bulleDash.setScrollFactor(0);
+  this.indicateurDash = creerIndicateurDash(this);
   this.barreVie = this.add.graphics();
   this.barreVie.setScrollFactor(0);
   this.cameras.main.startFollow(this.joueur);
@@ -165,22 +164,31 @@ function declencherMort(scene) {
   });
 }
 
-function dessinerRecharge(bulle, progression) {
-  // Dessine la recharge et efface l’anneau quand le dash est prêt.
-  bulle.clear();
-  if (progression >= 1) {
-    return;
-  }
+function creerIndicateurDash(scene) {
+  // Regroupe le fond et les deux libellés pour les garder fixes à l’écran.
+  const indicateur = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
+  const fond = scene.add.rectangle(-64, 0, 136, 48, 0x181335);
+  const cadre = scene.add.rectangle(-64, 0, 128, 40, 0x211d51);
+  const recharge = scene.add.rectangle(-126, 0, 124, 36, 0x5347a3).setOrigin(0, 0.5);
+  const touche = scene.add.rectangle(-95, 0, 50, 24, 0xfff6db);
+  const shift = scene.add.text(-95, 0, "Shift", {
+    font: '22px "Jersey 10", monospace', color: "#211d51",
+  }).setOrigin(0.5);
+  const dash = scene.add.text(-36, 0, "DASH", {
+    font: '26px "Jersey 10", monospace', color: "#fff6db",
+  }).setOrigin(0.5);
+  indicateur.add([fond, cadre, recharge, touche, shift, dash]);
+  indicateur.recharge = recharge;
+  indicateur.cadre = cadre;
+  return indicateur;
+}
 
-  const rayon = 18;
-  bulle.lineStyle(3, 0x484848);
-  bulle.strokeCircle(0, 0, rayon);
-
-  const debut = -Math.PI / 2;
-  bulle.lineStyle(3, 0xbcbcbc);
-  bulle.beginPath();
-  bulle.arc(0, 0, rayon, debut, debut + progression * 2 * Math.PI);
-  bulle.strokePath();
+function dessinerRecharge(indicateur, progression) {
+  // Remplit le rectangle de gauche à droite et signale que le dash est prêt.
+  indicateur.recharge.scaleX = Phaser.Math.Clamp(progression, 0, 1);
+  const pret = progression >= 1;
+  indicateur.recharge.setFillStyle(pret ? 0x12665c : 0x5347a3);
+  indicateur.cadre.setStrokeStyle(2, pret ? 0x78ffdb : 0x9687db);
 }
 
 function update(temps, delta) {
@@ -217,7 +225,7 @@ function update(temps, delta) {
   }
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
-  dessinerRecharge(this.bulleDash, progression);
+  dessinerRecharge(this.indicateurDash, progression);
   if (this.enfer) {
     avancerEnfer(this, delta);
   } else if (temps >= this.prochainSpawnEnnemi) {
