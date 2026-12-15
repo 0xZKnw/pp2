@@ -178,7 +178,6 @@ function preparerCompetences(scene) {
   let choixRestants = 0;
   let selection = 0;
   let passerTirage;
-  const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
   const titre = document.querySelector("#titre");
@@ -223,6 +222,13 @@ function preparerCompetences(scene) {
   }
   scene.afficherInventaire = afficherInventaire;
 
+  function afficherIndicateurs(visible) {
+    // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
+    for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
+      indicateur.setVisible(visible);
+    }
+  }
+
   function apprendre(competence) {
     // Ajoute une prise et applique immédiatement les points de vie gagnés.
     noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
@@ -244,6 +250,7 @@ function preparerCompetences(scene) {
     if (choixRestants > 0) {
       afficher(false);
     } else {
+      afficherIndicateurs(true);
       menu.close();
     }
   }
@@ -252,6 +259,7 @@ function preparerCompetences(scene) {
     // Chaque niveau gagné donne un choix, même après avoir appris toutes les capacités.
     choixRestants = gains;
     if (choixRestants > 0) {
+      afficherIndicateurs(false);
       afficher(false);
     }
   };
@@ -290,7 +298,6 @@ function preparerCompetences(scene) {
     // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
     choix.hidden = voirInventaire;
     acquises.hidden = !voirInventaire;
-    palier.hidden = voirInventaire;
     basculer.hidden = choixRestants === 0;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
@@ -299,7 +306,6 @@ function preparerCompetences(scene) {
       basculer.textContent = "Retour au choix";
       afficherInventaire();
     } else {
-      palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
       titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";

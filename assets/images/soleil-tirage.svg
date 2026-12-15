@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 48" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
+  <!-- Dernières lueurs du jour sur les remparts. -->
+  <path fill="#d74b36" d="M0 0h96v48H0z"/>
+  <path fill="#ff8030" d="M0 7h96v41H0z"/>
+  <path fill="#ffb632" d="M0 14h96v34H0z"/>
+  <path fill="#ffdc54" d="M0 22h96v26H0zM9 10h17v1H9zm14-2h10v1H23zm46 8h19v1H69zm7-2h5v1h-5z"/>
+  <path fill="#fff496" d="M42 5h12v1h3v2h3v2h2v2h2v3h2v4h1v11H29V19h1v-4h2v-3h2v-2h2V8h3V6h3z"/>
+  <path fill="#e58529" d="M0 19h8v3h6v4h6v2h6v-2h4v3h7v3h25v-3h6v-3h4v-3h4v-2h8v-4h12v31H0z"/>
+  <path fill="#b44b2e" d="M0 25h8v3h8v3h8v2h6v3h7v2h19v-2h7v-2h6v-4h8v-4h8v-4h11v26H0z"/>
+  <path fill="#6f2931" d="M0 28h8v-8h2v-2h1v-3h1v3h1v2h2v5h3v-8h2v-3h1v-4h1v4h1v3h2v13h2v-6h1v-2h1v2h1v11h3v4h7v4h19v-3h6v-2h4v-3h6v-4h10v-4h11v21H0z"/>
+  <path fill="#ffc437" d="M20 20h1v3h-1zm2 6h1v3h-1zm-11-3h1v2h-1zM21 9h-5v2h3v-1h2z"/>
+  <path fill="#3c192b" d="M0 29h5v3h6v3h6v3h5v3h6v2h8v2h7v3H0zm55 19v-3h8v-2h4v-2h6v-3h6v-3h4v-4h6v-4h7v21z"/>
+  <path fill="#3c192b" d="M70 41v-5h-2v-1h1v-3h1v-3h1v3h1v3h1v1h-2v5zm10-6v-3h-3v-1h1v-3h1v-3h1v-4h1v4h1v3h1v3h1v1h-3v3zM68 9h2v1h2V9h2v1h-2v1h-2v-1h-2zm-6-4h2v1h2V5h2v1h-2v1h-2V6h-2z"/>
+</svg>

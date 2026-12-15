@@ -655,7 +655,11 @@ async function partie(nombre) {
   assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
   await verifier('partieTest.scene.isPaused()');
   const propositions = await lire('document.querySelector("#choix").innerText');
+  assert.equal(await lire('document.querySelector("#titre").textContent'), "Choisis une compétence");
+  assert.ok(await lire('!document.querySelector("dialog").innerText.includes("Niveau ")'));
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
+  assert.equal(await lire('getComputedStyle(document.querySelector("dialog")).backgroundColor'), "rgba(0, 0, 0, 0)");
+  assert.ok(await lire('!partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "hidden"'));
   const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
   if (mouvementReduit) {
     assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
@@ -686,9 +690,29 @@ async function partie(nombre) {
   assert.ok(await lire('document.activeElement === document.querySelector("#choix button:nth-child(2)")'));
   assert.equal(await lire('document.querySelector("#choix").innerText'), propositions);
   assert.equal(await lire('getComputedStyle(document.querySelector("#choix button")).animationName'), "none");
+  if (nombre === 1) {
+    // Au retour de l’inventaire, seul le symbole gagné doit rester sur chaque paysage.
+    assert.equal(await lire('document.querySelectorAll("#choix .jackpot").length'), 2);
+    for (const [rang, decor] of [[4, "soleil-tirage.svg"], [5, "faille-tirage.svg"]]) {
+      const carte = '#choix [data-rang="' + rang + '"]';
+      assert.ok(await lire(`getComputedStyle(document.querySelector('${carte} .rouleau')).backgroundImage.includes('${decor}')`));
+      assert.deepEqual(await lire(`[...document.querySelectorAll('${carte} .bande span')].slice(0, 3).map(symbole => {
+        // Compare les deux voisins au symbole central.
+        return getComputedStyle(symbole).visibility;
+      })`), ["hidden", "visible", "hidden"]);
+    }
+    assert.equal(await lire('document.querySelectorAll("#choix i, #choix .revele").length'), 0);
+  }
+  assert.ok(await lire(`[...document.querySelectorAll("#choix .bande")].every(bande => {
+    // Le deuxième symbole reste centré même si les flèches ont interrompu la rotation.
+    const symbole = bande.children[1].getBoundingClientRect();
+    const fenetre = bande.parentElement.getBoundingClientRect();
+    return Math.abs(symbole.left + symbole.right - fenetre.left - fenetre.right) < 2
+      && Math.abs(symbole.top + symbole.bottom - fenetre.top - fenetre.bottom) < 2;
+  })`));
   for (let i = 0; i < nombre; i++) {
     await verifier('document.querySelector("#choix button")?.offsetWidth');
-    assert.equal(await lire('document.querySelector("#palier").textContent'), "Niveau " + (i + 2));
+    assert.equal(await lire("partieTest.competences.Sprint || 0"), i);
     await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
       document.querySelector("#choix button").click();`);
     if (i === 0 && nombre === 26) {
@@ -701,6 +725,7 @@ async function partie(nombre) {
     }
   }
   await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
+  assert.ok(await lire('partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "visible"'));
   await clic("inventaire");
   await verifier('document.querySelector("#acquises strong")?.offsetWidth');
   if (nombre === 26) {
@@ -892,10 +917,10 @@ async function tester() {
       await envoyer("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     }
     await partie(complet ? 26 : 1);
-    if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
     if (complet) {
       await partie(1);
     }
+    if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
