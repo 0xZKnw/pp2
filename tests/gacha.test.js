@@ -10,8 +10,8 @@ for (const fichier of ["gacha", "competences"]) {
 for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
-  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
+const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
+  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
 );
 
 function suite(...valeurs) {
@@ -98,6 +98,8 @@ test("la pitié épique adoucit les poids puis se remet à zéro", () => {
   assert.equal(etat.offresSansEpic, 1);
   noterOffreGacha(etat, [{ rang: 0 }, { rang: 3 }]);
   assert.equal(etat.offresSansEpic, 0);
+  // Garantie dure : à douze offres sans épique, le rang tiré est épique ou mieux.
+  assert.deepEqual([0, 0.98, 0.99].map((valeur) => tirerRang(suite(valeur), false, { offresSansEpic: 12 })), [3, 4, 5]);
 });
 
 test("le poids combine la rareté et la catégorie", () => {

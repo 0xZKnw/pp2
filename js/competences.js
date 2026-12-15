@@ -74,7 +74,16 @@ const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Minigun" };
 
 function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction prend 55 tickets communs.
+  // La pitié épique adoucit les tickets, puis garantit une épique ou mieux après douze offres sans épique.
   const tickets = benediction ? [4445, 3200, 1800, 445, 100, 10] : [4500, 3200, 1800, 445, 50, 5];
+  if (etat && etat.offresSansEpic >= 12) {
+    const epique = tickets[3] + tickets[4] + tickets[5];
+    let ticketEpic = Math.floor(hasard() * epique);
+    if (ticketEpic < tickets[3]) return 3;
+    ticketEpic -= tickets[3];
+    if (ticketEpic < tickets[4]) return 4;
+    return 5;
+  }
   const bonus = multiplicateurEpicGacha(etat);
   for (let rang = 3; rang < tickets.length; rang++) {
     tickets[0] -= tickets[rang] * (bonus - 1);
@@ -125,10 +134,14 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
 }
 
 function familleCarte(carte) {
-  // Identifie le type du bonus dans les choix et dans l’inventaire.
-  if (carte.gain) return carte.arme ? "Stat épée" : "Stat";
-  if (carte.arme) return nomsArmes[carte.arme];
-  return "Passive";
+  // Affiche la catégorie gacha de la carte : arme, capacité d’arme, passive, active ou boost de stats.
+  if (carte.id) return "Arme";
+  return nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
+}
+
+function lienCarte(carte) {
+  // Affiche l’arme liée à la carte, pour les capacités et boosts d’une arme précise.
+  return carte.arme ? nomsArmes[carte.arme] : "";
 }
 
 function decrireEffet(carte, quantite) {
@@ -163,7 +176,7 @@ function preparerCompetences(scene) {
       const ligne = document.createElement("div");
       const rarete = raretes[objet.rang];
       ligne.style.color = rarete.couleur;
-      ligne.textContent = objet.nom + " · " + nomsCategoriesGacha.arme + " · " + rarete.nom + " · " + detailsArme(scene, objet);
+      ligne.textContent = objet.nom + " · " + familleCarte(objet) + " · " + rarete.nom + " · " + detailsArme(scene, objet);
       conteneur.append(ligne);
     }
     for (const competence of catalogue) {
@@ -172,7 +185,7 @@ function preparerCompetences(scene) {
         const ligne = document.createElement("div");
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
-        nom.textContent = competence.nom + " · " + familleCarte(competence) + " · " + raretes[competence.rang].nom;
+        nom.textContent = competence.nom + " · " + familleCarte(competence) + (lienCarte(competence) ? " · " + lienCarte(competence) : "") + " · " + raretes[competence.rang].nom;
         if (competence.gain) nom.textContent += " ×" + niveau;
         let effet = decrireEffet(competence, niveau);
         if (competence.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";

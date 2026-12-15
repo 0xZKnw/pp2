@@ -43,12 +43,11 @@ function proposerArme(etat, inventaire, hasard = Math.random) {
 }
 
 function degatsMelee(scene, arme = epeeMetal) {
-  // Tranchant ajoute 50 % aux dégâts de chaque arme de mêlée.
-  const base = arme.degats;
-  if (scene.competences?.Tranchant) {
-    return Math.round(base * 1.5);
+  // L’épée de départ suit les boosts de develop ; les autres mêlées ajoutent seulement Puissance.
+  if (arme === epeeMetal) {
+    return degatsLame(scene);
   }
-  return base;
+  return arme.degats + 3 * (scene.competences?.Puissance || 0);
 }
 
 function detailsArme(scene, arme) {
@@ -57,7 +56,7 @@ function detailsArme(scene, arme) {
     return arme.degats + " dégâts de zone";
   }
   if (arme.balle) {
-    return arme.degats + " dégâts par tir";
+    return (arme.degats + 3 * (scene.competences?.Puissance || 0)) + " dégâts par tir";
   }
   return degatsMelee(scene, arme) + " dégâts par coup";
 }

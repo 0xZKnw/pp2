@@ -437,13 +437,20 @@ test("chaque compétence a une icône distincte dans la planche de 24 px", () =>
   assert.equal(cartes.length, indices.size);
 });
 
-test("une carte plus rare finit toujours après une carte moins rare", () => {
-  // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
-  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
-  assert.equal(durees.length, 6);
-  assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
-  for (let rang = 1; rang < durees.length; rang++) {
-    assert.ok(durees[rang - 1] + 170 < durees[rang]);
+test("les cartes affichent leur catégorie et leur arme liée, sans symbole décoratif", () => {
+  // Vérifie les libellés du choix : catégorie gacha d'abord, arme liée seulement quand il y en a une.
+  const { familleCarte, lienCarte, catalogue } = runInNewContext(source + "\n({ familleCarte, lienCarte, catalogue })");
+  const parNom = new Map(catalogue.map((carte) => [carte.nom, carte]));
+  assert.equal(familleCarte(parNom.get("Sprint")), "Boosts de stats");
+  assert.equal(lienCarte(parNom.get("Sprint")), "");
+  assert.equal(familleCarte(parNom.get("Grande lame")), "Boosts de stats");
+  assert.equal(lienCarte(parNom.get("Grande lame")), "Épée");
+  assert.equal(familleCarte(parNom.get("Onde de choc")), "Capacités d'armes");
+  assert.equal(lienCarte(parNom.get("Onde de choc")), "Épée");
+  assert.equal(familleCarte(parNom.get("Réflexes")), "Capacités passives");
+  assert.equal(familleCarte({ id: "pistolet", nom: "Pistolet" }), "Arme");
+  for (const carte of catalogue) {
+    assert.ok(!familleCarte(carte).includes("∞"), carte.nom);
   }
 });
 

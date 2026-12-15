@@ -7,12 +7,17 @@ function creerCarte(carte, scene) {
   const rarete = raretes[carte.rang];
   if (carte.id) bouton.className = "carte-arme";
   bouton.dataset.rang = carte.rang;
+  bouton.dataset.categorie = carte.id ? "arme" : categorieDeCompetence(carte, carte.arme || "universelle");
   bouton.style.setProperty("--couleur", rarete.couleur);
+  const prises = scene?.competences?.[carte.nom] || 0;
+  const cumul = carte.gain ? (prises > 0 ? "Déjà ×" + prises + " · cumulable sans plafond" : "Cumulable sans plafond") : "";
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
+    <span class="categorie">${familleCarte(carte)}</span>
     <strong>${carte.nom}</strong>
-    <span class="rarete">${carte.id ? "Arme" : familleCarte(carte)} · ${rarete.nom}</span>
-    <span class="effet">${carte.id ? detailsArme(scene, carte) : decrireEffet(carte, 1)}</span>`;
+    <span class="rarete">${carte.arme ? lienCarte(carte) + " · " : ""}${rarete.nom}</span>
+    <span class="effet">${carte.id ? detailsArme(scene, carte) : decrireEffet(carte, prises + 1)}</span>
+    ${cumul ? `<span class="cumul">${cumul}</span>` : ""}`;
   const bande = bouton.querySelector(".bande");
   const nombre = Math.ceil(dureesTirage[carte.rang] / 95);
   for (let i = nombre; i >= 0; i--) {
@@ -21,12 +26,12 @@ function creerCarte(carte, scene) {
       const cle = carte.balle ? carte.id : textureMelee(scene, carte);
       const image = scene.textures.get(cle).getSourceImage();
       // En file://, le navigateur peut bloquer l’export de l’image, mais autorise son dessin.
-      const icone = document.createElement("canvas");
-      icone.width = image.width;
-      icone.height = image.height;
-      icone.getContext("2d").drawImage(image, 0, 0);
+      const imageDessin = document.createElement("canvas");
+      imageDessin.width = image.width;
+      imageDessin.height = image.height;
+      imageDessin.getContext("2d").drawImage(image, 0, 0);
       dessin.style.backgroundImage = "none";
-      dessin.append(icone);
+      dessin.append(imageDessin);
     } else {
       const index = ((carte.icone ?? 0) + i * 13) % 50;
       dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
