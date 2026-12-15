@@ -7,16 +7,65 @@ const retour = document.getElementById("retour");
 const parametres = document.getElementById("parametres");
 const ouvrirParametres = document.getElementById("ouvrir-parametres");
 const retourParametres = document.getElementById("retour-parametres");
-const choixParametres = [volumeMusique, volumeSons, retourParametres];
+const ouvrirCommandes = document.getElementById("ouvrir-commandes");
+const commandes = document.getElementById("commandes");
+const retourCommandes = document.getElementById("retour-commandes");
+const pleinEcranMenu = document.getElementById("plein-ecran-menu");
+const etatEcran = pleinEcranMenu.querySelector("span");
+const reinitialiser = document.getElementById("reinitialiser");
 const infini = document.getElementById("infini");
 const enfer = document.getElementById("enfer");
-const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres];
+const credits = document.getElementById("credits");
+const ouvrirCredits = document.getElementById("ouvrir-credits");
+const retourCredits = document.getElementById("retour-credits");
+const generique = document.getElementById("generique");
+const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres, ouvrirCredits];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
+const contenuPause = document.getElementById("contenu-pause");
+const parametresPause = document.getElementById("parametres-pause");
 const boutonsPause = Array.from(pause.querySelectorAll("button"));
 const finPartie = document.getElementById("fin-partie");
 const boutonsFin = Array.from(finPartie.querySelectorAll("button"));
+
+function actualiserPleinEcran() {
+  // Actualise le réglage même si Échap quitte le plein écran.
+  const actif = Boolean(document.fullscreenElement);
+  pleinEcranMenu.setAttribute("aria-pressed", actif);
+  etatEcran.textContent = actif ? "Activé" : "Désactivé";
+}
+
+async function basculerPleinEcran() {
+  // Agrandit toute la page pour conserver le plein écran entre le menu et la partie.
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    etatEcran.textContent = "Réessayer";
+  }
+}
+
+if (document.fullscreenEnabled) {
+  pleinEcranMenu.onclick = basculerPleinEcran;
+  document.onfullscreenchange = actualiserPleinEcran;
+} else {
+  pleinEcranMenu.disabled = true;
+  etatEcran.textContent = "Indisponible";
+}
+
+reinitialiser.onclick = () => {
+  // Restaure les volumes et le mode fenêtré.
+  reinitialiserVolumes();
+  if (document.fullscreenElement) {
+    basculerPleinEcran();
+  }
+};
+
+const choixParametres = Array.from(parametres.querySelectorAll("input, button:enabled"));
 
 ouvrirHistoire.onclick = () => {
   // Affiche les époques disponibles sans lancer de niveau.
@@ -32,22 +81,94 @@ retour.onclick = () => {
   ouvrirHistoire.focus();
 };
 
-ouvrirParametres.onclick = () => {
-  // Ouvre les réglages sur le premier curseur sans interrompre la musique.
-  accueil.hidden = true;
+function afficherParametres() {
+  // Réutilise les mêmes réglages dans la fenêtre de pause sans la fermer.
+  if (pause.open) {
+    pause.append(parametres, commandes);
+    contenuPause.hidden = true;
+    pause.setAttribute("aria-labelledby", "titre-parametres");
+  } else {
+    accueil.hidden = true;
+  }
   parametres.hidden = false;
   volumeMusique.focus();
-};
+}
+
+ouvrirParametres.onclick = afficherParametres;
+parametresPause.onclick = afficherParametres;
 
 retourParametres.onclick = () => {
   // Replace la sélection sur le bouton qui a ouvert les réglages.
   parametres.hidden = true;
+  if (pause.open) {
+    menu.append(parametres, commandes);
+    contenuPause.hidden = false;
+    pause.setAttribute("aria-labelledby", "titre-pause");
+    parametresPause.focus();
+  } else {
+    accueil.hidden = false;
+    ouvrirParametres.focus();
+  }
+};
+
+ouvrirCommandes.onclick = () => {
+  // Affiche les raccourcis sans modifier les touches du jeu.
+  parametres.hidden = true;
+  commandes.hidden = false;
+  if (pause.open) pause.setAttribute("aria-labelledby", "titre-commandes");
+  retourCommandes.focus();
+};
+
+retourCommandes.onclick = () => {
+  // Revient au même endroit dans les réglages.
+  commandes.hidden = true;
+  parametres.hidden = false;
+  if (pause.open) pause.setAttribute("aria-labelledby", "titre-parametres");
+  ouvrirCommandes.focus();
+};
+
+let animationCredits;
+
+function arreterDefilement() {
+  // Laisse le joueur parcourir les crédits à son rythme.
+  cancelAnimationFrame(animationCredits);
+}
+
+ouvrirCredits.onclick = () => {
+  // Repart du haut en laissant trois secondes pour lire les premiers noms.
+  accueil.hidden = true;
+  credits.hidden = false;
+  retourCredits.focus();
+  generique.scrollTop = 0;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const debut = performance.now() + 3000;
+  function defiler(temps) {
+    // Parcourt la hauteur disponible en vingt secondes, quelle que soit la taille de l’écran.
+    const progression = Math.max(0, (temps - debut) / 20000);
+    generique.scrollTop = progression * (generique.scrollHeight - generique.clientHeight);
+    if (progression < 1) {
+      animationCredits = requestAnimationFrame(defiler);
+    }
+  }
+  animationCredits = requestAnimationFrame(defiler);
+};
+
+generique.onwheel = arreterDefilement;
+generique.onpointerdown = arreterDefilement;
+generique.addEventListener("focusin", arreterDefilement);
+
+retourCredits.onclick = () => {
+  // Arrête le défilement et revient au bouton Crédits.
+  arreterDefilement();
+  credits.hidden = true;
   accueil.hidden = false;
-  ouvrirParametres.focus();
+  ouvrirCredits.focus();
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, retourParametres]) {
+for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -65,6 +186,17 @@ document.addEventListener("keydown", (event) => {
     document.body.classList.add("au-clavier");
   }
 
+  if (!credits.hidden) {
+    // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
+    if (event.key === "Escape" && !event.repeat) {
+      retourCredits.click();
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      arreterDefilement();
+      generique.scrollTop += event.key === "ArrowDown" ? 45 : -45;
+    }
+    return;
+  }
   if (finPartie.open) {
     // Laisse Échap fermer le bilan et les flèches défiler dans la liste des compétences.
     if (event.target.id !== "competences-fin" && event.key.startsWith("Arrow")) {
@@ -77,10 +209,18 @@ document.addEventListener("keydown", (event) => {
   if (document.querySelector("dialog").open || event.target.id === "recap") {
     return;
   }
-  if (!parametres.hidden && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-    // Après une partie, Phaser intercepterait ces touches avant le réglage du volume.
+  if (!commandes.hidden || !parametres.hidden) {
+    // Échap remonte d’un seul écran, sans fermer la pause ni transmettre la touche à Phaser.
     event.stopPropagation();
-    return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) {
+        const boutonRetour = commandes.hidden ? retourParametres : retourCommandes;
+        boutonRetour.click();
+      }
+      return;
+    }
+    if (!commandes.hidden) return;
   }
   if (!partie.hidden && !pause.open && event.key.toLowerCase() === "i"
       && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -88,9 +228,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (event.key === "Escape" && !pause.open && !event.repeat) {
-    if (!parametres.hidden) {
-      retourParametres.click();
-    } else if (!histoire.hidden) {
+    if (!histoire.hidden) {
       retour.click();
     } else if (!partie.hidden) {
       event.preventDefault();
@@ -106,10 +244,10 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     // Les flèches gauche et droite restent disponibles pour le volume.
     let choix = boutonsAccueil;
-    if (pause.open) {
-      choix = boutonsPause;
-    } else if (!parametres.hidden) {
+    if (!parametres.hidden) {
       choix = choixParametres;
+    } else if (pause.open) {
+      choix = boutonsPause;
     }
     const index = choix.indexOf(document.activeElement);
     const sens = event.key === "ArrowDown" ? 1 : -1;

@@ -9,10 +9,12 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 **État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Dans les modes Infini et Enfer, I ouvre ou ferme l’inventaire. En cours de partie, Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
-- **Paramètres** règle séparément la musique du menu et les bruitages des boutons. Déplacez les curseurs à la souris ou utilisez ↑ et ↓ pour choisir, puis ← et → pour régler le volume. Échap revient à l’accueil. Le navigateur mémorise les réglages si le stockage local est autorisé.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
+- **Crédits** présente l’équipe et les ressources du jeu. La molette ou les flèches ↑ et ↓ permettent de prendre la main sur le défilement. Échap revient à l’accueil.
+- **Paramètres** est accessible depuis l’accueil et la pause. Le bouton « Plein écran » permet de changer le mode d’affichage. Utilisez la souris ou ↑ et ↓ pour choisir, ← et → pour régler le volume et Entrée pour valider un bouton. Le navigateur mémorise les volumes si le stockage local est autorisé. « Réinitialiser » revient au mode fenêtré et restaure la musique à 35 % et les bruitages à 45 %.
+- **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
 
-Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec une épée. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
 En fin de partie, le bilan affiche le temps de survie hors pauses, les ennemis éliminés, le niveau et les compétences obtenues. Entrée valide le bouton sélectionné. Par défaut, « Rejouer » relance le même mode. Échap revient au menu principal.
 
@@ -32,7 +34,7 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
 3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
 4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
-5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser.
 
 ### Ce qui se passe à chaque image
 
@@ -43,11 +45,13 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 - À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
 - Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
 
-### Comment marche le personnage
+### Comment marche et court le personnage
 
 [La planche de marche](assets/images/joueur-marche.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image avec `flipX`.
 
-`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 et le personnage se tourne vers l’ennemi le plus proche.
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 mais `regardX` et `regardY` gardent la dernière direction. Après un déplacement vers le haut ou le bas, diagonales comprises, le personnage reste immobile dans cette direction. Après un déplacement horizontal, il se tourne vers l’ennemi le plus proche.
+
+À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
 ### Comment fonctionne l’épée
 
@@ -77,20 +81,48 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-À chaque niveau gagné, [js/competences.js](js/competences.js) met la partie en pause et propose trois compétences différentes, ou celles qui restent si moins de trois sont disponibles. La touche I permet de consulter son inventaire et de revenir au même tirage. Sélectionnez une compétence pour l’apprendre ou l’améliorer. Si plusieurs niveaux ont été gagnés ensemble, les choix se succèdent avant la reprise de la partie.
+À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
-Avec l’épée, 26 améliorations sont disponibles (15 universelles et 11 pour l’épée). Une fois toutes les compétences au maximum, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
+#### Boosts de stats
 
-| Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
-| --- | --- | --- | --- |
-| Sprint | +15 % | +30 % | +45 % |
-| Pas croisé en diagonale | +25 % | +50 % | +75 % |
-| Recharge rapide | 3 s | 2,5 s | 2 s |
-| Bénédiction, poids légendaire et mythique | ×2 | ×3 | ×4 |
-| Dash prolongé | 180 px | 240 px | 300 px |
-| Knockback (épée), vitesse de recul des ennemis | +50 % | +100 % | +150 % |
+Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
-`tirerCompetences` exclut les compétences au niveau maximum. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Sans arme équipée, seuls les choix universels sont proposés.
+| Rareté | Boosts et gain par prise |
+| --- | --- |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
+| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
+| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
+| Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
+
+Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
+
+#### Capacités
+
+Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour les armes possédées.
+
+| Famille | Rare | Épique | Légendaire | Mythique |
+| --- | --- | --- | --- | --- |
+| Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
+| Épée | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
+| Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
+| Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
+
+Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
+
+Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’une fois par partie. Supernova frappe dans un rayon de 200 pixels au départ du dash. Chronos réduit de moitié la vitesse des ennemis et de leurs projectiles.
+
+#### Chances par carte
+
+[Le tirage](js/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu descend jusqu’au prochain groupe disponible. Ajouter une carte mythique au catalogue ne change donc pas les chances de tirer ce rang.
+
+| Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
+| Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
+
+Après cinq offres sans carte épique ou mieux, les chances des trois rangs supérieurs augmentent progressivement, jusqu’à trois fois leur valeur initiale. À rareté égale, la catégorie détermine le poids de chaque compétence. Une arme proposée occupe la troisième place.
+
+Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
 
 ### Refaire les vérifications
 

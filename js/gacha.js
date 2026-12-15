@@ -50,6 +50,11 @@ function categorieDeCompetence(competence, origine) {
   return "capaciteArme";
 }
 
+function estAuMaximum(competence, niveau) {
+  // Les boosts sans plafond restent disponibles à chaque tirage.
+  return competence.niveauMax !== null && niveau >= competence.niveauMax;
+}
+
 function classificationGacha() {
   // Liste chaque récompense existante avec sa catégorie, sa rareté et l'arme requise éventuelle.
   const entrees = [];
@@ -58,16 +63,11 @@ function classificationGacha() {
       entrees.push({ id: arme.id, nom: arme.nom, categorie: "arme", rang: arme.rang, niveauMax: 1 });
     }
   }
-  for (const competence of universelles) {
-    entrees.push({ nom: competence.nom, categorie: categorieDeCompetence(competence, "universelle"), rang: competence.rang, niveauMax: competence.niveauMax });
-  }
-  for (const competence of competencesEpee) {
-    entrees.push({ nom: competence.nom, categorie: categorieDeCompetence(competence, "epee"), rang: competence.rang, niveauMax: competence.niveauMax, armeRequise: "epee" });
-  }
-  for (const idArme of Object.keys(competencesParArme)) {
-    for (const competence of competencesParArme[idArme]) {
-      entrees.push({ nom: competence.nom, categorie: categorieDeCompetence(competence, idArme), rang: competence.rang, niveauMax: competence.niveauMax, armeRequise: idArme });
-    }
+  for (const competence of catalogue) {
+    entrees.push({
+      nom: competence.nom, categorie: competence.categorie, rang: competence.rang,
+      niveauMax: competence.niveauMax, armeRequise: competence.arme,
+    });
   }
   return entrees;
 }

@@ -1,5 +1,5 @@
 function creerMarche(scene) {
-  // Crée une animation par ligne de la planche. Chaque ligne contient 16 images.
+  // Crée les animations de marche, de course et d’arrêt. Chaque ligne des planches contient 16 images.
   const joueur = scene.joueur;
   const vues = ["bas", "bas-cote", "cote", "haut-cote", "haut"];
   for (let i = 0; i < vues.length; i++) {
@@ -10,9 +10,25 @@ function creerMarche(scene) {
       duration: 640, // En millisecondes, pour deux pas.
       repeat: -1,
     });
+    joueur.anims.create({
+      key: "course-" + vues[i],
+      frames: joueur.anims.generateFrameNumbers("joueur-course", { start: premiere, end: premiere + 15 }),
+      duration: 480, // En millisecondes, pour deux foulées.
+      repeat: -1,
+    });
+    // De côté, l’arrêt utilise déjà l’animation « attente ».
+    if (vues[i] !== "cote") {
+      joueur.anims.create({
+        key: "arret-" + vues[i],
+        // Sur la septième image, le personnage se tient droit.
+        frames: joueur.anims.generateFrameNumbers("joueur-marche", { frames: [premiere + 6] }),
+      });
+    }
   }
   joueur.marcheX = 0;
   joueur.marcheY = 0;
+  joueur.regardX = 0;
+  joueur.regardY = 0;
 
   function apresDeplacement() {
     // Passe après l’arme, qui tourne le joueur vers la souris.
@@ -27,30 +43,36 @@ function creerMarche(scene) {
   });
 }
 
-function choisirAnimation(x, y) {
-  // Associe une direction à un dessin. La gauche et la droite utilisent le même.
-  if (x === 0 && y === 0) {
-    return "attente";
-  }
+function choisirAnimation(x, y, action) {
+  // Associe l’action et la direction du regard à un dessin. La gauche et la droite utilisent le même.
   if (y === 0) {
-    return "marche-cote";
+    return action === "arret" ? "attente" : action + "-cote";
   }
   const vertical = y < 0 ? "haut" : "bas";
   if (x === 0) {
-    return "marche-" + vertical;
+    return action + "-" + vertical;
   }
-  return "marche-" + vertical + "-cote";
+  return action + "-" + vertical + "-cote";
 }
 
 function animerMarche(joueur) {
-  // Joue l’animation du déplacement et retourne le dessin vers la gauche si besoin.
-  const animation = choisirAnimation(joueur.marcheX, joueur.marcheY);
+  // Joue l’animation du déplacement et garde la dernière direction verticale à l’arrêt.
+  let action = "arret";
+  if (joueur.marcheX !== 0 || joueur.marcheY !== 0) {
+    action = joueur.court ? "course" : "marche";
+    joueur.regardX = joueur.marcheX;
+    joueur.regardY = joueur.marcheY;
+  }
+  const animation = choisirAnimation(joueur.regardX, joueur.regardY, action);
   if (animation !== "attente") {
-    joueur.flipX = joueur.marcheX < 0;
+    joueur.flipX = joueur.regardX < 0;
   }
   if (joueur.anims.getName() !== animation) {
-    // Reprend au même numéro d’image pour que le pas continue dans un virage.
-    const image = joueur.anims.currentFrame.index - 1;
+    let image = 0;
+    if (!animation.startsWith("arret-")) {
+      // Reprend au même numéro d’image pour que le pas continue dans un virage.
+      image = joueur.anims.currentFrame.index - 1;
+    }
     joueur.play({ key: animation, startFrame: image });
   }
 }
