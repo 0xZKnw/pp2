@@ -21,7 +21,11 @@ function positionnerPrairie(scene) {
 }
 
 function preload() {
-  // Charge le sol, le cristal, l’épée et les images du personnage.
+  // Charge les personnages, le sol, le cristal et l’épée.
+  this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
+  this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
+  this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
+  this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
   this.load.image("prairie", "assets/images/prairie.png");
   this.load.image("cristal", "assets/images/cristal.png");
   this.load.image("epee", "assets/images/epee.png");
@@ -81,15 +85,23 @@ function create(options) {
   creerMarche(this);
   this.ennemis = [];
   this.projectiles = [];
-  this.telegraphes = this.add.graphics();
+  // Les impacts partagent la même animation, même après une nouvelle partie.
+  if (!this.anims.exists("explosion-tank")) {
+    this.anims.create({
+      key: "explosion-tank",
+      frames: this.anims.generateFrameNumbers("explosion-tank", { start: 0, end: 9 }),
+      duration: 420,
+    });
+  }
+  this.telegraphes = this.add.graphics().setDepth(1);
   this.enfer = options.enfer;
   this.tempsEnfer = 0;
-  const nombreInitial = this.enfer ? 100 : 2;
+  const nombreInitial = this.enfer ? 100 : 4;
   for (let i = 0; i < nombreInitial; i++) {
     ajouterEnnemi(this);
   }
-  this.delaiSpawnEnnemis = 2500;
-  this.prochainSpawnEnnemi = this.enfer ? 1000 : 2500;
+  this.delaiSpawnEnnemis = 2000;
+  this.prochainSpawnEnnemi = this.enfer ? 1000 : this.delaiSpawnEnnemis;
 }
 
 // Dessine la barre de vie du joueur en bas à gauche de l’écran.
@@ -214,10 +226,8 @@ function update(temps, delta) {
   dessinerRecharge(this.indicateurDash, progression);
   if (this.enfer) {
     avancerEnfer(this, delta);
-  } else if (temps >= this.prochainSpawnEnnemi) {
-    ajouterEnnemi(this);
-    this.delaiSpawnEnnemis = Math.max(700, this.delaiSpawnEnnemis - 50);
-    this.prochainSpawnEnnemi = temps + this.delaiSpawnEnnemis;
+  } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
+    renforcerInfini(this);
   }
   const personnages = this.ennemis.concat(this.joueur);
   deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
@@ -234,6 +244,7 @@ function update(temps, delta) {
     repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
+  animerEnnemis(this.ennemis, joueur);
   const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
   if (degatsContact || degatsProjectile) {
