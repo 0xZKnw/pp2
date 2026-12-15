@@ -144,6 +144,14 @@ function declencherMort(scene) {
   scene.estMort = true;
   const joueur = scene.joueur;
   joueur.anims.stop();
+  // Le zoom sur la chute ne doit pas figer une frappe ou un tir devant le personnage.
+  scene.trace.clear();
+  scene.etincelles.clear();
+  for (const objet of scene.armesActives) {
+    objet.image.setVisible(false);
+    objet.garde?.setVisible(false);
+  }
+  for (const image of [...scene.fantomes, ...scene.tirsAllies]) image.setVisible(false);
 
   function terminer() {
     // Rétablit les commandes pour la prochaine partie et ouvre le bilan.
