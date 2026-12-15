@@ -106,35 +106,3 @@ document.addEventListener("click", (event) => {
   }
 });
 
-function noteTirage(audio, frequence, duree, volume, retard, forme) {
-  // Produit une note courte dans le contexte audio de Phaser, au volume des bruitages.
-  if (!audio || audio.state !== "running" || sonClic.volume === 0) return;
-  const debut = audio.currentTime + retard;
-  const onde = audio.createOscillator();
-  const gain = audio.createGain();
-  onde.type = forme;
-  onde.frequency.value = frequence;
-  gain.gain.setValueAtTime(0, debut);
-  gain.gain.linearRampToValueAtTime(volume * sonClic.volume, debut + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
-  onde.connect(gain);
-  gain.connect(audio.destination);
-  onde.start(debut);
-  onde.stop(debut + duree);
-}
-
-function sonRevelation(audio, rang) {
-  // Allonge l’arpège selon la rareté et ajoute une basse aux deux derniers rangs.
-  const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
-  const nombre = [1, 2, 3, 4, 5, 7][rang];
-  const hauteur = rang === 5 ? 1.5 : 1;
-  if (rang >= 4) {
-    noteTirage(audio, 98 * hauteur, 0.85, 0.55, 0, "sine");
-    noteTirage(audio, 196 * hauteur, 0.6, 0.22, 0, "triangle");
-  }
-  for (let i = 0; i < nombre; i++) {
-    const retard = i * (rang >= 4 ? 0.072 : 0.045);
-    noteTirage(audio, notes[i] * hauteur, 0.24 + rang * 0.08, 0.22, retard, "triangle");
-    if (rang >= 4) noteTirage(audio, notes[i], 0.75, 0.085, retard + 0.15, "sine");
-  }
-}

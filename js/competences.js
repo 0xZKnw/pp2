@@ -135,10 +135,8 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
 
 function familleCarte(carte) {
   // Affiche la catégorie gacha de la carte : arme, capacité d’arme, passive, active ou boost de stats.
-  // Le symbole infini signale les boosts sans plafond, cumulables à chaque prise.
   if (carte.id) return "Arme";
-  const categorie = nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
-  return carte.niveauMax === null ? categorie + " ∞" : categorie;
+  return nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
 }
 
 function lienCarte(carte) {
@@ -160,7 +158,6 @@ function preparerCompetences(scene) {
   scene.secondeVieUtilisee = false;
   scene.competences = niveaux;
   let choixRestants = 0;
-  let passerTirage;
   const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
@@ -244,16 +241,10 @@ function preparerCompetences(scene) {
     for (const competence of cartes) {
       const bouton = creerCarte(competence, scene);
       bouton.onclick = () => {
-        // Un premier clic pendant le tirage révèle les trois cartes sans en choisir une.
-        if (choix.classList.contains("tirage")) {
-          passerTirage();
-          return;
-        }
         apprendre(competence);
       };
       choix.append(bouton);
     }
-    passerTirage = animerTirage(choix, cartes, scene.sound.context);
   }
 
   function afficher(voirInventaire) {
@@ -264,7 +255,6 @@ function preparerCompetences(scene) {
     basculer.hidden = choixRestants === 0;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
-      if (passerTirage) passerTirage();
       titre.textContent = "Inventaire";
       basculer.textContent = "Retour au choix";
       afficherInventaire();

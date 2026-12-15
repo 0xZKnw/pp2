@@ -601,14 +601,11 @@ async function partie(nombre) {
   await verifier('partieTest.scene.isPaused()');
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
-  const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
-  if (mouvementReduit) {
-    assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
-  } else if (nombre === 1) {
-    await verifier('document.querySelector("#choix button.revele") && document.querySelectorAll("#choix .tourne").length === 2');
-    await verifier('document.querySelector("#choix button:nth-child(2).revele") && document.querySelector("#choix .tourne")');
-    await verifier('document.querySelectorAll("#choix .revele").length === 3');
-    assert.ok(await lire('!document.querySelector("#choix.tirage")'));
+  if (nombre === 1) {
+    // Les cartes sont fixes et lisibles immédiatement, avec leur pastille de catégorie.
+    assert.equal(await lire('document.querySelectorAll("#choix .categorie").length'), 3);
+    assert.equal(await lire('document.querySelector("#choix .categorie").textContent'), "Boosts de stats");
+    assert.equal(await lire('document.querySelectorAll("#choix button")[0].dataset.categorie'), "boostStat");
   }
   if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = offreInitiale; true');
   await appuyer("Escape", "Escape", 27);
