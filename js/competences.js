@@ -158,6 +158,7 @@ function preparerCompetences(scene) {
   scene.secondeVieUtilisee = false;
   scene.competences = niveaux;
   let choixRestants = 0;
+  let passerTirage;
   const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
@@ -241,10 +242,16 @@ function preparerCompetences(scene) {
     for (const competence of cartes) {
       const bouton = creerCarte(competence, scene);
       bouton.onclick = () => {
+        // Un premier clic pendant le tirage révèle les trois cartes sans en choisir une.
+        if (choix.classList.contains("tirage")) {
+          passerTirage();
+          return;
+        }
         apprendre(competence);
       };
       choix.append(bouton);
     }
+    passerTirage = animerTirage(choix, cartes, scene.sound.context);
   }
 
   function afficher(voirInventaire) {
@@ -255,6 +262,7 @@ function preparerCompetences(scene) {
     basculer.hidden = choixRestants === 0;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
+      if (passerTirage) passerTirage();
       titre.textContent = "Inventaire";
       basculer.textContent = "Retour au choix";
       afficherInventaire();

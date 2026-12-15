@@ -606,6 +606,7 @@ async function partie(nombre) {
     assert.equal(await lire('document.querySelectorAll("#choix .categorie").length'), 3);
     assert.equal(await lire('document.querySelector("#choix .categorie").textContent'), "Boosts de stats");
     assert.equal(await lire('document.querySelectorAll("#choix button")[0].dataset.categorie'), "boostStat");
+    assert.equal(await lire('document.querySelectorAll("#choix .bande").length'), 3);
   }
   if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = offreInitiale; true');
   await appuyer("Escape", "Escape", 27);
