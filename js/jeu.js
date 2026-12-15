@@ -343,8 +343,8 @@ function update(temps, delta) {
   // Phaser n’appelle pas update pendant la pause ou les choix de compétences.
   this.tempsSurvie += delta;
 
-  // Pendant l’arrivée et le démarrage du boss, le joueur ne peut ni marcher ni dasher.
-  const bossBloque = Boolean(this.boss && (this.boss.etat === "arrivee" || this.boss.etat === "demarrage"));
+  // Pendant l’arrivée, le démarrage et le cri de rage, le joueur ne peut ni marcher ni dasher.
+  const bossBloque = Boolean(this.boss && (this.boss.etat === "arrivee" || this.boss.etat === "demarrage" || this.boss.etat === "enrage"));
   const touches = this.touches;
   let x = 0;
   let y = 0;
