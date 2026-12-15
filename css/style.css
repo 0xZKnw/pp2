@@ -106,7 +106,8 @@ button + button {
   }
 }
 
-#menu button:focus, #pause button:focus, header button:focus, header button:hover {
+#menu button:focus, #pause button:focus, #fin-partie button:focus,
+header button:focus, header button:hover {
   --haut: #fff3a7;
   --bas: #e6853b;
   outline: none;
@@ -450,7 +451,65 @@ dialog h2 {
   background: #32e2bc;
 }
 
-#pause h3 {
+#fin-partie {
+  width: min(94vw, 620px);
+  font-size: clamp(16px, 3dvh, 23px);
+}
+
+#mode-fin {
+  color: #78ffdb;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+
+#titre-fin {
+  font-size: 2.4em;
+  margin: 0 0 .35em;
+}
+
+#bilan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .45em;
+  margin: 0;
+}
+
+#bilan div {
+  background: #171539;
+  padding: .6em .1em;
+  border-bottom: 3px solid #554e91;
+}
+
+#bilan svg {
+  display: block;
+  width: 1.15em;
+  margin: 0 auto .35em;
+  fill: #78ffdb;
+  shape-rendering: crispEdges;
+}
+
+#bilan div:nth-child(2) svg { fill: #ff9083; }
+#bilan div:last-child svg { fill: #ffda71; }
+
+#bilan dd {
+  font-size: 1.65em;
+  margin: .12em 0 0;
+  color: #ffda71;
+}
+
+#fin-partie form {
+  display: flex;
+  gap: 1em;
+}
+
+#fin-partie button {
+  margin: 0;
+  width: 50%;
+  font-size: 1.05em;
+}
+
+#pause h3, #fin-partie h3 {
   font: inherit;
   text-transform: uppercase;
   color: #cec6ff;
@@ -461,7 +520,7 @@ dialog h2 {
   font-size: 1.15em;
 }
 
-#recap {
+#recap, #competences-fin {
   max-height: 30dvh;
   overflow: auto;
   background: #171539;
@@ -470,17 +529,33 @@ dialog h2 {
   border-left: 4px solid #8177c4;
 }
 
-#acquises, #recap {
+/* Masque la barre blanche sans bloquer le défilement du bilan. */
+#fin-partie, #competences-fin {
+  scrollbar-width: none;
+}
+
+#competences-fin {
+  max-height: 22dvh;
+}
+
+@media (max-height: 490px) {
+  #fin-partie { padding: .65em; }
+  #fin-partie h3 { margin: .5em 0; }
+  #competences-fin { max-height: 16dvh; margin-bottom: .75em; }
+  #bilan div { padding: .25em 0; }
+}
+
+#acquises, #recap, #competences-fin {
   text-align: left;
   line-height: 1.15;
 }
 
-#acquises div, #recap div + div {
+#acquises div, #recap div + div, #competences-fin div + div {
   padding: .5em 0;
   border-top: 2px solid #494288;
 }
 
-#acquises strong, #recap strong {
+#acquises strong, #recap strong, #competences-fin strong {
   display: block;
   font-size: 1.15em;
   font-weight: normal;

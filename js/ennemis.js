@@ -84,6 +84,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   }
 
   scene.ennemis.splice(index, 1);
+  scene.totalEliminations++;
   if (scene.competences?.Vampire) {
     scene.eliminations++;
     if (scene.eliminations === 5) {
