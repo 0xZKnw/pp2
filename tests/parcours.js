@@ -891,6 +891,8 @@ async function verifierLimitesCartes() {
 
 async function verifierVagues() {
   // Accélère les combats en gardant les apparitions et les éliminations du jeu.
+  // Le test dépasse 60 secondes simulées : empêche le boss de remplacer les ennemis des vagues.
+  await lire("partieTest.bossDeclenche = true; true");
   assert.ok(await lire("partieTest.barreVie.depth > partieTest.ennemis[0].sprite.depth"));
   assert.ok(await lire(`{
     const gauche = document.querySelector("#inventaire").getBoundingClientRect();
@@ -1065,8 +1067,16 @@ async function tester() {
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
   assert.ok(await lire('getComputedStyle(ouvrirHistoire).cursor.includes("curseur-main.svg")'));
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement === infini');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement === ouvrirHistoire');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === ouvrirCredits');
   assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 17, y: 80 });
   await verifier('getComputedStyle(ouvrirCredits).cursor.includes("curseur-main.svg")');
@@ -1079,6 +1089,21 @@ async function tester() {
   await clic("ouvrir-credits");
   assert.equal(await lire("generique.scrollTop"), 0);
   await clic("retour-credits");
+  // Le passage de l’usine garde la même vitesse que le reste du décor.
+  await lire("decor.currentTime = 73");
+  await verifier('!decor.seeking && decor.currentTime > 73 && decor.playbackRate === 1');
+  await clic("ouvrir-histoire");
+  await verifier('decor.paused && document.activeElement === epoques[0]');
+  assert.equal(await lire("epoques.length"), 6);
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === epoques[1]');
+  assert.equal(await lire('document.querySelector("#epoques [aria-current]").textContent'), "Révolution industrielle");
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === epoques[5]');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('histoire.hidden && document.activeElement === ouvrirHistoire');
+  await verifier('!decor.paused && decor.playbackRate === 1');
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");

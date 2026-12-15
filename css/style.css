@@ -228,6 +228,15 @@ kbd {
   font-size: 1em;
 }
 
+#accueil #ouvrir-boss-demo {
+  position: absolute;
+  left: max(16px, 2vw);
+  bottom: max(16px, 2.5dvh);
+  width: auto;
+  padding: .48em 1em;
+  font-size: 1em;
+}
+
 #credits {
   padding-top: 5dvh;
   text-shadow: 0 3px #181335;
@@ -274,10 +283,6 @@ kbd {
 #generique a { color: #ffda71; }
 #generique p:last-child { padding-bottom: .7em; }
 
-#histoire {
-  padding-top: 8dvh;
-}
-
 #menu #parametres, #menu #commandes {
   padding-top: 4dvh;
 }
@@ -321,25 +326,6 @@ h2 {
   font-size: 2em;
   font-weight: normal;
   text-shadow: 0 4px #231737;
-}
-
-#histoire p {
-  margin: .25em 0;
-}
-
-ol {
-  width: fit-content;
-  margin: 3dvh auto 4dvh;
-  padding: .5em 1.5em .5em 2.5em;
-  background: #211d51;
-  border: 3px solid #9687db;
-  list-style: decimal-leading-zero;
-  line-height: 1.6;
-  text-align: left;
-}
-
-li::marker {
-  color: #ffcf69;
 }
 
 #volumes {

@@ -23,6 +23,7 @@ function creerEpee(scene) {
   scene.ageExcalibur = null;
   scene.sensCoup = 1;
   scene.coupCombo = 0;
+  scene.coupLame = 0;
   function apresDeplacement(temps, delta) {
     // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
     scene.etincelles.clear();
@@ -93,13 +94,25 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (touche(ennemi)) {
+      // Le boss ne prend qu’un coup de mêlée par coup d’épée, même si la lame reste dans sa zone plusieurs images.
+      if (ennemi.estBoss) {
+        if (fantome) {
+          const maintenant = scene.time?.now || 0;
+          if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
+          ennemi.prochainCoupFantome = maintenant + 400;
+        } else {
+          const coup = scene.coupLame || 0;
+          if (ennemi.coupLameRecu === coup) continue;
+          ennemi.coupLameRecu = coup;
+        }
+      }
       if (scene.impacts) {
         const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
         noterImpact(scene, ennemi, direction, arme?.id || "epee");
       }
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
       const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene);
-      if (!elimine && scene.joueur) {
+      if (!elimine && !ennemi.estBoss && scene.joueur) {
         const dx = ennemi.x - origine.x;
         const dy = ennemi.y - origine.y;
         const distance = Math.hypot(dx, dy);
@@ -178,6 +191,7 @@ function animerEpee(scene, delta) {
     scene.sensCoup *= -1;
     // Les coups 0, 1 et 2 forment un combo qui recommence.
     scene.coupCombo = (scene.coupCombo + 1) % 3;
+    scene.coupLame = (scene.coupLame || 0) + 1;
     scene.tempsCoup = 0;
   }
   const angle = angleDuCoup(scene.tempsCoup, tourComplet);
@@ -339,7 +353,7 @@ function avancerTirs(scene, delta) {
         if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
         const degats = degatsImpact(tir, ennemi, scene);
         const elimine = blesserEnnemi(ennemi, degats, scene);
-        if (!elimine) {
+        if (!elimine && !ennemi.estBoss) {
           if (tir.lourde) ennemi.arretRestant = 400;
           if (tir.givre) ennemi.givreRestant = 2000;
           if (tir.recul) {
@@ -348,7 +362,7 @@ function avancerTirs(scene, delta) {
             ennemi.reculRestant = 80;
           }
         }
-        if (tir.singularite) attirerEnnemis(scene, ennemi);
+        if (tir.singularite && !ennemi.estBoss) attirerEnnemis(scene, ennemi);
         if (tir.ricochet && !tir.rebondSur) {
           const angle = directionEnnemiProche(scene, ennemi, ennemi);
           if (angle !== undefined) {
