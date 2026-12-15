@@ -46,8 +46,23 @@ function preload() {
   });
 }
 
+function retirerToilesIllisibles() {
+  // Phaser relit les pixels des toiles recyclées. En file://, Zen peut refuser cette lecture.
+  const toiles = Phaser.Display.Canvas.CanvasPool.pool;
+  for (let i = toiles.length - 1; i >= 0; i--) {
+    if (toiles[i].parent) continue;
+    try {
+      toiles[i].canvas.getContext("2d").getImageData(0, 0, 1, 1);
+    } catch (erreur) {
+      if (erreur.name !== "SecurityError") throw erreur;
+      toiles.splice(i, 1);
+    }
+  }
+}
+
 function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
+  retirerToilesIllisibles();
   preparerPause(this);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
@@ -129,6 +144,14 @@ function declencherMort(scene) {
   scene.estMort = true;
   const joueur = scene.joueur;
   joueur.anims.stop();
+  // Le zoom sur la chute ne doit pas figer une frappe ou un tir devant le personnage.
+  scene.trace.clear();
+  scene.etincelles.clear();
+  for (const objet of scene.armesActives) {
+    objet.image.setVisible(false);
+    objet.garde?.setVisible(false);
+  }
+  for (const image of [...scene.fantomes, ...scene.tirsAllies]) image.setVisible(false);
 
   function terminer() {
     // Rétablit les commandes pour la prochaine partie et ouvre le bilan.

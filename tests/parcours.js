@@ -134,6 +134,32 @@ async function verifierEpee() {
   })()`);
   assert.deepEqual(impacts, [70, 3, 240, 25, 3, -70, 360, 0, 180, 480, 600, 0]);
 
+  const tours = await lire(`(() => {
+    // Place une cible Phaser à chaque degré, à 90 pixels de la main centrale.
+    const scene = {
+      add: partieTest.add, events: new Phaser.Events.EventEmitter(),
+      joueur: { x: 0, y: 0 }, ennemis: [], competences: { Excalibur: 1 },
+    };
+    creerDansLeJeu(scene);
+    for (let degre = 0; degre < 360; degre++) {
+      const a = degre * Math.PI / 180;
+      const cible = scene.add.rectangle(90 * Math.cos(a), 90 * Math.sin(a), 2, 2);
+      scene.ennemis.push(cible);
+    }
+    const touches = [];
+    for (let tour = 0; tour < 2; tour++) {
+      for (const cible of scene.ennemis) cible.pv = 10000;
+      for (let i = 0; i < 20; i++) {
+        scene.trace.clear();
+        animerEpee(scene, 25);
+      }
+      touches.push(scene.ennemis.filter(cible => cible.pv < 10000).length);
+    }
+    for (const objet of [...scene.ennemis, scene.epee, scene.trace, scene.etincelles]) objet.destroy();
+    return touches;
+  })()`);
+  assert.deepEqual(tours, [360, 360]);
+
   const bonus = await lire(`(() => {
     // Isole les effets de l’épée de la vague aléatoire.
     const scene = {
@@ -181,7 +207,7 @@ async function verifierEpee() {
         bilan.push(scene.joueur.pv);
       }
     }
-    for (const objet of [...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.barreVie]) {
+    for (const objet of [...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.etincelles, scene.barreVie]) {
       objet.destroy();
     }
     return bilan;
@@ -230,7 +256,7 @@ async function verifierCapacites() {
     cible.pv = cible.pvMax = 500;
     const scene = {
       joueur: { x: 0, y: 0, arme: "pistolet" }, ennemis: [cible],
-      armeTir: add.image(0, 0, "pistolet"), add, tirsAllies: [], attenteTir: 0,
+      armeTir: add.image(0, 0, "pistolet"), etincelles: add.graphics(), add, tirsAllies: [], attenteTir: 0,
       competences: { "Tir arrière": 1, "Double détente": 1, Jugement: 1, Rosace: 1,
         "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 5 },
     };
@@ -255,6 +281,7 @@ async function verifierCapacites() {
     cible.destroy();
     autre.destroy();
     scene.armeTir.destroy();
+    scene.etincelles.destroy();
     return valeurs;
   })()`);
   assert.deepEqual(bilan, [11, 150, 399, 0, 3, 50, 4, 333, 434, 0]);
@@ -309,7 +336,7 @@ async function verifierCombinaisons() {
     b.typeNom = "Tireur";
     effetsDash(scene);
     mesures.supernova = [a.pv, b.pv];
-    for (const objet of [a, b, scene.epee, scene.lameJumelle, scene.trace, ...scene.tirsAllies]) objet.destroy();
+    for (const objet of [a, b, scene.epee, scene.lameJumelle, scene.trace, scene.etincelles, ...scene.tirsAllies]) objet.destroy();
     return mesures;
   })()`);
   assert.deepEqual(bilan, {
@@ -762,8 +789,15 @@ async function partie(nombre) {
       declencherMort(partieTest);`);
     await verifier('finPartie.open');
     assert.deepEqual(await lire('[partieTest.xp, partieTest.cristaux.length]'), [0, 1]);
-    await appuyer("Enter", "Enter", 13);
+    await lire(`for (const contexte of [partieTest.prairie.context, partieTest.prairie.fillContext]) {
+      contexte.getImageData = function () {
+        // Simule le refus de Zen de relire une toile contenant une image locale.
+        throw new DOMException("Lecture interdite", "SecurityError");
+      };
+    }
+    boutonsFin[0].click();`);
     await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
+    await verifier('partieTest.cameras.main.zoom === 1 && partieTest.tempsSurvie > 0');
     assert.deepEqual(await lire('[partieTest.equipees, partieTest.recharges, partieTest.sorts]'), [[], {}, []]);
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
     assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
@@ -823,6 +857,28 @@ async function verifierProgressionArmes() {
     }`);
   await verifier('partieTest.tirsAllies.some(tir => tir.roquette)');
   assert.ok(await lire('partieTest.armesPossedees.length === catalogueArmes.length'));
+  await verifier('partieTest.armesActives.some(o => o.garde?.visible && o.image.visible && o.garde.x !== o.image.x)');
+  const explosion = await lire(`(() => {
+    // Mesure la zone réelle du RPG et le diamètre de l’animation au bord de la zone.
+    const add = partieTest.add;
+    const cibles = [];
+    for (const x of [0, 90, 91]) {
+      const cible = add.rectangle(x, 0, 6, 6);
+      cible.pv = 200;
+      cibles.push(cible);
+    }
+    const scene = { add, ennemis: cibles, impacts: [], tweens: partieTest.tweens };
+    explosionRpg(scene, cibles[0]);
+    window.explosionTest = partieTest.children.list.find(o => o.texture?.key === "explosion-tank");
+    const resultat = [explosionTest.displayWidth, scene.impacts.length];
+    for (const cible of cibles) {
+      resultat.push(cible.pv);
+      cible.destroy();
+    }
+    return resultat;
+  })()`);
+  assert.deepEqual(explosion, [180, 1, 115, 115, 200]);
+  await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
   await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === catalogueArmes.at(-1)");
@@ -842,17 +898,18 @@ async function verifierProgressionArmes() {
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive()');
   await lire('declencherMort(partieTest)');
+  assert.ok(await lire('partieTest.armesActives.every(o => !o.image.visible && !o.garde?.visible)'));
   await verifier('finPartie.open');
   await appuyer("Enter", "Enter", 13);
   await verifier('!partieTest.estMort && partieTest.armesPossedees.length === 1 && !partieTest.armesActives.length');
   // Traverse une cible résistante avec le clavier, sans déplacer l’ennemi figé.
   await lire(`equiperActive(partieTest, actives[10], 0);
     window.cibleFigee = partieTest.ennemis[0];
-    cibleFigee.vitesse = 0;
-    cibleFigee.pv = cibleFigee.pvMax = 100000;
-    cibleFigee.setPosition(100, 0); true`);
+    cibleFigee.pv = cibleFigee.pvMax = 100000;`);
   await appuyer("a", "KeyA", 65);
   await verifier('partieTest.tempsFige && partieTest.etatActives.text.includes("Temps figé")');
+  // Place la cible après l’activation pour exclure le déplacement entre deux commandes Chrome.
+  await lire("cibleFigee.setPosition(100, 0); true");
   const droite = { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 };
   await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...droite });
   await verifier("partieTest.joueur.x > 170");
