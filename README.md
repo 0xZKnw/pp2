@@ -6,7 +6,7 @@ Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Surviv
 
 Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur charge Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet est nécessaire pour télécharger le moteur.
 
-**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Dans les modes Infini et Enfer, I ouvre ou ferme l’inventaire. En cours de partie, Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
+**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Sélectionnez « Infini », puis la difficulté « Normal » ou « Enfer », à la souris ou avec les flèches ↑ et ↓ puis Entrée. Échap revient au menu avant de lancer la partie. En jeu, I ouvre ou ferme l’inventaire et Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
 - **Crédits** présente l’équipe et les ressources du jeu. La molette ou les flèches ↑ et ↓ permettent de prendre la main sur le défilement. Échap revient à l’accueil.
