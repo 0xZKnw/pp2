@@ -51,19 +51,19 @@ function preparerArmes(scene) {
 }
 
 function animerTir(scene, delta) {
-  // Vise depuis le centre de l’écran même quand la caméra se déplace.
-  const joueur = scene.joueur;
-  const arme = joueur.arme === "pistolet" ? pistolet : mitraillette;
-  const souris = scene.input.activePointer;
-  const dx = souris.x - scene.scale.width / 2;
-  const dy = souris.y - scene.scale.height / 2;
-  const angle = Math.atan2(dy, dx);
-  joueur.flipX = dx < 0;
-  scene.armeTir.setPosition(joueur.x, joueur.y).setRotation(angle).setFlipY(joueur.flipX);
-
+  // Suit la cible la plus proche entre les tirs et attend si la zone est vide.
   avancerTirs(scene, delta);
   scene.attenteTir -= delta;
-  if (scene.attenteTir > 0 || Math.hypot(dx, dy) <= 2) {
+  const joueur = scene.joueur;
+  const arme = joueur.arme === "pistolet" ? pistolet : mitraillette;
+  const angle = directionEnnemiProche(scene, joueur);
+  scene.armeTir.setPosition(joueur.x, joueur.y);
+  if (angle === undefined) {
+    return;
+  }
+  joueur.flipX = Math.cos(angle) < 0;
+  scene.armeTir.setRotation(angle).setFlipY(joueur.flipX);
+  if (scene.attenteTir > 0) {
     return;
   }
   const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(angle);

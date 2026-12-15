@@ -20,28 +20,38 @@ function sceneDeTest() {
   return {
     animer, coups, tempsCoup: 0, sensCoup: 1, visee: 0,
     joueur: { x: 1200, y: -500 },
-    input: { activePointer: { x: 600, y: 300 } },
-    scale: { width: 800, height: 600 },
+    ennemis: [{ x: 1600, y: -500 }, { x: 1400, y: -500 }],
     epee: { setDepth: ignorerDessin },
     trace: { clear: ignorerDessin, setDepth: ignorerDessin },
   };
 }
 
-test("la frappe passe par le curseur dans les 360 directions sans clic", () => {
+test("la frappe vise l’ennemi le plus proche dans les 360 directions sans clic", () => {
   // Vérifie la visée même loin du point de départ de la carte.
   const scene = sceneDeTest();
   for (let degre = 0; degre < 360; degre++) {
     const angle = degre * Math.PI / 180;
-    scene.input.activePointer.x = 400 + 200 * Math.cos(angle);
-    scene.input.activePointer.y = 300 + 200 * Math.sin(angle);
+    scene.ennemis[1].x = scene.joueur.x + 200 * Math.cos(angle);
+    scene.ennemis[1].y = scene.joueur.y + 200 * Math.sin(angle);
     scene.tempsCoup = 0;
     scene.animer(scene, 250);
     assert.ok(Math.cos(scene.epee.rotation - angle) > 0.999999);
   }
-  scene.input.activePointer = { x: 400, y: 300 };
+  scene.ennemis = [];
   const direction = scene.visee;
   scene.animer(scene, 1);
   assert.equal(scene.visee, direction);
+});
+
+test("à distance égale, la première cible garde la priorité jusqu’à sa disparition", () => {
+  // Compare deux distances identiques sur des axes différents.
+  const scene = sceneDeTest();
+  scene.ennemis = [{ x: 1203, y: -496 }, { x: 1195, y: -500 }];
+  scene.animer(scene, 1);
+  assert.equal(scene.visee, Math.atan2(4, 3));
+  scene.ennemis.shift();
+  scene.animer(scene, 1);
+  assert.equal(scene.visee, Math.PI);
 });
 
 test("les coups alternent sans infliger de dégâts aux extrémités", () => {
@@ -81,12 +91,12 @@ test("la lame décrit un demi-tour sans saut à chaque inversion", () => {
   }
 });
 
-test("Excalibur couvre chaque tour même si le curseur bouge", () => {
+test("Excalibur couvre chaque tour même si la cible change de côté", () => {
   // Contrôle chaque milliseconde de deux tours en sens inverses.
   const scene = sceneDeTest();
   scene.competences = { Excalibur: 1 };
   for (let i = 0; i < 1000; i++) {
-    scene.input.activePointer.x = i % 2 === 0 ? 200 : 600;
+    scene.ennemis[1].x = i % 2 === 0 ? 1000 : 1400;
     scene.animer(scene, 1);
     const [debut, fin] = scene.coups[i];
     const sens = i < 500 ? 1 : -1;

@@ -76,14 +76,34 @@ async function clic(id) {
 }
 
 async function verifierEpee() {
-  // Déplace la souris sans cliquer et contrôle les objets réellement affichés par Phaser.
+  // Immobilise deux ennemis hors de portée et change la cible sans toucher à la souris.
   await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 51');
-  const [x, y] = await lire('[innerWidth / 2, innerHeight / 2]');
-  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x, y: y - 100 });
+  await lire(`partieTest.prochainSpawnEnnemi = Infinity;
+    for (const ennemi of partieTest.ennemis.splice(2)) {
+      ennemi.destroy();
+    }
+    window.ciblesTest = partieTest.ennemis;
+    ciblesTest[0].setPosition(0, -700);
+    ciblesTest[1].setPosition(800, 0);
+    ciblesTest[0].vitesse = 0;
+    ciblesTest[1].vitesse = 0;`);
   await verifier('partieTest.visee < 0 && partieTest.epee.depth < partieTest.joueur.depth');
   assert.ok(await lire('partieTest.prairie.depth < partieTest.trace.depth && partieTest.trace.depth < partieTest.epee.depth'));
-  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 120, y });
-  await verifier('partieTest.epee.depth > partieTest.joueur.depth');
+  await lire('ciblesTest[1].x = 650');
+  await verifier('partieTest.visee === 0 && partieTest.epee.depth > partieTest.joueur.depth');
+  await appuyer("2", "Digit2", 50);
+  await verifier('partieTest.joueur.arme === "pistolet"');
+  await verifier('partieTest.tirsAllies.length >= 2');
+  assert.equal(await lire('partieTest.tirsAllies[1].direction'), 0);
+  await lire('ciblesTest[1].x = 900');
+  await appuyer("3", "Digit3", 51);
+  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 10 && tir.direction === -Math.PI / 2)');
+  await lire('partieTest.ennemis = []; true');
+  await verifier('partieTest.tirsAllies.length === 0 && partieTest.attenteTir <= 0');
+  await lire('partieTest.ennemis = ciblesTest; true');
+  await verifier('partieTest.tirsAllies.length > 0');
+  await appuyer("1", "Digit1", 49);
+  await verifier('partieTest.epee.visible');
   await lire('window.sensInitial = partieTest.sensCoup');
   await verifier('partieTest.sensCoup !== window.sensInitial');
 

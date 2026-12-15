@@ -12,7 +12,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Paramètres** règle séparément la musique du menu et les bruitages des boutons. Déplacez les curseurs à la souris ou utilisez ↑ et ↓ pour choisir, puis ← et → pour régler le volume. Échap revient à l’accueil. Le navigateur mémorise les réglages si le stockage local est autorisé.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
 
-En mode Infini, déplacez la souris pour viser. L’épée frappe automatiquement deux fois par seconde, sans clic. Les ennemis touchés disparaissent en un coup. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
 ## Lancer le jeu
 
@@ -45,11 +45,11 @@ Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. L
 
 [La planche de marche](assets/images/joueur-marche.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image avec `flipX`.
 
-`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 et le personnage se tourne vers la souris.
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 et le personnage se tourne vers l’ennemi le plus proche.
 
 ### Comment fonctionne l’épée
 
-Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` mesure la direction entre le centre de l’écran et la souris. Si la souris est exactement au centre, le joueur conserve sa dernière direction.
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
 Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. La poignée avance au milieu du geste. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
 
