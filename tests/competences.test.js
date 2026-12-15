@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/competences.js", "utf8");
+const source = readFileSync("js/gacha.js", "utf8") + "\n" + readFileSync("js/competences.js", "utf8");
 const tirer = runInNewContext(source + "\ntirerCompetences");
 
 function hasardFixe(valeur) {
@@ -444,5 +444,24 @@ test("une carte plus rare finit toujours après une carte moins rare", () => {
   assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
   for (let rang = 1; rang < durees.length; rang++) {
     assert.ok(durees[rang - 1] + 170 < durees[rang]);
+  }
+});
+
+test("chaque arme possédée débloque ses huit capacités dans le même tirage", () => {
+  // Compare les quatre inventaires possibles avec l’épée de départ.
+  const capacites = runInNewContext(source + "\ncapacites");
+  for (const armes of [["epee"], ["epee", "pistolet"], ["epee", "minigun"], ["epee", "pistolet", "minigun"]]) {
+    const vues = new Set();
+    for (const rang of [0.8, 0.96, 0.997, 0.9999]) {
+      for (let i = 0; i < 100; i++) {
+        const valeurs = [rang, i / 100, rang, 0, rang, 0];
+        const cartes = tirer(armes, {}, () => valeurs.shift());
+        for (const carte of cartes) {
+          if (carte.categorie === "capaciteArme") vues.add(carte.nom);
+        }
+      }
+    }
+    const attendues = capacites.filter(carte => armes.includes(carte.arme));
+    assert.deepEqual(vues, new Set(attendues.map(carte => carte.nom)));
   }
 });

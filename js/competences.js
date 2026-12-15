@@ -1,80 +1,85 @@
 const raretes = [
-  { nom: "Commune", couleur: "#eeeeee" },
-  { nom: "Peu commune", couleur: "#88dc9c" },
-  { nom: "Rare", couleur: "#86c4ff" },
-  { nom: "Épique", couleur: "#d5a4ff" },
-  { nom: "Légendaire", couleur: "#ffc568" },
-  { nom: "Mythique", couleur: "#ff8080" },
+  { nom: "Commune", poids: 45, couleur: "#eeeeee" },
+  { nom: "Peu commune", poids: 28, couleur: "#88dc9c" },
+  { nom: "Rare", poids: 15, couleur: "#86c4ff" },
+  { nom: "Épique", poids: 8, couleur: "#d5a4ff" },
+  { nom: "Légendaire", poids: 3.5, couleur: "#ffc568" },
+  { nom: "Mythique", poids: 0.5, couleur: "#ff8080" },
 ];
 
 // Les icônes de rouleaux.png sont numérotées de gauche à droite, dix par ligne.
 const boosts = [
-  { rang: 0, icone: 0, nom: "Sprint", gain: 15, stat: "% de vitesse" },
-  { rang: 0, icone: 1, nom: "Vitalité", gain: 10, stat: "PV max" },
-  { rang: 0, icone: 2, nom: "Puissance", gain: 3, stat: "dégâts par impact" },
-  { rang: 1, icone: 3, nom: "Ruée", gain: 25, stat: "% de vitesse du dash" },
-  { rang: 1, icone: 4, nom: "Aimant", gain: 24, stat: "px d’attraction des cristaux" },
-  { rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, stat: "% de vitesse de recharge du dash" },
-  { rang: 2, icone: 6, nom: "Agilité", gain: 20, stat: "% de vitesse d’attaque" },
-  { rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, stat: "px de dash" },
-  { rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, stat: "% de portée de lame" },
-  { rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, stat: "dégâts à l’épée" },
-  { rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, stat: "% de vitesse de recul" },
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 0, nom: "Sprint", gain: 15, stat: "% de vitesse" },
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 1, nom: "Vitalité", gain: 10, stat: "PV max" },
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 2, nom: "Puissance", gain: 3, stat: "dégâts par impact" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 3, nom: "Ruée", gain: 25, stat: "% de vitesse du dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 4, nom: "Aimant", gain: 24, stat: "px d’attraction des cristaux" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, stat: "% de vitesse de recharge du dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, icone: 6, nom: "Agilité", gain: 20, stat: "% de vitesse d’attaque" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, stat: "px de dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, stat: "% de portée de lame" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, stat: "dégâts à l’épée" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, stat: "% de vitesse de recul" },
 ];
 
 const passives = [
-  { rang: 2, icone: 11, nom: "Réflexes", effet: "1 s d’invulnérabilité après un coup reçu" },
-  { rang: 2, icone: 12, nom: "Secouriste", effet: "Récupère 5 PV à chaque montée de niveau" },
-  { rang: 2, icone: 13, nom: "Carapace", effet: "Réduit chaque coup reçu de 2 dégâts, minimum 1" },
-  { rang: 2, icone: 14, nom: "Élan", effet: "Récupère 2 PV au départ du dash" },
-  { rang: 2, icone: 15, nom: "Savoir", effet: "Chaque cristal rapporte 12 XP au lieu de 10" },
-  { rang: 3, icone: 16, nom: "Vampire", effet: "Récupère 3 PV toutes les 5 éliminations" },
-  { rang: 3, icone: 17, nom: "Adrénaline", effet: "Dégâts doublés à 30 % de vie ou moins" },
-  { rang: 3, icone: 18, nom: "Esquive", effet: "Invulnérable pendant le dash" },
-  { rang: 3, icone: 19, nom: "Chasseur", effet: "Dégâts doublés contre les tireurs" },
-  { rang: 4, icone: 20, nom: "Bénédiction", effet: "Double les chances de légendaire et de mythique" },
-  { rang: 4, icone: 21, nom: "Seconde vie", effet: "Survis à un coup mortel avec tous tes PV, une fois par partie" },
-  { rang: 4, icone: 22, nom: "Exécution", effet: "Achève les ennemis à 10 % de vie ou moins après un impact" },
-  { rang: 4, icone: 23, nom: "Bastion", effet: "Un coup ne peut pas te coûter plus de 8 PV" },
-  { rang: 5, icone: 24, nom: "Supernova", effet: "Chaque dash inflige 100 dégâts dans un rayon de 200 px au départ" },
-  { rang: 5, icone: 25, nom: "Chronos", effet: "Divise par deux la vitesse des ennemis et de leurs projectiles" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 11, nom: "Réflexes", effet: "1 s d’invulnérabilité après un coup reçu" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 12, nom: "Secouriste", effet: "Récupère 5 PV à chaque montée de niveau" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 13, nom: "Carapace", effet: "Réduit chaque coup reçu de 2 dégâts, minimum 1" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 14, nom: "Élan", effet: "Récupère 2 PV au départ du dash" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 15, nom: "Savoir", effet: "Chaque cristal rapporte 12 XP au lieu de 10" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 16, nom: "Vampire", effet: "Récupère 3 PV toutes les 5 éliminations" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 17, nom: "Adrénaline", effet: "Dégâts doublés à 30 % de vie ou moins" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 18, nom: "Esquive", effet: "Invulnérable pendant le dash" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 19, nom: "Chasseur", effet: "Dégâts doublés contre les tireurs" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 20, nom: "Bénédiction", effet: "Double les chances de légendaire et de mythique" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 21, nom: "Seconde vie", effet: "Survis à un coup mortel avec tous tes PV, une fois par partie" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 22, nom: "Exécution", effet: "Achève les ennemis à 10 % de vie ou moins après un impact" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 23, nom: "Bastion", effet: "Un coup ne peut pas te coûter plus de 8 PV" },
+  { categorie: "passive", niveauMax: 1, rang: 5, icone: 24, nom: "Supernova", effet: "Chaque dash inflige 100 dégâts dans un rayon de 200 px au départ" },
+  { categorie: "passive", niveauMax: 1, rang: 5, icone: 25, nom: "Chronos", effet: "Divise par deux la vitesse des ennemis et de leurs projectiles" },
 ];
 
 const capacites = [
-  { arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers la cible" },
-  { arme: "epee", rang: 2, icone: 27, nom: "Brise-garde", effet: "La lame double ses dégâts sur les ennemis à pleine vie" },
-  { arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
-  { arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Les ennemis frappés reculent deux fois plus longtemps" },
-  { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
-  { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "Une deuxième lame frappe dans ton dos à chaque coup" },
-  { arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
-  { arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Chaque troisième coup lance 8 vagues autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers la cible" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 2, icone: 27, nom: "Brise-garde", effet: "La lame double ses dégâts sur les ennemis à pleine vie" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Les ennemis frappés reculent deux fois plus longtemps" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "Une deuxième lame frappe dans ton dos à chaque coup" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Chaque troisième coup lance 8 vagues autour de toi" },
 
-  { arme: "pistolet", rang: 2, icone: 34, nom: "Tir arrière", effet: "Une balle supplémentaire part dans ton dos" },
-  { arme: "pistolet", rang: 2, icone: 35, nom: "Tir lointain", effet: "Dégâts doublés si la cible est à 300 px ou plus du départ" },
-  { arme: "pistolet", rang: 3, icone: 36, nom: "Double détente", effet: "Tire deux balles vers la cible au lieu d’une" },
-  { arme: "pistolet", rang: 3, icone: 37, nom: "Balle lourde", effet: "Chaque impact immobilise sa cible pendant 0,4 s" },
-  { arme: "pistolet", rang: 4, icone: 38, nom: "Jugement", effet: "Dégâts doublés sur les ennemis à pleine vie" },
-  { arme: "pistolet", rang: 4, icone: 39, nom: "Rosace", effet: "Ajoute une couronne de 8 balles à chaque tir" },
-  { arme: "pistolet", rang: 5, icone: 40, nom: "Singularité", effet: "La balle principale attire les ennemis dans un rayon de 160 px" },
-  { arme: "pistolet", rang: 5, icone: 41, nom: "Ricochet", effet: "Chaque balle rebondit une fois vers un autre ennemi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 2, icone: 34, nom: "Tir arrière", effet: "Une balle supplémentaire part dans ton dos" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 2, icone: 35, nom: "Tir lointain", effet: "Dégâts doublés si la cible est à 300 px ou plus du départ" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 3, icone: 36, nom: "Double détente", effet: "Tire deux balles vers la cible au lieu d’une" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 3, icone: 37, nom: "Balle lourde", effet: "Chaque impact immobilise sa cible pendant 0,4 s" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 4, icone: 38, nom: "Jugement", effet: "Dégâts doublés sur les ennemis à pleine vie" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 4, icone: 39, nom: "Rosace", effet: "Ajoute une couronne de 8 balles à chaque tir" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 5, icone: 40, nom: "Singularité", effet: "La balle principale attire les ennemis dans un rayon de 160 px" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 5, icone: 41, nom: "Ricochet", effet: "Chaque balle rebondit une fois vers un autre ennemi" },
 
-  { arme: "minigun", rang: 2, icone: 42, nom: "Gros calibre", effet: "Double la taille des balles et repousse les cibles" },
-  { arme: "minigun", rang: 2, icone: 43, nom: "Balles rapides", effet: "Double la vitesse des balles" },
-  { arme: "minigun", rang: 3, icone: 44, nom: "Tir croisé", effet: "Ajoute deux balles en éventail" },
-  { arme: "minigun", rang: 3, icone: 45, nom: "Givre", effet: "Chaque impact ralentit la cible de moitié pendant 2 s" },
-  { arme: "minigun", rang: 4, icone: 46, nom: "Frénésie", effet: "Chaque cinquième salve inflige des dégâts triples" },
-  { arme: "minigun", rang: 4, icone: 47, nom: "Saturation", effet: "Chaque dixième salve ajoute 12 balles autour de toi" },
-  { arme: "minigun", rang: 5, icone: 48, nom: "Infinité", effet: "Les balles traversent tous les ennemis" },
-  { arme: "minigun", rang: 5, icone: 49, nom: "Guidage", effet: "Les balles corrigent leur trajectoire vers la cible la plus proche" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 2, icone: 42, nom: "Gros calibre", effet: "Double la taille des balles et repousse les cibles" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 2, icone: 43, nom: "Balles rapides", effet: "Double la vitesse des balles" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 3, icone: 44, nom: "Tir croisé", effet: "Ajoute deux balles en éventail" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 3, icone: 45, nom: "Givre", effet: "Chaque impact ralentit la cible de moitié pendant 2 s" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 4, icone: 46, nom: "Frénésie", effet: "Chaque cinquième salve inflige des dégâts triples" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 4, icone: 47, nom: "Saturation", effet: "Chaque dixième salve ajoute 12 balles autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 5, icone: 48, nom: "Infinité", effet: "Les balles traversent tous les ennemis" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 5, icone: 49, nom: "Guidage", effet: "Les balles corrigent leur trajectoire vers la cible la plus proche" },
 ];
 
 const catalogue = [...boosts, ...passives, ...capacites];
 const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Minigun" };
 
-function tirerRang(hasard, benediction) {
+function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction prend 55 tickets communs.
   const tickets = benediction ? [4445, 3200, 1800, 445, 100, 10] : [4500, 3200, 1800, 445, 50, 5];
+  const bonus = multiplicateurEpicGacha(etat);
+  for (let rang = 3; rang < tickets.length; rang++) {
+    tickets[0] -= tickets[rang] * (bonus - 1);
+    tickets[rang] *= bonus;
+  }
   let ticket = Math.floor(hasard() * 10000);
   for (let rang = 0; rang < tickets.length; rang++) {
     if (ticket < tickets[rang]) return rang;
@@ -82,24 +87,37 @@ function tirerRang(hasard, benediction) {
   }
 }
 
-function tirerCompetences(arme, niveaux, hasard = Math.random) {
+function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
   // Regroupe les cartes disponibles avant de tirer trois raretés indépendantes.
+  if (!Array.isArray(armes)) armes = [armes];
   const groupes = [[], [], [], [], [], []];
   for (const carte of catalogue) {
-    if (carte.arme && carte.arme !== arme) continue;
-    if (!carte.gain && niveaux[carte.nom]) continue;
+    if (carte.arme && !armes.includes(carte.arme)) continue;
+    if (estAuMaximum(carte, niveaux[carte.nom] || 0)) continue;
     groupes[carte.rang].push(carte);
   }
 
   const choix = [];
   for (let i = 0; i < 3; i++) {
-    let rang = tirerRang(hasard, niveaux.Bénédiction);
+    let rang = tirerRang(hasard, niveaux.Bénédiction, etat);
     // Descend sans rendre les cartes rares plus fréquentes. Trois boosts communs restent cumulables.
     while (groupes[rang].length === 0) {
       rang--;
     }
     const groupe = groupes[rang];
-    const index = Math.floor(hasard() * groupe.length);
+    const poids = [];
+    let total = 0;
+    for (const carte of groupe) {
+      const valeur = poidsGachaCompetence(carte, carte.arme || "universelle", niveaux, etat).poids;
+      poids.push(valeur);
+      total += valeur;
+    }
+    let ticket = hasard() * total;
+    let index = 0;
+    while (index < groupe.length - 1 && ticket >= poids[index]) {
+      ticket -= poids[index];
+      index++;
+    }
     choix.push(groupe[index]);
     groupe.splice(index, 1);
   }
@@ -123,6 +141,7 @@ function decrireEffet(carte, quantite) {
 function preparerCompetences(scene) {
   // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
+  scene.etatGacha = creerEtatGacha();
   scene.secondeVieUtilisee = false;
   scene.competences = niveaux;
   let choixRestants = 0;
@@ -140,6 +159,13 @@ function preparerCompetences(scene) {
   function afficherInventaire(conteneur = acquises) {
     // Regroupe chaque compétence apprise sur une ligne avec son effet total.
     conteneur.replaceChildren();
+    for (const objet of scene.armesPossedees) {
+      const ligne = document.createElement("div");
+      const rarete = raretes[objet.rang];
+      ligne.style.color = rarete.couleur;
+      ligne.textContent = objet.nom + " · " + nomsCategoriesGacha.arme + " · " + rarete.nom + " · " + detailsArme(scene, objet);
+      conteneur.append(ligne);
+    }
     for (const competence of catalogue) {
       const niveau = niveaux[competence.nom];
       if (niveau) {
@@ -162,7 +188,12 @@ function preparerCompetences(scene) {
 
   function apprendre(competence) {
     // Ajoute une prise et applique immédiatement les points de vie gagnés.
-    niveaux[competence.nom] = (niveaux[competence.nom] || 0) + 1;
+    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+    if (competence.id) {
+      scene.obtenirArme(competence);
+    } else {
+      niveaux[competence.nom] = (niveaux[competence.nom] || 0) + 1;
+    }
     if (competence.nom === "Vitalité") {
       scene.joueur.pvMax += competence.gain;
       scene.joueur.pv += competence.gain;
@@ -190,9 +221,13 @@ function preparerCompetences(scene) {
     if (choix.childElementCount > 0) {
       return;
     }
-    const cartes = tirerCompetences(scene.joueur.arme, niveaux);
+    const armes = scene.armesPossedees.map(arme => arme.id);
+    const cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
+    const offre = proposerArme(scene.etatGacha, scene.armesPossedees);
+    if (offre) cartes[2] = offre;
+    noterOffreGacha(scene.etatGacha, cartes);
     for (const competence of cartes) {
-      const bouton = creerCarte(competence);
+      const bouton = creerCarte(competence, scene);
       bouton.onclick = () => {
         // Un premier clic pendant le tirage révèle les trois cartes sans en choisir une.
         if (choix.classList.contains("tirage")) {
@@ -220,9 +255,9 @@ function preparerCompetences(scene) {
       afficherInventaire();
     } else {
       palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
-      titre.textContent = "Choisis une compétence";
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
+      titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";
     }
     if (!menu.open) {
       scene.scene.pause();

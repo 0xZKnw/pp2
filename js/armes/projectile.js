@@ -1,77 +1,96 @@
 function preparerArmes(scene) {
-  // Garde l’épée du jeu en première position et affiche les trois raccourcis.
+  // Repart avec l’épée seule à chaque nouvelle partie.
   creerSpritesTir(scene);
-  const armes = [{ id: "epee" }, pistolet, mitraillette];
-  const cases = [];
-  scene.armeTir = scene.add.image(0, 0, "pistolet").setDepth(2).setVisible(false);
-  scene.armeTir.setOrigin(0.1, 0.5).setScale(1.5);
-  scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-  for (let i = 0; i < armes.length; i++) {
-    const x = (i - 1) * 62;
-    const fond = scene.add.rectangle(x, 0, 56, 32, 0x211d51);
-    const numero = scene.add.text(x - 25, -10, String(i + 1), { fontSize: "16px" });
-    const icone = scene.add.image(x + 6, 0, armes[i].id);
-    icone.setScale(Math.min(1, 34 / icone.width));
-    scene.inventaireArmes.add([fond, numero, icone]);
-    cases.push(fond);
-  }
-
-  function equiper(arme) {
-    // Une seule arme attaque à la fois, même si les lames fantômes sont débloquées.
-    const avecEpee = arme.id === "epee";
-    scene.joueur.arme = arme.id;
-    scene.epee.setVisible(avecEpee);
-    if (scene.lameJumelle) scene.lameJumelle.setVisible(avecEpee);
-    scene.trace.setVisible(avecEpee);
-    for (const lame of scene.fantomes) {
-      lame.setVisible(avecEpee);
-    }
-    scene.armeTir.setVisible(!avecEpee);
-    if (!avecEpee) {
-      scene.armeTir.setTexture(arme.id);
-    }
-    for (let i = 0; i < armes.length; i++) {
-      cases[i].setStrokeStyle(2, armes[i] === arme ? 0xffda71 : 0x9687db);
-    }
-  }
-
-  equiper(armes[0]);
+  scene.armesPossedees = [];
+  scene.armesActives = [];
   scene.salvesMinigun = 0;
   scene.salvesSaturation = 0;
-  scene.attenteTir = 0;
-  scene.input.keyboard.on("keydown", (touche) => {
-    // Les touches physiques fonctionnent aussi en AZERTY sans appuyer sur Maj.
-    if (touche.repeat || scene.estMort || !scene.scene.isActive()) {
+  scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
+
+  scene.obtenirArme = (arme) => {
+    // Ajoute une seule fois l’icône et le délai indépendant de chaque objet.
+    if (scene.armesPossedees.includes(arme)) {
       return;
     }
-    for (let i = 0; i < armes.length; i++) {
-      const numero = i + 1;
-      if (touche.code === "Digit" + numero || touche.code === "Numpad" + numero) {
-        equiper(armes[i]);
-      }
+    const texture = arme.balle ? arme.id : textureMelee(scene, arme);
+    // Décale les anciennes icônes d’une demi-case pour garder la barre centrée.
+    for (const element of scene.inventaireArmes.list) {
+      element.x -= 16;
     }
-  });
+    const x = scene.armesPossedees.length * 16;
+    const couleur = parseInt(raretes[arme.rang].couleur.slice(1), 16);
+    const fond = scene.add.rectangle(x, 0, 29, 26, 0x211d51).setStrokeStyle(2, couleur);
+    const icone = scene.add.image(x, 0, texture);
+    icone.setScale(24 / icone.width);
+    scene.inventaireArmes.add([fond, icone]);
+    scene.armesPossedees.push(arme);
+
+    // L’épée de départ conserve son animation et ses compétences dans epee.js.
+    if (arme !== epeeMetal) {
+      const image = scene.add.image(0, 0, texture).setDepth(2).setVisible(false);
+      image.setOrigin(0.13, 0.5);
+      scene.armesActives.push({ arme, image, attente: 0 });
+    }
+  };
+  scene.obtenirArme(epeeMetal);
 }
 
-function animerTir(scene, delta) {
-  // Suit la cible la plus proche entre les tirs et attend si la zone est vide.
-  avancerTirs(scene, delta);
-  scene.attenteTir -= delta;
-  const joueur = scene.joueur;
-  const arme = joueur.arme === "pistolet" ? pistolet : mitraillette;
-  const angle = directionEnnemiProche(scene, joueur);
-  scene.armeTir.setPosition(joueur.x, joueur.y);
-  if (angle === undefined) {
-    scene.attenteTir = Math.max(0, scene.attenteTir);
+function animerArmes(scene, delta) {
+  // Les objets supplémentaires visent ensemble, mais chacun garde sa cadence.
+  if (scene.armesActives.length === 0) {
     return;
   }
-  joueur.flipX = Math.cos(angle) < 0;
-  scene.armeTir.setRotation(angle).setFlipY(joueur.flipX);
-  const delai = arme.delai / (1 + 0.2 * (scene.competences.Agilité || 0));
-  // Une cadence élevée peut produire plusieurs salves entre deux images.
-  while (scene.attenteTir <= 0) {
-    tirerSalve(scene, arme, angle);
-    scene.attenteTir += delai;
+  const angle = directionEnnemiProche(scene, scene.joueur);
+  for (const objet of scene.armesActives) {
+    objet.attente -= delta;
+    const arme = objet.arme;
+    let delai = arme.delai;
+    if (arme === pistolet || arme === mitraillette) {
+      delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
+    }
+    if (angle === undefined) {
+      objet.attente = Math.max(0, objet.attente);
+    }
+    while (objet.attente <= 0 && angle !== undefined) {
+      objet.attente += delai;
+      objet.direction = angle;
+      if (arme === rpg) {
+        const tir = scene.add.image(scene.joueur.x, scene.joueur.y, arme.balle);
+        tir.setRotation(angle);
+        tir.roquette = true;
+        lancerTir(scene, tir, angle, arme.rayon);
+      } else if (arme.balle) {
+        tirerSalve(scene, arme, angle);
+      }
+    }
+    if (objet.direction === undefined) continue;
+    const temps = delai - objet.attente;
+    if (arme.balle) {
+      // Montre brièvement l’objet à chaque tir pour laisser le personnage visible.
+      objet.image.setVisible(temps < 90);
+      if (temps < 90) {
+        objet.image.setPosition(scene.joueur.x, scene.joueur.y);
+        objet.image.setRotation(objet.direction).setFlipY(Math.cos(objet.direction) < 0);
+      }
+    } else {
+      animerFrappe(scene, objet, temps, delta);
+    }
+  }
+}
+
+function animerFrappe(scene, objet, temps, delta) {
+  // Balaie un arc en 240 ms et applique ses dégâts une seule fois à mi-course.
+  objet.image.setVisible(temps < 240);
+  if (temps >= 120 && temps - delta < 120 && objet.direction !== undefined) {
+    toucherEnnemis(scene, objet.direction - 0.9, objet.direction + 0.9, false, objet.arme);
+  }
+  if (temps < 240) {
+    const angle = objet.direction + 1.8 * (temps / 240 - 0.5);
+    const main = distancePoignee(angle - scene.visee);
+    objet.image.scaleX = longueurLame(scene) / (objet.image.width - 6.5);
+    objet.image.scaleY = 2;
+    objet.image.setRotation(angle);
+    objet.image.setPosition(scene.joueur.x + main * Math.cos(angle), scene.joueur.y + main * Math.sin(angle));
   }
 }
 

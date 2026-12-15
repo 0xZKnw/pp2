@@ -6,6 +6,7 @@
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+  <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
   <script defer src="js/competences.js"></script>
   <script defer src="js/ennemis.js"></script>
@@ -16,6 +17,8 @@
   <script defer src="js/sprites.js"></script>
   <script defer src="js/armes/pistolet.js"></script>
   <script defer src="js/armes/mitraillette.js"></script>
+  <script defer src="js/armes/rpg.js"></script>
+  <script defer src="js/armes/progression.js"></script>
   <script defer src="js/armes/projectile.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/intro.js"></script>
@@ -151,9 +154,6 @@
         <dl>
           <div><dt>Déplacement</dt><dd><kbd>ZQSD</kbd> ou <kbd>← ↑ ↓ →</kbd></dd></div>
           <div><dt>Dash</dt><dd><kbd>Maj</kbd></dd></div>
-          <div><dt>Épée</dt><dd><kbd>1</kbd></dd></div>
-          <div><dt>Pistolet</dt><dd><kbd>2</kbd></dd></div>
-          <div><dt>Mitraillette</dt><dd><kbd>3</kbd></dd></div>
           <div><dt>Inventaire</dt><dd><kbd>I</kbd></dd></div>
           <div><dt>Pause / Reprendre</dt><dd><kbd>Échap</kbd></dd></div>
         </dl>
@@ -186,7 +186,7 @@
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">
           <h2 id="titre-pause">Pause</h2>
-          <h3>Compétences acquises</h3>
+          <h3>Armes et compétences</h3>
           <div id="recap" tabindex="0"></div>
           <form method="dialog">
             <button id="reprendre" value="reprendre" autofocus>Reprendre</button>
@@ -218,7 +218,7 @@
             <dd id="niveau-fin"></dd>
           </div>
         </dl>
-        <h3>Compétences obtenues</h3>
+        <h3>Armes et compétences</h3>
         <div id="competences-fin" tabindex="0"></div>
         <form method="dialog">
           <button value="rejouer" autofocus>Rejouer</button>
