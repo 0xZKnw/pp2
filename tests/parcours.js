@@ -93,16 +93,7 @@ async function verifierEpee() {
   await verifier('partieTest.visee === 0 && partieTest.epee.depth > partieTest.joueur.depth');
   await lire('partieTest.competences["Lame jumelle"] = 1');
   await verifier('partieTest.lameJumelle?.visible');
-  await lire('partieTest.obtenirArme(pistolet)');
-  await verifier('partieTest.armesPossedees.includes(pistolet) && partieTest.epee.visible && partieTest.lameJumelle.visible');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 30 && tir.direction === 0)');
-  await lire('partieTest.obtenirArme(mitraillette)');
-  await verifier('partieTest.armesActives.length === 2');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 10)');
-  await lire('partieTest.ennemis = []; true');
-  await verifier('partieTest.tirsAllies.length === 0');
-  await lire('partieTest.ennemis = ciblesTest; true');
-  await verifier('partieTest.tirsAllies.length > 0');
+  await verifier('partieTest.epee.visible && partieTest.lameJumelle.visible');
   await lire('delete partieTest.competences["Lame jumelle"]; partieTest.lameJumelle.destroy(); partieTest.lameJumelle = null');
   await lire('window.sensInitial = partieTest.sensCoup');
   await verifier('partieTest.sensCoup !== window.sensInitial');
@@ -230,63 +221,29 @@ async function verifierEpee() {
   assert.deepEqual(survivants, { positions: [-70, 130], nombre: 2 });
 }
 
-async function verifierProgressionArmes() {
-  // Force deux offres dans cet onglet pour tester le choix sans dépendre de la chance.
-  await lire(`window.tirageNormal = proposerArme;
-    window.offresTest = 0;
-    proposerArme = function (etat, inventaire) {
-      // Propose le pistolet puis la mitraillette, sans dépendre de la pitié ni du hasard.
-      const premiere = offresTest === 0;
-      offresTest++;
-      const valeurs = [0, premiere ? 0.51 : 0.99, 0];
-      return tirageNormal(etat, inventaire, () => valeurs.shift());
-    };
-    partieTest.prochainSpawnEnnemi = Infinity;
-    window.ciblesTest = partieTest.ennemis;
-    for (const cible of ciblesTest) {
-      cible.setPosition(650, 0);
-      cible.vitesse = 0;
-    }
-    partieTest.niveau = 3;
-    partieTest.proposerCompetences(2);`);
-  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Pistolet · Peu commune")');
-  // Premier clic éventuel pour passer le rouleau, second seulement si la carte est encore là.
-  await lire('(() => { const b = document.querySelector("#choix .carte-arme"); b.click(); if (document.querySelector("#choix .carte-arme")) b.click(); return true; })()');
-  assert.ok(await lire("partieTest.armesPossedees.includes(pistolet)"));
-  await appuyer("i", "KeyI", 73);
-  await verifier('!document.querySelector("#acquises").hidden');
-  await appuyer("i", "KeyI", 73);
-  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Mitraillette · Légendaire")');
-  await lire('(() => { const b = document.querySelector("#choix .carte-arme"); b.click(); if (document.querySelector("#choix .carte-arme")) b.click(); proposerArme = tirageNormal; return true; })()');
-  await verifier('partieTest.scene.isActive() && partieTest.epee.visible');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 30 && tir.direction === 0)');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 10)');
-  await lire('window.sensInitial = partieTest.sensCoup; ciblesTest[0].setPosition(0, -630); true');
-  await verifier('partieTest.sensCoup !== sensInitial && partieTest.tirsAllies.some(tir => tir.direction === -Math.PI / 2)');
-  await lire('partieTest.ennemis = []; true');
-  await verifier('partieTest.tirsAllies.length === 0');
-}
-
 async function verifierCapacites() {
   // Utilise de vraies balles Phaser sur des cibles isolées des vagues de la partie.
   const bilan = await lire(`(() => {
-    // Mesure les salves et les dégâts du pistolet puis de la mitraillette cumulables.
+    // Mesure les salves et les dégâts, y compris après un changement d’arme.
     const add = partieTest.add;
     const cible = add.rectangle(100, 0, 10, 10);
     cible.pv = cible.pvMax = 500;
     const scene = {
-      joueur: { x: 0, y: 0 }, ennemis: [cible],
-      add, tirsAllies: [], salvesMinigun: 0, salvesSaturation: 0,
+      joueur: { x: 0, y: 0, arme: "pistolet" }, ennemis: [cible],
+      armeTir: add.image(0, 0, "pistolet"), add, tirsAllies: [], attenteTir: 0,
       competences: { "Tir arrière": 1, "Double détente": 1, Jugement: 1, Rosace: 1,
         "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 5 },
     };
-    tirerSalveArme(scene, pistolet, 0);
-    const valeurs = [scene.tirsAllies.length, pistolet.delai / (1 + 0.2 * scene.competences.Agilité)];
+    const objet = { arme: pistolet, image: scene.armeTir, attente: 0 };
+    scene.armesActives = [objet];
+    animerArmes(scene, 0);
+    const valeurs = [scene.tirsAllies.length, objet.attente];
+    objet.arme = mitraillette;
     avancerTirs(scene, 1200);
     valeurs.push(cible.pv, scene.tirsAllies.length);
     scene.salvesMinigun = 4;
-    tirerSalveArme(scene, mitraillette, 0);
-    valeurs.push(scene.tirsAllies.length, mitraillette.delai / (1 + 0.2 * scene.competences.Agilité), scene.tirsAllies[0].rayon);
+    animerArmes(scene, 150);
+    valeurs.push(scene.tirsAllies.length, objet.attente, scene.tirsAllies[0].rayon);
     const autre = add.rectangle(180, 0, 10, 10);
     autre.pv = 500;
     scene.ennemis.push(autre);
@@ -297,6 +254,7 @@ async function verifierCapacites() {
     valeurs.push(scene.tirsAllies.length);
     cible.destroy();
     autre.destroy();
+    scene.armeTir.destroy();
     return valeurs;
   })()`);
   assert.deepEqual(bilan, [11, 150, 374, 0, 3, 50, 4, 308, 434, 0]);
@@ -325,7 +283,7 @@ async function verifierCombinaisons() {
     scene.competences = { "Tir lointain": 1, "Balle lourde": 1, Ricochet: 1, Singularité: 1 };
     a.setPosition(350, 0);
     b.setPosition(350, 160);
-    tirerSalveArme(scene, pistolet, 0);
+    tirerSalve(scene, pistolet, 0);
     avancerTirs(scene, 700);
     mesures.impact = [a.pv, a.arretRestant, b.y, scene.tirsAllies[0].direction];
     avancerTirs(scene, 160);
@@ -334,7 +292,7 @@ async function verifierCombinaisons() {
     scene.competences = { "Gros calibre": 1, "Balles rapides": 1, Givre: 1, Guidage: 1, Infinité: 1 };
     a.setPosition(0, 100);
     b.setPosition(100, 100);
-    tirerSalveArme(scene, mitraillette, 0);
+    tirerSalve(scene, mitraillette, 0);
     avancerTirs(scene, 100);
     mesures.minigun = [a.givreRestant, a.reculY, a.pv];
     avancerTirs(scene, 100);
@@ -342,7 +300,7 @@ async function verifierCombinaisons() {
     avancerTirs(scene, 400);
     scene.competences = { Saturation: 1 };
     scene.salvesSaturation = 9;
-    tirerSalveArme(scene, mitraillette, 0);
+    tirerSalve(scene, mitraillette, 0);
     mesures.saturation = [scene.tirsAllies.length, scene.salvesSaturation];
 
     a.setPosition(200, 0);
@@ -513,9 +471,9 @@ async function partie(nombre) {
   await verifier('partieTest.scene.isActive()');
 
   await lire(`window.tirageInitial = tirerCompetences;
-    window.armeInitiale = proposerArme;
+    window.offreInitiale = proposerArme;
     proposerArme = function () {
-      // Aucune offre d’arme pendant ces scénarios : elles ont leur propre vérification plus bas.
+      // Isole les trois compétences dont on vérifie l’animation et le cumul.
       return null;
     };
     tirerCompetences = function (arme, niveaux) {
@@ -564,7 +522,7 @@ async function partie(nombre) {
     await verifier('document.querySelectorAll("#choix .revele").length === 3');
     assert.ok(await lire('!document.querySelector("#choix.tirage")'));
   }
-  if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = armeInitiale; true');
+  if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = offreInitiale; true');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
   await appuyer("i", "KeyI", 73);
@@ -591,8 +549,7 @@ async function partie(nombre) {
   await clic("inventaire");
   await verifier('document.querySelector("#acquises strong")?.offsetWidth');
   if (nombre === 26) {
-    // Deux lignes en gras : l’épée de départ dans les armes, et Sprint ×26 dans les compétences.
-    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 2);
+    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 1);
     assert.equal(await lire('partieTest.competences.Sprint'), 26);
     assert.match(await lire('document.querySelector("#acquises").innerText'), /×26.*\+390 % de vitesse/s);
     assert.equal(await lire("partieTest.xp"), 0);
@@ -610,8 +567,7 @@ async function partie(nombre) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix button")?.offsetWidth');
-    await lire(`tirerCompetences = tirageInitial;
-      proposerArme = armeInitiale;
+    await lire(`tirerCompetences = tirageInitial; proposerArme = offreInitiale;
       if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
       document.querySelector("#choix button:nth-child(2)").click();`);
     await verifier('partieTest.scene.isActive()');
@@ -626,6 +582,7 @@ async function partie(nombre) {
     await appuyer("Enter", "Enter", 13);
     await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
+    assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
     await verifierProgressionArmes();
   }
   await clic("quitter");
@@ -639,6 +596,60 @@ async function partie(nombre) {
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
   await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");
+}
+
+async function verifierProgressionArmes() {
+  // Force deux offres dans cet onglet pour tester le choix sans dépendre de la chance.
+  await lire(`window.tirageNormal = proposerArme;
+    window.offresTest = 0;
+    proposerArme = function (etat, inventaire) {
+      // Propose le pistolet puis la mitraillette, sans dépendre de la pitié ni du hasard.
+      const premiere = offresTest === 0;
+      offresTest++;
+      const valeurs = [0, premiere ? 0.51 : 0.99, 0];
+      return tirageNormal(etat, inventaire, () => valeurs.shift());
+    };
+    partieTest.prochainSpawnEnnemi = Infinity;
+    window.ciblesTest = partieTest.ennemis;
+    for (const cible of ciblesTest) {
+      cible.setPosition(650, 0);
+      cible.vitesse = 0;
+    }
+    partieTest.niveau = 3;
+    partieTest.proposerCompetences(2);`);
+  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Pistolet")');
+  await lire('if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click(); document.querySelector("#choix .carte-arme").click()');
+  assert.ok(await lire("partieTest.armesPossedees.includes(pistolet)"));
+  assert.equal(await lire("partieTest.etatGacha.niveauxSansArme"), 0);
+  await appuyer("i", "KeyI", 73);
+  await verifier('!document.querySelector("#acquises").hidden');
+  await appuyer("i", "KeyI", 73);
+  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Mitraillette")');
+  await lire('if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click(); document.querySelector("#choix .carte-arme").click(); proposerArme = tirageNormal; true');
+  await verifier('partieTest.scene.isActive() && partieTest.epee.visible');
+  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 30 && tir.direction === 0)');
+  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 10)');
+  await lire('window.sensInitial = partieTest.sensCoup; ciblesTest[0].setPosition(0, -630); true');
+  await verifier('partieTest.sensCoup !== sensInitial && partieTest.tirsAllies.some(tir => tir.direction === -Math.PI / 2)');
+  await lire('partieTest.ennemis = []; true');
+  await verifier('partieTest.tirsAllies.length === 0');
+  await lire(`partieTest.ennemis = ciblesTest;
+    for (const arme of catalogueArmes) {
+      partieTest.obtenirArme(arme);
+    }`);
+  await verifier('partieTest.tirsAllies.some(tir => tir.roquette)');
+  assert.ok(await lire('partieTest.armesPossedees.length === catalogueArmes.length'));
+  await appuyer("i", "KeyI", 73);
+  await verifier('partieTest.scene.isPaused() && document.querySelector("#acquises").textContent.includes("Katana")');
+  const attente = await lire("partieTest.armesActives[0].attente");
+  await attendre(150);
+  assert.equal(await lire("partieTest.armesActives[0].attente"), attente);
+  await appuyer("i", "KeyI", 73);
+  await verifier('partieTest.scene.isActive()');
+  await lire('declencherMort(partieTest)');
+  await attendre(100);
+  await appuyer("Enter", "Enter", 13);
+  await verifier('!partieTest.estMort && partieTest.armesPossedees.length === 1 && !partieTest.armesActives.length');
 }
 
 async function tester() {

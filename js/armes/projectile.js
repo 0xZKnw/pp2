@@ -3,9 +3,9 @@ function preparerArmes(scene) {
   creerSpritesTir(scene);
   scene.armesPossedees = [];
   scene.armesActives = [];
-  scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
   scene.salvesMinigun = 0;
   scene.salvesSaturation = 0;
+  scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
 
   scene.obtenirArme = (arme) => {
     // Ajoute une seule fois l’icône et le délai indépendant de chaque objet.
@@ -44,20 +44,26 @@ function animerArmes(scene, delta) {
   for (const objet of scene.armesActives) {
     objet.attente -= delta;
     const arme = objet.arme;
-    // Agilité accélère aussi les armes à balles cumulables, comme l’arme équipée de develop.
-    const delai = arme.balle ? arme.delai / (1 + 0.2 * (scene.competences?.["Agilité"] || 0)) : arme.delai;
-    if (objet.attente <= 0 && angle !== undefined) {
-      if (arme.balle) {
-        // Une cadence élevée peut produire plusieurs salves entre deux images.
-        while (objet.attente <= 0) {
-          tirerSalveArme(scene, arme, angle);
-          objet.attente += delai;
-        }
-      } else {
-        objet.attente = delai;
-        objet.direction = angle;
+    let delai = arme.delai;
+    if (arme === pistolet || arme === mitraillette) {
+      delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
+    }
+    if (angle === undefined) {
+      objet.attente = Math.max(0, objet.attente);
+    }
+    while (objet.attente <= 0 && angle !== undefined) {
+      objet.attente += delai;
+      objet.direction = angle;
+      if (arme === rpg) {
+        const tir = scene.add.image(scene.joueur.x, scene.joueur.y, arme.balle);
+        tir.setRotation(angle);
+        tir.roquette = true;
+        lancerTir(scene, tir, angle, arme.rayon);
+      } else if (arme.balle) {
+        tirerSalve(scene, arme, angle);
       }
     }
+    if (objet.direction === undefined) continue;
     const temps = delai - objet.attente;
     if (arme.balle) {
       // Montre brièvement l’objet à chaque tir pour laisser le personnage visible.
@@ -88,14 +94,13 @@ function animerFrappe(scene, objet, temps, delta) {
   }
 }
 
-function tirerSalveArme(scene, arme, angle) {
-  // Applique les capacités de cette arme cumulable à cette salve uniquement.
+function tirerSalve(scene, arme, angle) {
+  // Applique les capacités de l’arme équipée à cette salve uniquement.
   const joueur = scene.joueur;
-  const bonus = scene.competences || {};
-  const pistoletActif = arme.id === "pistolet";
-  const minigunActif = arme.id === "minigun";
+  const bonus = scene.competences;
+  const pistoletActif = arme === pistolet;
   let degats = arme.degats + 3 * (bonus.Puissance || 0);
-  if (minigunActif && bonus.Frénésie) {
+  if (!pistoletActif && bonus.Frénésie) {
     scene.salvesMinigun++;
     if (scene.salvesMinigun === 5) {
       degats *= 3;
@@ -104,10 +109,9 @@ function tirerSalveArme(scene, arme, angle) {
   }
 
   function tirer(direction) {
-    // Mémorise les effets sur la balle pour conserver ses propriétés après l’impact.
+    // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
     balle.degats = degats;
-    balle.roquette = arme === rpg;
     let rayon = arme.rayon;
     if (pistoletActif) {
       balle.jugement = bonus.Jugement;
@@ -116,7 +120,7 @@ function tirerSalveArme(scene, arme, angle) {
       balle.departY = joueur.y;
       balle.lourde = bonus["Balle lourde"];
       balle.ricochet = bonus.Ricochet;
-    } else if (minigunActif) {
+    } else {
       balle.rapide = bonus["Balles rapides"];
       balle.givre = bonus.Givre;
       balle.guidage = bonus.Guidage;
@@ -143,18 +147,16 @@ function tirerSalveArme(scene, arme, angle) {
     }
     return;
   }
-  if (minigunActif) {
-    if (bonus["Tir croisé"]) {
-      tirer(angle - Math.PI / 12);
-      tirer(angle + Math.PI / 12);
-    }
-    if (bonus.Saturation) {
-      scene.salvesSaturation++;
-      if (scene.salvesSaturation === 10) {
-        scene.salvesSaturation = 0;
-        for (let i = 0; i < 12; i++) {
-          tirer(angle + i * Math.PI / 6);
-        }
+  if (bonus["Tir croisé"]) {
+    tirer(angle - Math.PI / 12);
+    tirer(angle + Math.PI / 12);
+  }
+  if (bonus.Saturation) {
+    scene.salvesSaturation++;
+    if (scene.salvesSaturation === 10) {
+      scene.salvesSaturation = 0;
+      for (let i = 0; i < 12; i++) {
+        tirer(angle + i * Math.PI / 6);
       }
     }
   }

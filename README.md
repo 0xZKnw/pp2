@@ -14,7 +14,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
 
-Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec une épée. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
 En fin de partie, le bilan affiche le temps de survie hors pauses, les ennemis éliminés, le niveau et les compétences obtenues. Entrée valide le bouton sélectionné. Par défaut, « Rejouer » relance le même mode. Échap revient au menu principal.
 
@@ -98,7 +98,7 @@ Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La 
 
 #### Capacités
 
-Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour l’arme équipée et restent acquises si vous changez d’arme.
+Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour les armes possédées.
 
 | Famille | Rare | Épique | Légendaire | Mythique |
 | --- | --- | --- | --- | --- |
@@ -120,7 +120,9 @@ Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’
 | Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
 | Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
 
-Avec trois cartes et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
+Après cinq offres sans carte épique ou mieux, les chances des trois rangs supérieurs augmentent progressivement, jusqu’à trois fois leur valeur initiale. À rareté égale, la catégorie détermine le poids de chaque compétence. Une arme proposée occupe la troisième place.
+
+Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
 
 ### Refaire les vérifications
 

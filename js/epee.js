@@ -103,8 +103,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
     return false;
   }
 
-  // L'épée de départ utilise les bonus de develop ; les autres armes de mêlée gardent leurs dégâts propres.
-  const degats = arme && arme !== epeeMetal ? degatsMelee(scene, arme) : degatsLame(scene);
+  const degats = arme ? degatsMelee(scene, arme) : degatsLame(scene);
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (touche(ennemi)) {
@@ -318,39 +317,40 @@ function avancerTirs(scene, delta) {
       if (Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) {
         if (tir.roquette) {
           explosionRpg(scene, ennemi);
-        } else {
-          let degats = tir.degats ?? degatsLame(scene);
-          if (tir.jugement && ennemi.pv === ennemi.pvMax) degats *= 2;
-          if (tir.lointain && Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY) >= 300) {
-            degats *= 2;
+          tir.restant = 0;
+          break;
+        }
+        let degats = tir.degats ?? degatsLame(scene);
+        if (tir.jugement && ennemi.pv === ennemi.pvMax) degats *= 2;
+        if (tir.lointain && Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY) >= 300) {
+          degats *= 2;
+        }
+        const elimine = blesserEnnemi(ennemi, degats, scene);
+        if (!elimine) {
+          if (tir.lourde) ennemi.arretRestant = 400;
+          if (tir.givre) ennemi.givreRestant = 2000;
+          if (tir.recul) {
+            ennemi.reculX = Math.cos(tir.direction) * 150;
+            ennemi.reculY = Math.sin(tir.direction) * 150;
+            ennemi.reculRestant = 80;
           }
-          const elimine = blesserEnnemi(ennemi, degats, scene);
-          if (!elimine) {
-            if (tir.lourde) ennemi.arretRestant = 400;
-            if (tir.givre) ennemi.givreRestant = 2000;
-            if (tir.recul) {
-              ennemi.reculX = Math.cos(tir.direction) * 150;
-              ennemi.reculY = Math.sin(tir.direction) * 150;
-              ennemi.reculRestant = 80;
-            }
+        }
+        if (tir.singularite) attirerEnnemis(scene, ennemi);
+        if (tir.ricochet && !tir.rebondSur) {
+          const angle = directionEnnemiProche(scene, ennemi, ennemi);
+          if (angle !== undefined) {
+            tir.rebondSur = ennemi;
+            tir.direction = angle;
+            tir.setPosition(ennemi.x, ennemi.y).setRotation(angle);
+            tir.departX = ennemi.x;
+            tir.departY = ennemi.y;
+            tir.restant = 600;
+            break;
           }
-          if (tir.singularite) attirerEnnemis(scene, ennemi);
-          if (tir.ricochet && !tir.rebondSur) {
-            const angle = directionEnnemiProche(scene, ennemi, ennemi);
-            if (angle !== undefined) {
-              tir.rebondSur = ennemi;
-              tir.direction = angle;
-              tir.setPosition(ennemi.x, ennemi.y).setRotation(angle);
-              tir.departX = ennemi.x;
-              tir.departY = ennemi.y;
-              tir.restant = 600;
-              break;
-            }
-          }
-          if (tir.traverses) {
-            tir.traverses.add(ennemi);
-            continue;
-          }
+        }
+        if (tir.traverses) {
+          tir.traverses.add(ennemi);
+          continue;
         }
         tir.restant = 0;
         break;

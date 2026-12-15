@@ -1,24 +1,32 @@
 // Temps de rotation en millisecondes, de commune à mythique.
 const dureesTirage = [230, 420, 720, 1100, 1800, 2700];
 
-function creerCarte(carte) {
+function creerCarte(carte, scene) {
   // Réserve la place du résultat final avant de faire tourner les symboles.
   const bouton = document.createElement("button");
   const rarete = raretes[carte.rang];
+  if (carte.id) bouton.className = "carte-arme";
   bouton.dataset.rang = carte.rang;
   bouton.style.setProperty("--couleur", rarete.couleur);
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
     <strong>${carte.nom}</strong>
-    <span class="rarete">${familleCarte(carte)} · ${rarete.nom}</span>
-    <span class="effet">${decrireEffet(carte, 1)}</span>`;
+    <span class="rarete">${carte.id ? "Arme" : familleCarte(carte)} · ${rarete.nom}</span>
+    <span class="effet">${carte.id ? detailsArme(scene, carte) : decrireEffet(carte, 1)}</span>`;
   const bande = bouton.querySelector(".bande");
   const nombre = Math.ceil(dureesTirage[carte.rang] / 95);
   for (let i = nombre; i >= 0; i--) {
     const dessin = document.createElement("span");
-    const index = (carte.icone + i * 13) % 50;
-    dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
-    dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 4 + "%";
+    if (carte.id && i === 0) {
+      const cle = carte.balle ? carte.id : textureMelee(scene, carte);
+      const image = scene.textures.get(cle).getSourceImage();
+      dessin.style.backgroundImage = "url(" + image.toDataURL() + ")";
+      dessin.style.backgroundSize = "contain";
+    } else {
+      const index = ((carte.icone ?? 0) + i * 13) % 50;
+      dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
+      dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 4 + "%";
+    }
     bande.append(dessin);
   }
   bande.style.transform = "translateY(-" + nombre * 100 + "%)";
