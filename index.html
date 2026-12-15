@@ -26,6 +26,7 @@
   <script defer src="js/portail.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/intro.js"></script>
+  <script defer src="js/terminal.js"></script>
   <script defer src="js/jeu.js"></script>
 </head>
 <body>
@@ -173,8 +174,8 @@
 
     <section id="partie" hidden>
       <header>
-        <h2>Mode Infini</h2>
         <button id="inventaire">Inventaire (I)</button>
+        <h2 id="vague">Mode Infini</h2>
         <button id="quitter">Pause <kbd>Échap</kbd></button>
       </header>
       <div id="actives"></div>
@@ -193,6 +194,14 @@
           <button id="basculer">Inventaire</button>
           <button id="fermer">Fermer</button>
         </footer>
+      </dialog>
+      <dialog id="terminal" aria-label="Console de test">
+        <form>
+          <label for="commande">Console de test</label>
+          <span>Échap · Reprendre</span>
+          <input id="commande" placeholder="/give mammouths" autocomplete="off" spellcheck="false" autofocus>
+          <output for="commande"></output>
+        </form>
       </dialog>
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">

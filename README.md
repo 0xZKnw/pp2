@@ -12,7 +12,7 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Crédits** présente l’équipe et les ressources du jeu. La molette ou les flèches ↑ et ↓ permettent de prendre la main sur le défilement. Échap revient à l’accueil.
 - **Paramètres** est accessible depuis l’accueil et la pause. Le bouton « Plein écran » permet de changer le mode d’affichage. Utilisez la souris ou ↑ et ↓ pour choisir, ← et → pour régler le volume et Entrée pour valider un bouton. Le navigateur mémorise les volumes si le stockage local est autorisé. « Réinitialiser » revient au mode fenêtré et restaure la musique à 35 % et les bruitages à 45 %.
 - **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
+- **Infini** lance la partie sur une carte sans bords. La première vague compte 50 ennemis. Chaque vague ajoute 15 ennemis sans limite, avec 26 présents simultanément au maximum. Une annonce apparaît toutes les 10 vagues. Après la dernière élimination, la vague suivante arrive trois secondes plus tard. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
 
 Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec une épée. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
@@ -61,7 +61,7 @@ Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à
 
 ### Pourquoi les personnages restent séparés
 
-Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec deux tentatives d’apparition, puis une toutes les 2,5 secondes, jusqu’à 20 ennemis.
+Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. En Infini, la première vague démarre avec quatre tentatives. Chaque vague ajoute une tentative au départ, jusqu’à huit. Les renforts arrivent par deux sous cinq ennemis présents, sinon un par un. Le délai entre deux arrivées vaut 50 secondes divisées par le nombre total d’ennemis de la vague. Quand les 26 places sont occupées, les arrivées sont ignorées pour éviter une accumulation. La durée réelle dépend de la vitesse des éliminations. Chaque vague terminée ajoute 8 % des PV de base et un point de dégâts, sans plafond. Les chances de rencontrer un tank passent de 5 à 20 % (+1,5 point par vague) et celles de rencontrer un sniper de 33 à 40 % (+1 point par vague). Le reste correspond aux rats. Le temps passé dans une vague ne change pas sa difficulté.
 
 Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
 
@@ -85,7 +85,7 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Chaque prise ajoute le même bonus. Grande lame et Dash prolongé sont limités à trois prises chacun (+90 % de portée et 300 px de dash au total). Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
@@ -112,7 +112,9 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. Les sorts dirigés visent automatiquement et restent disponibles si aucun ennemi n’est présent.
+En mode Infini, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Échap reprend la partie. Les ajouts restent dans la partie en cours.
+
+Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
 
 **Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
 
