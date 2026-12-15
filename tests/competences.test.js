@@ -143,6 +143,19 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
   assert.equal(scene.joueur.x, 367.6);
 });
 
+test("le personnage court à partir de 30 % de vitesse en plus", () => {
+  // Une prise de Sprint ajoute 15 %. La course commence donc à la deuxième.
+  for (const [nombre, court] of [[0, false], [1, false], [2, true], [4, true]]) {
+    for (const touches of ["D", "Z", "SQ"]) {
+      const scene = creerScene();
+      scene.competences = { Sprint: nombre };
+      for (const touche of touches) scene.touches[touche].isDown = true;
+      scene.update(1000, 16);
+      assert.equal(scene.joueur.court, court);
+    }
+  }
+});
+
 test("la carte continue dans les quatre directions au-delà de l’ancien écran", () => {
   // Traverse chaque ancienne limite et vérifie que la prairie reste alignée sur la carte.
   for (const [touche, x, y] of [["Q", -1100, 100], ["D", 1300, 100], ["Z", 100, -1100], ["S", 100, 1300]]) {
