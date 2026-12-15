@@ -186,7 +186,7 @@ test("la prairie reste alignée quand on franchit un raccord ou change de fenêt
   }
 });
 
-test("les deux bonus du dash fonctionnent seuls et ensemble", () => {
+test("Recharge rapide et Dash prolongé fonctionnent seuls et ensemble", () => {
   // Vérifie la distance en diagonale et la date du prochain dash.
   for (const [bonus, distance, delai] of [
     [{}, 120, 4000],
@@ -339,11 +339,32 @@ test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
   }
 });
 
-test("trois tirages peu communs donnent deux boosts puis une carte commune", () => {
-  // Vérifie le repli du troisième choix après le retrait du bonus diagonal.
-  const choix = tirer("epee", {}, hasardFixe(0.5));
-  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 0]);
-  assert.deepEqual(new Set(choix.slice(0, 2).map(carte => carte.nom)), new Set(["Aimant", "Recharge rapide"]));
+test("Ruée reste peu commune et cumulable sans plafond", () => {
+  // Tire les trois cartes peu communes après quatre prises.
+  const choix = tirer("epee", { Ruée: 4 }, hasardFixe(0.5));
+  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 1]);
+  const ruee = choix.find(carte => carte.nom === "Ruée");
+  assert.equal(ruee.gain, 25);
+});
+
+test("Ruée accélère le dash sans changer sa distance ni sa recharge", () => {
+  // Vérifie la distance à 40 ms puis à la fin du dash dans les huit directions.
+  for (const [nombre, avance] of [[0, 40], [1, 50], [4, 80]]) {
+    for (const touches of ["D", "Q", "Z", "S", "ZD", "ZQ", "SD", "SQ"]) {
+      const scene = creerScene();
+      scene.competences = { Ruée: nombre };
+      for (const touche of touches) scene.touches[touche].isDown = true;
+      scene.touches.SHIFT.isDown = true;
+      scene.update(100, 40);
+      assert.equal(scene.dashRestant, 120 - avance);
+      assert.equal(scene.prochainDash, 4100);
+      scene.touches.SHIFT.isDown = false;
+      scene.update(180, 80);
+      const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
+      assert.ok(Math.abs(trajet - 120) < 0.000001);
+      assert.equal(scene.dashRestant, 0);
+    }
+  }
 });
 
 test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {
@@ -400,4 +421,28 @@ test("Élan soigne une fois et Esquive protège jusqu’à la fin du dash", () =
   assert.equal(scene.joueur.pv, 92);
   scene.update(136, 16);
   assert.equal(scene.joueur.pv, 82);
+});
+
+test("chaque compétence a une icône distincte dans la planche de 24 px", () => {
+  // Contrôle toutes les cases et les dimensions réelles du PNG.
+  const png = readFileSync("assets/images/rouleaux.png");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 120]);
+  const cartes = runInNewContext(source + "\ncatalogue");
+  const indices = new Set();
+  for (const carte of cartes) {
+    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 50);
+    indices.add(carte.icone);
+  }
+  assert.equal(indices.size, 50);
+  assert.equal(cartes.length, indices.size);
+});
+
+test("une carte plus rare finit toujours après une carte moins rare", () => {
+  // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
+  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
+  assert.equal(durees.length, 6);
+  assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
+  for (let rang = 1; rang < durees.length; rang++) {
+    assert.ok(durees[rang - 1] + 170 < durees[rang]);
+  }
 });

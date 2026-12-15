@@ -89,11 +89,11 @@ Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint don
 | Rareté | Boosts et gain par prise |
 | --- | --- |
 | Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
-| Peu commune | Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
+| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
 | Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
 
-La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
+Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
 #### Capacités
 
