@@ -87,7 +87,7 @@ Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint don
 | Rareté | Boosts et gain par prise |
 | --- | --- |
 | Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
-| Peu commune | Pas croisé (+25 % de vitesse en diagonale), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
+| Peu commune | Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
 | Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
 

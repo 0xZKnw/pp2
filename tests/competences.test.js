@@ -312,17 +312,25 @@ test("les poussées opposées s’annulent et un ennemi éloigné ne pousse pas"
   assert.equal(scene.ennemis[1].x, 124);
 });
 
-test("les boosts de vitesse continuent après la troisième prise", () => {
-  // Compare les trajets diagonaux aux vitesses prévues.
-  for (const [nombre, vitesse] of [[1, 345], [2, 468], [3, 609], [4, 768]]) {
-    const scene = creerScene();
-    scene.competences = { Sprint: nombre, "Pas croisé": nombre };
-    scene.touches.D.isDown = true;
-    scene.touches.S.isDown = true;
-    scene.update(1000, 1000);
-    const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
-    assert.ok(Math.abs(trajet - vitesse) < 0.000001);
+test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
+  // Compare une seconde de marche avec et sans cumul de Sprint.
+  for (const [nombre, vitesse] of [[0, 240], [1, 276], [4, 384]]) {
+    for (const touches of ["D", "Q", "Z", "S", "ZD", "ZQ", "SD", "SQ"]) {
+      const scene = creerScene();
+      scene.competences = { Sprint: nombre };
+      for (const touche of touches) scene.touches[touche].isDown = true;
+      scene.update(1000, 1000);
+      const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
+      assert.ok(Math.abs(trajet - vitesse) < 0.000001);
+    }
   }
+});
+
+test("trois tirages peu communs donnent deux boosts puis une carte commune", () => {
+  // Vérifie le repli du troisième choix après le retrait du bonus diagonal.
+  const choix = tirer("epee", {}, hasardFixe(0.5));
+  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 0]);
+  assert.deepEqual(new Set(choix.slice(0, 2).map(carte => carte.nom)), new Set(["Aimant", "Recharge rapide"]));
 });
 
 test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {

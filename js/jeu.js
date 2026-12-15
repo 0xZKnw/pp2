@@ -277,11 +277,7 @@ function avancerJoueur(scene, x, y, delta, personnages) {
   // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
   const joueur = scene.joueur;
   const sprint = scene.competences.Sprint || 0;
-  const diagonale = scene.competences["Pas croisé"] || 0;
-  let vitesse = 240 * (1 + 0.15 * sprint);
-  if (x !== 0 && y !== 0) {
-    vitesse *= 1 + 0.25 * diagonale;
-  }
+  const vitesse = 240 * (1 + 0.15 * sprint);
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
     // On garde la direction de départ et on avance de 1 pixel par milliseconde.

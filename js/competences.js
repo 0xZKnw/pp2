@@ -11,7 +11,6 @@ const boosts = [
   { rang: 0, nom: "Sprint", gain: 15, stat: "% de vitesse" },
   { rang: 0, nom: "Vitalité", gain: 10, stat: "PV max" },
   { rang: 0, nom: "Puissance", gain: 3, stat: "dégâts par impact" },
-  { rang: 1, nom: "Pas croisé", gain: 25, stat: "% de vitesse en diagonale" },
   { rang: 1, nom: "Aimant", gain: 24, stat: "px d’attraction des cristaux" },
   { rang: 1, nom: "Recharge rapide", gain: 25, stat: "% de vitesse de recharge du dash" },
   { rang: 2, nom: "Agilité", gain: 20, stat: "% de vitesse d’attaque" },
