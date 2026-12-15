@@ -14,13 +14,17 @@ const pleinEcranMenu = document.getElementById("plein-ecran-menu");
 const etatEcran = pleinEcranMenu.querySelector("span");
 const reinitialiser = document.getElementById("reinitialiser");
 const infini = document.getElementById("infini");
+const difficulte = document.getElementById("difficulte");
+const normal = document.getElementById("normal");
 const enfer = document.getElementById("enfer");
+const retourDifficulte = document.getElementById("retour-difficulte");
 const credits = document.getElementById("credits");
 const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
-const boutonsAccueil = [ouvrirHistoire, bossDemo, infini, enfer, ouvrirParametres, ouvrirCredits];
+const boutonsAccueil = [ouvrirHistoire, bossDemo, infini, ouvrirParametres, ouvrirCredits];
+const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
@@ -69,6 +73,24 @@ reinitialiser.onclick = () => {
 // Réinitialiser et Retour partagent la dernière ligne.
 const lignesParametres = Array.from(parametres.querySelectorAll("input, button:enabled"))
   .filter(element => element !== retourParametres);
+
+function afficherDifficulte(ouverte) {
+  // Conserve le titre et le décor pendant le choix de la difficulté.
+  for (const bouton of boutonsAccueil) bouton.hidden = ouverte;
+  difficulte.hidden = !ouverte;
+}
+
+infini.onclick = () => {
+  // Attend la confirmation du joueur avant de lancer le portail.
+  afficherDifficulte(true);
+  normal.focus();
+};
+
+retourDifficulte.onclick = () => {
+  // Replace la sélection sur le bouton qui a ouvert le choix.
+  afficherDifficulte(false);
+  infini.focus();
+};
 
 ouvrirHistoire.onclick = () => {
   // Affiche les époques disponibles sans lancer de niveau.
@@ -171,7 +193,7 @@ retourCredits.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes]) {
+for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -212,6 +234,7 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   // Traite la navigation de l’écran ouvert.
+  if (menu.inert || partie.inert) return;
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
@@ -261,7 +284,9 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (event.key === "Escape" && !pause.open && !event.repeat) {
-    if (!histoire.hidden) {
+    if (!difficulte.hidden) {
+      retourDifficulte.click();
+    } else if (!histoire.hidden) {
       retour.click();
     } else if (!partie.hidden) {
       event.preventDefault();
@@ -276,7 +301,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
     // Les flèches gauche et droite restent disponibles pour le volume.
-    let choix = boutonsAccueil;
+    let choix = difficulte.hidden ? boutonsAccueil : boutonsDifficulte;
     let ligne = document.activeElement;
     if (!parametres.hidden) {
       choix = lignesParametres;
@@ -296,7 +321,7 @@ function afficherFinPartie(scene) {
   const duree = Math.floor(scene.tempsSurvie / 1000);
   const minutes = String(Math.floor(duree / 60)).padStart(2, "0");
   const secondes = String(duree % 60).padStart(2, "0");
-  document.getElementById("mode-fin").textContent = scene.enfer ? "Mode Enfer" : "Mode Infini";
+  document.getElementById("mode-fin").textContent = scene.enfer ? "Infini · Enfer" : "Infini · Normal";
   document.getElementById("temps-fin").textContent = minutes + ":" + secondes;
   document.getElementById("eliminations-fin").textContent = scene.totalEliminations;
   document.getElementById("niveau-fin").textContent = scene.niveau;
@@ -346,6 +371,7 @@ function preparerPause(scene) {
 
 function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
+  accueil.style.opacity = "";
   partie.hidden = true;
   menu.hidden = false;
   lancerMusiqueMenu();
@@ -356,14 +382,22 @@ function creerMenu() {
     });
   }
   ouvrirHistoire.focus();
-  for (const bouton of [infini, enfer, bossDemo]) {
+  infini.disabled = false;
+  for (const bouton of [normal, enfer, bossDemo]) {
     bouton.disabled = false;
-    bouton.onclick = () => {
+    bouton.onclick = async () => {
       // Les modes utilisent la même scène avec des règles d’apparition différentes.
+      if (menu.inert) return;
+      menu.inert = true;
       musiqueMenu.pause();
       musiqueMenu.currentTime = 0;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        await ouvrirPortail(this);
+      }
       decor.pause();
       menu.hidden = true;
+      afficherDifficulte(false);
+      menu.inert = false;
       partie.hidden = false;
       this.scene.start("infini", { enfer: bouton === enfer, bossDemo: bouton === bossDemo });
     };

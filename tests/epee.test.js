@@ -106,3 +106,37 @@ test("Excalibur couvre chaque tour même si la cible change de côté", () => {
     }
   }
 });
+
+test("Jugement et Tir lointain additionnent leurs bonus à partir de 300 px", () => {
+  // Couvre les deux bonus, les deux états de PV et les trois distances autour du seuil.
+  const degats = runInNewContext(sourceEpee + "\ndegatsImpact");
+  for (const jugement of [false, true]) {
+    for (const lointain of [false, true]) {
+      for (const pv of [99, 100]) {
+        for (const distance of [299, 300, 301]) {
+          const tir = { degats: 30, jugement, lointain, departX: 75, departY: 40 };
+          const cible = { x: 75, y: 40 - distance, pv, pvMax: 100 };
+          const attendu = 30 + (jugement && pv === 100 ? 12 : 0) + (lointain && distance >= 300 ? 9 : 0);
+          assert.equal(degats(tir, cible, {}), attendu);
+        }
+      }
+    }
+  }
+});
+
+test("Excalibur garde l’angle de la lame quand on l’obtient en plein coup", () => {
+  // Essaie toutes les dates d’acquisition hors départ, dans les deux sens.
+  const scene = sceneDeTest();
+  for (const sens of [-1, 1]) {
+    for (let temps = 1; temps < 500; temps++) {
+      scene.tempsCoup = temps;
+      scene.sensCoup = sens;
+      scene.competences = {};
+      scene.animer(scene, 0);
+      const avant = scene.epee.rotation;
+      scene.competences.Excalibur = 1;
+      scene.animer(scene, 0);
+      assert.ok(Math.abs(scene.epee.rotation - avant) < 1e-12);
+    }
+  }
+});

@@ -9,6 +9,8 @@
   <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
   <script defer src="js/competences.js"></script>
+  <script defer src="js/actives.js"></script>
+  <script defer src="js/animations.js"></script>
   <script defer src="js/ennemis.js"></script>
   <script defer src="js/boss.js"></script>
   <script defer src="js/experience.js"></script>
@@ -20,19 +22,25 @@
   <script defer src="js/armes/mitraillette.js"></script>
   <script defer src="js/armes/rpg.js"></script>
   <script defer src="js/armes/progression.js"></script>
+  <script defer src="js/armes/animations.js"></script>
   <script defer src="js/armes/projectile.js"></script>
+  <script defer src="js/portail.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/intro.js"></script>
+  <script defer src="js/terminal.js"></script>
   <script defer src="js/jeu.js"></script>
 </head>
 <body>
   <audio id="musique-menu" src="assets/audio/sardana.mp3" loop></audio>
   <audio id="son-survol" src="assets/audio/survol.wav" preload="auto"></audio>
   <audio id="son-clic" src="assets/audio/clic.wav" preload="auto"></audio>
+  <audio id="son-portail" src="assets/audio/portail.wav" preload="auto"></audio>
+  <audio id="son-chute" src="assets/audio/chute.wav" preload="auto"></audio>
+  <audio id="son-impact" src="assets/audio/impact-sol.wav" preload="auto"></audio>
 
   <div id="intro">
     <video src="assets/videos/intro.mp4" preload="auto" playsinline></video>
-    <p>Appuyez sur une touche ou cliquez</p>
+    <p hidden>Appuyez sur une touche ou cliquez</p>
   </div>
 
   <main>
@@ -55,13 +63,6 @@
           </svg>
           Infini
         </button>
-        <button id="enfer" disabled>
-          <svg aria-hidden="true" viewBox="0 0 20 16">
-            <path d="M5 16V14H3V8H5V5H7V8H9V4H11V0H13V3H15V7H17V14H15V16Z
-              M8 16V12H10V9H12V12H13V16Z"/>
-          </svg>
-          Enfer
-        </button>
         <button id="ouvrir-parametres">
           <svg aria-hidden="true" viewBox="0 0 20 16">
             <path d="M0 2H4V0H8V2H20V4H8V6H4V4H0Z
@@ -70,6 +71,24 @@
           </svg>
           Paramètres
         </button>
+        <section id="difficulte" aria-labelledby="titre-difficulte" hidden>
+          <h2 id="titre-difficulte">Choisis ta difficulté</h2>
+          <button id="normal">
+            <svg aria-hidden="true" viewBox="0 0 20 16">
+              <path d="M3 2H7V1H13V2H17V9H16V11H14V13H12V15H8V13H6V11H4V9H3Z
+                M6 4V9H8V11H10V3H8V4Z"/>
+            </svg>
+            Normal
+          </button>
+          <button id="enfer">
+            <svg aria-hidden="true" viewBox="0 0 20 16">
+              <path d="M5 16V14H3V8H5V5H7V8H9V4H11V0H13V3H15V7H17V14H15V16Z
+                M8 16V12H10V9H12V12H13V16Z"/>
+            </svg>
+            Enfer
+          </button>
+          <button id="retour-difficulte">Retour</button>
+        </section>
         <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
         <button id="ouvrir-credits">Crédits</button>
         <button id="ouvrir-boss-demo" disabled>Boss (démo)</button>
@@ -156,6 +175,8 @@
         <dl>
           <div><dt>Déplacement</dt><dd><kbd>ZQSD</kbd> ou <kbd>← ↑ ↓ →</kbd></dd></div>
           <div><dt>Dash</dt><dd><kbd>Maj</kbd></dd></div>
+          <div><dt>Compétences actives</dt><dd><kbd>A</kbd> <kbd>E</kbd> <kbd>R</kbd></dd></div>
+          <div><dt>Choisir une carte</dt><dd><kbd>← ↑ ↓ →</kbd> puis <kbd>Entrée</kbd></dd></div>
           <div><dt>Inventaire</dt><dd><kbd>I</kbd></dd></div>
           <div><dt>Pause / Reprendre</dt><dd><kbd>Échap</kbd></dd></div>
         </dl>
@@ -166,24 +187,34 @@
 
     <section id="partie" hidden>
       <header>
-        <h2>Mode Infini</h2>
         <button id="inventaire">Inventaire (I)</button>
+        <h2 id="vague">Mode Infini</h2>
         <button id="quitter">Pause <kbd>Échap</kbd></button>
       </header>
+      <div id="actives"></div>
       <div id="progression">
         <span id="niveau">Niv. 1</span>
         <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>
         <span id="points">0 / 30 XP</span>
       </div>
       <dialog aria-labelledby="titre">
-        <p id="palier" hidden></p>
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
         <div id="acquises" hidden></div>
         <footer>
+          <span class="aide-tirage"><kbd>←</kbd> <kbd>→</kbd> Choisir</span>
+          <span class="aide-tirage"><kbd>Entrée</kbd> <span class="valider">Valider</span><span class="passer">Passer</span></span>
           <button id="basculer">Inventaire</button>
           <button id="fermer">Fermer</button>
         </footer>
+      </dialog>
+      <dialog id="terminal" aria-label="Console de test">
+        <form>
+          <label for="commande">Console de test</label>
+          <span>Échap · Reprendre</span>
+          <input id="commande" placeholder="/give mammouths" autocomplete="off" spellcheck="false" autofocus>
+          <output for="commande"></output>
+        </form>
       </dialog>
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">

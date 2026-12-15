@@ -50,13 +50,24 @@ function degatsMelee(scene, arme = epeeMetal) {
   return arme.degats + 3 * (scene.competences?.Puissance || 0);
 }
 
+function degatsBalle(scene, arme) {
+  // Partage la valeur par balle entre le tir réel et les cartes.
+  return arme.degats + 3 * (scene.competences.Puissance || 0);
+}
+
 function detailsArme(scene, arme) {
-  // Affiche les dégâts d’un coup ou d’un projectile dans les menus.
-  if (arme.zone) {
-    return arme.degats + " dégâts de zone";
+  // Affiche les dégâts habituels avant les bonus conditionnels et temporaires.
+  if (arme.zone) return arme.degats + " dégâts par explosion dans un rayon de " + arme.zone + " px.";
+  if (!arme.balle) return degatsMelee(scene, arme) + " dégâts par coup.";
+  const bonus = scene.competences;
+  const degats = degatsBalle(scene, arme);
+  let nombre = 1;
+  if (arme === mitraillette && bonus["Tir croisé"]) nombre += 2;
+  if (arme === pistolet) {
+    if (bonus["Double détente"]) nombre++;
+    if (bonus["Tir arrière"]) nombre++;
+    if (bonus.Rosace) nombre += 8;
   }
-  if (arme.balle) {
-    return (arme.degats + 3 * (scene.competences?.Puissance || 0)) + " dégâts par tir";
-  }
-  return degatsMelee(scene, arme) + " dégâts par coup";
+  const balles = nombre === 1 ? "1 balle" : nombre + " balles";
+  return degats + " dégâts par balle · " + balles + " par tir";
 }

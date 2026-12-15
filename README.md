@@ -6,14 +6,14 @@ Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Surviv
 
 Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur charge Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet est nécessaire pour télécharger le moteur.
 
-**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Dans les modes Infini et Enfer, I ouvre ou ferme l’inventaire. En cours de partie, Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
+**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Sélectionnez « Infini », puis la difficulté « Normal » ou « Enfer », à la souris ou avec les flèches ↑ et ↓ puis Entrée. Échap revient au menu avant de lancer la partie. En jeu, I ouvre ou ferme l’inventaire et Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
 - **Crédits** présente l’équipe et les ressources du jeu. La molette ou les flèches ↑ et ↓ permettent de prendre la main sur le défilement. Échap revient à l’accueil.
 - **Paramètres** est accessible depuis l’accueil et la pause. Le bouton « Plein écran » permet de changer le mode d’affichage. Utilisez la souris ou ↑ et ↓ pour choisir, ← et → pour régler le volume et Entrée pour valider un bouton. Le navigateur mémorise les volumes si le stockage local est autorisé. « Réinitialiser » revient au mode fenêtré et restaure la musique à 35 % et les bruitages à 45 %.
 - **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
-- **Boss (démo)** lance directement le combat contre le Colosse de cuivre, sans attendre. En Infini, ce boss arrive aussi une seule fois après 60 secondes de survie ; il n’apparaît pas en Enfer.
+- **Infini** lance la partie sur une carte sans bords. La première vague compte 50 ennemis. Chaque vague ajoute 15 ennemis sans limite, avec 26 présents simultanément au maximum. Une annonce apparaît toutes les 10 vagues. Après la dernière élimination, la vague suivante arrive trois secondes plus tard. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
+- **Boss (démo)** lance directement le combat contre le Colosse de cuivre, sans attendre. En difficulté Normal, ce boss arrive aussi une seule fois après 60 secondes de survie ; il n’apparaît pas en Enfer.
 
 Le **Colosse de cuivre** descend d’un aéronef pendant que les contrôles sont bloqués, puis enchaîne trois attaques toujours annoncées au sol ou par des lignes : un poing dans un cercle, une salve de trois boules de vapeur le long de lignes et un saut dont le cercle indique la zone d’impact. Sa barre de vie s’affiche sous l’en-tête. Vaincu, il surchauffe, explose et laisse la partie reprendre normalement. Le code se trouve dans [js/boss.js](js/boss.js).
 
@@ -35,7 +35,7 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 
 1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
-3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
+3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Le message qui le demande apparaît quand le script est prêt à réagir. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
 4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
 5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser.
 
@@ -64,7 +64,7 @@ Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à
 
 ### Pourquoi les personnages restent séparés
 
-Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec deux tentatives d’apparition, puis une toutes les 2,5 secondes, jusqu’à 20 ennemis.
+Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. En Infini, la première vague démarre avec quatre tentatives. Chaque vague ajoute une tentative au départ, jusqu’à huit. Les renforts arrivent par deux sous cinq ennemis présents, sinon un par un. Le délai entre deux arrivées vaut 50 secondes divisées par le nombre total d’ennemis de la vague. Quand les 26 places sont occupées, les arrivées sont ignorées pour éviter une accumulation. La durée réelle dépend de la vitesse des éliminations. Chaque vague terminée ajoute 8 % des PV de base et un point de dégâts, sans plafond. Les chances de rencontrer un tank passent de 5 à 20 % (+1,5 point par vague) et celles de rencontrer un sniper de 33 à 40 % (+1 point par vague). Le reste correspond aux rats. Le temps passé dans une vague ne change pas sa difficulté.
 
 Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
 
@@ -78,7 +78,7 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. Chaque ennemi éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Approchez-vous à 64 pixels ou moins pour l’attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. Chaque ennemi éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Le colosse, plus résistant, laisse [un cristal jaune](assets/images/cristal-jaune.png) un peu plus grand de 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramasser 80 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 50 nécessaires pour atteindre le niveau 4.
 
@@ -88,27 +88,40 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Chaque prise ajoute le même bonus. Grande lame et Dash prolongé sont limités à trois prises chacun (+90 % de portée et 300 px de dash au total). Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
-| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
-| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
-| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par balle de pistolet ou de mitraillette) |
+| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
+| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
 | Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
 #### Capacités
 
-Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour les armes possédées.
+Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les capacités d’arme sont proposées pour les armes possédées.
 
 | Famille | Rare | Épique | Légendaire | Mythique |
 | --- | --- | --- | --- | --- |
+| Active | Boule de feu, Nova de glace, Éclair en chaîne, Tornade | Vague de mammouths, Pluie de météorites, Berserker, Égide | Trou noir, Armée d’ombres, Arrêt du temps, Apocalypse | Time Travel |
 | Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
 | Épée | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
 | Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
 | Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
+
+Les quatre flèches permettent de parcourir les trois cartes. La première flèche termine le tirage et déplace la sélection. Entrée valide la carte sélectionnée. L’inventaire conserve cette sélection.
+
+Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
+
+En mode Infini, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Échap reprend la partie. Les ajouts restent dans la partie en cours.
+
+Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
+
+**Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
+
+**Time Travel** remonte jusqu’à quatre secondes de déplacements en 1,5 s et restaure le meilleur total de PV observé. Les ennemis éliminés restent morts. Six doubles rejouent le trajet en tirant sur les ennemis puis se rejoignent pour infliger 3 000 dégâts aux ennemis à l’écran. Le joueur reste invincible pendant les 7,7 s de la séquence. La recharge de base dure 45 s.
 
 Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
 

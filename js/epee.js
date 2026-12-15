@@ -8,6 +8,8 @@ function creerEpee(scene) {
   // Place le point de rotation sur la poignée du dessin, à 6,5 pixels du bord gauche.
   scene.joueur.arme = "epee";
   scene.trace = scene.add.graphics().setDepth(-2);
+  scene.etincelles = scene.add.graphics().setDepth(3);
+  scene.impacts = [];
   scene.epee = scene.add.image(0, 0, "epee").setScale(2).setDepth(2);
   scene.epee.setOrigin(6.5 / scene.epee.width, 0.5);
   scene.lameJumelle = null;
@@ -18,16 +20,21 @@ function creerEpee(scene) {
   scene.angleFantomes = 0;
   scene.visee = 0;
   scene.tempsCoup = 0;
+  scene.ageExcalibur = null;
   scene.sensCoup = 1;
   scene.coupLame = 0;
   function apresDeplacement(temps, delta) {
     // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
-    if (scene.estMort) {
+    scene.etincelles.clear();
+    if (scene.estMort || scene.rembobinage) {
       return;
     }
+    scene.trace.clear();
     animerEpee(scene, delta);
     if (scene.armesActives) {
       animerArmes(scene, delta);
+      dessinerTirs(scene);
+      animerImpacts(scene, delta);
     }
   }
   scene.events.on("postupdate", apresDeplacement);
@@ -61,29 +68,7 @@ function degatsLame(scene) {
   return 30 + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
 }
 
-function dessinerTrace(scene, angle, longueur) {
-  // Chaque bande suit la trajectoire de la pointe et s’affine vers l’arrière.
-  const trace = scene.trace;
-  trace.setPosition(scene.joueur.x, scene.joueur.y);
-  trace.setRotation(scene.visee);
-  for (const [largeur, couleur, opacite] of [
-    [38, 0x228dd9, 0.22], [17, 0x50eaff, 0.55], [5, 0xfffce9, 0.95],
-  ]) {
-    const points = [];
-    for (let i = 0; i <= 32; i++) {
-      const fraction = i / 32;
-      const a = scene.sensCoup * (angle - longueur * fraction);
-      const rayon = distancePoignee(a) + longueurLame(scene);
-      const interieur = rayon - largeur * (1 - fraction);
-      points.push({ x: Math.cos(a) * rayon, y: Math.sin(a) * rayon });
-      points.unshift({ x: Math.cos(a) * interieur, y: Math.sin(a) * interieur });
-    }
-    trace.fillStyle(couleur, opacite);
-    trace.fillPoints(points, true);
-  }
-}
-
-function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
+function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scene.joueur, puissance = 1) {
   // Vérifie tout le passage de la lame entre deux images, par intervalles de 5 degrés au plus.
   const lame = new Phaser.Geom.Line();
   const etapes = Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
@@ -94,8 +79,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
     for (let j = 0; j <= etapes; j++) {
       const angle = debut + (fin - debut) * j / etapes;
       const main = fantome ? 32 : distancePoignee(angle - scene.visee);
-      const x = scene.joueur.x + main * Math.cos(angle);
-      const y = scene.joueur.y + main * Math.sin(angle);
+      const x = origine.x + main * Math.cos(angle);
+      const y = origine.y + main * Math.sin(angle);
       Phaser.Geom.Line.SetToAngle(lame, x, y, angle, longueurLame(scene));
       if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) {
         return true;
@@ -104,7 +89,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
     return false;
   }
 
-  const degats = arme ? degatsMelee(scene, arme) : degatsLame(scene);
+  const degats = (arme ? degatsMelee(scene, arme) : degatsLame(scene)) * puissance;
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (touche(ennemi)) {
@@ -120,11 +105,15 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
           ennemi.coupLameRecu = coup;
         }
       }
+      if (scene.impacts) {
+        const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
+        noterImpact(scene, ennemi, direction, arme?.id || "epee");
+      }
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? degats * 2 : degats, scene);
+      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene);
       if (!elimine && !ennemi.estBoss && scene.joueur) {
-        const dx = ennemi.x - scene.joueur.x;
-        const dy = ennemi.y - scene.joueur.y;
+        const dx = ennemi.x - origine.x;
+        const dy = ennemi.y - origine.y;
         const distance = Math.hypot(dx, dy);
         if (distance > 0) {
           const niveau = scene.competences?.Knockback || 0;
@@ -155,6 +144,10 @@ function animerEpee(scene, delta) {
   }
   const direction = directionEnnemiProche(scene, joueur);
   const tourComplet = scene.competences?.Excalibur;
+  if (tourComplet && scene.ageExcalibur == null) {
+    // Recale le tour sur la position du demi-coup interrompu par le choix de la carte.
+    scene.visee += scene.sensCoup * (angleDuCoup(scene.tempsCoup, false) - angleDuCoup(scene.tempsCoup, true));
+  }
   if (direction !== undefined) {
     joueur.flipX = Math.cos(direction) < 0;
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
@@ -162,9 +155,11 @@ function animerEpee(scene, delta) {
       scene.visee = direction;
     }
   }
+  if (scene.rage) delta *= 2;
   if (scene.competences?.Agilité) {
     delta *= 1 + 0.2 * scene.competences.Agilité;
   }
+  scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
   if (scene.competences?.["Lames fantômes"]) {
     tournerFantomes(scene, delta);
   }
@@ -213,12 +208,10 @@ function animerEpee(scene, delta) {
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
     scene.lameJumelle.setDepth(Math.sin(rotation) > 0.5 ? -1 : 2);
   }
-  scene.trace.clear();
 
-  // La traînée couvre les 140 dernières millisecondes et se dissipe au changement de sens.
+  // Excalibur conserve la fin du tour précédent lors du changement de sens.
   const precedent = angleDuCoup(Math.max(0, scene.tempsCoup - 140), tourComplet);
-  if (scene.tempsCoup > 0) {
-    scene.trace.alpha = Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
+  if (scene.tempsCoup > 0 || tourComplet) {
     dessinerTrace(scene, angle, angle - precedent);
   }
 }
@@ -309,6 +302,15 @@ function lancerTir(scene, tir, direction, rayon) {
   scene.tirsAllies.push(tir);
 }
 
+function degatsImpact(tir, ennemi, scene) {
+  // Additionne les bonus sur la même base, y compris après un ricochet.
+  const base = tir.degats ?? degatsLame(scene);
+  let bonus = 0;
+  if (tir.jugement && ennemi.pv === ennemi.pvMax) bonus += 40;
+  if (tir.lointain && Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY) >= 300) bonus += 30;
+  return base + Math.round(base * bonus / 100);
+}
+
 function avancerTirs(scene, delta) {
   // Vérifie tout le trajet pour éviter de traverser une cible entre deux images.
   for (let i = scene.tirsAllies.length - 1; i >= 0; i--) {
@@ -346,15 +348,12 @@ function avancerTirs(scene, delta) {
           break;
         }
         if (tir.roquette) {
-          explosionRpg(scene, ennemi);
+          explosionRpg(scene, ennemi, tir.puissance);
           tir.restant = 0;
           break;
         }
-        let degats = tir.degats ?? degatsLame(scene);
-        if (tir.jugement && ennemi.pv === ennemi.pvMax) degats *= 2;
-        if (tir.lointain && Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY) >= 300) {
-          degats *= 2;
-        }
+        if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
+        const degats = degatsImpact(tir, ennemi, scene);
         const elimine = blesserEnnemi(ennemi, degats, scene);
         if (!elimine && !ennemi.estBoss) {
           if (tir.lourde) ennemi.arretRestant = 400;

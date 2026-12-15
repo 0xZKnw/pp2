@@ -1,6 +1,9 @@
 const musiqueMenu = document.getElementById("musique-menu");
 const sonSurvol = document.getElementById("son-survol");
 const sonClic = document.getElementById("son-clic");
+const sonPortail = document.getElementById("son-portail");
+const sonChute = document.getElementById("son-chute");
+const sonImpactSol = document.getElementById("son-impact");
 
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
@@ -14,6 +17,9 @@ function reglerVolume(curseur) {
     musiqueMenu.volume = volume;
   } else {
     sonClic.volume = volume;
+    sonPortail.volume = volume;
+    sonChute.volume = volume;
+    sonImpactSol.volume = volume;
     // Conserve le survol un peu plus discret que le clic.
     sonSurvol.volume = volume * 35 / 45;
   }
@@ -123,12 +129,25 @@ function noteTirage(audio, frequence, duree, volume, retard, forme) {
   onde.stop(debut + duree);
 }
 
+function sonCran(audio, cran) {
+  // Alterne le choc du cliquet et la résonance métallique de la roue.
+  noteTirage(audio, 145 + cran % 2 * 34, 0.046, 0.13, 0, "triangle");
+  noteTirage(audio, 1220 + cran % 3 * 115, 0.026, 0.045, 0.002, "square");
+}
+
 function sonRevelation(audio, rang) {
   // Allonge l’arpège selon la rareté et ajoute une basse aux deux derniers rangs.
+  noteTirage(audio, 116, 0.17, 0.33, 0, "triangle");
+  noteTirage(audio, 74, 0.14, 0.19, 0.035, "triangle");
   const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
   const nombre = [1, 2, 3, 4, 5, 7][rang];
   const hauteur = rang === 5 ? 1.5 : 1;
   if (rang >= 4) {
+    for (let i = 0; i < (rang === 5 ? 7 : 4); i++) {
+      const note = notes[3 + i % 4];
+      noteTirage(audio, note, 0.18, 0.11, 0.18 + i * 0.085, "sine");
+      noteTirage(audio, note * 1.98, 0.075, 0.05, 0.19 + i * 0.085, "sine");
+    }
     noteTirage(audio, 98 * hauteur, 0.85, 0.55, 0, "sine");
     noteTirage(audio, 196 * hauteur, 0.6, 0.22, 0, "triangle");
   }
@@ -136,5 +155,37 @@ function sonRevelation(audio, rang) {
     const retard = i * (rang >= 4 ? 0.072 : 0.045);
     noteTirage(audio, notes[i] * hauteur, 0.24 + rang * 0.08, 0.22, retard, "triangle");
     if (rang >= 4) noteTirage(audio, notes[i], 0.75, 0.085, retard + 0.15, "sine");
+  }
+}
+
+function sonImpact(scene) {
+  // Superpose une percussion grave et une descente rapide au moment du choc.
+  for (let i = 0; i < 7; i++) {
+    noteTirage(scene.sound.context, 180 - i * 22, 0.33, 0.16, i * 0.026, "triangle");
+  }
+}
+
+function sonActive(scene, carte) {
+  // Chaque pouvoir possède une phrase musicale jouée au volume des effets.
+  const motifs = {
+    "Boule de feu": [185, 247, 370, 494, 740],
+    "Nova de glace": [1047, 1568, 2093, 1319, 1568, 2093],
+    "Éclair en chaîne": [880, 110, 1760],
+    "Tornade": [262, 330, 392, 523, 392, 330, 262, 330],
+    "Vague de mammouths": [98, 73, 98, 73, 123, 82, 147, 98],
+    "Pluie de météorites": [784, 659, 523, 392, 330, 262],
+    "Berserker": [110, 110, 165, 220, 247, 330],
+    "Égide": [440, 554, 659, 880, 1109, 1319],
+    "Trou noir": [523, 494, 392, 330, 247, 196, 123, 98, 65],
+    "Armée d’ombres": [147, 220, 294, 349, 440, 587],
+    "Arrêt du temps": [1175, 587, 1175, 587, 294],
+    "Apocalypse": [131, 196, 262, 330, 392, 523, 659, 784, 1047, 1568],
+    "Time Travel": [1568, 1175, 988, 784, 587, 494, 392, 294, 196, 98, 196, 392, 494, 587, 784, 988, 1175, 1568],
+  };
+  const notes = motifs[carte.nom];
+  for (let i = 0; i < notes.length; i++) {
+    const retard = i * (carte.rang >= 4 ? 0.15 : 0.085);
+    noteTirage(scene.sound.context, notes[i], 0.35, 0.09, retard, "square");
+    noteTirage(scene.sound.context, notes[i] / 2, 0.6, 0.16, retard, "triangle");
   }
 }
