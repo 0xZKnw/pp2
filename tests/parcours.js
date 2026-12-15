@@ -453,13 +453,13 @@ async function partie(nombre) {
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive()');
 
-  if (nombre === 26) {
-    await lire(`window.tirageInitial = tirerCompetences;
-      tirerCompetences = function (arme, niveaux) {
-        // Propose les trois boosts communs à chaque niveau de cette partie.
-        return tirageInitial(arme, niveaux, () => 0);
-      };`);
-  }
+  await lire(`window.tirageInitial = tirerCompetences;
+    tirerCompetences = function (arme, niveaux) {
+      // Vérifie soit les prises cumulées, soit trois raretés aux durées distinctes.
+      if (${nombre} === 26) return tirageInitial(arme, niveaux, () => 0);
+      return [boosts[0], passives.find(carte => carte.nom === "Bénédiction"),
+        passives.find(carte => carte.nom === "Supernova")];
+    };`);
   const pvRestants = await lire(`(() => {
     // Relève les PV de chaque cible après chaque impact de 30 dégâts.
     const scene = partieTest;
@@ -492,12 +492,15 @@ async function partie(nombre) {
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
   const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
-  const delais = await lire(`Array.from(document.querySelectorAll("#choix button"), bouton => {
-    // Relève le délai de chaque carte, même si son animation est terminée.
-    const style = getComputedStyle(bouton);
-    return style.animationName === "none" ? null : style.animationDelay;
-  })`);
-  assert.deepEqual(delais, mouvementReduit ? [null, null, null] : ["0s", "0.08s", "0.16s"]);
+  if (mouvementReduit) {
+    assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
+  } else if (nombre === 1) {
+    await verifier('document.querySelector("#choix button.revele") && document.querySelectorAll("#choix .tourne").length === 2');
+    await verifier('document.querySelector("#choix button:nth-child(2).revele") && document.querySelector("#choix .tourne")');
+    await verifier('document.querySelectorAll("#choix .revele").length === 3');
+    assert.ok(await lire('!document.querySelector("#choix.tirage")'));
+  }
+  if (nombre === 1) await lire('tirerCompetences = tirageInitial; true');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
   await appuyer("i", "KeyI", 73);
@@ -509,7 +512,8 @@ async function partie(nombre) {
   for (let i = 0; i < nombre; i++) {
     await verifier('document.querySelector("#choix button")?.offsetWidth');
     assert.equal(await lire('document.querySelector("#palier").textContent'), "Niveau " + (i + 2));
-    await lire('document.querySelector("#choix button").click()');
+    await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
+      document.querySelector("#choix button").click();`);
     if (i === 0 && nombre === 26) {
       await verifier('partieTest.scene.isActive()');
       // Regroupe les 25 paliers suivants pour vérifier les choix en attente.
@@ -541,7 +545,9 @@ async function partie(nombre) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix button")?.offsetWidth');
-    await lire('tirerCompetences = tirageInitial; document.querySelector("#choix button:nth-child(2)").click()');
+    await lire(`tirerCompetences = tirageInitial;
+      if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
+      document.querySelector("#choix button:nth-child(2)").click();`);
     await verifier('partieTest.scene.isActive()');
     assert.deepEqual(await lire('[partieTest.joueur.pv, partieTest.joueur.pvMax]'), [110, 110]);
   }
@@ -597,7 +603,11 @@ async function tester() {
     await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await verifier('document.querySelector("canvas").width === innerWidth && document.querySelector("canvas").height === innerHeight');
     await verifierEnfer();
+    if (complet && width === 360) {
+      await envoyer("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    }
     await partie(complet ? 26 : 1);
+    if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
     if (complet) {
       await partie(1);
     }

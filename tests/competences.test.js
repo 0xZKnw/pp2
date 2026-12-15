@@ -409,3 +409,27 @@ test("Élan soigne une fois et Esquive protège jusqu’à la fin du dash", () =
   scene.update(136, 16);
   assert.equal(scene.joueur.pv, 82);
 });
+
+test("chaque compétence a une icône distincte dans la planche de 24 px", () => {
+  // Contrôle toutes les cases et les dimensions réelles du PNG.
+  const png = readFileSync("assets/images/rouleaux.png");
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 120]);
+  const cartes = runInNewContext(source + "\ncatalogue");
+  const indices = new Set();
+  for (const carte of cartes) {
+    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 50);
+    indices.add(carte.icone);
+  }
+  assert.equal(indices.size, 50);
+  assert.equal(cartes.length, indices.size);
+});
+
+test("une carte plus rare finit toujours après une carte moins rare", () => {
+  // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
+  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
+  assert.equal(durees.length, 6);
+  assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
+  for (let rang = 1; rang < durees.length; rang++) {
+    assert.ok(durees[rang - 1] + 170 < durees[rang]);
+  }
+});
