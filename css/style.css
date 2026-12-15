@@ -849,7 +849,13 @@ dialog:has(#choix:not([hidden])) {
 
 .carte-arme .icone {
   background-color: #211d51;
-  background-size: contain;
+  background-image: none;
+}
+
+.icone canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 #choix .cumul {

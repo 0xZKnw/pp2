@@ -20,7 +20,12 @@ function creerCarte(carte, scene) {
   if (carte.id) {
     const cle = carte.balle ? carte.id : textureMelee(scene, carte);
     const image = scene.textures.get(cle).getSourceImage();
-    icone.style.backgroundImage = "url(" + image.toDataURL() + ")";
+    // En file://, le navigateur peut bloquer l’export de l’image, mais autorise son dessin.
+    const dessin = document.createElement("canvas");
+    dessin.width = image.width;
+    dessin.height = image.height;
+    dessin.getContext("2d").drawImage(image, 0, 0);
+    icone.append(dessin);
   } else {
     icone.style.backgroundPositionX = 100 * ((carte.icone ?? 0) % 10) / 9 + "%";
     icone.style.backgroundPositionY = 100 * Math.floor((carte.icone ?? 0) / 10) / 4 + "%";
