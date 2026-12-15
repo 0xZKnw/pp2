@@ -78,20 +78,46 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-À chaque niveau gagné, [js/competences.js](js/competences.js) met la partie en pause et propose trois compétences différentes, ou celles qui restent si moins de trois sont disponibles. La touche I permet de consulter son inventaire et de revenir au même tirage. Sélectionnez une compétence pour l’apprendre ou l’améliorer. Si plusieurs niveaux ont été gagnés ensemble, les choix se succèdent avant la reprise de la partie.
+À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
-Avec l’épée, 26 améliorations sont disponibles (15 universelles et 11 pour l’épée). Une fois toutes les compétences au maximum, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
+#### Boosts de stats
 
-| Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
-| --- | --- | --- | --- |
-| Sprint | +15 % | +30 % | +45 % |
-| Pas croisé en diagonale | +25 % | +50 % | +75 % |
-| Recharge rapide | 3 s | 2,5 s | 2 s |
-| Bénédiction, poids légendaire et mythique | ×2 | ×3 | ×4 |
-| Dash prolongé | 180 px | 240 px | 300 px |
-| Knockback (épée), vitesse de recul des ennemis | +50 % | +100 % | +150 % |
+Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
-`tirerCompetences` exclut les compétences au niveau maximum. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Sans arme équipée, seuls les choix universels sont proposés.
+| Rareté | Boosts et gain par prise |
+| --- | --- |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
+| Peu commune | Pas croisé (+25 % de vitesse en diagonale), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
+| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
+| Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
+
+La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
+
+#### Capacités
+
+Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour l’arme équipée et restent acquises si vous changez d’arme.
+
+| Famille | Rare | Épique | Légendaire | Mythique |
+| --- | --- | --- | --- | --- |
+| Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
+| Épée | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
+| Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
+| Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
+
+Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
+
+Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’une fois par partie. Supernova frappe dans un rayon de 200 pixels au départ du dash. Chronos réduit de moitié la vitesse des ennemis et de leurs projectiles.
+
+#### Chances par carte
+
+[Le tirage](js/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu descend jusqu’au prochain groupe disponible. Ajouter une carte mythique au catalogue ne change donc pas les chances de tirer ce rang.
+
+| Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
+| Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
+
+Avec trois cartes et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
 
 ### Refaire les vérifications
 

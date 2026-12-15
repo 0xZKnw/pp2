@@ -21,6 +21,7 @@ function preparerArmes(scene) {
     const avecEpee = arme.id === "epee";
     scene.joueur.arme = arme.id;
     scene.epee.setVisible(avecEpee);
+    if (scene.lameJumelle) scene.lameJumelle.setVisible(avecEpee);
     scene.trace.setVisible(avecEpee);
     for (const lame of scene.fantomes) {
       lame.setVisible(avecEpee);
@@ -35,6 +36,8 @@ function preparerArmes(scene) {
   }
 
   equiper(armes[0]);
+  scene.salvesMinigun = 0;
+  scene.salvesSaturation = 0;
   scene.attenteTir = 0;
   scene.input.keyboard.on("keydown", (touche) => {
     // Les touches physiques fonctionnent aussi en AZERTY sans appuyer sur Maj.
@@ -59,15 +62,96 @@ function animerTir(scene, delta) {
   const angle = directionEnnemiProche(scene, joueur);
   scene.armeTir.setPosition(joueur.x, joueur.y);
   if (angle === undefined) {
+    scene.attenteTir = Math.max(0, scene.attenteTir);
     return;
   }
   joueur.flipX = Math.cos(angle) < 0;
   scene.armeTir.setRotation(angle).setFlipY(joueur.flipX);
-  if (scene.attenteTir > 0) {
+  const delai = arme.delai / (1 + 0.2 * (scene.competences.Agilité || 0));
+  // Une cadence élevée peut produire plusieurs salves entre deux images.
+  while (scene.attenteTir <= 0) {
+    tirerSalve(scene, arme, angle);
+    scene.attenteTir += delai;
+  }
+}
+
+function tirerSalve(scene, arme, angle) {
+  // Applique les capacités de l’arme équipée à cette salve uniquement.
+  const joueur = scene.joueur;
+  const bonus = scene.competences;
+  const pistoletActif = arme === pistolet;
+  let degats = arme.degats + 3 * (bonus.Puissance || 0);
+  if (!pistoletActif && bonus.Frénésie) {
+    scene.salvesMinigun++;
+    if (scene.salvesMinigun === 5) {
+      degats *= 3;
+      scene.salvesMinigun = 0;
+    }
+  }
+
+  function tirer(direction) {
+    // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
+    const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
+    balle.degats = degats;
+    let rayon = arme.rayon;
+    if (pistoletActif) {
+      balle.jugement = bonus.Jugement;
+      balle.lointain = bonus["Tir lointain"];
+      balle.departX = joueur.x;
+      balle.departY = joueur.y;
+      balle.lourde = bonus["Balle lourde"];
+      balle.ricochet = bonus.Ricochet;
+    } else {
+      balle.rapide = bonus["Balles rapides"];
+      balle.givre = bonus.Givre;
+      balle.guidage = bonus.Guidage;
+      if (bonus["Gros calibre"]) {
+        balle.recul = true;
+        balle.setScale(2);
+        rayon *= 2;
+      }
+      if (bonus.Infinité) balle.traverses = new Set();
+    }
+    lancerTir(scene, balle, direction, rayon);
+    return balle;
+  }
+
+  const principale = tirer(angle);
+  if (pistoletActif) {
+    principale.singularite = bonus.Singularité;
+    if (bonus["Tir arrière"]) tirer(angle + Math.PI);
+    if (bonus["Double détente"]) tirer(angle);
+    if (bonus.Rosace) {
+      for (let i = 0; i < 8; i++) {
+        tirer(angle + (i + 0.5) * Math.PI / 4);
+      }
+    }
     return;
   }
-  const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(angle);
-  balle.degats = arme.degats;
-  lancerTir(scene, balle, angle, arme.rayon);
-  scene.attenteTir = arme.delai;
+  if (bonus["Tir croisé"]) {
+    tirer(angle - Math.PI / 12);
+    tirer(angle + Math.PI / 12);
+  }
+  if (bonus.Saturation) {
+    scene.salvesSaturation++;
+    if (scene.salvesSaturation === 10) {
+      scene.salvesSaturation = 0;
+      for (let i = 0; i < 12; i++) {
+        tirer(angle + i * Math.PI / 6);
+      }
+    }
+  }
+}
+
+function attirerEnnemis(scene, centre) {
+  // Rapproche les voisins du point d’impact sans les faire traverser les autres personnages.
+  animerCercle(scene, centre.x, centre.y, 160, 0, 0xd5a4ff);
+  const personnages = scene.ennemis.concat(scene.joueur);
+  for (const ennemi of scene.ennemis) {
+    const dx = centre.x - ennemi.x;
+    const dy = centre.y - ennemi.y;
+    if (Math.hypot(dx, dy) <= 160) {
+      deplacerCarre(ennemi, dx / 2, dy / 2, personnages);
+    }
+  }
 }
