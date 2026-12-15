@@ -20,8 +20,13 @@ function creerEpee(scene) {
   scene.sensCoup = 1;
   function apresDeplacement(temps, delta) {
     // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
-    if (!scene.estMort) {
+    if (scene.estMort) {
+      return;
+    }
+    if (scene.joueur.arme === "epee") {
       animerEpee(scene, delta);
+    } else {
+      animerTir(scene, delta);
     }
   }
   scene.events.on("postupdate", apresDeplacement);
@@ -261,7 +266,8 @@ function avancerTirs(scene, delta) {
       const zone = ennemi.getBounds();
       Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
       if (Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) {
-        blesserEnnemi(ennemi, scene.competences.Tranchant ? 45 : 30, scene);
+        const degatsEpee = scene.competences.Tranchant ? 45 : 30;
+        blesserEnnemi(ennemi, tir.degats ?? degatsEpee, scene);
         tir.restant = 0;
         break;
       }

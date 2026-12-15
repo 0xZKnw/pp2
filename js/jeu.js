@@ -3,6 +3,9 @@ function adapterEcran() {
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
   this.bulleDash.setPosition(largeur - 36, hauteur - 36);
+  // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
+  const margeArmes = largeur <= 880 ? 150 : 92;
+  this.inventaireArmes.setPosition(largeur / 2, hauteur - margeArmes);
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
@@ -80,6 +83,7 @@ function create(options) {
   });
   this.joueur.play("attente");
   creerEpee(this);
+  preparerArmes(this);
   this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
   this.rechargeDash = 4000; // En millisecondes.
   this.prochainDash = 0;
