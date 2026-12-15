@@ -135,8 +135,10 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
 
 function familleCarte(carte) {
   // Affiche la catégorie gacha de la carte : arme, capacité d’arme, passive, active ou boost de stats.
+  // Le symbole infini signale les boosts sans plafond, cumulables à chaque prise.
   if (carte.id) return "Arme";
-  return nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
+  const categorie = nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
+  return carte.niveauMax === null ? categorie + " ∞" : categorie;
 }
 
 function lienCarte(carte) {
@@ -176,7 +178,7 @@ function preparerCompetences(scene) {
       const ligne = document.createElement("div");
       const rarete = raretes[objet.rang];
       ligne.style.color = rarete.couleur;
-      ligne.textContent = objet.nom + " · " + nomsCategoriesGacha.arme + " · " + rarete.nom + " · " + detailsArme(scene, objet);
+      ligne.textContent = objet.nom + " · " + familleCarte(objet) + " · " + rarete.nom + " · " + detailsArme(scene, objet);
       conteneur.append(ligne);
     }
     for (const competence of catalogue) {
