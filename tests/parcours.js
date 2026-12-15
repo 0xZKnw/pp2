@@ -345,6 +345,20 @@ async function verifierIntro() {
   assert.ok(await lire('document.querySelector("#histoire").hidden'));
 }
 
+async function verifierNavigationParametres() {
+  // Depuis Commandes, les deux derniers boutons occupent la même ligne.
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("document.activeElement === reinitialiser");
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier("document.activeElement === retourParametres");
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier("document.activeElement === reinitialiser");
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("document.activeElement === volumeMusique");
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier("document.activeElement === reinitialiser");
+}
+
 async function verifierParametres() {
   // Règle chaque volume au clavier sans modifier l’autre, puis revient à l’accueil.
   await appuyer("ArrowUp", "ArrowUp", 38);
@@ -371,8 +385,7 @@ async function verifierParametres() {
   await appuyer("Enter", "Enter", 13);
   await verifier("!commandes.hidden && parametres.hidden");
   await clic("retour-commandes");
-  await appuyer("ArrowDown", "ArrowDown", 40);
-  await verifier("document.activeElement === reinitialiser");
+  await verifierNavigationParametres();
   await appuyer("Enter", "Enter", 13);
   await verifier('!document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "false"');
   assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonSurvol.volume === 0.35"));
@@ -515,6 +528,10 @@ async function verifierEnfer() {
   await verifier("!commandes.hidden && partieTest.scene.isPaused() && musiqueMenu.paused");
   await appuyer("Escape", "Escape", 27);
   await verifier("!parametres.hidden && document.activeElement === ouvrirCommandes");
+  await verifierNavigationParametres();
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier("document.activeElement === ouvrirCommandes");
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open && document.activeElement === parametresPause");
   assert.equal(await lire("partieTest.tempsSurvie"), tempsPause);
