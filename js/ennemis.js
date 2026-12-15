@@ -364,10 +364,10 @@ function montrerImpact(dessin, x, y) {
   dessin.strokeCircle(x, y, rayonExplosion);
 }
 
-function exploserMissile(scene, tir) {
+function exploserMissile(scene, tir, rayon = rayonExplosion) {
   // L’animation couvre le diamètre du cercle annoncé, sans répéter les dégâts.
   const explosion = scene.add.sprite(tir.x, tir.y, "explosion-tank", 0);
-  explosion.setDepth(3).setScale(2 * rayonExplosion / explosion.width);
+  explosion.setDepth(3).setScale(2 * rayon / explosion.width);
   explosion.once("animationcomplete", () => {
     // Libère le dessin dès que la fumée disparaît.
     explosion.destroy();

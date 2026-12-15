@@ -1,6 +1,9 @@
 const musiqueMenu = document.getElementById("musique-menu");
 const sonSurvol = document.getElementById("son-survol");
 const sonClic = document.getElementById("son-clic");
+const sonPortail = document.getElementById("son-portail");
+const sonChute = document.getElementById("son-chute");
+const sonImpactSol = document.getElementById("son-impact");
 
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
@@ -14,6 +17,9 @@ function reglerVolume(curseur) {
     musiqueMenu.volume = volume;
   } else {
     sonClic.volume = volume;
+    sonPortail.volume = volume;
+    sonChute.volume = volume;
+    sonImpactSol.volume = volume;
     // Conserve le survol un peu plus discret que le clic.
     sonSurvol.volume = volume * 35 / 45;
   }

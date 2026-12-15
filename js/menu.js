@@ -211,6 +211,7 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   // Traite la navigation de l’écran ouvert.
+  if (menu.inert || partie.inert) return;
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
@@ -345,6 +346,7 @@ function preparerPause(scene) {
 
 function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
+  accueil.style.opacity = "";
   partie.hidden = true;
   menu.hidden = false;
   lancerMusiqueMenu();
@@ -357,12 +359,18 @@ function creerMenu() {
   ouvrirHistoire.focus();
   for (const bouton of [infini, enfer]) {
     bouton.disabled = false;
-    bouton.onclick = () => {
+    bouton.onclick = async () => {
       // Les deux modes utilisent la même scène avec des règles d’apparition différentes.
+      if (menu.inert) return;
+      menu.inert = true;
       musiqueMenu.pause();
       musiqueMenu.currentTime = 0;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        await ouvrirPortail(this);
+      }
       decor.pause();
       menu.hidden = true;
+      menu.inert = false;
       partie.hidden = false;
       this.scene.start("infini", { enfer: bouton === enfer });
     };

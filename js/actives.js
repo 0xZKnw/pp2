@@ -352,7 +352,10 @@ function avancerTemps(scene, sort) {
         arme.y += instant.y - joueur.y;
       }
     }
-    for (const objet of scene.armesActives) objet.image.setVisible(false);
+    for (const objet of scene.armesActives) {
+      objet.image.setVisible(false);
+      objet.garde?.setVisible(false);
+    }
     scene.trace.clear();
     joueur.setPosition(instant.x, instant.y);
     for (const objet of [...scene.ennemis, ...scene.projectiles]) {

@@ -123,3 +123,20 @@ test("Jugement et Tir lointain additionnent leurs bonus à partir de 300 px", ()
     }
   }
 });
+
+test("Excalibur garde l’angle de la lame quand on l’obtient en plein coup", () => {
+  // Essaie toutes les dates d’acquisition hors départ, dans les deux sens.
+  const scene = sceneDeTest();
+  for (const sens of [-1, 1]) {
+    for (let temps = 1; temps < 500; temps++) {
+      scene.tempsCoup = temps;
+      scene.sensCoup = sens;
+      scene.competences = {};
+      scene.animer(scene, 0);
+      const avant = scene.epee.rotation;
+      scene.competences.Excalibur = 1;
+      scene.animer(scene, 0);
+      assert.ok(Math.abs(scene.epee.rotation - avant) < 1e-12);
+    }
+  }
+});
