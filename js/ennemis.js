@@ -170,8 +170,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {
-      ennemi.frappeTemps = 70;
-      if (ennemi.sprite?.active) ennemi.sprite.setTint(0xfff0c0);
+      encaisserCoupBoss(scene, ennemi, degats);
       return false;
     }
     scene.ennemis.splice(index, 1);

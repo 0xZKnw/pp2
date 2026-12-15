@@ -27,6 +27,8 @@ const BOSS_DUREE_RUGISSEMENT = 450;
 const BOSS_DELAI_REPOS = 650;
 const BOSS_DUREE_EMBALLEMENT = 1200;
 const BOSS_FIN_SEQUENCE = 2200;
+const BOSS_REACTION_DUREE = 150;
+const BOSS_ECLAIR_COUP = 110;
 
 function noteBoss(scene, frequence, duree, volume, retard = 0, forme = "square", frequenceFin = frequence) {
   // Produit un bruitage synthétisé dans le contexte audio de Phaser, au volume des bruitages.
@@ -115,6 +117,27 @@ function etincelleBoss(scene, x, y) {
   });
 }
 
+function eclatImpactBoss(scene, x, y, degats) {
+  // Trace un anneau d’impact et projette des étincelles au point touché.
+  const force = Math.min(1, 0.4 + degats / 80);
+  const anneau = scene.add.circle(x, y, 10, 0xfff2d6, 0).setDepth(5);
+  anneau.setStrokeStyle(3, 0xffe6a8, 1);
+  scene.tweens.add({
+    targets: anneau,
+    scale: 1.7 + force * 1.5,
+    alpha: 0,
+    duration: 190 + force * 90,
+    onComplete: () => {
+      // Retire l’anneau une fois l’impact dissipé.
+      anneau.destroy();
+    },
+  });
+  const nombre = Math.min(6, 2 + Math.floor(degats / 18));
+  for (let i = 0; i < nombre; i++) {
+    etincelleBoss(scene, x + (Math.random() - 0.5) * 28, y + (Math.random() - 0.5) * 28);
+  }
+}
+
 function explosionFinaleBoss(scene, x, y) {
   // Remplace le boss par plusieurs explosions pour couvrir sa grande silhouette.
   const eclats = [
@@ -144,13 +167,7 @@ function afficherBanniereVictoire(scene) {
     stroke: "#2a1626",
     strokeThickness: 8,
   }).setOrigin(0.5);
-  const sousTitre = scene.add.text(0, tailleTitre * 0.72, "La voie est libre", {
-    font: Math.round(tailleTitre * 0.42) + 'px "Jersey 10", monospace',
-    color: "#fff6db",
-    stroke: "#181335",
-    strokeThickness: 4,
-  }).setOrigin(0.5);
-  bandeau.add([titre, sousTitre]);
+  bandeau.add(titre);
   bandeau.setAlpha(0).setScale(0.8);
   scene.tweens.add({ targets: bandeau, alpha: 1, scale: 1, duration: 240, ease: "Back.easeOut" });
   scene.tweens.add({
@@ -259,11 +276,68 @@ function dessinerOmbreBoss(boss, alpha, largeur, hauteur) {
 }
 
 function appliquerPositionBoss(boss) {
-  // Place le dessin du boss au-dessus de sa zone de collision, saut et vibration compris.
+  // Place le dessin du boss et ajoute un léger recul et un écrasement quand il encaisse un coup.
   if (!boss.sprite || !boss.sprite.active) {
     return;
   }
-  boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY - boss.hauteurSaut);
+  let decalageX = 0;
+  let decalageY = 0;
+  let etirementX = 1;
+  let etirementY = 1;
+  if (boss.impactTemps > 0) {
+    const progression = 1 - boss.impactTemps / boss.impactDuree;
+    const onde = Math.sin(progression * Math.PI);
+    decalageX = boss.impactX * 9 * boss.impactForce * onde;
+    decalageY = boss.impactY * 7 * boss.impactForce * onde;
+    etirementX = 1 + 0.055 * boss.impactForce * onde;
+    etirementY = 1 - 0.07 * boss.impactForce * onde;
+  }
+  boss.sprite.setPosition(
+    boss.x + boss.jitterX + decalageX,
+    boss.y + boss.jitterY - boss.hauteurSaut + decalageY
+  );
+  boss.sprite.setScale(boss.echelleX * etirementX, boss.echelleY * etirementY);
+}
+
+function encaisserCoupBoss(scene, boss, degats) {
+  // Fait réagir le boss à chaque coup reçu, quelle que soit l’arme qui l’a touché.
+  const joueur = scene.joueur;
+  let directionX = -1;
+  let directionY = 0;
+  if (joueur) {
+    const dx = boss.x - joueur.x;
+    const dy = boss.y - joueur.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 1) {
+      directionX = dx / distance;
+      directionY = dy / distance;
+    }
+  }
+  boss.frappeTemps = BOSS_ECLAIR_COUP;
+  boss.impactTemps = BOSS_REACTION_DUREE;
+  boss.impactDuree = BOSS_REACTION_DUREE;
+  boss.impactForce = Math.min(1, 0.45 + degats / 90);
+  boss.impactX = directionX;
+  boss.impactY = directionY;
+  if (boss.sprite && boss.sprite.active) {
+    boss.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+  }
+  const impactX = boss.x - directionX * 48 + (Math.random() - 0.5) * 46;
+  const impactY = boss.y - 12 - directionY * 26 + (Math.random() - 0.5) * 40;
+  eclatImpactBoss(scene, impactX, impactY, degats);
+  const maintenant = scene.time ? scene.time.now : 0;
+  if (maintenant >= boss.prochainSonImpact) {
+    boss.prochainSonImpact = maintenant + 70;
+    noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
+    noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
+    if (degats >= 24) {
+      noteBoss(scene, 70, 0.14, 0.14, 0, "sine", 45);
+    }
+  }
+  if (degats >= 24 && maintenant >= boss.prochaineSecousse && scene.cameras && scene.cameras.main) {
+    boss.prochaineSecousse = maintenant + 130;
+    scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
+  }
 }
 
 function demarrerBoss(scene) {
@@ -299,6 +373,15 @@ function demarrerBoss(scene) {
   boss.jitterX = 0;
   boss.jitterY = 0;
   boss.frappeTemps = 0;
+  boss.impactTemps = 0;
+  boss.impactDuree = BOSS_REACTION_DUREE;
+  boss.impactForce = 0;
+  boss.impactX = 0;
+  boss.impactY = 0;
+  boss.prochainSonImpact = 0;
+  boss.prochaineSecousse = 0;
+  boss.echelleX = BOSS_ECHELLE;
+  boss.echelleY = BOSS_ECHELLE;
   boss.cycleAttaques = -1;
   boss.reposTemps = 0;
   boss.delaiRepos = BOSS_DELAI_REPOS;
@@ -619,9 +702,8 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
       boss.reposTemps = 0;
       boss.solide = true;
       boss.hauteurSaut = 0;
-      if (boss.sprite) {
-        boss.sprite.setScale(BOSS_ECHELLE);
-      }
+      boss.echelleX = BOSS_ECHELLE;
+      boss.echelleY = BOSS_ECHELLE;
       arret = true;
     }
   }
@@ -632,20 +714,19 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
   if (attaque.type === "saut") {
     if (attaque.phase === "annonce") {
       const progression = Math.min(1, attaque.temps / durees.annonce);
-      if (boss.sprite) {
-        boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.05 * progression), BOSS_ECHELLE * (1 - 0.08 * progression));
-      }
+      boss.echelleX = BOSS_ECHELLE * (1 + 0.05 * progression);
+      boss.echelleY = BOSS_ECHELLE * (1 - 0.08 * progression);
       boss.jitterX = Math.sin(attaque.temps * 0.07) * 2 * progression;
     } else if (attaque.phase === "actif") {
       const progression = Math.min(1, attaque.temps / durees.actif);
       boss.x = attaque.departX + (attaque.x - attaque.departX) * progression;
       boss.y = attaque.departY + (attaque.y - attaque.departY) * progression;
       boss.hauteurSaut = Math.sin(Math.PI * progression) * 140;
-      if (boss.sprite) {
-        boss.sprite.setScale(BOSS_ECHELLE);
-      }
-    } else if (boss.sprite) {
-      boss.sprite.setScale(BOSS_ECHELLE);
+      boss.echelleX = BOSS_ECHELLE;
+      boss.echelleY = BOSS_ECHELLE;
+    } else {
+      boss.echelleX = BOSS_ECHELLE;
+      boss.echelleY = BOSS_ECHELLE;
     }
   } else if (attaque.type === "punch" && attaque.phase === "actif") {
     if (verifierCoupPoingBoss(scene, attaque, temps)) {
@@ -861,6 +942,10 @@ function demarrerDefaiteBoss(scene, boss) {
   if (scene.telegraphes) {
     scene.telegraphes.clear();
   }
+  // Repart d’une teinte normale avant la surchauffe, même si un coup venait d’éclaircir le boss.
+  if (boss.sprite && boss.sprite.active) {
+    boss.sprite.clearTint();
+  }
   if (boss.aeronef) {
     boss.aeronef.destroy();
     boss.aeronef = null;
@@ -1001,18 +1086,22 @@ function mettreAJourBoss(scene, delta, temps) {
       boss.sprite.clearTint();
     }
   }
+  if (boss.impactTemps > 0) {
+    boss.impactTemps = Math.max(0, boss.impactTemps - delta);
+  }
 
   boss.hauteurSaut = 0;
   boss.jitterX = 0;
   boss.jitterY = 0;
+  if (boss.etat === "repos") {
+    boss.echelleX = BOSS_ECHELLE;
+    boss.echelleY = BOSS_ECHELLE;
+  }
   let degats = false;
   if (boss.etat === "repos") {
     degats = mettreAJourReposBoss(scene, boss, delta, temps);
   } else if (boss.etat === "attaque") {
     degats = mettreAJourAttaqueBoss(scene, boss, delta, temps);
-  }
-  if (boss.sprite && boss.etat !== "attaque") {
-    boss.sprite.setScale(BOSS_ECHELLE);
   }
   const ombre = boss.hauteurSaut > 0 ? Math.max(0.55, 1 - boss.hauteurSaut / 360) : 1;
   dessinerOmbreBoss(boss, 0.3 * ombre, 200 * ombre, 52 * ombre);
