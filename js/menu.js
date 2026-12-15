@@ -65,7 +65,9 @@ reinitialiser.onclick = () => {
   }
 };
 
-const choixParametres = Array.from(parametres.querySelectorAll("input, button:enabled"));
+// Réinitialiser et Retour partagent la dernière ligne.
+const lignesParametres = Array.from(parametres.querySelectorAll("input, button:enabled"))
+  .filter(element => element !== retourParametres);
 
 ouvrirHistoire.onclick = () => {
   // Affiche les époques disponibles sans lancer de niveau.
@@ -244,6 +246,13 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     if (!commandes.hidden) return;
+    if (event.key === "ArrowRight" && document.activeElement === reinitialiser) {
+      event.preventDefault();
+      retourParametres.focus();
+    } else if (event.key === "ArrowLeft" && document.activeElement === retourParametres) {
+      event.preventDefault();
+      reinitialiser.focus();
+    }
   }
   if (!partie.hidden && !pause.open && event.key.toLowerCase() === "i"
       && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
@@ -267,12 +276,14 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     // Les flèches gauche et droite restent disponibles pour le volume.
     let choix = boutonsAccueil;
+    let ligne = document.activeElement;
     if (!parametres.hidden) {
-      choix = choixParametres;
+      choix = lignesParametres;
+      if (ligne === retourParametres) ligne = reinitialiser;
     } else if (pause.open) {
       choix = boutonsPause;
     }
-    const index = choix.indexOf(document.activeElement);
+    const index = choix.indexOf(ligne);
     const sens = event.key === "ArrowDown" ? 1 : -1;
     const nombre = choix.length;
     choix[(index + sens + nombre) % nombre].focus();
