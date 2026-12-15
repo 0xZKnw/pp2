@@ -755,8 +755,15 @@ async function tester() {
       creerDansLeJeu(scene);
     };`);
   await verifierIntro();
+  // Un mouvement de souris affiche la flèche, la navigation au clavier la masque.
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
+  await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
+  assert.ok(await lire('getComputedStyle(ouvrirHistoire).cursor.includes("curseur-main.svg")'));
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
+  assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 17, y: 80 });
+  await verifier('getComputedStyle(ouvrirCredits).cursor.includes("curseur-main.svg")');
   await appuyer("Enter", "Enter", 13);
   await verifier('!credits.hidden && accueil.hidden && !musiqueMenu.paused');
   await appuyer("ArrowDown", "ArrowDown", 40);
