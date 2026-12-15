@@ -46,8 +46,23 @@ function preload() {
   });
 }
 
+function retirerToilesIllisibles() {
+  // Phaser relit les pixels des toiles recyclées. En file://, Zen peut refuser cette lecture.
+  const toiles = Phaser.Display.Canvas.CanvasPool.pool;
+  for (let i = toiles.length - 1; i >= 0; i--) {
+    if (toiles[i].parent) continue;
+    try {
+      toiles[i].canvas.getContext("2d").getImageData(0, 0, 1, 1);
+    } catch (erreur) {
+      if (erreur.name !== "SecurityError") throw erreur;
+      toiles.splice(i, 1);
+    }
+  }
+}
+
 function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
+  retirerToilesIllisibles();
   preparerPause(this);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);

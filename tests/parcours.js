@@ -761,8 +761,15 @@ async function partie(nombre) {
       declencherMort(partieTest);`);
     await verifier('finPartie.open');
     assert.deepEqual(await lire('[partieTest.xp, partieTest.cristaux.length]'), [0, 1]);
-    await appuyer("Enter", "Enter", 13);
+    await lire(`for (const contexte of [partieTest.prairie.context, partieTest.prairie.fillContext]) {
+      contexte.getImageData = function () {
+        // Simule le refus de Zen de relire une toile contenant une image locale.
+        throw new DOMException("Lecture interdite", "SecurityError");
+      };
+    }
+    boutonsFin[0].click();`);
     await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
+    await verifier('partieTest.cameras.main.zoom === 1 && partieTest.tempsSurvie > 0');
     assert.deepEqual(await lire('[partieTest.equipees, partieTest.recharges, partieTest.sorts]'), [[], {}, []]);
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
     assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
