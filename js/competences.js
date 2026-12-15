@@ -134,10 +134,14 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
 }
 
 function familleCarte(carte) {
-  // Identifie le type du bonus dans les choix et dans l’inventaire.
-  if (carte.gain) return carte.arme ? "Stat épée" : "Stat";
-  if (carte.arme) return nomsArmes[carte.arme];
-  return "Passive";
+  // Affiche la catégorie gacha de la carte : arme, capacité d’arme, passive, active ou boost de stats.
+  if (carte.id) return "Arme";
+  return nomsCategoriesGacha[categorieDeCompetence(carte, carte.arme || "universelle")];
+}
+
+function lienCarte(carte) {
+  // Affiche l’arme liée à la carte, pour les capacités et boosts d’une arme précise.
+  return carte.arme ? nomsArmes[carte.arme] : "";
 }
 
 function decrireEffet(carte, quantite) {
@@ -181,7 +185,7 @@ function preparerCompetences(scene) {
         const ligne = document.createElement("div");
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
-        nom.textContent = competence.nom + " · " + familleCarte(competence) + " · " + raretes[competence.rang].nom;
+        nom.textContent = competence.nom + " · " + familleCarte(competence) + (lienCarte(competence) ? " · " + lienCarte(competence) : "") + " · " + raretes[competence.rang].nom;
         if (competence.gain) nom.textContent += " ×" + niveau;
         let effet = decrireEffet(competence, niveau);
         if (competence.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";

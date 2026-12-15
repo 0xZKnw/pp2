@@ -7,11 +7,13 @@ function creerCarte(carte, scene) {
   const rarete = raretes[carte.rang];
   if (carte.id) bouton.className = "carte-arme";
   bouton.dataset.rang = carte.rang;
+  bouton.dataset.categorie = carte.id ? "arme" : categorieDeCompetence(carte, carte.arme || "universelle");
   bouton.style.setProperty("--couleur", rarete.couleur);
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
+    <span class="categorie">${familleCarte(carte)}</span>
     <strong>${carte.nom}</strong>
-    <span class="rarete">${carte.id ? "Arme" : familleCarte(carte)} · ${rarete.nom}</span>
+    <span class="rarete">${carte.arme ? lienCarte(carte) + " · " : ""}${rarete.nom}</span>
     <span class="effet">${carte.id ? detailsArme(scene, carte) : decrireEffet(carte, 1)}</span>`;
   const bande = bouton.querySelector(".bande");
   const nombre = Math.ceil(dureesTirage[carte.rang] / 95);
