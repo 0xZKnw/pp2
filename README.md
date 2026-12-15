@@ -77,7 +77,7 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 À chaque niveau gagné, [js/competences.js](js/competences.js) met la partie en pause et propose trois compétences différentes, ou celles qui restent si moins de trois sont disponibles. La touche I permet de consulter son inventaire et de revenir au même tirage. Sélectionnez une compétence pour l’apprendre ou l’améliorer. Si plusieurs niveaux ont été gagnés ensemble, les choix se succèdent avant la reprise de la partie.
 
-Après les 15 améliorations, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
+Avec l’épée, 26 améliorations sont disponibles (15 universelles et 11 pour l’épée). Une fois toutes les compétences au maximum, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
 
 | Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
 | --- | --- | --- | --- |
@@ -86,6 +86,7 @@ Après les 15 améliorations, l’XP et les niveaux continuent de progresser san
 | Recharge rapide | 3 s | 2,5 s | 2 s |
 | Bénédiction, poids légendaire et mythique | ×2 | ×3 | ×4 |
 | Dash prolongé | 180 px | 240 px | 300 px |
+| Knockback (épée), vitesse de recul des ennemis | +50 % | +100 % | +150 % |
 
 `tirerCompetences` exclut les compétences au niveau maximum. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Sans arme équipée, seuls les choix universels sont proposés.
 

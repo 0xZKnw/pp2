@@ -23,7 +23,7 @@ const competencesEpee = [
   { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers le curseur" },
   { rang: 4, nom: "Vampire", effet: "Récupère 1 PV toutes les 5 éliminations" },
   { rang: 4, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
-  { rang: 4, nom: "Parade", effet: "La lame détruit les projectiles qu’elle touche" },
+  { rang: 4, nom: "Knockback", effet: "+50 % de vitesse de recul des ennemis" },
   { rang: 5, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
   { rang: 5, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
 ];
@@ -37,12 +37,22 @@ const competencesParArme = {
 const recharges = [4000, 3000, 2500, 2000];
 const distancesDash = [120, 180, 240, 300];
 
+function niveauMaximum(competence) {
+  // Knockback est la seule compétence d’arme qui progresse comme les bonus universels.
+  if (competence.nom === "Knockback" || universelles.includes(competence)) {
+    return 3;
+  }
+  return 1;
+}
+
 function decrireEffet(competence, niveau) {
   // Affiche le bonus total du niveau, sans additionner les anciens bonus.
   if (niveau === 1) {
     return competence.effet;
   }
   switch (competence.nom) {
+    case "Knockback":
+      return "+" + 50 * niveau + " % de vitesse de recul des ennemis";
     case "Sprint":
       return "+" + 15 * niveau + " % de vitesse";
     case "Pas croisé":
@@ -66,8 +76,7 @@ function tirerCompetences(arme, niveaux, hasard = Math.random) {
     for (const competence of liste) {
       const rang = competence.rang;
       const niveau = niveaux[competence.nom] || 0;
-      const maximum = liste === universelles ? 3 : 1;
-      if (niveau >= maximum) {
+      if (niveau >= niveauMaximum(competence)) {
         continue;
       }
 
@@ -141,7 +150,7 @@ function preparerCompetences(scene) {
         const ligne = document.createElement("div");
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
-        nom.textContent = competence.nom + " · Niv. " + niveau + (arme.includes(competence) ? "/1" : "/3");
+        nom.textContent = competence.nom + " · Niv. " + niveau + "/" + niveauMaximum(competence);
         ligne.append(nom, decrireEffet(competence, niveau));
         conteneur.append(ligne);
       }
@@ -167,13 +176,8 @@ function preparerCompetences(scene) {
   scene.proposerCompetences = (gains) => {
     // Réserve un choix par niveau, dans la limite des améliorations encore disponibles.
     let disponibles = 0;
-    for (const bonus of universelles) {
-      disponibles += 3 - (niveaux[bonus.nom] || 0);
-    }
-    for (const bonus of arme) {
-      if (!niveaux[bonus.nom]) {
-        disponibles++;
-      }
+    for (const bonus of [...universelles, ...arme]) {
+      disponibles += niveauMaximum(bonus) - (niveaux[bonus.nom] || 0);
     }
     choixRestants = Math.min(gains, disponibles);
     if (choixRestants > 0) {
@@ -186,6 +190,7 @@ function preparerCompetences(scene) {
     if (choix.childElementCount > 0) {
       return;
     }
+    choix.classList.add("tirage");
     for (const competence of tirerCompetences(scene.joueur.arme, niveaux)) {
       const bouton = document.createElement("button");
       const nom = document.createElement("strong");
@@ -208,6 +213,7 @@ function preparerCompetences(scene) {
     basculer.hidden = choixRestants === 0;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
+      choix.classList.remove("tirage");
       titre.textContent = "Inventaire";
       basculer.textContent = "Retour au choix";
       afficherInventaire();
