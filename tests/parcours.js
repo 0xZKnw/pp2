@@ -402,6 +402,8 @@ async function verifierEnfer() {
   await verifier("sonSurvol.currentTime > 0");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  await appuyer("c", "KeyC", 67);
+  assert.ok(await lire('!document.querySelector("#terminal").open'));
   await verifier("sonClic.currentTime > 0");
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   assert.ok(await lire(`partieTest.ennemis.every(ennemi => {
@@ -601,9 +603,7 @@ async function partie(nombre) {
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
-    await appuyer("c", "KeyC", 67);
-    await attendre(100);
-    assert.ok(await lire('!document.querySelector("dialog").open'));
+
     await lire(`for (let i = 0; i < 30; i++) {
       ajouterEnnemi(partieTest);
     }`);
@@ -778,6 +778,7 @@ async function partie(nombre) {
     await verifierProgressionArmes();
     await verifierVagues();
     await verifierLimitesCartes();
+    await verifierTerminal();
   }
   await clic("quitter");
   // La fenêtre HTML peut s’ouvrir avant que Phaser ait suspendu la scène.
@@ -790,6 +791,35 @@ async function partie(nombre) {
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
   await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");
+}
+
+async function verifierTerminal() {
+  // Attribue des cartes au clavier sans consommer de niveau ni lancer de sort.
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", key: "c", code: "KeyC", text: "c", windowsVirtualKeyCode: 67 });
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", key: "c", code: "KeyC", windowsVirtualKeyCode: 67 });
+  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+  assert.equal(await lire("document.activeElement.value"), "");
+  const temps = await lire("partieTest.tempsSurvie");
+  await envoyer("Input.insertText", { text: "/help" });
+  await appuyer("Enter", "Enter", 13);
+  const aide = await lire('document.querySelector("#terminal output").innerText');
+  assert.match(aide, /\/help/);
+  assert.match(aide, /\/give tornade/);
+  assert.equal(await lire('partieTest.competences.Tornade'), undefined);
+  for (const nom of ["mammouths", "katana", "katana", "vitalite", "grande lame", "grande lame", "grande lame", "grande lame"]) {
+    await envoyer("Input.insertText", { text: "/give " + nom });
+    await appuyer("Enter", "Enter", 13);
+  }
+  assert.equal(await lire('document.querySelector("#terminal output").textContent'), "Grande lame au maximum.");
+  assert.equal(await lire("partieTest.tempsSurvie"), temps);
+  // Le test précédent a déjà placé Arrêt du temps sur A.
+  assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Arrêt du temps", "Vague de mammouths"]);
+  assert.deepEqual(await lire('partieTest.armesPossedees.map(arme => arme.id)'), ["epee", "katana"]);
+  assert.deepEqual(await lire('[partieTest.niveau, partieTest.joueur.pvMax, partieTest.competences["Grande lame"]]'), [1, 110, 3]);
+  await appuyer("Escape", "Escape", 27);
+  await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
+  await appuyer("e", "KeyE", 69);
+  await verifier('partieTest.sorts.some(sort => sort.nom === "Vague de mammouths")');
 }
 
 async function verifierLimitesCartes() {

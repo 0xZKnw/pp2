@@ -109,6 +109,7 @@ function create(options) {
     }
     this.prochainSpawnEnnemi = 1000;
   } else {
+    preparerTerminal(this);
     commencerVague(this, 1);
   }
 }

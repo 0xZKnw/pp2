@@ -511,6 +511,30 @@ dialog {
   font-size: clamp(18px, 3dvh, 24px);
 }
 
+#terminal {
+  margin: 14px;
+  width: min(390px, 100vw - 28px);
+  padding: 14px;
+  text-align: left;
+  font-size: 21px;
+}
+
+#terminal label { color: #ffcd56; }
+#terminal span { float: right; color: #ccc2ee; font-size: 17px; }
+#terminal input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 10px 0;
+  border: 2px solid #78ffdb;
+  padding: 8px;
+  background: #100d2b;
+  color: #fff6db;
+  font: 16px monospace;
+}
+
+#terminal output { display: block; white-space: pre-line; font-size: 18px; line-height: 1.2; }
+
 dialog::backdrop {
   background: #100d2bc9;
 }

@@ -232,9 +232,8 @@ function preparerCompetences(scene) {
     }
   }
 
-  function apprendre(competence) {
-    // Ajoute une prise et applique immédiatement les points de vie gagnés.
-    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+  scene.ajouterRecompense = (competence) => {
+    // Applique la récompense de la même façon au tirage et dans la console de test.
     if (competence.id) {
       scene.obtenirArme(competence);
     } else {
@@ -248,6 +247,12 @@ function preparerCompetences(scene) {
       scene.joueur.pv += competence.gain;
       dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
     }
+  };
+
+  function apprendre(competence) {
+    // Seul un vrai choix de niveau modifie les probabilités des tirages suivants.
+    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+    scene.ajouterRecompense(competence);
     choix.replaceChildren();
     choixRestants--;
     if (choixRestants > 0) {
