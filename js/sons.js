@@ -75,7 +75,7 @@ async function jouerSon(son) {
 
 function lancerMusiqueMenu() {
   // Le menu est verrouillé pendant l’intro et masqué pendant une partie.
-  if (!menu.inert && !menu.hidden && musiqueMenu.paused) {
+  if (!menu.inert && !menu.hidden && musiqueMenu.paused && !tirageMenu) {
     jouerSon(musiqueMenu);
   }
 }

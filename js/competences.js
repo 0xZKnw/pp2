@@ -173,6 +173,10 @@ function preparerCompetences(scene) {
   // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
   scene.etatGacha = creerEtatGacha();
+  scene.etatGacha.armesDebloquees = catalogueArmes.filter(arme => {
+    // Exclut les objets verrouillés avant de calculer les chances en partie.
+    return debloquee(scene.collection, arme);
+  });
   scene.secondeVieUtilisee = false;
   scene.competences = niveaux;
   let choixRestants = 0;
@@ -270,7 +274,7 @@ function preparerCompetences(scene) {
       return;
     }
     selection = 0;
-    const armes = scene.armesPossedees.map(arme => arme.id);
+    const armes = scene.armesPossedees.map(familleArme);
     const cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
     const offre = proposerArme(scene.etatGacha, scene.armesPossedees);
     if (offre) cartes[2] = offre;

@@ -139,7 +139,7 @@ function tirerRangArmeDisponible(etat, inventaire, hasard = Math.random) {
   let total = 0;
   for (let rang = 0; rang < chancesRaretesArme.length; rang++) {
     let disponible = false;
-    for (const arme of catalogueArmes) {
+    for (const arme of etat.armesDebloquees || catalogueArmes) {
       if (arme.rang === rang && !inventaire.includes(arme)) {
         disponible = true;
       }

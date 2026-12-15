@@ -43,9 +43,9 @@ test("la pitié monte la chance d’arme et garantit l’offre au compteur 10", 
 });
 
 test("aucun doublon et les chances des raretés épuisées sont redistribuées", () => {
-  // Pistolet puis marteau (rang 1), puis le rang 1 épuisé laisse sa place au rang 0.
+  // Épuise les six choix du rang 1 puis vérifie la redistribution au rang 0.
   const inventaire = [...depart];
-  for (const id of ["pistolet", "marteau"]) {
+  for (const id of ["pistolet", "marteau", "lance", "antique", "industrie", "corail"]) {
     const offre = proposerArme(etat(0), inventaire, suite(0, 0.51, 0));
     assert.equal(offre.id, id);
     inventaire.push(offre);

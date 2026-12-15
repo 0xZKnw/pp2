@@ -397,6 +397,10 @@ async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
   await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "ouvrir-arsenal"');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "ouvrir-invocation"');
+  await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "enfer"');
   await verifier("musiqueMenu.loop && !musiqueMenu.paused && musiqueMenu.currentTime > 0");
   await verifier("sonSurvol.currentTime > 0");
@@ -871,6 +875,67 @@ async function verifierProgressionArmes() {
   await verifier('!partieTest.tempsFige && partieTest.etatActives.text === ""');
 }
 
+async function verifierArsenal() {
+  // Achète, passe une animation, équipe le gain et démarre une partie avec la sauvegarde.
+  await clic("ouvrir-arsenal");
+  assert.deepEqual(await lire('[reserve.children.length, reserve.querySelectorAll(".verrou").length]'), [40, 37]);
+  await lire('familles.querySelector("[data-famille=rpg]").click()');
+  assert.equal(await lire("reserve.children.length"), 1);
+  assert.ok(await lire('reserve.querySelector(".verrou") && fiche.querySelector(".socle canvas:last-child:not(.silhouette)")'));
+  await lire('familles.firstElementChild.click()');
+  await clic("changer-atelier");
+  await clic("voir-taux");
+  await appuyer("Escape", "Escape", 27);
+  await lire(`const acheter = invoquer;
+    invoquer = function (profil, nombre) {
+      // Donne la batte au premier tirage, puis ses doublons.
+      return acheter(profil, nombre, () => {
+        // Sélectionne le premier ticket disponible.
+        return 0;
+      });
+    };`);
+  await clic("single");
+  await verifier('!sequence.hidden && tirageMenu.phase === 0');
+  await clic("passer-portail");
+  await verifier('!butin.hidden && document.querySelectorAll("#recompenses > div").length === 1');
+  await clic("continuer");
+  await envoyer("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await clic("multi");
+  await verifier('!butin.hidden && document.querySelectorAll("#recompenses > div").length === 10');
+  await envoyer("Emulation.setEmulatedMedia", { features: [] });
+  assert.deepEqual(await lire('[chargerArsenal().pieces, chargerArsenal().copies.batte, chargerArsenal().fragments]'), [9998900, 6, 4]);
+  await clic("continuer");
+  await clic("changer-atelier");
+  await lire('reserve.querySelector("[data-id=batte]").click(); fiche.querySelector("button").click()');
+  assert.equal(await lire("chargerArsenal().depart"), "batte");
+  await clic("sortir-atelier");
+  await clic("infini");
+  await verifier('partieTest.scene.isActive() && partieTest.tempsSurvie > 50 && partieTest.epee.texture.key === "batte"');
+  assert.deepEqual(await lire('[partieTest.prairie.texture.key, partieTest.armesPossedees[0].id, partieTest.etatGacha.armesDebloquees.length]'), ["prairie", "batte", 5]);
+  await clic("quitter");
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier("!menu.hidden");
+  await clic("ouvrir-invocation");
+  await lire(`invoquer = function (profil, nombre) {
+    // Garantit dix légendaires pour interrompre une suite de révélations.
+    return acheter(profil, nombre, () => {
+      // Reste dans la tranche légendaire des mille tickets.
+      return .985;
+    });
+  };`);
+  await clic("multi");
+  await lire(`window.soldeAvantPassage = collectionJoueur.pieces;
+    tirageMenu.debut = performance.now() - 1000 * (tirageMenu.scenes[4].debut + .1);`);
+  await verifier('tirageMenu?.phase === 3 && document.getElementById("indice").textContent.includes("LÉGENDAIRE")');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('!butin.hidden && document.querySelectorAll("#recompenses .socle").length === 10');
+  assert.ok(await lire('tirageMenu === null && chargerArsenal().pieces === soldeAvantPassage'));
+  await clic("continuer");
+  await clic("sortir-atelier");
+  await lire("invoquer = acheter; true");
+}
+
 async function tester() {
   // Ouvre le jeu sans serveur, vérifie les dimensions puis rejoue sur chaque écran.
   const onglet = await envoyer("Target.createTarget", { url: "about:blank" });
@@ -924,6 +989,7 @@ async function tester() {
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
+  await verifierArsenal();
   assert.deepEqual(erreurs, []);
 }
 

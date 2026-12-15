@@ -22,6 +22,10 @@
   <script defer src="js/armes/rpg.js"></script>
   <script defer src="js/armes/progression.js"></script>
   <script defer src="js/armes/projectile.js"></script>
+  <link rel="stylesheet" href="css/arsenal.css">
+  <script defer src="js/collection.js"></script>
+  <script defer src="js/portail.js"></script>
+  <script defer src="js/arsenal.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/intro.js"></script>
   <script defer src="js/jeu.js"></script>
@@ -40,6 +44,7 @@
     <div id="menu">
       <video id="decor" src="assets/videos/epoques.mp4" poster="assets/images/epoques.png"
              muted loop playsinline aria-hidden="true"></video>
+      <div id="solde" hidden></div>
       <section id="accueil">
         <h1><img src="assets/images/titre.svg" alt="Time Travel"></h1>
         <button id="ouvrir-histoire">
@@ -63,6 +68,14 @@
           </svg>
           Enfer
         </button>
+        <button id="ouvrir-invocation">
+          <svg aria-hidden="true" viewBox="0 0 20 16"><path d="M4 0h12v2h-1v3l-3 3 3 3v3h1v2H4v-2h1v-3l3-3-3-3V2H4zM7 2v2l3 3 3-3V2zm0 12h6l-3-3z"/></svg>
+          Invocation
+        </button>
+        <button id="ouvrir-arsenal">
+          <svg aria-hidden="true" viewBox="0 0 20 16"><path d="M3 2h14v1h2v5h-7V6H8v2H1V3h2zM1 9h7v2h4V9h7v6H1zm8-2h2v3H9z"/></svg>
+          Arsenal
+        </button>
         <button id="ouvrir-parametres">
           <svg aria-hidden="true" viewBox="0 0 20 16">
             <path d="M0 2H4V0H8V2H20V4H8V6H4V4H0Z
@@ -73,6 +86,51 @@
         </button>
         <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
         <button id="ouvrir-credits">Crédits</button>
+      </section>
+
+      <section id="atelier" hidden aria-label="Collection">
+        <div id="paysage"></div>
+        <nav id="outils">
+          <button id="sortir-atelier">← Menu</button>
+          <button id="changer-atelier">Arsenal</button>
+        </nav>
+        <div id="invocation">
+          <h2>Invocation temporelle</h2>
+          <div id="commandes-invocation">
+            <div id="garanties"></div>
+            <div id="achats">
+              <button id="single">Single ×1 <span>100</span></button>
+              <button id="multi">Multi ×10 <span>1 000</span></button>
+            </div>
+            <button id="voir-taux">Taux et garanties</button>
+          </div>
+        </div>
+        <div id="regles-invocation" hidden>
+          <h2>Taux d’invocation</h2>
+          <div id="taux"></div>
+          <p>Une épique ou mieux par multi. Au plus tard, une légendaire ou mieux au 50ᵉ tirage et une mythique au 300ᵉ. Chaque arme de la rareté tirée a la même chance de sortir. Les trois armes de départ sont exclues.</p>
+          <p>Chaque doublon donne une étoile (+5 % de puissance de base, arrondie au point le plus proche). Après 5 étoiles, chaque copie vaut un fragment à échanger dans l’arsenal.</p>
+          <button id="fermer-taux">Retour</button>
+        </div>
+        <div id="sequence" hidden>
+          <p id="indice" role="status"></p>
+          <button id="passer-portail">Passer</button>
+        </div>
+        <div id="butin" hidden>
+          <h2>Résultat</h2>
+          <div id="recompenses"></div>
+          <button id="continuer">Continuer</button>
+        </div>
+        <div id="arsenal" hidden>
+          <h2>Arsenal</h2>
+          <p id="compte"></p>
+          <div id="familles"></div>
+          <div id="vitrine">
+            <div id="reserve"></div>
+            <div id="fiche"></div>
+          </div>
+        </div>
+        <p id="erreur-stockage" role="alert" hidden>Sauvegarde indisponible. Les gains restent dans cet onglet.</p>
       </section>
 
       <section id="credits" hidden>

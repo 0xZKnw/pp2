@@ -19,7 +19,7 @@ const credits = document.getElementById("credits");
 const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
-const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres, ouvrirCredits];
+const boutonsAccueil = Array.from(accueil.querySelectorAll("button"));
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
@@ -211,6 +211,7 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   // Traite la navigation de l’écran ouvert.
+  if (!atelier.hidden) return;
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
@@ -345,6 +346,7 @@ function preparerPause(scene) {
 
 function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
+  preparerArsenal(this);
   partie.hidden = true;
   menu.hidden = false;
   lancerMusiqueMenu();

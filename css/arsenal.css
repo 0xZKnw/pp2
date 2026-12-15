@@ -1,0 +1,261 @@
+/* Le menu conserve sa rangée de commandes et le décor des époques. */
+#accueil { font-size: clamp(14px, min(2.7dvh, 5vw), 44px); }
+#accueil h1 { padding-top: 4dvh; margin-bottom: 3dvh; }
+#accueil h1 img { width: min(80vw, 44dvh); }
+#accueil button + button { margin-top: max(11px, 1.94dvh); }
+#solde {
+  position: absolute;
+  z-index: 1;
+  top: 3dvh;
+  right: 2.5vw;
+  font-size: clamp(17px, 3.3dvh, 36px);
+  color: #ffe487;
+  text-shadow: 0 2px #221431;
+  background: #211a47;
+  box-shadow: -4px 0 #211a47, 4px 0 #211a47;
+  padding: .23em .48em;
+}
+#menu:has(#accueil[hidden]):has(#atelier[hidden]) #solde { display: none; }
+#solde::before, #achats span::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -.16em;
+  width: 1em;
+  height: 1em;
+  margin-right: .25em;
+  background: url("../assets/images/jeton.svg") center / contain no-repeat;
+}
+#atelier {
+  position: relative;
+  min-height: 100dvh;
+  isolation: isolate;
+  font-size: clamp(17px, min(3.55dvh, 2.25vw), 44px);
+}
+#atelier [hidden] { display: none; }
+#paysage, #paysage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+#atelier canvas { image-rendering: pixelated; }
+#paysage canvas { object-fit: cover; }
+#atelier button { margin: 0; width: auto; padding: .34em .72em; font-size: 1em; }
+#atelier button:focus-visible { outline: 2px solid #fffbd9; outline-offset: 5px; }
+#outils, #passer-portail {
+  position: absolute;
+  z-index: 1;
+  top: 3dvh;
+  left: 2.5vw;
+  display: flex;
+  gap: .8em;
+  font-size: .84em;
+}
+#passer-portail { left: auto; right: 2.5vw; }
+#atelier h2, #indice, #garanties, #compte, #atelier #voir-taux {
+  text-shadow: 0 3px #21142c;
+  -webkit-text-stroke: .16em #21142c;
+  paint-order: stroke fill;
+}
+#atelier h2 { font-size: 1.85em; letter-spacing: .015em; }
+#invocation h2 { padding-top: 3dvh; }
+#commandes-invocation {
+  position: absolute;
+  bottom: 1.8dvh;
+  width: 100%;
+}
+#garanties { margin-bottom: .57em; font-size: 1em; }
+#garanties span { margin: 0 .45em; color: #ffe17c; }
+#garanties span + span { color: #ff9aab; }
+#achats, #familles { display: flex; justify-content: center; gap: .86em; }
+#achats button { width: 10em; font-size: 1.14em; }
+#achats span { margin-left: .56em; }
+#atelier #voir-taux {
+  background: none;
+  box-shadow: none;
+  color: #fff3cc;
+  text-transform: none;
+  font-size: .85em;
+  margin: .52em auto 0;
+  padding: .1em;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+#arsenal, #regles-invocation, #butin {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: #100e2aca;
+  padding: 3dvh 3vw;
+}
+#compte { margin: .18em auto .78em; color: #f8eab9; }
+#familles { font-size: .87em; }
+#familles button[aria-pressed=true]:not(:focus) {
+  background: #17606c;
+  --haut: #6ae1c2;
+  --bas: #183948;
+}
+#vitrine {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1em;
+  margin: 1.1em auto 0;
+  width: min(94vw, 48em);
+}
+#reserve {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: .45em;
+  align-content: start;
+}
+#reserve button, #recompenses > div, #fiche {
+  background: #1c1937;
+  box-shadow: 0 0 0 3px #100c24, inset 0 0 0 2px var(--rang);
+  color: #fff4d8;
+}
+#reserve button {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  background: linear-gradient(150deg,#463b68 0 48%,#342951 48%);
+  border-bottom: 3px solid var(--rang);
+}
+#reserve button.verrou { background: #282342; }
+#reserve button[aria-pressed=true], #reserve button:hover {
+  outline: 3px solid #fff4aa;
+  outline-offset: 1px;
+  background: #574581;
+}
+#reserve .verrou::after, #reserve .equipe::after {
+  content: "";
+  position: absolute;
+  bottom: 6%;
+  right: 6%;
+  height: 24%;
+  width: 21%;
+  background: #fff1cd;
+  clip-path: polygon(20% 40%,20% 12%,34% 12%,34% 0,67% 0,67% 12%,81% 12%,81% 40%,64% 40%,64% 20%,37% 20%,37% 40%,100% 40%,100% 100%,0 100%,0 40%);
+}
+#reserve .equipe::after {
+  background: #77ffc8;
+  clip-path: polygon(0 42%,17% 42%,17% 59%,37% 59%,37% 42%,53% 42%,53% 25%,69% 25%,69% 8%,100% 8%,100% 44%,84% 44%,84% 60%,68% 60%,68% 76%,52% 76%,52% 92%,21% 92%,21% 76%,0 76%);
+}
+#reserve canvas, #atelier .socle canvas:last-child {
+  width: 102%;
+  height: auto;
+  transform: rotate(-35deg);
+  filter: drop-shadow(0 3px #0e0a23);
+}
+#reserve .verrou canvas { filter: grayscale(.85) brightness(.86) drop-shadow(0 2px #100d25); }
+#atelier canvas.prisme { filter: hue-rotate(135deg) brightness(1.3) drop-shadow(0 3px #0e0a23); }
+#fiche { align-self: start; min-width: 0; padding-bottom: .72em; }
+#atelier .socle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 2px 2px .4em;
+  border-bottom: 2px solid var(--rang);
+}
+#fiche .socle { height: min(28dvh, 7.8em); }
+#atelier .horizon { position: absolute; width: 100%; height: 100%; z-index: -1; object-fit: cover; }
+#atelier .socle canvas:last-child {
+  width: 80%;
+  transform: rotate(-24deg);
+  filter: drop-shadow(2px 0 #16112a) drop-shadow(-2px 0 #16112a) drop-shadow(0 3px #10092c);
+}
+#atelier .socle canvas.prisme { filter: hue-rotate(135deg) brightness(1.2) drop-shadow(0 3px #0e0a23); }
+#fiche small, #recompenses small { color: var(--rang); text-transform: uppercase; font-size: .91em; }
+#fiche h3 { font-weight: normal; font-size: 1.48em; margin: .12em 0; }
+#fiche p, #regles-invocation p { margin: .4em auto; line-height: 1.07; }
+#fiche p { font-size: .93em; margin-inline: .5em; }
+#fiche button { margin: .55em auto .15em; font-size: .9em; }
+#fiche button:disabled { opacity: 1; background: #302948; color: #ded8ef; box-shadow: none; }
+#butin, #regles-invocation { display: grid; align-content: center; justify-items: center; gap: .8em; }
+#regles-invocation p { max-width: 30em; margin: 0; }
+#taux { display: grid; grid-template-columns: 1fr 1fr; gap: .34em 1.4em; }
+#recompenses { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .68em; margin: .3em 0; width: min(92vw, 47em); }
+#recompenses > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: .38em;
+}
+#recompenses > div:only-child { grid-column: 1/-1; width: min(78vw, 14em); font-size: 1.28em; justify-self: center; }
+#recompenses .socle { width: calc(100% - 4px); height: min(5.2em, 10.2vw); }
+#recompenses :only-child .socle { height: min(8.7em, 48vw); }
+#recompenses strong { font-weight: normal; margin: .12em .2em .25em; font-size: 1.09em; }
+#recompenses span, .etoiles { color: #ffdc68; }
+#recompenses span { font-size: .9em; margin-top: auto; }
+#recompenses .nouveau span { color: #83fbd2; }
+#indice {
+  position: absolute;
+  width: 100%;
+  bottom: 6%;
+  font-size: clamp(26px, 6.9dvh, 85px);
+  margin: 0;
+  white-space: pre-line;
+  line-height: .96;
+}
+#indice.revelation::first-line { font-size: .69em; letter-spacing: .08em; color: #fff4bf; }
+#erreur-stockage { position: absolute; top: 9%; width: 100%; background: #751934; }
+@media (prefers-reduced-motion: no-preference) {
+  #recompenses > div { animation: apparition-lot .32s ease-out backwards; }
+  #fiche .socle canvas:last-child { animation: presentation .54s ease-out; }
+  #atelier .socle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 41%, #fffee161 41% 48%, transparent 48% 51%, #fffee145 51% 53%, transparent 53%);
+    translate: -100%;
+    animation: eclat-arme .7s ease-out .23s;
+  }
+  @keyframes eclat-arme { to { translate: 100%; } }
+  @keyframes apparition-lot {
+    from { opacity: 0; transform: translateY(1.4em) scale(.65); }
+    72% { transform: translateY(-.1em) scale(1.04); }
+  }
+  @keyframes presentation { from { translate: -12% 18%; transform: rotate(-4deg) scale(.75); } }
+}
+@media (max-aspect-ratio: 5/4) {
+  #accueil h1 { padding-top: 10dvh; }
+  #accueil h1 img { width: min(68vw, 40dvh); }
+  #accueil #aide { margin-top: 3dvh; }
+  #atelier { font-size: clamp(16px, 3.7vw, 26px); }
+  #outils { left: 4vw; }
+  #invocation h2, #arsenal h2 { padding-top: 8dvh; }
+  #indice { font-size: min(8.7vw, 6dvh); }
+  #achats button { width: 43vw; padding: .5em 0; }
+  #commandes-invocation { bottom: 6dvh; }
+  #vitrine { grid-template-columns: 1fr; }
+  #reserve { gap: .45em; }
+  #reserve button { width: 100%; }
+  #familles { gap: .65em; font-size: .86em; }
+  #familles button { padding: .38em .3em; }
+  #fiche .socle { float: left; width: 38%; height: 6.7em; margin: 2px .4em .25em 2px; }
+  #fiche { display: flow-root; padding-bottom: .44em; }
+  #fiche > small { display: block; padding-top: .5em; }
+  #butin { padding-top: 8dvh; gap: .5em; }
+  #recompenses { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .44em; font-size: .92em; }
+  #recompenses > div:last-child:not(:only-child) { grid-column: 2; }
+  #recompenses .socle { height: min(18vw, 8dvh); margin-bottom: .15em; }
+  #recompenses strong { font-size: 1em; margin-block: .1em; }
+  #recompenses > div { padding-bottom: .2em; }
+  #solde { font-size: 1em; right: 4vw; }
+}
+@media (max-height: 510px) and (min-aspect-ratio: 5/4) {
+  #atelier { font-size: min(4dvh, 2.2vw); }
+  #accueil h1 { padding-top: 2dvh; margin-bottom: 1dvh; }
+  #accueil h1 img { width: 36dvh; }
+  #accueil button + button { margin-top: 10px; }
+  #vitrine { width: 39em; }
+  #fiche .socle { height: 4.3em; }
+  #atelier #fiche .socle canvas:last-child { width: 50%; }
+  #butin { padding-block: 1.25dvh; gap: .72em; }
+  #recompenses { margin-block: .1em; }
+  #recompenses .socle { height: 3.65em; }
+  #recompenses .socle canvas:last-child { width: 63%; }
+  #recompenses strong { font-size: 1em; margin-block: .08em; }
+  #recompenses > div { padding-bottom: .3em; }
+}

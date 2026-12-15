@@ -5,14 +5,24 @@ function adapterEcran() {
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
   this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
-  // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
-  const margeArmes = largeur <= 700 ? 150 : 92;
-  const centre = largeur / 2;
-  this.inventaireArmes.setPosition(largeur > 620 ? centre - 100 : centre, hauteur - margeArmes);
-  this.inventaireArmes.setScale(Math.min(1, (largeur - 12) / 352));
+  placerBarreArmes(this);
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
+}
+
+function placerBarreArmes(scene) {
+  // Réserve la place des trois raccourcis quand la collection déborde de la barre.
+  const largeur = scene.scale.width;
+  const hauteur = scene.scale.height;
+  const margeArmes = largeur <= 700 ? 150 : 92;
+  const centre = largeur / 2;
+  const disponible = largeur - (largeur > 620 ? 212 : 12);
+  const taille = scene.armesPossedees.length * 32;
+  const echelle = Math.min(1, disponible / taille);
+  scene.inventaireArmes.setPosition(largeur > 620 ? centre - 100 : centre, hauteur - margeArmes);
+  scene.inventaireArmes.setScale(echelle);
+  document.querySelector("#actives").style.setProperty("--demi-armes", Math.ceil(taille * echelle / 2) + "px");
 }
 
 function positionnerPrairie(scene) {
@@ -31,12 +41,17 @@ function preload() {
   this.load.image("prairie", "assets/images/prairie.png");
   this.load.image("cristal", "assets/images/cristal.png");
   this.load.image("cristal-jaune", "assets/images/cristal-jaune.png");
-  this.load.image("epee", "assets/images/epee.png");
-  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
+  this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
     frameWidth: 32,
     frameHeight: 48,
   });
-  this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
+}
+
+function chargerMenu() {
+  // Le portail et les parties réutilisent les mêmes planches de pixels.
+  if (this.textures.exists("epee")) return;
+  this.load.image("epee", "assets/images/epee.png");
+  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
     frameWidth: 32,
     frameHeight: 48,
   });
@@ -304,7 +319,7 @@ if (window.Phaser) {
     // Sans cette option, le navigateur bloque les images quand la page est ouverte en file://.
     loader: { imageLoadType: "HTMLImageElement" },
     scene: [
-      { key: "menu", create: creerMenu },
+      { key: "menu", preload: chargerMenu, create: creerMenu, update: animerMenu },
       { key: "infini", preload, create, update },
     ],
   });

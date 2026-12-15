@@ -57,7 +57,8 @@ function longueurLame(scene) {
 
 function degatsLame(scene) {
   // Les lames, les ondes et les renvois partagent les mêmes bonus de dégâts.
-  return 30 + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
+  const base = scene.armeDepart ? Math.round(scene.armeDepart.degats * puissanceCollection(scene, scene.armeDepart)) : 30;
+  return base + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
 }
 
 function dessinerTrace(scene, angle, longueur) {
@@ -151,6 +152,7 @@ function animerEpee(scene, delta) {
       scene.visee = direction;
     }
   }
+  if (scene.armeDepart?.delai) delta *= dureeCoup / scene.armeDepart.delai;
   if (scene.rage) delta *= 2;
   if (scene.competences?.Agilité) {
     delta *= 1 + 0.2 * scene.competences.Agilité;
@@ -175,6 +177,7 @@ function animerEpee(scene, delta) {
       }
     }
     if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) {
+      if (scene.armeDepart?.id === "chronos") echoChronos(scene, scene.armeDepart, scene.visee);
       lancerVagues(scene);
     }
     scene.tempsCoup = apres;
@@ -196,7 +199,7 @@ function animerEpee(scene, delta) {
   scene.epee.setDepth(derriere ? -1 : 2);
   if (scene.competences?.["Lame jumelle"]) {
     if (!scene.lameJumelle) {
-      scene.lameJumelle = scene.add.image(0, 0, "epee").setOrigin(scene.epee.originX, 0.5);
+      scene.lameJumelle = scene.add.image(0, 0, scene.epee.texture.key).setOrigin(scene.epee.originX, 0.5);
     }
     scene.lameJumelle.setScale(scene.epee.scaleX, 2).setRotation(rotation + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
@@ -245,7 +248,7 @@ function tournerFantomes(scene, delta) {
   const fin = debut + 2 * Math.PI * delta / 1000;
   for (let i = 0; i < 2; i++) {
     if (!scene.fantomes[i]) {
-      const lame = scene.add.image(0, 0, "epee").setScale(2).setAlpha(0.65);
+      const lame = scene.add.image(0, 0, scene.epee.texture.key).setScale(2).setAlpha(0.65);
       lame.setOrigin(6.5 / lame.width, 0.5).setTint(0x80eaff);
       scene.fantomes.push(lame);
     }

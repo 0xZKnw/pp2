@@ -1,6 +1,13 @@
 function preparerArmes(scene) {
-  // Repart avec l’épée seule à chaque nouvelle partie.
-  creerSpritesTir(scene);
+  // Fige les déblocages pour cette partie et équipe la mêlée choisie.
+  scene.collection = collectionJoueur;
+  scene.armeDepart = catalogueArmes.find(arme => {
+    // Retrouve la texture et les caractéristiques du choix de départ.
+    return arme.id === scene.collection.depart;
+  });
+  scene.epee.setTexture(scene.armeDepart.id);
+  scene.chargeCosmique = 0;
+  scene.salvesInfinity = 0;
   scene.armesPossedees = [];
   scene.armesActives = [];
   scene.salvesMinigun = 0;
@@ -23,17 +30,23 @@ function preparerArmes(scene) {
     const icone = scene.add.image(x, 0, texture);
     icone.setScale(24 / icone.width);
     scene.inventaireArmes.add([fond, icone]);
+    if (arme.id === "bigbang") {
+      scene.jaugeCosmique = scene.add.rectangle(x - 12, 9, 24, 3, 0xffc24a).setOrigin(0, .5);
+      scene.jaugeCosmique.scaleX = 0;
+      scene.inventaireArmes.add(scene.jaugeCosmique);
+    }
     scene.armesPossedees.push(arme);
-    document.querySelector("#actives").style.setProperty("--demi-armes", 16 * scene.armesPossedees.length + "px");
+    if (scene.collection.copies[arme.id] === 6) fond.setStrokeStyle(3, 0xffdd59);
+    placerBarreArmes(scene);
 
     // L’épée de départ conserve son animation et ses compétences dans epee.js.
-    if (arme !== epeeMetal) {
+    if (arme !== scene.armeDepart) {
       const image = scene.add.image(0, 0, texture).setDepth(2).setVisible(false);
       image.setOrigin(0.13, 0.5);
       scene.armesActives.push({ arme, image, attente: 0 });
     }
   };
-  scene.obtenirArme(epeeMetal);
+  scene.obtenirArme(scene.armeDepart);
 }
 
 function animerArmes(scene, delta) {
@@ -47,7 +60,7 @@ function animerArmes(scene, delta) {
     objet.attente -= delta;
     const arme = objet.arme;
     let delai = arme.delai;
-    if (arme === pistolet || arme === mitraillette) {
+    if (arme.balle && !arme.zone) {
       delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
     }
     if (angle === undefined) {
@@ -58,6 +71,7 @@ function animerArmes(scene, delta) {
       objet.direction = angle;
       if (arme.balle) {
         tirerSalve(scene, arme, angle);
+        if (arme.rang === 5) effetMythique(scene, arme, angle);
       }
     }
     if (objet.direction === undefined) continue;
@@ -79,6 +93,7 @@ function animerFrappe(scene, objet, temps, delta) {
   // Balaie un arc en 240 ms et applique ses dégâts une seule fois à mi-course.
   objet.image.setVisible(temps < 240);
   if (temps >= 120 && temps - delta < 120 && objet.direction !== undefined) {
+    if (objet.arme.id === "chronos") echoChronos(scene, objet.arme, objet.direction);
     toucherEnnemis(scene, objet.direction - 0.9, objet.direction + 0.9, false, objet.arme);
   }
   if (temps < 240) {
@@ -98,13 +113,13 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     const tir = scene.add.image(origine.x, origine.y, arme.balle);
     tir.setRotation(angle);
     tir.roquette = true;
-    tir.puissance = puissance;
+    tir.puissance = puissance * puissanceCollection(scene, arme);
     lancerTir(scene, tir, angle, arme.rayon);
     return;
   }
   const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;
-  const pistoletActif = arme === pistolet;
+  const pistoletActif = familleArme(arme) === "pistolet";
   let degats = degatsBalle(scene, arme);
   if (!pistoletActif && bonus.Frénésie) {
     compteurs.salvesMinigun++;
@@ -118,6 +133,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
     balle.degats = degats * puissance;
+    if (arme.id === "singularite") balle.singularite = true;
     let rayon = arme.rayon;
     if (pistoletActif) {
       balle.jugement = bonus.Jugement;
@@ -143,7 +159,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
 
   const principale = tirer(angle);
   if (pistoletActif) {
-    principale.singularite = bonus.Singularité;
+    if (bonus.Singularité) principale.singularite = true;
     if (bonus["Tir arrière"]) tirer(angle + Math.PI);
     if (bonus["Double détente"]) tirer(angle);
     if (bonus.Rosace) {
@@ -178,5 +194,69 @@ function attirerEnnemis(scene, centre) {
     if (Math.hypot(dx, dy) <= 160) {
       deplacerCarre(ennemi, dx / 2, dy / 2, personnages);
     }
+  }
+}
+
+function doubleArsenal(scene, x, y) {
+  // Fait apparaître brièvement un double au point de départ de l’effet.
+  const copie = scene.add.image(x, y, "joueur-attente").setScale(2).setAlpha(.7).setFlipX(scene.joueur.flipX);
+  scene.tweens.add({
+    targets: copie, alpha: 0, duration: 280,
+    onComplete: () => {
+      // Retire le double quand il disparaît.
+      copie.destroy();
+    },
+  });
+}
+
+function echoChronos(scene, arme, angle) {
+  // Mémorise le lieu du coup pour le reproduire après le déplacement du joueur.
+  const origine = { x: scene.joueur.x, y: scene.joueur.y };
+  scene.time.delayedCall(150, () => {
+    // Répète le balayage une seule fois.
+    if (scene.estMort) return;
+    doubleArsenal(scene, origine.x, origine.y);
+    const lame = scene.add.image(origine.x, origine.y, arme.id).setOrigin(.13, .5).setScale(2).setRotation(angle - .9);
+    scene.tweens.add({
+      targets: lame, rotation: angle + .9, alpha: 0, duration: 180,
+      onComplete: () => {
+        // Termine le mouvement du double.
+        lame.destroy();
+      },
+    });
+    toucherEnnemis(scene, angle - .9, angle + .9, true, arme, origine, .5);
+  });
+}
+
+function effetMythique(scene, arme, angle) {
+  // Seul le personnage principal peut déclencher une nouvelle salve spéciale.
+  const { x, y } = scene.joueur;
+  if (arme.id === "bigbang") {
+    scene.chargeCosmique++;
+    scene.jaugeCosmique.scaleX = (scene.chargeCosmique % 15) / 15;
+    if (scene.chargeCosmique < 15) return;
+    scene.chargeCosmique = 0;
+    animerCercle(scene, x, y, 5, 220, 0xff7048);
+    animerCercle(scene, x, y, 30, 180, 0xffed91);
+    for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+      const cible = scene.ennemis[i];
+      if (Math.hypot(cible.x - x, cible.y - y) <= 220) blesserEnnemi(cible, 150, scene);
+    }
+    return;
+  }
+  const portails = arme.id === "infinity";
+  if (portails) {
+    scene.salvesInfinity++;
+    if (scene.salvesInfinity < 6) return;
+    scene.salvesInfinity = 0;
+  } else if (arme.id !== "paradoxe") return;
+  const nombre = portails ? 4 : 2;
+  for (let i = 0; i < nombre; i++) {
+    const a = angle + Math.PI / 2 + i * Math.PI * 2 / nombre;
+    const origine = { x: x + 64 * Math.cos(a), y: y + 64 * Math.sin(a) };
+    if (portails) animerCercle(scene, origine.x, origine.y, 22, 2, 0x68f7ff);
+    else doubleArsenal(scene, origine.x, origine.y);
+    const direction = directionEnnemiProche(scene, origine);
+    if (direction !== undefined) tirerSalve(scene, arme, direction, origine, portails ? 1 : .5);
   }
 }

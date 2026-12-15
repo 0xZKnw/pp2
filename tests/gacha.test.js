@@ -33,7 +33,7 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
     noms.add(entree.nom);
   }
   assert.deepEqual(comptes, {
-    arme: 11,
+    arme: 40,
     capaciteArme: 24,
     passive: 15,
     active: 13,

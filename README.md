@@ -14,9 +14,28 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
 
-Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec une épée. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec la mêlée choisie dans l’arsenal, par défaut l’épée en fer. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
 En fin de partie, le bilan affiche le temps de survie hors pauses, les ennemis éliminés, le niveau et les compétences obtenues. Entrée valide le bouton sélectionné. Par défaut, « Rejouer » relance le même mode. Échap revient au menu principal.
+
+## Invocation et arsenal
+
+Le menu **Invocation** donne accès à 37 armes à collectionner. L’épée en fer, le pistolet et la mitraillette (minigun) sont déjà débloqués. L’arsenal filtre les 40 armes par famille. Sélectionnez une mêlée débloquée, puis « Équiper au départ » pour la retrouver à la prochaine partie. Seules les armes débloquées peuvent ensuite apparaître aux montées de niveau.
+
+Un nouveau profil reçoit 10 000 000 de pièces de test. Une single coûte 100 pièces. Une multi coûte 1 000 pièces pour dix armes, dont au moins une épique ou mieux. Cliquez ou utilisez les flèches et Entrée. Maintenez Espace sur un tirage pour charger le portail et relâchez pour valider. « Passer » ou Échap affiche les gains déjà enregistrés. La réduction des animations du système donne directement le résultat.
+
+| Rareté | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Invocation hors garanties | 45 % | 30 % | 17 % | 6 % | 1,8 % | 0,2 % |
+| Coût en fragments | 2 | 4 | 8 | 15 | 40 | 100 |
+
+Le 50ᵉ tirage sans légendaire ou mieux garantit au moins une légendaire. Le 300ᵉ sans mythique garantit une mythique. Chaque place d’une multi compte. Un doublon donne une étoile et augmente la puissance de base de 5 % par étoile, avec arrondi au point le plus proche. Après cinq étoiles, chaque copie donne un fragment à échanger sur une fiche verrouillée.
+
+Un double annonce au moins une rare, deux doubles une épique et un météore une légendaire ou mieux. Une horloge inversée annonce au moins deux récompenses légendaires ou supérieures. **Rewind** transforme une fausse révélation rare en mythique. **Time Travel** signale une mythique inédite et **Paradoxe** deux mythiques dans la même multi.
+
+Une invocation simple dure entre 6,5 et 10,25 secondes. En multi, dix éclats apparaissent sur le cadran, un par arme. Chaque légendaire ou mythique supplémentaire a droit à 1,95 seconde de présentation. Le portail dévoile la meilleure arme en dernier, puis le récapitulatif reprend l’ordre du tirage.
+
+Le navigateur conserve la collection, l’équipement, le solde et les compteurs dans son stockage local. Utilisez le même navigateur et ouvrez le même fichier pour les retrouver. Si la sauvegarde est bloquée, les gains restent disponibles dans l’onglet courant.
 
 ## Lancer le jeu
 
@@ -81,7 +100,7 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
+À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire de partie à zéro et conserve l’arsenal du menu.
 
 #### Boosts de stats
 
