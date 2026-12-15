@@ -589,7 +589,8 @@ async function partie(nombre) {
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
   }
   await clic("quitter");
-  await verifier('document.querySelector("#pause").open');
+  // La fenêtre HTML peut s’ouvrir avant que Phaser ait suspendu la scène.
+  await verifier("pause.open && partieTest.scene.isPaused()");
   await clic("parametres-pause");
   await clic("ouvrir-commandes");
   await clic("retour-commandes");
