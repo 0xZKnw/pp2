@@ -14,85 +14,71 @@ function hasardFixe(valeur) {
   };
 }
 
-test("deux choix liés à l’arme et un choix universel, sans doublon", () => {
-  // Vérifie les deux extrêmes du tirage pour chaque arme.
-  for (const [arme, premier, dernier] of [
-    ["epee", "Tranchant", "Excalibur"],
-    ["pistolet", "Puissance", "Singularité"],
-    ["minigun", "Frénésie", "Infinité"],
-  ]) {
-    for (const valeur of [0, 0.99999]) {
-      const choix = tirer(arme, {}, hasardFixe(valeur));
-      assert.equal(choix.length, 3);
-      const noms = new Set();
-      for (const competence of choix) {
-        noms.add(competence.nom);
+test("les 10 000 tickets respectent les probabilités par carte pour chaque arme", () => {
+  // Contrôle la première carte sans bonus puis avec Bénédiction.
+  for (const arme of ["epee", "pistolet", "minigun"]) {
+    for (const bonus of [0, 1]) {
+      const compte = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < 10000; i++) {
+        const [carte] = tirer(arme, { Bénédiction: bonus }, hasardFixe((i + 0.5) / 10000));
+        compte[carte.rang]++;
       }
-      assert.equal(noms.size, 3);
-      assert.equal(choix[0].nom, valeur === 0 ? premier : dernier);
-      if (arme === "epee") {
-        assert.equal(choix[1].nom, valeur === 0 ? "Agilité" : "Lames fantômes");
-      } else {
-        assert.equal(choix[1].effet, arme);
-      }
-      assert.equal(choix[2].nom, valeur === 0 ? "Sprint" : "Dash prolongé");
+      assert.deepEqual(compte, bonus ? [4445, 3200, 1800, 445, 100, 10] : [4500, 3200, 1800, 445, 50, 5]);
     }
   }
 });
 
-test("répartition du premier choix sur 720 tirages régulièrement espacés", () => {
-  // Compare le nombre de tirages de chaque rareté à son poids.
-  const compte = {};
-  for (let i = 0; i < 720; i++) {
-    const [choix] = tirer(undefined, {}, hasardFixe(i / 720));
-    const nom = choix.rarete.nom;
-    compte[nom] = (compte[nom] || 0) + 1;
+test("les boosts restent cumulables et un tirage peut donner trois stats", () => {
+  // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
+  const { boosts, passives, capacites } = runInNewContext(source + "\n({ boosts, passives, capacites })");
+  const prises = {};
+  for (const carte of boosts) {
+    assert.ok(carte.rang >= 0 && carte.rang <= 2 && carte.gain > 0);
+    prises[carte.nom] = 1000;
   }
-  assert.deepEqual(compte, {
-    Commune: 450, Rare: 150, Épique: 80, Légendaire: 35, Mythique: 5,
-  });
-});
-
-test("les cinq compétences restent proposées jusqu’au niveau 3 sans doublons", () => {
-  // Parcourt les 1 024 combinaisons de niveaux avec deux valeurs de tirage.
-  const noms = ["Sprint", "Pas croisé", "Recharge rapide", "Bénédiction", "Dash prolongé"];
-  for (let cas = 0; cas < 1024; cas++) {
-    let code = cas;
-    const niveaux = {};
-    let disponibles = 0;
-    for (const nom of noms) {
-      niveaux[nom] = code % 4;
-      code = Math.floor(code / 4);
-      if (niveaux[nom] < 3) {
-        disponibles++;
-      }
-    }
-    for (const valeur of [0, 0.99999]) {
-      const choix = tirer("inconnue", niveaux, hasardFixe(valeur));
-      assert.equal(choix.length, Math.min(3, disponibles));
-      const vus = new Set();
-      for (const bonus of choix) {
-        assert.ok(noms.includes(bonus.nom));
-        assert.equal(bonus.niveau, niveaux[bonus.nom] + 1);
-        assert.ok(bonus.niveau <= 3);
-        assert.ok(bonus.effet);
-        assert.ok(!vus.has(bonus.nom));
-        vus.add(bonus.nom);
-      }
+  for (const carte of [...passives, ...capacites]) {
+    assert.ok(carte.rang >= 2 && carte.rang <= 5 && !carte.gain && carte.effet);
+    prises[carte.nom] = 1;
+  }
+  const stat = tirer("epee", prises, hasardFixe(0));
+  assert.deepEqual(Array.from(stat, carte => carte.nom), ["Sprint", "Vitalité", "Puissance"]);
+  for (const valeur of [0.5, 0.8, 0.99, 0.99999]) {
+    for (const carte of tirer("epee", prises, hasardFixe(valeur))) {
+      assert.ok(carte.gain && carte.rang <= 2);
     }
   }
 });
 
-test("Bénédiction double le poids des deux raretés les plus élevées", () => {
-  // Vérifie les poids avec et sans bonus des compétences d’épée.
-  const normal = tirer("epee", {}, hasardFixe(0.99999));
-  const bonus = tirer("epee", { Bénédiction: 1 }, hasardFixe(0.99999));
-  assert.equal(normal[0].poids, 0.5);
-  assert.equal(normal[1].poids, 0.5);
-  assert.equal(bonus[0].poids, 1);
-  assert.equal(bonus[1].poids, 1);
-  const suivants = tirer("epee", { Bénédiction: 1, Excalibur: 1, "Lames fantômes": 1 }, hasardFixe(0.99999));
-  assert.equal(suivants[0].poids, 7);
+test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
+  // Teste chaque sous-ensemble d’un rang, avec les autres rangs libres ou déjà acquis.
+  const { passives, capacites } = runInNewContext(source + "\n({ passives, capacites })");
+  for (const arme of ["epee", "pistolet", "minigun"]) {
+    const uniques = [...passives, ...capacites.filter(carte => carte.arme === arme)];
+    assert.equal(passives.length, 15);
+    assert.equal(new Set(uniques.map(carte => carte.nom)).size, 23);
+    for (const rang of [2, 3, 4, 5]) {
+      const groupe = uniques.filter(carte => carte.rang === rang);
+      assert.equal(groupe.length, [7, 6, 6, 4][rang - 2]);
+      for (let masque = 0; masque < 2 ** groupe.length; masque++) {
+        for (const autresAcquis of [false, true]) {
+          const prises = {};
+          for (const carte of uniques) {
+            const index = groupe.indexOf(carte);
+            if (index === -1 ? autresAcquis : masque & (1 << index)) prises[carte.nom] = 1;
+          }
+          for (const valeur of [0, 0.5, 0.8, 0.96, 0.997, 0.99999]) {
+            const choix = tirer(arme, prises, hasardFixe(valeur));
+            assert.equal(choix.length, 3);
+            assert.equal(new Set(choix.map(carte => carte.nom)).size, 3);
+            for (const carte of choix) {
+              assert.ok(!carte.arme || carte.arme === arme);
+              assert.ok(!prises[carte.nom]);
+            }
+          }
+        }
+      }
+    }
+  }
 });
 
 function creerScene() {
@@ -128,7 +114,7 @@ function creerScene() {
     Phaser: { Input: { Keyboard: { JustDown: touchePressee } } },
     enregistrerRecharge,
   };
-  scene.update = runInNewContext(sourceJeu + "\ndessinerRecharge = enregistrerRecharge; update", contexte);
+  scene.update = runInNewContext(sourceJeu + "\ndessinerRecharge = enregistrerRecharge; dessinerBarreVie = Object; update", contexte);
   return scene;
 }
 
@@ -191,18 +177,19 @@ test("les deux bonus du dash fonctionnent seuls et ensemble", () => {
   // Vérifie la distance en diagonale et la date du prochain dash.
   for (const [bonus, distance, delai] of [
     [{}, 120, 4000],
-    [{ "Recharge rapide": 2, "Dash prolongé": 2 }, 240, 2500],
-    [{ "Recharge rapide": 3, "Dash prolongé": 3 }, 300, 2000],
-    [{ "Recharge rapide": 1 }, 120, 3000],
+    [{ "Recharge rapide": 4, "Dash prolongé": 4 }, 360, 2000],
+    [{ "Recharge rapide": 2, "Dash prolongé": 2 }, 240, 4000 / 1.5],
+    [{ "Recharge rapide": 3, "Dash prolongé": 3 }, 300, 4000 / 1.75],
+    [{ "Recharge rapide": 1 }, 120, 3200],
     [{ "Dash prolongé": 1 }, 180, 4000],
-    [{ "Recharge rapide": 1, "Dash prolongé": 1 }, 180, 3000],
+    [{ "Recharge rapide": 1, "Dash prolongé": 1 }, 180, 3200],
   ]) {
     const scene = creerScene();
     scene.competences = bonus;
     scene.touches.Q.isDown = true;
     scene.touches.Z.isDown = true;
     scene.touches.SHIFT.isDown = true;
-    scene.update(500, 300);
+    scene.update(500, 400);
     const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
     assert.ok(Math.abs(trajet - distance) < 0.000001);
     assert.equal(scene.prochainDash, 500 + delai);
@@ -325,52 +312,79 @@ test("les poussées opposées s’annulent et un ennemi éloigné ne pousse pas"
   assert.equal(scene.ennemis[1].x, 124);
 });
 
-test("les trois niveaux améliorent la vitesse et le tirage des raretés", () => {
-  // Compare chaque trajet diagonal et le poids mythique à la progression prévue.
-  for (const [niveau, vitesse, poids] of [[1, 345, 1], [2, 468, 1.5], [3, 609, 2]]) {
-    const scene = creerScene();
-    scene.competences = { Sprint: niveau, "Pas croisé": niveau, Bénédiction: niveau };
-    scene.touches.D.isDown = true;
-    scene.touches.S.isDown = true;
-    scene.update(1000, 1000);
-    const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
-    assert.ok(Math.abs(trajet - vitesse) < 0.000001);
-    const choix = tirer(undefined, scene.competences, hasardFixe(0.99999));
-    assert.equal(choix[0].poids, poids);
+test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
+  // Compare une seconde de marche avec et sans cumul de Sprint.
+  for (const [nombre, vitesse] of [[0, 240], [1, 276], [4, 384]]) {
+    for (const touches of ["D", "Q", "Z", "S", "ZD", "ZQ", "SD", "SQ"]) {
+      const scene = creerScene();
+      scene.competences = { Sprint: nombre };
+      for (const touche of touches) scene.touches[touche].isDown = true;
+      scene.update(1000, 1000);
+      const trajet = Math.hypot(scene.joueur.x - 100, scene.joueur.y - 100);
+      assert.ok(Math.abs(trajet - vitesse) < 0.000001);
+    }
   }
 });
 
-test("les 1 024 combinaisons de compétences d’épée respectent les niveaux maximums", () => {
-  // Combine les 256 ensembles de bonus simples avec les quatre états de Knockback.
-  const noms = ["Tranchant", "Agilité", "Grande lame", "Onde de choc", "Vampire",
-    "Contre-attaque", "Lames fantômes", "Excalibur"];
-  for (let masque = 0; masque < 256; masque++) {
-    const niveaux = {};
-    for (let i = 0; i < noms.length; i++) {
-      if (masque & (1 << i)) {
-        niveaux[noms[i]] = 1;
-      }
-    }
-    const restants = noms.length - Object.keys(niveaux).length;
-    for (let niveau = 0; niveau <= 3; niveau++) {
-      niveaux.Knockback = niveau;
-      for (const valeur of [0, 0.99999]) {
-        const choix = tirer("epee", niveaux, hasardFixe(valeur));
-        const armes = new Set();
-        for (const bonus of choix) {
-          if (bonus.nom === "Knockback") {
-            assert.ok(niveau < 3);
-            assert.equal(bonus.niveau, niveau + 1);
-            assert.equal(bonus.effet, "+" + 50 * (niveau + 1) + " % de vitesse de recul des ennemis");
-            armes.add(bonus.nom);
-          } else if (noms.includes(bonus.nom)) {
-            assert.ok(!niveaux[bonus.nom]);
-            armes.add(bonus.nom);
-          }
-        }
-        assert.equal(choix.length, 3);
-        assert.equal(armes.size, Math.min(2, restants + (niveau < 3 ? 1 : 0)));
-      }
-    }
+test("trois tirages peu communs donnent deux boosts puis une carte commune", () => {
+  // Vérifie le repli du troisième choix après le retrait du bonus diagonal.
+  const choix = tirer("epee", {}, hasardFixe(0.5));
+  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 0]);
+  assert.deepEqual(new Set(choix.slice(0, 2).map(carte => carte.nom)), new Set(["Aimant", "Recharge rapide"]));
+});
+
+test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {
+  // Inflige deux coups mortels séparés par la durée de protection.
+  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+  const scene = { competences: { Réflexes: 1, "Seconde vie": 1 } };
+  const joueur = { x: 0, y: 0, pv: 15, pvMax: 120 };
+  frapper(joueur, 15, 0, 0, 100, scene);
+  assert.deepEqual([joueur.pv, joueur.prochainDegat], [120, 1100]);
+  frapper(joueur, 150, 0, 0, 1100, scene);
+  assert.equal(joueur.pv, 0);
+});
+
+test("Carapace et Bastion appliquent le minimum et le plafond des dégâts", () => {
+  // Essaie tous les dégâts entiers de 1 à 100.
+  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+  const scene = { competences: { Carapace: 1, Bastion: 1 } };
+  for (let degats = 1; degats <= 100; degats++) {
+    const joueur = { x: 0, y: 0, pv: 100 };
+    frapper(joueur, degats, 0, 0, 0, scene);
+    assert.equal(joueur.pv, 100 - Math.min(8, Math.max(1, degats - 2)));
   }
+});
+
+test("Chronos ralentit les projectiles et se cumule avec Givre après une immobilisation", () => {
+  // Suit une cible pendant la fin de Balle lourde, puis de Givre.
+  const scene = creerScene();
+  scene.competences = { Chronos: 1 };
+  const cible = { x: 500, y: 100, displayWidth: 20, displayHeight: 20, vitesse: 100,
+    arretRestant: 400, givreRestant: 2000 };
+  const tir = { x: 900, y: 100, vx: -100, vy: 0, displayWidth: 8, displayHeight: 8, distanceParcourue: 0 };
+  scene.ennemis = [cible];
+  scene.projectiles = [tir];
+  scene.update(400, 400);
+  assert.deepEqual([cible.x, tir.x], [500, 880]);
+  scene.update(2000, 1600);
+  assert.deepEqual([cible.x, tir.x], [460, 800]);
+  scene.update(3000, 1000);
+  assert.deepEqual([cible.x, tir.x], [410, 750]);
+});
+
+test("Élan soigne une fois et Esquive protège jusqu’à la fin du dash", () => {
+  // Pousse un ennemi pendant deux images puis subit le contact dès l’arrêt.
+  const scene = creerScene();
+  scene.competences = { Élan: 1, Esquive: 1 };
+  Object.assign(scene.joueur, { pv: 90, pvMax: 100, prochainDegat: 0 });
+  scene.ennemis = [{ x: 124, y: 100, displayWidth: 20, displayHeight: 20 }];
+  scene.touches.D.isDown = true;
+  scene.touches.SHIFT.isDown = true;
+  scene.update(60, 60);
+  assert.equal(scene.joueur.pv, 92);
+  scene.touches.SHIFT.isDown = false;
+  scene.update(120, 60);
+  assert.equal(scene.joueur.pv, 92);
+  scene.update(136, 16);
+  assert.equal(scene.joueur.pv, 82);
 });

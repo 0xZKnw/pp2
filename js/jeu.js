@@ -169,6 +169,37 @@ function dessinerRecharge(indicateur, progression) {
   indicateur.cadre.setStrokeStyle(2, pret ? 0x78ffdb : 0x9687db);
 }
 
+function effetsDash(scene) {
+  // Applique les soins et l’explosion à la position de départ du dash.
+  const joueur = scene.joueur;
+  if (scene.competences.Élan) {
+    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 2);
+    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+  }
+  if (scene.competences.Supernova) {
+    animerCercle(scene, joueur.x, joueur.y, 0, 200, 0xffc568);
+    for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+      const ennemi = scene.ennemis[i];
+      if (Math.hypot(ennemi.x - joueur.x, ennemi.y - joueur.y) <= 200) {
+        blesserEnnemi(ennemi, 100, scene);
+      }
+    }
+  }
+}
+
+function animerCercle(scene, x, y, debut, fin, couleur) {
+  // Montre la portée de l’explosion ou de l’attraction puis retire le cercle.
+  const cercle = scene.add.circle(x, y, 1).setStrokeStyle(3, couleur);
+  cercle.setRadius(debut);
+  scene.tweens.add({
+    targets: cercle, radius: fin, alpha: 0, duration: 250,
+    onComplete() {
+      // Libère le dessin à la fin de l’effet.
+      cercle.destroy();
+    },
+  });
+}
+
 function update(temps, delta) {
   // Les échéances du dash et des ennemis excluent les pauses manuelles.
   temps -= this.dureePauses || 0;
@@ -199,9 +230,10 @@ function update(temps, delta) {
   if (demandeDash && enMouvement && temps >= this.prochainDash) {
     this.dashX = x;
     this.dashY = y;
-    this.dashRestant = distancesDash[this.competences["Dash prolongé"] || 0];
-    this.rechargeDash = recharges[this.competences["Recharge rapide"] || 0];
+    this.dashRestant = 120 + 60 * (this.competences["Dash prolongé"] || 0);
+    this.rechargeDash = 4000 / (1 + 0.25 * (this.competences["Recharge rapide"] || 0));
     this.prochainDash = temps + this.rechargeDash;
+    effetsDash(this);
   }
 
   const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
@@ -217,6 +249,9 @@ function update(temps, delta) {
   deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
+  if (this.dashRestant > 0 && this.competences.Esquive) {
+    joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
+  }
   if (enMouvement || this.dashRestant > 0) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
@@ -242,11 +277,7 @@ function avancerJoueur(scene, x, y, delta, personnages) {
   // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
   const joueur = scene.joueur;
   const sprint = scene.competences.Sprint || 0;
-  const diagonale = scene.competences["Pas croisé"] || 0;
-  let vitesse = 240 * (1 + 0.15 * sprint);
-  if (x !== 0 && y !== 0) {
-    vitesse *= 1 + 0.25 * diagonale;
-  }
+  const vitesse = 240 * (1 + 0.15 * sprint);
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
     // On garde la direction de départ et on avance de 1 pixel par milliseconde.
