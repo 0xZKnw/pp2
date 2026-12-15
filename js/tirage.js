@@ -17,7 +17,13 @@ function creerCarte(carte, scene) {
   bouton.dataset.categorie = carte.id ? "arme" : categorieDeCompetence(carte, carte.arme || "universelle");
   bouton.style.setProperty("--couleur", rarete.couleur);
   const prises = scene?.competences?.[carte.nom] || 0;
-  const cumul = carte.gain ? (prises > 0 ? "Déjà ×" + prises + " · cumulable sans plafond" : "Cumulable sans plafond") : "";
+  let cumul = "";
+  if (!carte.id && carte.niveauMax) {
+    cumul = "Max : " + carte.niveauMax;
+  } else if (carte.gain) {
+    cumul = prises ? "cumulable sans plafond" : "Cumulable sans plafond";
+  }
+  if (carte.gain && prises) cumul = "Déjà ×" + prises + " · " + cumul;
   let effet = carte.id ? detailsArme(scene, carte) : decrireEffet(carte, prises + 1);
   if (carte.gain && prises) effet = "Après ce choix, " + effet[0].toLowerCase() + effet.slice(1);
   const arme = carte.arme ? " · " + lienCarte(carte) : "";

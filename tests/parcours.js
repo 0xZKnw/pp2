@@ -576,6 +576,16 @@ async function verifierActives() {
   await appuyer("a", "KeyA", 65);
   await attendre(80);
   assert.equal(await lire("partieTest.sorts.length"), 1);
+
+  // Lance la tornade à l’arrêt après avoir tourné le regard vers le haut.
+  await lire("ajouterEnnemi(partieTest)");
+  const haut = { key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 };
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...haut });
+  await verifier("partieTest.joueur.regardY === -1");
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", ...haut });
+  await verifier("partieTest.joueur.marcheY === 0");
+  await appuyer("e", "KeyE", 69);
+  await verifier('partieTest.sorts.some(s => s.nom === "Tornade" && s.angle === -Math.PI / 2 && s.y < partieTest.joueur.y)');
 }
 
 async function partie(nombre) {
@@ -766,6 +776,8 @@ async function partie(nombre) {
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
     assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
     await verifierProgressionArmes();
+    await verifierVagues();
+    await verifierLimitesCartes();
   }
   await clic("quitter");
   // La fenêtre HTML peut s’ouvrir avant que Phaser ait suspendu la scène.
@@ -778,6 +790,63 @@ async function partie(nombre) {
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
   await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");
+}
+
+async function verifierLimitesCartes() {
+  // Lit la dernière ligne des cartes sans changer les compétences du joueur.
+  const limites = await lire(`{
+    const scene = { competences: { "Grande lame": 2 } };
+    const lignes = [];
+    for (const nom of ["Grande lame", "Dash prolongé", "Sprint", "Carapace"]) {
+      const carte = boosts.concat(passives).find(c => c.nom === nom);
+      lignes.push(creerCarte(carte, scene).querySelector(".infos").lastElementChild.textContent);
+    }
+    lignes;
+  }`);
+  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 3", "Cumulable sans plafond", "Max : 1"]);
+}
+
+async function verifierVagues() {
+  // Accélère les combats en gardant les apparitions et les éliminations du jeu.
+  assert.ok(await lire("partieTest.barreVie.depth > partieTest.ennemis[0].sprite.depth"));
+  assert.ok(await lire(`{
+    const gauche = document.querySelector("#inventaire").getBoundingClientRect();
+    const titre = document.querySelector("#vague").getBoundingClientRect();
+    const droite = document.querySelector("#quitter").getBoundingClientRect();
+    gauche.right <= titre.left && titre.right <= droite.left &&
+      Math.abs(titre.left + titre.width / 2 - innerWidth / 2) < 1;
+  }`));
+  for (const [numero, total] of [[1, 50], [2, 65], [100, 1535]]) {
+    const fin = await lire(`{
+      const scene = partieTest;
+      if (${numero} === 100) {
+        // Simule la fin de la vague 100 sans créer plus de mille cristaux.
+        for (const ennemi of scene.ennemis) ennemi.destroy();
+        scene.ennemis = [];
+        commencerVague(scene, 100);
+        scene.vague.elimines = 1500;
+      }
+      const debut = scene.vague.elimines;
+      for (let i = debut; i < ${total}; i++) {
+        scene.tempsSurvie = scene.prochainSpawnEnnemi;
+        renforcerInfini(scene);
+        const cible = scene.ennemis[0];
+        blesserEnnemi(cible, cible.pv, scene);
+      }
+      ajouterEnnemi(scene);
+      [scene.indicateurVague.textContent, scene.ennemis.length,
+        scene.prochainSpawnEnnemi === scene.tempsSurvie + 3000,
+        scene.delaiSpawnEnnemis, scene.children.getByName("annonce-vague")?.text || ""];
+    }`);
+    const annonce = numero === 100 ? "VAGUE 100" : "";
+    assert.deepEqual(fin, ["Vague " + numero, 0, true, 50000 / total, annonce]);
+    if (annonce) {
+      await verifier('!partieTest.children.getByName("annonce-vague")');
+    }
+    await lire("partieTest.tempsSurvie = partieTest.prochainSpawnEnnemi");
+    await verifier(`partieTest.indicateurVague.textContent === "Vague ${numero + 1}"`);
+    assert.ok(await lire("partieTest.ennemis.length >= " + Math.min(8, 4 + numero)));
+  }
 }
 
 async function verifierProgressionArmes() {

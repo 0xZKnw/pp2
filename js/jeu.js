@@ -74,7 +74,7 @@ function create(options) {
   this.dashRestant = 0;
   this.indicateurDash = creerIndicateurDash(this);
   this.barreVie = this.add.graphics();
-  this.barreVie.setScrollFactor(0).setDepth(10);
+  this.barreVie.setScrollFactor(0).setDepth(11);
   this.cameras.main.startFollow(this.joueur);
   adapterEcran.call(this);
   dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
@@ -100,12 +100,17 @@ function create(options) {
   this.telegraphes = this.add.graphics().setDepth(1);
   this.enfer = options.enfer;
   this.tempsEnfer = 0;
-  const nombreInitial = this.enfer ? 100 : 4;
-  for (let i = 0; i < nombreInitial; i++) {
-    ajouterEnnemi(this);
+  this.indicateurVague = document.getElementById("vague");
+  if (this.enfer) {
+    this.vague = null;
+    this.indicateurVague.textContent = "Mode Enfer";
+    for (let i = 0; i < 100; i++) {
+      ajouterEnnemi(this);
+    }
+    this.prochainSpawnEnnemi = 1000;
+  } else {
+    commencerVague(this, 1);
   }
-  this.delaiSpawnEnnemis = 2000;
-  this.prochainSpawnEnnemi = this.enfer ? 1000 : this.delaiSpawnEnnemis;
 }
 
 // Dessine la barre de vie du joueur en bas à gauche de l’écran.
@@ -130,6 +135,30 @@ function declencherMort(scene) {
   scene.joueur.setTint(0x777777);
   scene.scene.pause();
   afficherFinPartie(scene);
+}
+
+function annoncerVague(scene, numero) {
+  // Affiche brièvement le palier au-dessus du joueur sans masquer le combat.
+  const largeur = scene.scale.width;
+  const taille = Math.min(96, Math.floor(largeur / 6));
+  const titre = scene.add.text(largeur / 2, scene.scale.height * 0.3, "VAGUE " + numero, {
+    font: taille + 'px "Jersey 10", monospace',
+    color: "#ffcd56", stroke: "#181335", strokeThickness: 6,
+  });
+  titre.setName("annonce-vague").setOrigin(0.5).setScrollFactor(0).setDepth(9);
+  const echelle = Math.min(1, largeur * 0.85 / titre.width);
+  titre.setScale(echelle);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    titre.setScale(echelle * 0.65);
+    scene.tweens.add({ targets: titre, scale: echelle, duration: 260, ease: "Back.Out" });
+  }
+  scene.tweens.add({
+    targets: titre, alpha: 0, delay: 1050, duration: 350,
+    onComplete() {
+      // Retire le texte une fois le fondu terminé.
+      titre.destroy();
+    },
+  });
 }
 
 function creerIndicateurDash(scene) {
@@ -231,7 +260,11 @@ function update(temps, delta) {
   if (this.enfer) {
     avancerEnfer(this, delta);
   } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
-    renforcerInfini(this);
+    if (this.vague.elimines === this.vague.total) {
+      commencerVague(this, this.vague.numero + 1);
+    } else {
+      renforcerInfini(this);
+    }
   }
   if (this.equipees) {
     avancerActives(this, delta);
