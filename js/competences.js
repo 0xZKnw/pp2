@@ -16,8 +16,8 @@ const boosts = [
   { categorie: "boostStat", niveauMax: null, rang: 1, icone: 4, nom: "Aimant", gain: 24, effet: "+{n} px de portée pour ramasser les cristaux." },
   { categorie: "boostStat", niveauMax: null, rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, effet: "+{n} % de vitesse de recharge du dash." },
   { categorie: "boostStat", niveauMax: null, rang: 2, icone: 6, nom: "Agilité", gain: 20, effet: "+{n} % de cadence pour l’épée, le pistolet et la mitraillette." },
-  { categorie: "boostStat", niveauMax: null, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, effet: "Ton dash parcourt {n} px de plus." },
-  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, effet: "+{n} % de portée pour les armes de mêlée." },
+  { categorie: "boostStat", niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, effet: "Ton dash parcourt {n} px de plus." },
+  { categorie: "boostStat", niveauMax: 3, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, effet: "+{n} % de portée pour les armes de mêlée." },
   { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, effet: "+{n} dégâts par coup d’épée et par vague." },
   { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, effet: "Les coups de mêlée repoussent les ennemis {n} % plus vite." },
   { categorie: "boostStat", niveauMax: null, rang: 1, icone: 62, nom: "Concentration", gain: 10, effet: "+{n} % de vitesse de recharge pour tes compétences actives." },
@@ -206,7 +206,10 @@ function preparerCompetences(scene) {
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
         nom.textContent = competence.nom + " · " + familleCarte(competence) + (lienCarte(competence) ? " · " + lienCarte(competence) : "") + " · " + raretes[competence.rang].nom;
-        if (competence.gain) nom.textContent += " ×" + niveau;
+        if (competence.gain) {
+          nom.textContent += " ×" + niveau;
+          if (competence.niveauMax) nom.textContent += "/" + competence.niveauMax;
+        }
         let effet = decrireEffet(competence, niveau);
         if (competence.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";
         ligne.append(nom, effet);
@@ -229,9 +232,8 @@ function preparerCompetences(scene) {
     }
   }
 
-  function apprendre(competence) {
-    // Ajoute une prise et applique immédiatement les points de vie gagnés.
-    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+  scene.ajouterRecompense = (competence) => {
+    // Applique la récompense de la même façon au tirage et dans la console de test.
     if (competence.id) {
       scene.obtenirArme(competence);
     } else {
@@ -245,6 +247,12 @@ function preparerCompetences(scene) {
       scene.joueur.pv += competence.gain;
       dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
     }
+  };
+
+  function apprendre(competence) {
+    // Seul un vrai choix de niveau modifie les probabilités des tirages suivants.
+    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+    scene.ajouterRecompense(competence);
     choix.replaceChildren();
     choixRestants--;
     if (choixRestants > 0) {

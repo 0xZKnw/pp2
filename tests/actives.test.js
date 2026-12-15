@@ -219,3 +219,80 @@ test("le rembobinage suit le temps écoulé entre deux positions même sur des i
   }
   assert.equal(trajet([passe[0]], 1).x, 0);
 });
+
+test("les trois sorts mobiles suivent la marche, le dash et le regard à l’arrêt", () => {
+  // L’ennemi à droite ne doit jamais détourner les sorts vers lui.
+  for (const index of [0, 3, 4]) {
+    const scene = partie();
+    scene.ennemis.push(personnage(400, 0));
+    const joueur = scene.joueur;
+    joueur.marcheX = -1;
+    joueur.marcheY = -1;
+    jeu.lancerActive(scene, jeu.actives[index]);
+    assert.equal(scene.sorts[0].angle, -3 * Math.PI / 4);
+    scene.recharges = {};
+    scene.dashRestant = 50;
+    scene.dashX = 0;
+    scene.dashY = 1;
+    jeu.lancerActive(scene, jeu.actives[index]);
+    assert.equal(scene.sorts[1].angle, Math.PI / 2);
+    scene.dashRestant = 0;
+    joueur.marcheX = joueur.marcheY = 0;
+    joueur.regardX = 0;
+    joueur.regardY = -1;
+    scene.recharges = {};
+    jeu.lancerActive(scene, jeu.actives[index]);
+    assert.equal(scene.sorts[2].angle, -Math.PI / 2);
+    joueur.regardY = 0;
+    joueur.flipX = true;
+    scene.recharges = {};
+    jeu.lancerActive(scene, jeu.actives[index]);
+    assert.equal(scene.sorts[3].angle, Math.PI);
+  }
+});
+
+test("la boule de feu continue tout droit et explose sur le premier ennemi rencontré", () => {
+  // Change de direction après le lancement et simule une image longue.
+  const scene = partie();
+  scene.joueur.marcheX = 1;
+  scene.joueur.marcheY = 0;
+  scene.ennemis.push(personnage(-50, 0), personnage(480, 0), personnage(240, 0));
+  jeu.lancerActive(scene, jeu.actives[0]);
+  scene.joueur.marcheX = -1;
+  jeu.avancerActives(scene, 100);
+  assert.equal(scene.sorts[0].x, 72);
+  jeu.avancerActives(scene, 700);
+  assert.deepEqual(scene.ennemis.map(cible => cible.pv), [10000, 10000, 9880]);
+});
+
+test("l’éclair vise devant puis peut rebondir derrière et les sorts ciblés se rabattent sur le plus proche", () => {
+  // Compare une cible devant et deux derrière, puis retire celle de devant.
+  for (const devant of [true, false]) {
+    const scene = partie();
+    scene.ennemis.push(personnage(-90, 0), personnage(-40, 0));
+    if (devant) scene.ennemis.push(personnage(200, 0));
+    const premier = devant ? 200 : -40;
+    jeu.lancerActive(scene, jeu.actives[2]);
+    jeu.lancerActive(scene, jeu.actives[5]);
+    jeu.lancerActive(scene, jeu.actives[8]);
+    // Retire le trou noir avant que son attraction déplace les cibles du test.
+    assert.equal(scene.sorts.pop().x, premier);
+    jeu.avancerActives(scene, 150);
+    assert.equal(scene.sorts[0].points[0].x, premier);
+    assert.equal(scene.sorts[0].points[1].x, devant ? -40 : -90);
+    assert.equal(scene.sorts[1].points[0].x, premier);
+  }
+});
+
+test("la tornade avance de 340 pixels par seconde pendant 2,6 secondes", () => {
+  // Garde la cible à distance pour isoler le déplacement de la tornade.
+  const scene = partie();
+  scene.ennemis.push(personnage(1500, 0));
+  jeu.lancerActive(scene, jeu.actives[3]);
+  jeu.avancerActives(scene, 1000);
+  assert.equal(scene.sorts[0].x, 340);
+  jeu.avancerActives(scene, 1599);
+  assert.equal(scene.sorts.length, 1);
+  jeu.avancerActives(scene, 1);
+  assert.equal(scene.sorts.length, 0);
+});
