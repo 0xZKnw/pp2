@@ -370,6 +370,22 @@ async function verifierParametres() {
   assert.ok(await lire("sonClic.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
   await appuyer("ArrowRight", "ArrowRight", 39);
   assert.ok(await lire("sonClic.volume === 0.05 && sonSurvol.volume > 0"));
+  if (await lire("document.fullscreenEnabled")) {
+    await appuyer("ArrowDown", "ArrowDown", 40);
+    await verifier("document.activeElement === pleinEcranMenu");
+    await appuyer("Enter", "Enter", 13);
+    await verifier('document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "true"');
+  }
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("document.activeElement === ouvrirCommandes");
+  await appuyer("Enter", "Enter", 13);
+  await verifier("!commandes.hidden && parametres.hidden");
+  await clic("retour-commandes");
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("document.activeElement === reinitialiser");
+  await appuyer("Enter", "Enter", 13);
+  await verifier('!document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "false"');
+  assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonSurvol.volume === 0.35"));
   await appuyer("Escape", "Escape", 27);
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
@@ -419,6 +435,17 @@ async function verifierEnfer() {
   assert.ok(await lire("!finPartie.open && partieTest.tempsSurvie < 127500 && partieTest.totalEliminations === 0"));
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
+  const tempsPause = await lire("partieTest.tempsSurvie");
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await appuyer("Enter", "Enter", 13);
+  await verifier("pause.open && document.activeElement === volumeMusique");
+  await clic("ouvrir-commandes");
+  await verifier("!commandes.hidden && partieTest.scene.isPaused() && musiqueMenu.paused");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("!parametres.hidden && document.activeElement === ouvrirCommandes");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && document.activeElement === parametresPause");
+  assert.equal(await lire("partieTest.tempsSurvie"), tempsPause);
   await appuyer("ArrowDown", "ArrowDown", 40);
   await appuyer("Enter", "Enter", 13);
   await verifier('!document.querySelector("#menu").hidden');
@@ -562,7 +589,13 @@ async function partie(nombre) {
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
   }
   await clic("quitter");
-  await verifier('document.querySelector("#pause").open');
+  // La fenêtre HTML peut s’ouvrir avant que Phaser ait suspendu la scène.
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("parametres-pause");
+  await clic("ouvrir-commandes");
+  await clic("retour-commandes");
+  await clic("retour-parametres");
+  assert.ok(await lire("pause.open && partieTest.scene.isPaused()"));
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
   await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");

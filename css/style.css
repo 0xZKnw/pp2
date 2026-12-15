@@ -229,8 +229,45 @@ kbd {
 #generique a { color: #ffda71; }
 #generique p:last-child { padding-bottom: .7em; }
 
-#histoire, #parametres {
+#histoire {
   padding-top: 8dvh;
+}
+
+#menu #parametres, #menu #commandes {
+  padding-top: 4dvh;
+}
+
+#commandes dl {
+  box-sizing: border-box;
+  width: min(91vw, 21em, 100%);
+  margin: 2dvh auto;
+  padding: .4em .85em;
+  background: #211d51;
+  border: 3px solid #9687db;
+  box-shadow: 0 5px #181335;
+}
+
+#commandes dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .23em 0;
+}
+
+#commandes dl div + div { border-top: 2px solid #393376; }
+#commandes dd { margin: 0; }
+#commandes kbd {
+  min-width: 1em;
+  color: #ffda71;
+  border-color: #8177c4;
+  background: #302963;
+  box-shadow: 0 2px #100d2b;
+}
+
+#commandes p {
+  margin: 2.5dvh 0;
+  font-size: .9em;
+  text-shadow: 0 2px #181335;
 }
 
 h2 {
@@ -265,7 +302,7 @@ li::marker {
   grid-template-columns: 1fr auto;
   align-items: center;
   box-sizing: border-box;
-  width: min(86vw, 17em);
+  width: min(86vw, 17em, 100%);
   margin: 4dvh auto;
   padding: .8em 1em;
   color: #fff6db;
@@ -333,6 +370,56 @@ li::marker {
   box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
 }
 
+#volumes button {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: max(16px, .75em);
+  padding: .5em .55em .5em 1.8em;
+  text-align: left;
+  text-transform: none;
+  font: inherit;
+}
+
+#volumes button svg {
+  left: .55em;
+  fill: currentColor;
+}
+
+#volumes button span {
+  float: right;
+}
+
+#plein-ecran-menu[aria-pressed="true"]:not(:focus) span {
+  color: #78ffdb;
+}
+
+#actions-parametres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(86vw, 19.55em, 100%);
+  margin: auto;
+  gap: max(16px, 1em);
+}
+
+#actions-parametres button {
+  width: 100%;
+  margin: 0 auto;
+  font-size: 1.05em;
+}
+
+@media (max-height: 490px) {
+  #menu #parametres, #menu #commandes { padding-top: 2dvh; }
+  #volumes { padding: .5em .8em; }
+  #parametres p { display: none; }
+  #commandes dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.5em;
+    width: min(92vw, 34em, 100%);
+  }
+  #commandes dl div:nth-child(2) { border-top: none; }
+}
+
 #parametres p {
   margin: 4dvh 0 0;
   font-size: .85em;
@@ -368,10 +455,6 @@ header button {
   margin: 0;
   width: auto;
   padding: .25em .6em;
-}
-
-header button[hidden] {
-  display: none;
 }
 
 @media (max-width: 700px) {
@@ -519,9 +602,42 @@ dialog h2 {
   color: #cec6ff;
 }
 
-#pause button {
+#contenu-pause button {
   width: 100%;
   font-size: 1.15em;
+}
+
+#pause #volumes, #pause #commandes dl {
+  margin: 0 auto 1em;
+  background: #171539;
+  border: none;
+  box-shadow: none;
+}
+
+#pause #parametres p { display: none; }
+#pause #commandes, #pause #parametres { font-size: clamp(16px, 3dvh, 23px); }
+
+@media (max-height: 490px) {
+  #pause { padding: .75em; }
+  #pause #volumes { margin-bottom: .85em; }
+  #pause h2 { margin-bottom: .35em; }
+  #pause #recap { max-height: 18dvh; }
+  #pause h3 { margin: .5em 0; }
+}
+
+@media (max-height: 360px) {
+  #menu #volumes { margin-top: 2dvh; margin-bottom: 18px; }
+  #menu #volumes button { padding-block: .3em; }
+  #menu #plein-ecran-menu { margin-top: .4em; }
+  #menu #volumes input:first-of-type { margin-bottom: .3em; }
+  #pause { padding: .5em; max-height: calc(100dvh - 26px); }
+  #pause #recap { margin-bottom: .75em; }
+  #pause #volumes { padding: .3em .8em; }
+  #pause #volumes input { height: 1.05em; }
+  #pause #volumes input:first-of-type { margin-bottom: .35em; }
+  #pause #plein-ecran-menu { margin-top: .5em; }
+  #pause button { padding-block: .28em; }
+  #contenu-pause button { font-size: 1em; }
 }
 
 #recap, #competences-fin {
@@ -534,7 +650,7 @@ dialog h2 {
 }
 
 /* Masque la barre blanche sans bloquer le défilement du bilan. */
-#fin-partie, #competences-fin {
+#fin-partie, #competences-fin, #pause, #recap {
   scrollbar-width: none;
 }
 
@@ -597,7 +713,7 @@ dialog footer button:hover, dialog footer button:focus-visible {
 @media (max-width: 560px) {
   header {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     font-size: 14px;
   }
