@@ -63,3 +63,5 @@ intro.onclick = () => {
 };
 videoIntro.onended = fermerIntro;
 document.addEventListener("keydown", toucheIntro);
+// Avant cette ligne, l’intro attend le téléchargement de Phaser et ne peut pas réagir.
+invitation.hidden = false;
