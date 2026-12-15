@@ -129,23 +129,19 @@ function toucherEnnemis(scene, debut, fin, fantome = false) {
 }
 
 function animerEpee(scene, delta) {
-  // Vise depuis le centre de l’écran car la caméra reste centrée sur le joueur.
-  const souris = scene.input.activePointer;
-  const dx = souris.x - scene.scale.width / 2;
-  const dy = souris.y - scene.scale.height / 2;
-  // Garde un axe fixe pendant les tours pour que la souris ne puisse pas annuler la rotation.
-  const tourComplet = scene.competences?.Excalibur;
-  if (!tourComplet && Math.hypot(dx, dy) > 2) {
-    scene.visee = Math.atan2(dy, dx);
-  }
+  // Oriente la frappe vers l’ennemi le plus proche après les impacts des tirs précédents.
   const joueur = scene.joueur;
-  if (!tourComplet) {
-    joueur.flipX = Math.cos(scene.visee) < 0;
-  } else if (Math.abs(dx) > 2) {
-    joueur.flipX = dx < 0;
-  }
   if (scene.tirsAllies) {
     avancerTirs(scene, delta);
+  }
+  const direction = directionEnnemiProche(scene, joueur);
+  const tourComplet = scene.competences?.Excalibur;
+  if (direction !== undefined) {
+    joueur.flipX = Math.cos(direction) < 0;
+    // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
+    if (!tourComplet) {
+      scene.visee = direction;
+    }
   }
   if (scene.competences?.Agilité) {
     delta *= 1.2;
@@ -168,10 +164,12 @@ function animerEpee(scene, delta) {
       scene.coupsOnde++;
       if (scene.coupsOnde === 3) {
         scene.coupsOnde = 0;
-        const direction = Math.hypot(dx, dy) > 2 ? Math.atan2(dy, dx) : scene.visee;
-        const vague = scene.add.arc(joueur.x, joueur.y, 36, -65, 65);
-        vague.setStrokeStyle(6, 0x50eaff).setRotation(direction);
-        lancerTir(scene, vague, direction, 36);
+        const directionOnde = directionEnnemiProche(scene, joueur);
+        if (directionOnde !== undefined) {
+          const vague = scene.add.arc(joueur.x, joueur.y, 36, -65, 65);
+          vague.setStrokeStyle(6, 0x50eaff).setRotation(directionOnde);
+          lancerTir(scene, vague, directionOnde, 36);
+        }
       }
     }
     scene.tempsCoup = apres;
@@ -221,19 +219,25 @@ function tournerFantomes(scene, delta) {
   scene.angleFantomes = fin % (2 * Math.PI);
 }
 
-function renvoyerTir(scene, tir) {
-  // Réoriente le projectile vers la cible la plus proche ou le supprime sans cible.
+function directionEnnemiProche(scene, origine) {
+  // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
   let distance = Infinity;
   let direction;
   for (const ennemi of scene.ennemis) {
-    const dx = ennemi.x - tir.x;
-    const dy = ennemi.y - tir.y;
+    const dx = ennemi.x - origine.x;
+    const dy = ennemi.y - origine.y;
     const ecart = Math.hypot(dx, dy);
     if (ecart < distance) {
       distance = ecart;
       direction = Math.atan2(dy, dx);
     }
   }
+  return direction;
+}
+
+function renvoyerTir(scene, tir) {
+  // Réoriente le projectile vers la cible la plus proche ou le supprime sans cible.
+  const direction = directionEnnemiProche(scene, tir);
   if (direction === undefined) {
     tir.destroy();
     return;

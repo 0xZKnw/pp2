@@ -20,7 +20,7 @@ const competencesEpee = [
   { rang: 0, nom: "Tranchant", effet: "L’épée inflige 45 dégâts au lieu de 30" },
   { rang: 1, nom: "Agilité", effet: "+20 % de vitesse d’attaque" },
   { rang: 2, nom: "Grande lame", effet: "+30 % de longueur de lame" },
-  { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers le curseur" },
+  { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers l’ennemi le plus proche" },
   { rang: 4, nom: "Vampire", effet: "Récupère 1 PV toutes les 5 éliminations" },
   { rang: 4, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
   { rang: 4, nom: "Knockback", effet: "+50 % de vitesse de recul des ennemis" },
