@@ -51,12 +51,13 @@ function afficherExperience(scene) {
 function ramasserCristaux(scene, delta) {
   // Un cristal attiré continue de suivre le joueur même s’il fait un dash.
   let points = 0;
+  const attraction = 64 + 24 * (scene.competences?.Aimant || 0);
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
     const dx = scene.joueur.x - cristal.x;
     const dy = scene.joueur.y - cristal.y;
     const distance = Math.hypot(dx, dy);
-    if (distance <= 64) {
+    if (distance <= attraction) {
       cristal.attire = true;
     }
     if (!cristal.attire) {
@@ -67,7 +68,7 @@ function ramasserCristaux(scene, delta) {
     if (distance <= pas + 8) {
       scene.cristaux.splice(i, 1);
       cristal.destroy();
-      points += 10;
+      points += scene.competences?.Savoir ? 12 : 10;
     } else {
       cristal.x += dx / distance * pas;
       cristal.y += dy / distance * pas;
@@ -78,6 +79,11 @@ function ramasserCristaux(scene, delta) {
     const gains = gagnerExperience(scene, points);
     afficherExperience(scene);
     if (gains > 0) {
+      if (scene.competences?.Secouriste) {
+        const joueur = scene.joueur;
+        joueur.pv = Math.min(joueur.pvMax, joueur.pv + 5 * gains);
+        dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+      }
       scene.proposerCompetences(gains);
     }
   }

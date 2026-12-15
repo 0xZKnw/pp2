@@ -10,8 +10,8 @@ for (const fichier of ["gacha", "competences"]) {
 for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, universelles, competencesEpee, competencesParArme } = runInNewContext(
-  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, universelles, competencesEpee, competencesParArme })"
+const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
+  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
 );
 
 function suite(...valeurs) {
@@ -35,20 +35,17 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
   // Aucune active pour l'instant : une active sera un bouton acquis, il n'y en a pas dans les exemples.
   assert.deepEqual(comptes, {
     arme: 11,
-    capaciteArme: 21,
-    passive: 3,
-    boostStat: 2,
+    capaciteArme: 24,
+    passive: 15,
+    boostStat: 11,
   });
 });
 
 test("chaque entrée déclare une catégorie valide et un plafond, null voulant dire infini", () => {
   // Audit des définitions elles-mêmes : le repli automatique ne doit pas masquer un oubli.
-  const listes = [universelles, competencesEpee, ...Object.values(competencesParArme)];
-  for (const liste of listes) {
-    for (const definition of liste) {
-      assert.ok(Object.hasOwn(definition, "categorie"), definition.nom + " : categorie absente");
-      assert.ok(Object.hasOwn(definition, "niveauMax"), definition.nom + " : niveauMax absent");
-    }
+  for (const definition of catalogue) {
+    assert.ok(Object.hasOwn(definition, "categorie"), definition.nom + " : categorie absente");
+    assert.ok(Object.hasOwn(definition, "niveauMax"), definition.nom + " : niveauMax absent");
   }
   for (const entree of classificationGacha()) {
     assert.ok(Object.hasOwn(nomsCategoriesGacha, entree.categorie), entree.nom + " : catégorie " + entree.categorie);
@@ -59,15 +56,15 @@ test("chaque entrée déclare une catégorie valide et un plafond, null voulant 
   assert.equal(estAuMaximum({ categorie: "boostStat", niveauMax: 3 }, 2), false);
 });
 
-test("les passifs d’arme restent des capacités d’armes et le dash n’est pas une active acquise", () => {
+test("les passives, les boosts et les capacités suivent le catalogue", () => {
   // Vérifie les cas limites : lien à une arme d'abord, et active réservée aux boutons acquis.
   const parNom = new Map(classificationGacha().map((entree) => [entree.nom, entree.categorie]));
-  assert.equal(parNom.get("Vampire"), "capaciteArme");
+  assert.equal(parNom.get("Vampire"), "passive");
   assert.equal(parNom.get("Bénédiction"), "passive");
-  assert.equal(parNom.get("Recharge rapide"), "passive");
-  assert.equal(parNom.get("Dash prolongé"), "passive");
+  assert.equal(parNom.get("Recharge rapide"), "boostStat");
+  assert.equal(parNom.get("Dash prolongé"), "boostStat");
   assert.equal(parNom.get("Sprint"), "boostStat");
-  assert.equal(parNom.get("Pas croisé"), "boostStat");
+  assert.equal(parNom.get("Ruée"), "boostStat");
   assert.equal(parNom.get("Excalibur"), "capaciteArme");
   assert.equal(parNom.get("Pistolet"), "arme");
 });

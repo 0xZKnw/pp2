@@ -7,149 +7,145 @@ const raretes = [
   { nom: "Mythique", poids: 0.5, couleur: "#ff8080" },
 ];
 
-// Chaque capacité déclare sa catégorie gacha et son niveau maximum dans sa définition.
-// Le rang désigne la rareté dans la liste ci-dessus, à partir de zéro.
-// niveauMax vaut null pour un boost de stats infini : la capacité reste proposable à tout niveau.
-// Tout est passif par défaut : les capacités d'armes sont des passifs liés à leur arme.
-// Une catégorie "active" sera un nouveau bouton à appuyer, avec sa recharge ; il n'y en a aucune ici.
-// Les capacités actuelles sont des exemples de test ; les vraies suivront le même patron.
-const universelles = [
-  { rang: 0, nom: "Sprint", effet: "+15 % de vitesse", categorie: "boostStat", niveauMax: 3 },
-  { rang: 2, nom: "Pas croisé", effet: "+25 % de vitesse en diagonale", categorie: "boostStat", niveauMax: 3 },
-  { rang: 3, nom: "Recharge rapide", effet: "Recharge du dash en 3 s au lieu de 4 s", categorie: "passive", niveauMax: 3 },
-  { rang: 4, nom: "Bénédiction", effet: "Probas des compétences des légendaires et mythiques doublé", categorie: "passive", niveauMax: 3 },
-  { rang: 5, nom: "Dash prolongé", effet: "Dash de 180 px au lieu de 120 px", categorie: "passive", niveauMax: 3 },
+// Les icônes de rouleaux.png sont numérotées de gauche à droite, dix par ligne.
+const boosts = [
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 0, nom: "Sprint", gain: 15, stat: "% de vitesse" },
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 1, nom: "Vitalité", gain: 10, stat: "PV max" },
+  { categorie: "boostStat", niveauMax: null, rang: 0, icone: 2, nom: "Puissance", gain: 3, stat: "dégâts par impact" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 3, nom: "Ruée", gain: 25, stat: "% de vitesse du dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 4, nom: "Aimant", gain: 24, stat: "px d’attraction des cristaux" },
+  { categorie: "boostStat", niveauMax: null, rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, stat: "% de vitesse de recharge du dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, icone: 6, nom: "Agilité", gain: 20, stat: "% de vitesse d’attaque" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, stat: "px de dash" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, stat: "% de portée de lame" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, stat: "dégâts à l’épée" },
+  { categorie: "boostStat", niveauMax: null, rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, stat: "% de vitesse de recul" },
 ];
 
-const competencesEpee = [
-  { rang: 0, nom: "Tranchant", effet: "+50 % de dégâts de mêlée", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 1, nom: "Agilité", effet: "+20 % de vitesse d’attaque", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 2, nom: "Grande lame", effet: "+30 % de longueur de lame", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers l’ennemi le plus proche", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 4, nom: "Vampire", effet: "Récupère 1 PV toutes les 5 éliminations", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 4, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 4, nom: "Knockback", effet: "+50 % de vitesse de recul des ennemis", categorie: "capaciteArme", niveauMax: 3 },
-  { rang: 5, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi", categorie: "capaciteArme", niveauMax: 1 },
-  { rang: 5, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi", categorie: "capaciteArme", niveauMax: 1 },
+const passives = [
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 11, nom: "Réflexes", effet: "1 s d’invulnérabilité après un coup reçu" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 12, nom: "Secouriste", effet: "Récupère 5 PV à chaque montée de niveau" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 13, nom: "Carapace", effet: "Réduit chaque coup reçu de 2 dégâts, minimum 1" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 14, nom: "Élan", effet: "Récupère 2 PV au départ du dash" },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 15, nom: "Savoir", effet: "Chaque cristal rapporte 12 XP au lieu de 10" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 16, nom: "Vampire", effet: "Récupère 3 PV toutes les 5 éliminations" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 17, nom: "Adrénaline", effet: "Dégâts doublés à 30 % de vie ou moins" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 18, nom: "Esquive", effet: "Invulnérable pendant le dash" },
+  { categorie: "passive", niveauMax: 1, rang: 3, icone: 19, nom: "Chasseur", effet: "Dégâts doublés contre les tireurs" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 20, nom: "Bénédiction", effet: "Double les chances de légendaire et de mythique" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 21, nom: "Seconde vie", effet: "Survis à un coup mortel avec tous tes PV, une fois par partie" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 22, nom: "Exécution", effet: "Achève les ennemis à 10 % de vie ou moins après un impact" },
+  { categorie: "passive", niveauMax: 1, rang: 4, icone: 23, nom: "Bastion", effet: "Un coup ne peut pas te coûter plus de 8 PV" },
+  { categorie: "passive", niveauMax: 1, rang: 5, icone: 24, nom: "Supernova", effet: "Chaque dash inflige 100 dégâts dans un rayon de 200 px au départ" },
+  { categorie: "passive", niveauMax: 1, rang: 5, icone: 25, nom: "Chronos", effet: "Divise par deux la vitesse des ennemis et de leurs projectiles" },
 ];
 
-const competencesParArme = {
-  pistolet: [
-    { rang: 0, nom: "Puissance", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 1, nom: "Précision", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 2, nom: "Ricochet", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 3, nom: "Double détente", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 4, nom: "Jugement", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 5, nom: "Singularité", effet: "pistolet", categorie: "capaciteArme", niveauMax: 1 },
-  ],
-  minigun: [
-    { rang: 0, nom: "Frénésie", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 1, nom: "Réserve", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 2, nom: "Perforation", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 3, nom: "Incendiaire", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 4, nom: "Saturation", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-    { rang: 5, nom: "Infinité", effet: "minigun", categorie: "capaciteArme", niveauMax: 1 },
-  ],
-};
+const capacites = [
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers la cible" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 2, icone: 27, nom: "Brise-garde", effet: "La lame double ses dégâts sur les ennemis à pleine vie" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "La lame renvoie les tirs vers l’ennemi le plus proche" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Les ennemis frappés reculent deux fois plus longtemps" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux épées supplémentaires tournent autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "Une deuxième lame frappe dans ton dos à chaque coup" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Chaque coup balaie 360° autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Chaque troisième coup lance 8 vagues autour de toi" },
 
-// La première valeur correspond au joueur sans bonus, les suivantes aux niveaux 1 à 3.
-const recharges = [4000, 3000, 2500, 2000];
-const distancesDash = [120, 180, 240, 300];
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 2, icone: 34, nom: "Tir arrière", effet: "Une balle supplémentaire part dans ton dos" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 2, icone: 35, nom: "Tir lointain", effet: "Dégâts doublés si la cible est à 300 px ou plus du départ" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 3, icone: 36, nom: "Double détente", effet: "Tire deux balles vers la cible au lieu d’une" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 3, icone: 37, nom: "Balle lourde", effet: "Chaque impact immobilise sa cible pendant 0,4 s" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 4, icone: 38, nom: "Jugement", effet: "Dégâts doublés sur les ennemis à pleine vie" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 4, icone: 39, nom: "Rosace", effet: "Ajoute une couronne de 8 balles à chaque tir" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 5, icone: 40, nom: "Singularité", effet: "La balle principale attire les ennemis dans un rayon de 160 px" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "pistolet", rang: 5, icone: 41, nom: "Ricochet", effet: "Chaque balle rebondit une fois vers un autre ennemi" },
 
-function niveauMaximum(competence) {
-  // Lit le plafond déclaré dans la définition ; null signifie infini, surtout pour les boosts de stats.
-  return competence.niveauMax === undefined ? 1 : competence.niveauMax;
-}
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 2, icone: 42, nom: "Gros calibre", effet: "Double la taille des balles et repousse les cibles" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 2, icone: 43, nom: "Balles rapides", effet: "Double la vitesse des balles" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 3, icone: 44, nom: "Tir croisé", effet: "Ajoute deux balles en éventail" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 3, icone: 45, nom: "Givre", effet: "Chaque impact ralentit la cible de moitié pendant 2 s" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 4, icone: 46, nom: "Frénésie", effet: "Chaque cinquième salve inflige des dégâts triples" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 4, icone: 47, nom: "Saturation", effet: "Chaque dixième salve ajoute 12 balles autour de toi" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 5, icone: 48, nom: "Infinité", effet: "Les balles traversent tous les ennemis" },
+  { categorie: "capaciteArme", niveauMax: 1, arme: "minigun", rang: 5, icone: 49, nom: "Guidage", effet: "Les balles corrigent leur trajectoire vers la cible la plus proche" },
+];
 
-function estAuMaximum(competence, niveau) {
-  // Une capacité infinie n’est jamais au maximum, une capacité finie l’est à partir de son plafond.
-  const maximum = niveauMaximum(competence);
-  return maximum !== null && niveau >= maximum;
-}
+const catalogue = [...boosts, ...passives, ...capacites];
+const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Minigun" };
 
-function decrireEffet(competence, niveau) {
-  // Affiche le bonus total du niveau, sans additionner les anciens bonus.
-  if (niveau === 1) {
-    return competence.effet;
+function tirerRang(hasard, benediction, etat) {
+  // Répartit 10 000 tickets du commun au mythique. Bénédiction prend 55 tickets communs.
+  const tickets = benediction ? [4445, 3200, 1800, 445, 100, 10] : [4500, 3200, 1800, 445, 50, 5];
+  const bonus = multiplicateurEpicGacha(etat);
+  for (let rang = 3; rang < tickets.length; rang++) {
+    tickets[0] -= tickets[rang] * (bonus - 1);
+    tickets[rang] *= bonus;
   }
-  switch (competence.nom) {
-    case "Knockback":
-      return "+" + 50 * niveau + " % de vitesse de recul des ennemis";
-    case "Sprint":
-      return "+" + 15 * niveau + " % de vitesse";
-    case "Pas croisé":
-      return "+" + 25 * niveau + " % de vitesse en diagonale";
-    case "Recharge rapide":
-      return "Recharge du dash en " + (recharges[niveau] / 1000).toLocaleString("fr") + " s";
-    case "Bénédiction":
-      return "Chances relatives des légendaires et mythiques × " + (niveau + 1);
-    case "Dash prolongé":
-      return "Dash de " + distancesDash[niveau] + " px";
+  let ticket = Math.floor(hasard() * 10000);
+  for (let rang = 0; rang < tickets.length; rang++) {
+    if (ticket < tickets[rang]) return rang;
+    ticket -= tickets[rang];
   }
 }
 
-function tirerCompetences(arme, niveaux, hasard = Math.random, etat = null) {
-  // Propose jusqu’à trois compétences, dont deux de l’arme si possible.
-  // Le poids de chaque carte combine sa rareté et sa catégorie gacha (voir js/gacha.js).
+function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
+  // Regroupe les cartes disponibles avant de tirer trois raretés indépendantes.
+  if (!Array.isArray(armes)) armes = [armes];
+  const groupes = [[], [], [], [], [], []];
+  for (const carte of catalogue) {
+    if (carte.arme && !armes.includes(carte.arme)) continue;
+    if (estAuMaximum(carte, niveaux[carte.nom] || 0)) continue;
+    groupes[carte.rang].push(carte);
+  }
+
   const choix = [];
-
-  function piocher(liste, nombre, origine) {
-    // Tire les compétences selon leur poids et retire chaque choix de la liste.
-    const disponibles = [];
-    for (const competence of liste) {
-      const rang = competence.rang;
-      const niveau = niveaux[competence.nom] || 0;
-      if (estAuMaximum(competence, niveau)) {
-        continue;
-      }
-
-      const rarete = raretes[rang];
-      const tirage = poidsGachaCompetence(competence, origine, niveaux, etat);
-      disponibles.push({
-        nom: competence.nom,
-        niveau: niveau + 1,
-        effet: decrireEffet(competence, niveau + 1),
-        rarete: rarete,
-        poids: tirage.poids,
-        categorie: tirage.categorie,
-        rang: rang,
-      });
+  for (let i = 0; i < 3; i++) {
+    let rang = tirerRang(hasard, niveaux.Bénédiction, etat);
+    // Descend sans rendre les cartes rares plus fréquentes. Trois boosts communs restent cumulables.
+    while (groupes[rang].length === 0) {
+      rang--;
     }
-
-    for (let i = 0; i < nombre && disponibles.length > 0; i++) {
-      let total = 0;
-      for (const competence of disponibles) {
-        total += competence.poids;
-      }
-
-      let tirage = hasard() * total;
-      let index = 0;
-      while (index < disponibles.length - 1 && tirage >= disponibles[index].poids) {
-        tirage -= disponibles[index].poids;
-        index++;
-      }
-      choix.push(disponibles[index]);
-      disponibles.splice(index, 1);
+    const groupe = groupes[rang];
+    const poids = [];
+    let total = 0;
+    for (const carte of groupe) {
+      const valeur = poidsGachaCompetence(carte, carte.arme || "universelle", niveaux, etat).poids;
+      poids.push(valeur);
+      total += valeur;
     }
+    let ticket = hasard() * total;
+    let index = 0;
+    while (index < groupe.length - 1 && ticket >= poids[index]) {
+      ticket -= poids[index];
+      index++;
+    }
+    choix.push(groupe[index]);
+    groupe.splice(index, 1);
   }
-
-  if (arme === "epee") {
-    piocher(competencesEpee, 2, "epee");
-  } else if (Object.hasOwn(competencesParArme, arme)) {
-    piocher(competencesParArme[arme], 2, arme);
-  }
-
-  piocher(universelles, 3 - choix.length, "universelle");
   return choix;
+}
+
+function familleCarte(carte) {
+  // Identifie le type du bonus dans les choix et dans l’inventaire.
+  if (carte.gain) return carte.arme ? "Stat épée" : "Stat";
+  if (carte.arme) return nomsArmes[carte.arme];
+  return "Passive";
+}
+
+function decrireEffet(carte, quantite) {
+  // Montre le gain d’une carte au tirage et le cumul dans l’inventaire.
+  if (carte.nom === "Vitalité" && quantite === 1) return "+10 PV max et soin de 10 PV";
+  if (carte.gain) return "+" + carte.gain * quantite + " " + carte.stat;
+  return carte.effet;
 }
 
 function preparerCompetences(scene) {
   // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
-  const arme = scene.joueur.arme === "epee" ? competencesEpee : [];
-  scene.competences = niveaux;
   scene.etatGacha = creerEtatGacha();
+  scene.secondeVieUtilisee = false;
+  scene.competences = niveaux;
   let choixRestants = 0;
+  let passerTirage;
   const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
@@ -161,7 +157,7 @@ function preparerCompetences(scene) {
   choix.replaceChildren();
 
   function afficherInventaire(conteneur = acquises) {
-    // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
+    // Regroupe chaque compétence apprise sur une ligne avec son effet total.
     conteneur.replaceChildren();
     for (const objet of scene.armesPossedees) {
       const ligne = document.createElement("div");
@@ -170,85 +166,79 @@ function preparerCompetences(scene) {
       ligne.textContent = objet.nom + " · " + nomsCategoriesGacha.arme + " · " + rarete.nom + " · " + detailsArme(scene, objet);
       conteneur.append(ligne);
     }
-    for (const competence of [...universelles, ...arme]) {
+    for (const competence of catalogue) {
       const niveau = niveaux[competence.nom];
       if (niveau) {
         const ligne = document.createElement("div");
         const nom = document.createElement("strong");
         nom.style.color = raretes[competence.rang].couleur;
-        const maximum = niveauMaximum(competence);
-        nom.textContent = competence.nom + " · Niv. " + niveau + (maximum === null ? " (infini)" : "/" + maximum);
-        const categorie = nomsCategoriesGacha[categorieDeCompetence(competence)];
-        ligne.append(nom, " · " + categorie, decrireEffet(competence, niveau));
+        nom.textContent = competence.nom + " · " + familleCarte(competence) + " · " + raretes[competence.rang].nom;
+        if (competence.gain) nom.textContent += " ×" + niveau;
+        let effet = decrireEffet(competence, niveau);
+        if (competence.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";
+        ligne.append(nom, effet);
         conteneur.append(ligne);
       }
+    }
+    if (conteneur.childElementCount === 0) {
+      conteneur.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
     }
   }
   scene.afficherInventaire = afficherInventaire;
 
-  function choixSuivant() {
-    // Chaque niveau garde son propre tirage, même si plusieurs niveaux arrivent ensemble.
-    choix.replaceChildren();
-    while (choixRestants > 0) {
-      const offre = proposerArme(scene.etatGacha, scene.armesPossedees);
-      const cartes = tirerCompetences(scene.joueur.arme, niveaux, Math.random, scene.etatGacha);
-      if (offre) {
-        if (cartes.length === 3) {
-          cartes.splice(1, 1);
-        }
-        cartes.push(offre);
-      }
-      noterOffreGacha(scene.etatGacha, cartes);
-      if (cartes.length > 0) {
-        afficherChoix(cartes);
-        afficher(false);
-        return;
-      }
-      noterNiveauGacha(scene.etatGacha, false);
-      choixRestants--;
+  function apprendre(competence) {
+    // Ajoute une prise et applique immédiatement les points de vie gagnés.
+    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+    if (competence.id) {
+      scene.obtenirArme(competence);
+    } else {
+      niveaux[competence.nom] = (niveaux[competence.nom] || 0) + 1;
     }
-    if (menu.open) {
+    if (competence.nom === "Vitalité") {
+      scene.joueur.pvMax += competence.gain;
+      scene.joueur.pv += competence.gain;
+      dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+    }
+    choix.replaceChildren();
+    choixRestants--;
+    if (choixRestants > 0) {
+      afficher(false);
+    } else {
       menu.close();
     }
   }
 
   scene.proposerCompetences = (gains) => {
-    // Prépare une récompense pour chaque niveau gagné.
+    // Chaque niveau gagné donne un choix, même après avoir appris toutes les capacités.
     choixRestants = gains;
-    choixSuivant();
+    if (choixRestants > 0) {
+      afficher(false);
+    }
   };
 
-  function afficherChoix(cartes) {
-    // Distingue les nouvelles armes des compétences.
-    choix.classList.add("tirage");
-    for (const carte of cartes) {
-      const bouton = document.createElement("button");
-      const nom = document.createElement("strong");
-      if (carte.id) {
-        const rang = carte.rang;
-        nom.style.color = raretes[rang].couleur;
-        nom.textContent = carte.nom + " · " + raretes[rang].nom;
-        bouton.className = "carte-arme";
-        bouton.append(nom, "Ajouter aux armes · " + detailsArme(scene, carte));
-      } else {
-        nom.style.color = carte.rarete.couleur;
-        nom.textContent = carte.nom + " · " + carte.rarete.nom + " · Niv. " + carte.niveau;
-        bouton.append(nom, carte.effet);
-      }
+  function afficherChoix() {
+    // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
+    if (choix.childElementCount > 0) {
+      return;
+    }
+    const armes = scene.armesPossedees.map(arme => arme.id);
+    const cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
+    const offre = proposerArme(scene.etatGacha, scene.armesPossedees);
+    if (offre) cartes[2] = offre;
+    noterOffreGacha(scene.etatGacha, cartes);
+    for (const competence of cartes) {
+      const bouton = creerCarte(competence, scene);
       bouton.onclick = () => {
-        // Une seule des cartes proposées est validée pour ce niveau.
-        if (carte.id) {
-          scene.obtenirArme(carte);
-          noterNiveauGacha(scene.etatGacha, true);
-        } else {
-          niveaux[carte.nom] = carte.niveau;
-          noterNiveauGacha(scene.etatGacha, false);
+        // Un premier clic pendant le tirage révèle les trois cartes sans en choisir une.
+        if (choix.classList.contains("tirage")) {
+          passerTirage();
+          return;
         }
-        choixRestants--;
-        choixSuivant();
+        apprendre(competence);
       };
       choix.append(bouton);
     }
+    passerTirage = animerTirage(choix, cartes, scene.sound.context);
   }
 
   function afficher(voirInventaire) {
@@ -259,14 +249,15 @@ function preparerCompetences(scene) {
     basculer.hidden = choixRestants === 0;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
-      choix.classList.remove("tirage");
+      if (passerTirage) passerTirage();
       titre.textContent = "Inventaire";
       basculer.textContent = "Retour au choix";
       afficherInventaire();
     } else {
       palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
-      titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";
       basculer.textContent = "Inventaire (I)";
+      afficherChoix();
+      titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";
     }
     if (!menu.open) {
       scene.scene.pause();
