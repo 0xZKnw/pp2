@@ -1,0 +1,127 @@
+// Ligne de chaque vue dans les planches et position de l’épaule à l’écran, depuis le centre du personnage.
+const vuesCorps = {
+  "bas": { ligne: 0, x: 11, y: -4, derriere: false },
+  "bas-cote": { ligne: 1, x: 9, y: -5, derriere: false },
+  "cote": { ligne: 2, x: 5, y: -5, derriere: true },
+  "haut-cote": { ligne: 3, x: -6, y: -5, derriere: true },
+  "haut": { ligne: 4, x: -12, y: -4, derriere: true },
+};
+
+// Les huit directions, dans le sens des aiguilles d’une montre à partir de la droite.
+const vuesParDirection = ["cote", "bas-cote", "bas", "bas-cote", "cote", "haut-cote", "haut", "haut-cote"];
+
+// Une valeur toutes les 50 ms. 0 garde le personnage debout, 5 à 7 sont les images de la fente.
+const fenteSimple = [0, 5, 6, 7, 7, 7, 7, 6, 5, 0];
+const fenteFinale = [0, 0, 0, 0, 6, 7, 7, 7, 7, 6];
+const vitessePivot = 0.012; // En radians par milliseconde, soit un demi-tour en 260 ms.
+
+function creerCorps(scene) {
+  // Prépare une image de 64 × 64 pixels redessinée à chaque pose, à la place du personnage droit.
+  if (!scene.textures.exists("joueur-corps")) {
+    scene.textures.createCanvas("joueur-corps", 64, 64);
+  }
+  scene.corpsJoueur = scene.add.image(0, 0, "joueur-corps").setScale(2);
+  scene.faceCorps = 0;
+  // Le personnage d’origine reste la référence pour les animations et les collisions.
+  scene.joueur.setVisible(false);
+}
+
+function vueVers(angle) {
+  // Choisit la plus proche des huit directions. Les trois de gauche retournent le dessin.
+  const direction = Phaser.Math.Wrap(Math.round(angle / (Math.PI / 4)), 0, 8);
+  return { vue: vuesParDirection[direction], retourne: direction >= 3 && direction <= 5 };
+}
+
+function angleMoulinet(scene) {
+  // Au troisième coup, le personnage fait un tour sur lui-même puis rejoint l’angle de la frappe.
+  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || scene.tempsCoup >= dureeMoulinet) {
+    return 0;
+  }
+  const reste = 1 - scene.tempsCoup / dureeMoulinet;
+  return -scene.sensCoup * 2 * Math.PI * reste * reste;
+}
+
+function choisirPosture(scene, delta) {
+  // Réunit le dessin du corps, son inclinaison et son élan pour cet instant du coup.
+  const joueur = scene.joueur;
+  const tourComplet = scene.competences?.Excalibur;
+  const balayage = scene.sensCoup * angleDuCoup(scene.tempsCoup, tourComplet);
+  const moulinet = angleMoulinet(scene);
+  const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
+  const final = scene.coupCombo === 2 && !tourComplet;
+
+  // Dans une foule, la cible change sans cesse. Le corps pivote vers elle au lieu de se retourner d’un coup.
+  scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+
+  // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
+  let direction = scene.faceCorps;
+  if (enMarche) {
+    direction = Math.atan2(joueur.marcheY, joueur.marcheX);
+  }
+  if (!tourComplet) {
+    direction += 0.35 * balayage + moulinet;
+  }
+  const { vue, retourne } = vueVers(direction);
+
+  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(scene.tempsCoup / 50))];
+  let planche = joueur.texture.key;
+  let image = joueur.anims.currentFrame.index - 1;
+  if (!enMarche) {
+    // Debout sur la septième image de marche, puis en fente avec une jambe différente à chaque coup.
+    planche = "joueur-marche-sans-bras";
+    image = fente === 0 ? 6 : fente + (scene.sensCoup < 0 ? 8 : 0);
+  }
+  if (fente > 0) {
+    // La même image existe dans la planche de course, avec une foulée plus grande.
+    planche = "joueur-course-sans-bras";
+  }
+
+  // La tête suit le mouvement de la lame. L’élan jette tout le corps vers la cible au milieu du coup.
+  const angleTete = scene.faceCorps + balayage + moulinet;
+  const force = final ? 6 : 5;
+  let elan = 0;
+  if (!tourComplet) {
+    elan = (final ? 6 : 4) * Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
+  }
+  return {
+    vue, retourne, planche, image,
+    angleBras: scene.visee + balayage * (tourComplet ? 1 : 0.75) + moulinet,
+    angleLame: scene.visee + balayage + moulinet,
+    teteX: Math.round(force * Math.cos(angleTete)),
+    teteY: Math.round(Math.max(-2, force * Math.sin(angleTete))),
+    elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
+    elanY: 2 * Math.round(elan * Math.sin(scene.faceCorps)),
+  };
+}
+
+function decalageLigne(posture, ligne) {
+  // La tête bouge d’un bloc, puis le décalage diminue jusqu’aux pieds, qui restent au sol.
+  return Math.round(posture.teteX * Math.min(1, (47 - ligne) / 31));
+}
+
+function dessinerCorps(scene, posture) {
+  // Recopie le personnage ligne par ligne pour le pencher sans rendre ses pixels flous.
+  const texture = scene.textures.get("joueur-corps");
+  const pinceau = texture.getContext();
+  const cadre = scene.textures.getFrame(posture.planche, vuesCorps[posture.vue].ligne * 16 + posture.image);
+  const cote = posture.retourne ? -1 : 1;
+  pinceau.clearRect(0, 0, 64, 64);
+  pinceau.save();
+  if (posture.retourne) {
+    pinceau.translate(64, 0);
+    pinceau.scale(-1, 1);
+  }
+  // La tête et le buste gardent leur hauteur. Les jambes se plient ou s’étirent de la ligne 31 à la ligne 47.
+  const hauteurJambes = 17 - posture.teteY;
+  for (let y = posture.teteY; y < 48; y++) {
+    let ligne = y - posture.teteY;
+    if (ligne > 30) {
+      ligne = 31 + Math.floor((ligne - 31 + 0.5) * 17 / hauteurJambes);
+    }
+    const x = 16 + cote * decalageLigne(posture, ligne);
+    pinceau.drawImage(cadre.source.image, cadre.cutX, cadre.cutY + ligne, 32, 1, x, 8 + y, 32, 1);
+  }
+  pinceau.restore();
+  texture.refresh();
+  scene.corpsJoueur.setPosition(scene.joueur.x + posture.elanX, scene.joueur.y + posture.elanY);
+}

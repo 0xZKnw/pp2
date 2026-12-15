@@ -1,0 +1,128 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+
+const source = readFileSync("js/epee.js", "utf8") + "\n" + readFileSync("js/lame.js", "utf8");
+const coups = [];
+
+function noterCoup(scene, debut, fin) {
+  // Mémorise le secteur touché pendant une image.
+  coups.push([debut, fin]);
+}
+
+function ignorerDessin() {
+  // Le rendu est contrôlé séparément dans le parcours Chrome.
+}
+
+const jeu = runInNewContext(source + `
+  toucherEnnemis = noterCoup;
+  dessinerTrace = ignorerDessin;
+  ({ animerEpee, animerEntailles })`, { noterCoup, ignorerDessin });
+
+function imageDeTest() {
+  // Reproduit les quelques méthodes d’une image Phaser utilisées par les entailles.
+  return {
+    visible: false,
+    setVisible(visible) { this.visible = visible; return this; },
+    setPosition(x, y) { this.x = x; this.y = y; return this; },
+    setRotation(rotation) { this.rotation = rotation; return this; },
+    setScale(echelle) { this.echelle = echelle; return this; },
+    setFrame(numero) { this.numero = numero; return this; },
+  };
+}
+
+function sceneDeTest() {
+  // Prépare un joueur avec un ennemi à sa droite et les six images d’entailles.
+  coups.length = 0;
+  const scene = {
+    tempsCoup: 0, sensCoup: 1, coupCombo: 0, visee: 0, competences: {},
+    joueur: { x: 0, y: 0 }, ennemis: [{ x: 100, y: 0 }], epee: { setDepth: ignorerDessin }, entailles: [],
+  };
+  for (let i = 0; i < 6; i++) scene.entailles.push(imageDeTest());
+  return scene;
+}
+
+function compterVisibles(scene) {
+  // Compte les entailles affichées sur cette image.
+  return scene.entailles.filter(entaille => entaille.visible).length;
+}
+
+test("le combo enchaîne trois coups puis recommence, même avec des images lentes", () => {
+  // Compare un jeu fluide avec un jeu qui saute plusieurs coups sur la même image.
+  const scene = sceneDeTest();
+  const suite = [];
+  for (let i = 0; i < 7; i++) {
+    suite.push(scene.coupCombo);
+    for (let temps = 0; temps < 500; temps += 10) jeu.animerEpee(scene, 10);
+  }
+  assert.deepEqual(suite, [0, 1, 2, 0, 1, 2, 0]);
+  const lente = sceneDeTest();
+  jeu.animerEpee(lente, 2250);
+  assert.equal(lente.coupCombo, 1);
+  assert.equal(lente.tempsCoup, 250);
+});
+
+test("les trois coups frappent le même secteur que l’épée d’origine", () => {
+  // Le combo change le dessin, jamais la zone ni la durée des dégâts.
+  const scene = sceneDeTest();
+  const secteurs = [];
+  for (let i = 0; i < 3; i++) {
+    coups.length = 0;
+    jeu.animerEpee(scene, 500);
+    assert.equal(coups.length, 1);
+    secteurs.push(coups[0].map(Math.abs));
+  }
+  assert.deepEqual(secteurs[1], secteurs[0]);
+  assert.deepEqual(secteurs[2], secteurs[0]);
+});
+
+test("chaque coup ouvre trois entailles et les referme avant le coup suivant", () => {
+  // Suit chaque milliseconde des trois coups, avec et sans la Lame jumelle.
+  for (const jumelle of [0, 1]) {
+    const scene = sceneDeTest();
+    if (jumelle) scene.competences["Lame jumelle"] = 1;
+    for (scene.coupCombo = 0; scene.coupCombo < 3; scene.coupCombo++) {
+      const vues = new Set();
+      let maximum = 0;
+      for (scene.tempsCoup = 0; scene.tempsCoup < 500; scene.tempsCoup++) {
+        jeu.animerEntailles(scene);
+        maximum = Math.max(maximum, compterVisibles(scene));
+        for (const entaille of scene.entailles) if (entaille.visible) vues.add(entaille.numero);
+      }
+      assert.equal(maximum, jumelle ? 6 : 3);
+      assert.equal(vues.size, 8);
+      assert.equal(compterVisibles(scene), 0);
+    }
+  }
+});
+
+test("une entaille ouverte garde sa direction et passe au rouge pendant la rage", () => {
+  // Change la cible en plein coup, puis active la rage.
+  const scene = sceneDeTest();
+  scene.tempsCoup = 130;
+  jeu.animerEntailles(scene);
+  const rotation = scene.entailles[0].rotation;
+  scene.visee = Math.PI;
+  scene.rage = 1;
+  scene.tempsCoup = 180;
+  jeu.animerEntailles(scene);
+  assert.equal(scene.entailles[0].rotation, rotation);
+  assert.equal(scene.entailles[0].numero, 8 + 2);
+  assert.ok(scene.entailles[1].x < 0);
+});
+
+test("les entailles disparaissent avec Excalibur et pendant le retour dans le temps", () => {
+  // Excalibur a son propre sillage et le retour dans le temps n’attaque pas.
+  const scene = sceneDeTest();
+  scene.tempsCoup = 250;
+  jeu.animerEntailles(scene);
+  assert.equal(compterVisibles(scene), 3);
+  scene.rembobinage = true;
+  jeu.animerEntailles(scene);
+  assert.equal(compterVisibles(scene), 0);
+  scene.rembobinage = false;
+  scene.competences.Excalibur = 1;
+  jeu.animerEntailles(scene);
+  assert.equal(compterVisibles(scene), 0);
+});

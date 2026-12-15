@@ -24,7 +24,7 @@ function positionnerPrairie(scene) {
 }
 
 function preload() {
-  // Charge les personnages, le sol, les cristaux, l’épée et les images du boss.
+  // Charge les personnages, le sol, les cristaux, l’épée, ses entailles et les images du boss.
   this.load.image("colosse-cuivre", "assets/images/colosse-cuivre.png");
   this.load.image("aeronef-boss", "assets/images/aeronef-boss.png");
   this.load.image("boule-vapeur", "assets/images/boule-vapeur.png");
@@ -40,14 +40,13 @@ function preload() {
     frameWidth: 32,
     frameHeight: 48,
   });
-  this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
-    frameWidth: 32,
-    frameHeight: 48,
-  });
-  this.load.spritesheet("joueur-course", "assets/images/joueur-course.png", {
-    frameWidth: 32,
-    frameHeight: 48,
-  });
+  // Le bras mécanique a sa propre planche pour suivre la lame dans toutes les directions.
+  for (const action of ["marche", "course"]) {
+    const planche = "joueur-" + action + "-sans-bras";
+    this.load.spritesheet(planche, "assets/images/" + planche + ".png", { frameWidth: 32, frameHeight: 48 });
+  }
+  this.load.spritesheet("joueur-bras", "assets/images/joueur-bras.png", { frameWidth: 44, frameHeight: 44 });
+  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 76, frameHeight: 13 });
 }
 
 function retirerToilesIllisibles() {
@@ -109,6 +108,7 @@ function create(options) {
   preparerActives(this);
   preparerExperience(this);
   creerMarche(this);
+  creerLame(this);
   this.ennemis = [];
   this.projectiles = [];
   // Les impacts partagent la même animation, même après une nouvelle partie.
@@ -169,7 +169,7 @@ function declencherMort(scene) {
     objet.image.setVisible(false);
     objet.garde?.setVisible(false);
   }
-  for (const image of [...scene.fantomes, ...scene.tirsAllies]) image.setVisible(false);
+  for (const image of [...scene.fantomes, ...scene.tirsAllies, ...scene.entailles]) image.setVisible(false);
 
   function terminer() {
     // Rétablit les commandes pour la prochaine partie et ouvre le bilan.
@@ -196,6 +196,8 @@ function declencherMort(scene) {
     if (objet.anims) objet.anims.pause();
   }
   scene.epee.setVisible(false);
+  scene.bras.setVisible(false);
+  scene.corpsJoueur.setVisible(false);
   if (scene.lameJumelle) scene.lameJumelle.setVisible(false);
   const voile = scene.add.rectangle(joueur.x, joueur.y, camera.width * 2, camera.height * 2, 0x100b32)
     .setDepth(20).setAlpha(0);

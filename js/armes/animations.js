@@ -81,26 +81,13 @@ function sillageExcalibur(scene, rotation, rayon, decalage) {
   }
 }
 
-function dessinerTrace(scene, angle, longueur) {
-  // Suit le fil de chaque lame, y compris lors de l’inversion et des tours complets.
-  const rotation = scene.epee.rotation;
-  const sens = scene.sensCoup;
-  const rayon = distancePoignee(angle) + longueurLame(scene);
+function dessinerTrace(scene, angle) {
+  // Suit les tours d’Excalibur et des Lames fantômes. Les entailles des coups simples sont dans lame.js.
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
-  const alpha = Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
-  for (const decalage of scene.lameJumelle ? [0, Math.PI] : [0]) {
-    const a = rotation + decalage;
-    if (scene.competences?.Excalibur) {
-      sillageExcalibur(scene, a, rayon, decalage);
-      continue;
-    }
-    croissant(scene, a, sens * longueur, rayon, 37, couleurs, alpha);
-    for (let i = 1; i <= 7; i++) {
-      const b = a - sens * longueur * i / 7;
-      const r = rayon - 6 - (i * 13) % 38;
-      const x = scene.joueur.x + r * Math.cos(b);
-      const y = scene.joueur.y + r * Math.sin(b);
-      pointe(scene.trace, x, y, b - sens * 1.77, 18 - i * 2, 2, 0xe7fbff, alpha);
+  if (scene.competences?.Excalibur) {
+    const rayon = distancePoignee(angle) + longueurLame(scene);
+    for (const decalage of scene.lameJumelle ? [0, Math.PI] : [0]) {
+      sillageExcalibur(scene, scene.epee.rotation + decalage, rayon, decalage);
     }
   }
   for (const lame of scene.fantomes || []) {
