@@ -425,6 +425,13 @@ async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
   await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "infini"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier('document.activeElement.id === "normal"');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('difficulte.hidden && document.activeElement === infini');
+  await appuyer("Enter", "Enter", 13);
+  await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier('document.activeElement.id === "enfer"');
   await verifier("musiqueMenu.loop && !musiqueMenu.paused && musiqueMenu.currentTime > 0");
   await verifier("sonSurvol.currentTime > 0");
@@ -623,6 +630,11 @@ async function partie(nombre) {
   // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
   await clic("infini");
+  await verifier('!difficulte.hidden && !infini.offsetWidth && !musiqueMenu.paused');
+  await clic("retour-difficulte");
+  await verifier('difficulte.hidden && document.activeElement === infini');
+  await clic("infini");
+  await clic("normal");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
   assert.equal(await lire("partieTest.enfer"), false);
   assert.equal(await lire("partieTest.ennemis.length"), 4);

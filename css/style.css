@@ -104,6 +104,20 @@ h1 img {
   font-size: 1.28em;
 }
 
+#accueil button[hidden] {
+  display: none;
+}
+
+#titre-difficulte {
+  margin-bottom: 2.5dvh;
+  font-size: 1.55em;
+}
+
+#difficulte #retour-difficulte {
+  width: 7em;
+  font-size: 1em;
+}
+
 /* Les ombres décalées dessinent les coins carrés et le relief des boutons. */
 button {
   --haut: #8177c4;
