@@ -30,13 +30,13 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
 
 test("les boosts restent cumulables et un tirage peut donner trois stats", () => {
   // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
-  const { boosts, passives, capacites } = runInNewContext(source + "\n({ boosts, passives, capacites })");
+  const { boosts, passives, actives, capacites } = runInNewContext(source + "\n({ boosts, passives, actives, capacites })");
   const prises = {};
   for (const carte of boosts) {
     assert.ok(carte.rang >= 0 && carte.rang <= 2 && carte.gain > 0);
     prises[carte.nom] = 1000;
   }
-  for (const carte of [...passives, ...capacites]) {
+  for (const carte of [...passives, ...actives, ...capacites]) {
     assert.ok(carte.rang >= 2 && carte.rang <= 5 && !carte.gain && carte.effet);
     prises[carte.nom] = 1;
   }
@@ -51,14 +51,14 @@ test("les boosts restent cumulables et un tirage peut donner trois stats", () =>
 
 test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
   // Teste chaque sous-ensemble d’un rang, avec les autres rangs libres ou déjà acquis.
-  const { passives, capacites } = runInNewContext(source + "\n({ passives, capacites })");
+  const { passives, actives, capacites } = runInNewContext(source + "\n({ passives, actives, capacites })");
   for (const arme of ["epee", "pistolet", "minigun"]) {
-    const uniques = [...passives, ...capacites.filter(carte => carte.arme === arme)];
+    const uniques = [...passives, ...actives, ...capacites.filter(carte => carte.arme === arme)];
     assert.equal(passives.length, 15);
-    assert.equal(new Set(uniques.map(carte => carte.nom)).size, 23);
+    assert.equal(new Set(uniques.map(carte => carte.nom)).size, 36);
     for (const rang of [2, 3, 4, 5]) {
       const groupe = uniques.filter(carte => carte.rang === rang);
-      assert.equal(groupe.length, [7, 6, 6, 4][rang - 2]);
+      assert.equal(groupe.length, [11, 10, 10, 5][rang - 2]);
       for (let masque = 0; masque < 2 ** groupe.length; masque++) {
         for (const autresAcquis of [false, true]) {
           const prises = {};
@@ -340,8 +340,8 @@ test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
 });
 
 test("Ruée reste peu commune et cumulable sans plafond", () => {
-  // Tire les trois cartes peu communes après quatre prises.
-  const choix = tirer("epee", { Ruée: 4 }, hasardFixe(0.5));
+  // Sélectionne trois des quatre cartes peu communes, dont Ruée après quatre prises.
+  const choix = tirer("epee", { Ruée: 4 }, hasardFixe(0.46));
   assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 1]);
   const ruee = choix.find(carte => carte.nom === "Ruée");
   assert.equal(ruee.gain, 25);
@@ -426,14 +426,14 @@ test("Élan soigne une fois et Esquive protège jusqu’à la fin du dash", () =
 test("chaque compétence a une icône distincte dans la planche de 24 px", () => {
   // Contrôle toutes les cases et les dimensions réelles du PNG.
   const png = readFileSync("assets/images/rouleaux.png");
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 120]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 168]);
   const cartes = runInNewContext(source + "\ncatalogue");
   const indices = new Set();
   for (const carte of cartes) {
-    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 50);
+    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 65);
     indices.add(carte.icone);
   }
-  assert.equal(indices.size, 50);
+  assert.equal(indices.size, 65);
   assert.equal(cartes.length, indices.size);
 });
 
@@ -454,6 +454,16 @@ test("les cartes affichent leur catégorie et leur arme liée, sans symbole déc
   }
 });
 
+test("une carte plus rare finit toujours après une carte moins rare", () => {
+  // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
+  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
+  assert.equal(durees.length, 6);
+  assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
+  for (let rang = 1; rang < durees.length; rang++) {
+    assert.ok(durees[rang - 1] + 170 < durees[rang]);
+  }
+});
+
 test("chaque arme possédée débloque ses huit capacités dans le même tirage", () => {
   // Compare les quatre inventaires possibles avec l’épée de départ.
   const capacites = runInNewContext(source + "\ncapacites");
@@ -470,5 +480,17 @@ test("chaque arme possédée débloque ses huit capacités dans le même tirage"
     }
     const attendues = capacites.filter(carte => armes.includes(carte.arme));
     assert.deepEqual(vues, new Set(attendues.map(carte => carte.nom)));
+  }
+});
+
+test("les cartes décrivent chaque gain et le cumul exact des boosts", () => {
+  // Vérifie le texte final du tirage et le cumul affiché dans l’inventaire.
+  const { catalogue, decrireEffet } = runInNewContext(source + "\n({ catalogue, decrireEffet })");
+  for (const carte of catalogue) {
+    const description = decrireEffet(carte, 1);
+    assert.ok(description.length > 10);
+    assert.doesNotMatch(description, /undefined|NaN|\{n\}/);
+    if (carte.gain) assert.ok(decrireEffet(carte, 3).includes(String(carte.gain * 3)), carte.nom);
+    if (carte.recharge) assert.ok(description.includes(carte.recharge + " s"));
   }
 });

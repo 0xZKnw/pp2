@@ -734,7 +734,11 @@ dialog footer button:hover, dialog footer button:focus-visible {
   outline: 3px solid #ffcd56;
 }
 
-@media (max-width: 880px) {
+@media (min-width: 701px) and (max-width: 880px) {
+  #progression { width: calc(100vw - 420px); }
+}
+
+@media (max-width: 700px) {
   #progression {
     bottom: 76px;
   }
@@ -792,7 +796,7 @@ dialog:has(#choix:not([hidden])) {
   text-shadow: 0 2px #191232;
 }
 
-#choix button:hover, #choix button:focus-visible {
+body:not(.au-clavier) #choix button:hover, #choix button:focus-visible, body.au-clavier #choix button:focus {
   z-index: 1;
   outline: 3px solid #ffcd56;
   outline-offset: 3px;
@@ -854,7 +858,7 @@ dialog:has(#choix:not([hidden])) {
 .bande span {
   margin: auto;
   aspect-ratio: 1;
-  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 500%;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
   image-rendering: pixelated;
   filter: drop-shadow(0 3px #120d2b);
 }
@@ -864,6 +868,7 @@ dialog:has(#choix:not([hidden])) {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  image-rendering: pixelated;
 }
 
 #choix .cumul {
@@ -1008,11 +1013,93 @@ dialog:has(#choix:not([hidden])) {
   #choix i { left: 2.8em; top: 50%; }
 }
 
+@media (max-width: 700px) and (max-height: 720px) {
+  dialog:has(#choix:not([hidden])) { font-size: 16px; padding: .6em; }
+  #choix:not([hidden]) { gap: .85em; margin-top: .75em; }
+  #choix button { padding: .35em .5em; }
+  #choix ~ footer { margin-top: .8em; }
+}
+
 @media (max-height: 520px) and (min-width: 701px) {
   dialog:has(#choix:not([hidden])) { padding: .5em 1.2em; font-size: 16px; }
   #choix:not([hidden]) { margin-top: .75em; }
   #titre { font-size: 1.35em; margin-bottom: .35em; }
-  #choix button { --fenetre: 3.8em; }
+  #choix button { --fenetre: 3.8em; padding-block: .3em; }
   #choix strong { margin-top: .25em; }
   #choix ~ footer { margin-top: .8em; }
+}
+
+#actives {
+  position: fixed;
+  z-index: 1;
+  bottom: 69px;
+  left: calc(50% - 94px + var(--demi-armes, 16px));
+  display: flex;
+  gap: 5px;
+  font-size: 22px;
+}
+
+#actives span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  width: 53px;
+  height: 42px;
+  background: #211d51;
+  border: 2px solid #9687db;
+  box-shadow: 0 3px #120d2b;
+}
+
+#actives span:not([title]), #actives span[title=""] {
+  justify-content: center;
+  padding: 0 2px;
+  color: #b6ace2;
+}
+
+#actives i {
+  width: 38px;
+  height: 38px;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
+  image-rendering: pixelated;
+}
+
+#actives b:not(:empty) {
+  position: absolute;
+  inset: 0 0 0 14px;
+  background: #181335bd;
+  display: grid;
+  place-items: center;
+  font-weight: normal;
+  font-size: 27px;
+}
+
+.affectation {
+  display: block;
+  margin-top: .3em;
+}
+
+.affectation button {
+  display: inline-block;
+  width: 2em;
+  margin: 0 .15em;
+  padding: .12em;
+  font-size: 1em;
+}
+
+.affectation [aria-pressed="true"] {
+  background: #ffda71;
+  color: #211d51;
+}
+
+@media (max-width: 700px) {
+  #actives { bottom: 127px; }
+}
+
+@media (max-width: 620px) {
+  #actives {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 176px;
+  }
 }

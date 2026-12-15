@@ -32,12 +32,12 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
     assert.ok(!noms.has(entree.nom), "doublon : " + entree.nom);
     noms.add(entree.nom);
   }
-  // Aucune active pour l'instant : une active sera un bouton acquis, il n'y en a pas dans les exemples.
   assert.deepEqual(comptes, {
     arme: 11,
     capaciteArme: 24,
     passive: 15,
-    boostStat: 11,
+    active: 13,
+    boostStat: 13,
   });
 });
 

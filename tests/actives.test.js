@@ -1,0 +1,221 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
+
+const source = ["competences", "tirage", "ennemis", "actives"].map(nom => {
+  // Charge les mêmes scripts classiques que le navigateur.
+  return readFileSync("js/" + nom + ".js", "utf8");
+}).join("\n");
+function ignorer() {
+  // Remplace uniquement le son et le dessin hors navigateur.
+}
+const jeu = runInNewContext(source + `
+  ({ actives, equiperActive, lancerActive, avancerActives, memoriser, infligerDegatsJoueur, mettreAJourProjectiles })
+`, {
+  placerIcone: ignorer, sonActive: ignorer, sonImpact: ignorer, noteTirage: ignorer,
+  dessinerActives: ignorer, dessinerBarreVie: ignorer,
+});
+function personnage(x, y) {
+  // Fournit les propriétés utilisées par le combat et le rembobinage.
+  return {
+    x, y, pv: 10000, pvMax: 10000, displayWidth: 20, displayHeight: 20,
+    setPosition(X, Y) {
+      // Reproduit le déplacement immédiat de Phaser.
+      this.x = X;
+      this.y = Y;
+    },
+  };
+}
+
+function partie() {
+  // Repart d’une scène vide pour chaque essai.
+  const scene = {
+    joueur: personnage(0, 0), ennemis: [], projectiles: [], equipees: [], casesActives: [],
+    tempsSurvie: 0, historique: [], prochainSouvenir: 0, numeroTemps: 0,
+    competences: {}, recharges: {}, sorts: [], sound: {}, fantomes: [], armesActives: [],
+    trace: { clear: ignorer }, telegraphes: { clear: ignorer }, scale: { width: 800, height: 600 },
+  };
+  for (let i = 0; i < 3; i++) {
+    scene.casesActives.push({ style: {}, firstElementChild: { style: {} }, lastElementChild: {} });
+  }
+  return scene;
+}
+
+test("les 66 924 affectations possibles de trois actives conservent les recharges et évitent les doublons", () => {
+  // Parcourt 13 × 12 × 11 triplets ordonnés, 13 choix et trois touches.
+  const scene = partie();
+  const liste = jeu.actives;
+  assert.equal(liste.length, 13);
+  for (const carte of liste) scene.recharges[carte.nom] = carte.recharge * 1000;
+  let essais = 0;
+  for (const a of liste) for (const e of liste) for (const r of liste) {
+    if (a === e || a === r || e === r) continue;
+    for (const carte of liste) for (let place = 0; place < 3; place++) {
+      scene.equipees = [a, e, r];
+      const avant = scene.equipees.indexOf(carte);
+      const ancienne = scene.equipees[place];
+      jeu.equiperActive(scene, carte, place);
+      assert.equal(scene.equipees[place], carte);
+      if (avant >= 0) assert.equal(scene.equipees[avant], ancienne);
+      assert.equal(new Set(scene.equipees).size, 3);
+      assert.equal(scene.casesActives[place].lastElementChild.textContent, String(carte.recharge));
+      essais++;
+    }
+  }
+  assert.equal(essais, 66924);
+});
+
+test("sans cible le feu reste prêt, avec cible un seul lancement applique l’impact et six brûlures", () => {
+  // Double la vitesse de recharge et augmente les dégâts de 30 %.
+  const scene = partie();
+  const feu = jeu.actives[0];
+  scene.competences = { Concentration: 10, Amplification: 2 };
+  jeu.lancerActive(scene, feu);
+  assert.equal(scene.sorts.length, 0);
+  const cible = personnage(50, 0);
+  scene.ennemis.push(cible);
+  jeu.lancerActive(scene, feu);
+  jeu.lancerActive(scene, feu);
+  assert.equal(scene.sorts.length, 1);
+  jeu.avancerActives(scene, 100);
+  assert.equal(cible.pv, 9844);
+  jeu.avancerActives(scene, 2899);
+  assert.equal(scene.recharges[feu.nom], 2);
+  jeu.avancerActives(scene, 101);
+  assert.equal(scene.recharges[feu.nom], 0);
+  assert.ok(Math.abs(cible.pv - (10000 - 228 * 1.3)) < 1e-8);
+  assert.equal(scene.sorts.length, 0);
+});
+
+test("Time Travel remonte quatre secondes, restaure les meilleurs PV et frappe une fois à l’écran", () => {
+  // Vérifie aussi les deux limites temporelles et la cible juste hors écran.
+  const scene = partie();
+  const voyage = jeu.actives.find(carte => {
+    // Sélectionne le voyage indépendamment de l’ordre du catalogue.
+    return carte.nom === "Time Travel";
+  });
+  assert.equal(voyage.rang, 5);
+  assert.equal(jeu.actives[11].rang, 4);
+  const cible = personnage(410, 0);
+  const dehors = personnage(411, 0);
+  scene.ennemis.push(cible, dehors);
+  for (let i = 0; i <= 90; i++) {
+    scene.tempsSurvie = i * 50;
+    scene.joueur.x = i;
+    scene.joueur.pv = 100 - i;
+    if (i < 90) jeu.memoriser(scene);
+  }
+  jeu.lancerActive(scene, voyage);
+  jeu.avancerActives(scene, 1499);
+  assert.ok(scene.rembobinage && scene.invincible);
+  jeu.avancerActives(scene, 1);
+  assert.equal(scene.rembobinage, false);
+  assert.equal(scene.joueur.x, 10);
+  assert.equal(scene.joueur.pv, 90);
+  assert.equal(scene.sorts[0].soin, 80);
+  assert.equal(scene.sorts[0].points.length, 6);
+  jeu.infligerDegatsJoueur(scene.joueur, 100, 0, 0, 0, scene);
+  assert.equal(scene.joueur.pv, 90);
+  jeu.avancerActives(scene, 5149);
+  const avant = cible.pv;
+  const loin = dehors.pv;
+  jeu.avancerActives(scene, 1);
+  jeu.avancerActives(scene, 1050);
+  assert.equal(cible.pv, avant - 3000);
+  assert.equal(dehors.pv, loin);
+  assert.equal(scene.invincible, false);
+  assert.equal(scene.sorts.length, 0);
+});
+
+test("Arrêt du temps suspend les tirs ennemis pendant cinq secondes", () => {
+  // Une fois l’effet terminé, le même projectile reprend sa trajectoire.
+  const scene = partie();
+  const tir = personnage(300, 0);
+  Object.assign(tir, { vx: -100, vy: 0, distanceParcourue: 0 });
+  scene.projectiles.push(tir);
+  jeu.lancerActive(scene, jeu.actives[10]);
+  jeu.avancerActives(scene, 4999);
+  jeu.mettreAJourProjectiles(scene, 500, 4999);
+  assert.equal(tir.x, 300);
+  jeu.avancerActives(scene, 1);
+  jeu.mettreAJourProjectiles(scene, 500, 5000);
+  assert.equal(tir.x, 250);
+});
+
+test("le trou noir aspire puis frappe une seule fois jusqu’au bord de l’explosion", () => {
+  // Place deux cibles à un pixel de part et d’autre de la limite avant la détonation.
+  const scene = partie();
+  const centre = personnage(200, 0);
+  const bord = personnage(510, 0);
+  const dehors = personnage(511, 0);
+  scene.ennemis.push(centre, bord, dehors);
+  jeu.lancerActive(scene, jeu.actives[8]);
+  jeu.avancerActives(scene, 100);
+  assert.equal(bord.x, 479);
+  jeu.avancerActives(scene, 2899);
+  assert.equal(bord.pv, 10000);
+  bord.x = 480;
+  dehors.x = 481;
+  jeu.avancerActives(scene, 1);
+  assert.equal(scene.sorts[0].impact, 3000);
+  jeu.avancerActives(scene, 800);
+  assert.deepEqual([centre.pv, bord.pv, dehors.pv], [9450, 9450, 10000]);
+  assert.equal(scene.sorts.length, 0);
+});
+
+test("l’éclair frappe six cibles distinctes et les huit météorites touchent une cible isolée", () => {
+  // Contrôle le nombre exact d’impacts avec des pas de temps différents.
+  for (const pas of [16, 33, 100]) {
+    const scene = partie();
+    for (let i = 1; i <= 7; i++) scene.ennemis.push(personnage(i * 42, 0));
+    jeu.lancerActive(scene, jeu.actives[2]);
+    for (let t = 0; t < 1500; t += pas) jeu.avancerActives(scene, pas);
+    assert.deepEqual(scene.ennemis.map(cible => cible.pv), [9820, 9820, 9820, 9820, 9820, 9820, 10000]);
+    scene.ennemis = [personnage(100, 0)];
+    jeu.lancerActive(scene, jeu.actives[5]);
+    for (let t = 0; t < 3200; t += pas) jeu.avancerActives(scene, pas);
+    assert.equal(scene.ennemis[0].pv, 10000 - 8 * 165);
+  }
+});
+
+test("la charge couvre trois couloirs et ne touche chaque ennemi qu’une fois", () => {
+  // Place une quatrième cible juste à l’extérieur du front de la charge.
+  const scene = partie();
+  for (const y of [0, -160, 160, 161]) scene.ennemis.push(personnage(200, y));
+  jeu.lancerActive(scene, jeu.actives[4]);
+  for (let i = 0; i < 50; i++) jeu.avancerActives(scene, 20);
+  assert.deepEqual(scene.ennemis.map(cible => cible.pv), [9760, 9760, 9760, 10000]);
+  assert.equal(scene.ennemis[0].reculRestant, 350);
+});
+
+test("Apocalypse, Égide et Berserker se combinent avec trois durées indépendantes", () => {
+  // L’explosion bénéficie de la rage et respecte le bord vertical de l’écran.
+  const scene = partie();
+  scene.ennemis.push(personnage(200, 300), personnage(200, 301));
+  for (const index of [6, 7, 11]) jeu.lancerActive(scene, jeu.actives[index]);
+  jeu.avancerActives(scene, 2299);
+  assert.equal(scene.ennemis[0].pv, 10000);
+  jeu.avancerActives(scene, 1);
+  assert.deepEqual(scene.ennemis.map(cible => cible.pv), [7600, 10000]);
+  assert.ok(scene.invincible && scene.rage);
+  jeu.avancerActives(scene, 700);
+  assert.ok(!scene.invincible && scene.rage);
+  jeu.avancerActives(scene, 2000);
+  assert.ok(!scene.rage);
+});
+
+test("le rembobinage suit le temps écoulé entre deux positions même sur des images irrégulières", () => {
+  // La trajectoire reste continue à chaque milliseconde entre quatre relevés.
+  const trajet = runInNewContext(source + "\ntrajetPasse");
+  const passe = [0, 51, 117, 200].map(date => {
+    // Simule une vitesse constante dans les deux directions.
+    return { date, x: date * 2, y: 200 - date };
+  });
+  for (let t = 0; t <= 200; t++) {
+    const point = trajet(passe, t / 200);
+    assert.ok(Math.abs(point.x - 2 * t) < 1e-8);
+    assert.ok(Math.abs(point.y - (200 - t)) < 1e-8);
+  }
+  assert.equal(trajet([passe[0]], 1).x, 0);
+});

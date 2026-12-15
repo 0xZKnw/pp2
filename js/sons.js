@@ -138,3 +138,35 @@ function sonRevelation(audio, rang) {
     if (rang >= 4) noteTirage(audio, notes[i], 0.75, 0.085, retard + 0.15, "sine");
   }
 }
+
+function sonImpact(scene) {
+  // Superpose une percussion grave et une descente rapide au moment du choc.
+  for (let i = 0; i < 7; i++) {
+    noteTirage(scene.sound.context, 180 - i * 22, 0.33, 0.16, i * 0.026, "triangle");
+  }
+}
+
+function sonActive(scene, carte) {
+  // Chaque pouvoir possède une phrase musicale jouée au volume des effets.
+  const motifs = {
+    "Boule de feu": [185, 247, 370, 494, 740],
+    "Nova de glace": [1047, 1568, 2093, 1319, 1568, 2093],
+    "Éclair en chaîne": [880, 110, 1760],
+    "Tornade": [262, 330, 392, 523, 392, 330, 262, 330],
+    "Vague de mammouths": [98, 73, 98, 73, 123, 82, 147, 98],
+    "Pluie de météorites": [784, 659, 523, 392, 330, 262],
+    "Berserker": [110, 110, 165, 220, 247, 330],
+    "Égide": [440, 554, 659, 880, 1109, 1319],
+    "Trou noir": [523, 494, 392, 330, 247, 196, 123, 98, 65],
+    "Armée d’ombres": [147, 220, 294, 349, 440, 587],
+    "Arrêt du temps": [1175, 587, 1175, 587, 294],
+    "Apocalypse": [131, 196, 262, 330, 392, 523, 659, 784, 1047, 1568],
+    "Time Travel": [1568, 1175, 988, 784, 587, 494, 392, 294, 196, 98, 196, 392, 494, 587, 784, 988, 1175, 1568],
+  };
+  const notes = motifs[carte.nom];
+  for (let i = 0; i < notes.length; i++) {
+    const retard = i * (carte.rang >= 4 ? 0.15 : 0.085);
+    noteTirage(scene.sound.context, notes[i], 0.35, 0.09, retard, "square");
+    noteTirage(scene.sound.context, notes[i] / 2, 0.6, 0.16, retard, "triangle");
+  }
+}

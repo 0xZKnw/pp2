@@ -137,6 +137,7 @@ function animerEnnemis(ennemis, joueur) {
       continue;
     }
     const distance = Math.hypot(ennemi.x - sprite.x, ennemi.y - sprite.y);
+    if (joueur.scene?.tempsFige && distance === 0) continue;
     const pixelsParPose = ennemi.vitesse * ennemi.dureeImage / 1000;
     if (pixelsParPose > 0) {
       ennemi.pose = (ennemi.pose + distance / pixelsParPose) % 16;
@@ -164,6 +165,7 @@ function blesserEnnemi(ennemi, degats, scene) {
     return false;
   }
   const bonus = scene.competences;
+  if (scene.rage) degats *= 2;
   if (bonus?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) degats *= 2;
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
@@ -337,6 +339,7 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 
   for (const ennemi of ennemis) {
+    if (ennemi.gelFin > scene?.tempsSurvie) continue;
     const gele = ennemi.givreRestant > 0;
     if (gele) ennemi.givreRestant -= delta;
     if (ennemi.arretRestant > 0) {
@@ -404,7 +407,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   let y = 0;
   for (const ennemi of ennemis) {
     // Le déplacement forcé a déjà été traité dans deplacerEnnemis.
-    if (ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
+    if (ennemi.gelFin > joueur.scene?.tempsSurvie || ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
 
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
@@ -427,6 +430,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
+  if (scene.invincible) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.min(8, degats);
   joueur.pv = Math.max(0, joueur.pv - degats);
@@ -466,11 +470,12 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
 
 // Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
 function verifierContactEnnemis(joueur, ennemis, temps, scene) {
-  if (typeof joueur.pv !== "number" || temps < joueur.prochainDegat) {
+  if (scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) {
     return false;
   }
 
   for (const ennemi of ennemis) {
+    if (ennemi.gelFin > scene?.tempsSurvie) continue;
     const margeX = Math.abs(joueur.x - ennemi.x) - ecartMinimum(joueur, ennemi, "x");
     const margeY = Math.abs(joueur.y - ennemi.y) - ecartMinimum(joueur, ennemi, "y");
     if (margeX <= 1 && margeY <= 1) {
@@ -483,7 +488,7 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
 
 // Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
 function mettreAJourProjectiles(scene, delta, temps) {
-  if (!scene.projectiles) {
+  if (scene.tempsFige || !scene.projectiles) {
     return false;
   }
 

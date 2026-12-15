@@ -257,7 +257,7 @@ async function verifierCapacites() {
     scene.armeTir.destroy();
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [11, 150, 374, 0, 3, 50, 4, 308, 434, 0]);
+  assert.deepEqual(bilan, [11, 150, 399, 0, 3, 50, 4, 333, 434, 0]);
 }
 
 async function verifierCombinaisons() {
@@ -313,12 +313,12 @@ async function verifierCombinaisons() {
     return mesures;
   })()`);
   assert.deepEqual(bilan, {
-    epee: [440, 440, 360, 9],
-    impact: [380, 400, 80, Math.PI / 2],
-    ricochet: [410, 0],
-    minigun: [2000, 150, 370, 400],
+    epee: [464, 464, 360, 9],
+    impact: [425, 400, 80, Math.PI / 2],
+    ricochet: [434, 0],
+    minigun: [2000, 150, 415, 424],
     saturation: [13, 0],
-    supernova: [170, 400],
+    supernova: [215, 424],
   });
 }
 
@@ -540,6 +540,44 @@ async function verifierEnfer() {
   await verifier('!document.querySelector("#menu").hidden');
 }
 
+async function verifierActives() {
+  // Gagne quatre cartes au tirage, vérifie la réserve et échange deux touches en pause.
+  await lire(`window.numeroActive = 0;
+    proposerArme = function () {
+      // Vérifie aussi une texture de mêlée issue d’un PNG local à chaque offre.
+      return catalogueArmes.find(arme => arme.id === "katana");
+    };
+    tirerCompetences = function () {
+      // Propose trois choix déterministes dont une active différente à chaque palier.
+      return [actives[numeroActive++], boosts[0], boosts[1]];
+    };
+    partieTest.proposerCompetences(4);`);
+  await verifier('partieTest.scene.isPaused()');
+  for (let i = 0; i < 4; i++) {
+    assert.ok(await lire('document.querySelector(".carte-arme canvas")?.width > 0'));
+    await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
+      document.querySelector("#choix button").click();`);
+  }
+  await lire("tirerCompetences = tirageInitial; proposerArme = offreInitiale; true");
+  await verifier("partieTest.scene.isActive()");
+  assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Boule de feu", "Nova de glace", "Éclair en chaîne"]);
+  await appuyer("e", "KeyE", 69);
+  await verifier('partieTest.recharges["Nova de glace"] > 0 && partieTest.sorts.length === 1');
+  await appuyer("i", "KeyI", 73);
+  await verifier('partieTest.scene.isPaused() && document.querySelectorAll(".affectation").length === 4');
+  const recharge = await lire('partieTest.recharges["Nova de glace"]');
+  await lire(`document.querySelector('[aria-label="Tornade sur A"]').click();
+    document.querySelector('[aria-label="Nova de glace sur A"]').click();`);
+  assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Nova de glace", "Tornade", "Éclair en chaîne"]);
+  assert.equal(await lire('partieTest.recharges["Nova de glace"]'), recharge);
+  assert.equal(await lire('document.querySelectorAll(".affectation [aria-pressed=true]").length'), 3);
+  await appuyer("i", "KeyI", 73);
+  await verifier("partieTest.scene.isActive()");
+  await appuyer("a", "KeyA", 65);
+  await attendre(80);
+  assert.equal(await lire("partieTest.sorts.length"), 1);
+}
+
 async function partie(nombre) {
   // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
   await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
@@ -618,8 +656,17 @@ async function partie(nombre) {
   await verifier('partieTest.scene.isPaused()');
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
+  const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
+  if (mouvementReduit) {
+    assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
+  } else if (nombre === 1) {
+    await verifier('document.querySelector("#choix button.revele") && document.querySelectorAll("#choix .tourne").length === 2');
+    await verifier('document.querySelector("#choix button:nth-child(2).revele") && document.querySelector("#choix .tourne")');
+    await verifier('document.querySelectorAll("#choix .revele").length === 3');
+    assert.ok(await lire('!document.querySelector("#choix.tirage")'));
+  }
   if (nombre === 1) {
-    // Les cartes sont fixes et lisibles immédiatement, avec leur pastille de catégorie.
+    // Vérifie les catégories une fois les trois cartes révélées.
     assert.equal(await lire('document.querySelectorAll("#choix .categorie").length'), 3);
     assert.equal(await lire('document.querySelector("#choix .categorie").textContent'), "Boosts de stats");
     assert.equal(await lire('document.querySelectorAll("#choix button")[0].dataset.categorie'), "boostStat");
@@ -628,10 +675,15 @@ async function partie(nombre) {
   if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = offreInitiale; true');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
+  for (const [touche, numero, carte] of [["ArrowLeft", 37, 3], ["ArrowDown", 40, 1], ["ArrowRight", 39, 2], ["ArrowUp", 38, 1], ["ArrowRight", 39, 2]]) {
+    await appuyer(touche, touche, numero);
+    await verifier('document.activeElement === document.querySelector("#choix button:nth-child(' + carte + ')")');
+  }
   await appuyer("i", "KeyI", 73);
   await verifier('!document.querySelector("#acquises").hidden');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && document.querySelector("#choix button")?.offsetWidth');
+  assert.ok(await lire('document.activeElement === document.querySelector("#choix button:nth-child(2)")'));
   assert.equal(await lire('document.querySelector("#choix").innerText'), propositions);
   assert.equal(await lire('getComputedStyle(document.querySelector("#choix button")).animationName'), "none");
   for (let i = 0; i < nombre; i++) {
@@ -670,20 +722,22 @@ async function partie(nombre) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix button")?.offsetWidth');
-    await lire(`tirerCompetences = tirageInitial; proposerArme = offreInitiale;
-      if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
-      document.querySelector("#choix button:nth-child(2)").click();`);
+    await lire("tirerCompetences = tirageInitial; proposerArme = offreInitiale; true");
+    await appuyer("ArrowRight", "ArrowRight", 39);
+    await appuyer("Enter", "Enter", 13);
     await verifier('partieTest.scene.isActive()');
     assert.deepEqual(await lire('[partieTest.joueur.pv, partieTest.joueur.pvMax]'), [110, 110]);
   }
   if (nombre === 1) {
     await verifier('partieTest.scene.isActive()');
+    await verifierActives();
     await lire(`deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
       declencherMort(partieTest);`);
     await attendre(100);
     assert.deepEqual(await lire('[partieTest.xp, partieTest.cristaux.length]'), [0, 1]);
     await appuyer("Enter", "Enter", 13);
     await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
+    assert.deepEqual(await lire('[partieTest.equipees, partieTest.recharges, partieTest.sorts]'), [[], {}, []]);
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
     assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
     await verifierProgressionArmes();
@@ -742,6 +796,17 @@ async function verifierProgressionArmes() {
     }`);
   await verifier('partieTest.tirsAllies.some(tir => tir.roquette)');
   assert.ok(await lire('partieTest.armesPossedees.length === catalogueArmes.length'));
+  // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
+  await lire("lancerActive(partieTest, actives[9])");
+  await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === catalogueArmes.at(-1)");
+  assert.ok(await lire(`(() => {
+    // Mesure les deux barres dans le même repère que le navigateur.
+    const barre = partieTest.inventaireArmes;
+    const demiLargeur = 16 * partieTest.armesPossedees.length * barre.scaleX;
+    const cases = document.querySelector("#actives").getBoundingClientRect();
+    return barre.x >= demiLargeur && cases.right <= innerWidth &&
+      (cases.right <= barre.x - demiLargeur || cases.left >= barre.x + demiLargeur || cases.bottom <= barre.y - 14);
+  })()`));
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#acquises").textContent.includes("Katana")');
   const attente = await lire("partieTest.armesActives[0].attente");
@@ -753,6 +818,32 @@ async function verifierProgressionArmes() {
   await attendre(100);
   await appuyer("Enter", "Enter", 13);
   await verifier('!partieTest.estMort && partieTest.armesPossedees.length === 1 && !partieTest.armesActives.length');
+  // Traverse une cible résistante avec le clavier, sans déplacer l’ennemi figé.
+  await lire(`equiperActive(partieTest, actives[10], 0);
+    window.cibleFigee = partieTest.ennemis[0];
+    cibleFigee.vitesse = 0;
+    cibleFigee.pv = cibleFigee.pvMax = 100000;
+    cibleFigee.setPosition(100, 0); true`);
+  await appuyer("a", "KeyA", 65);
+  await verifier('partieTest.tempsFige && partieTest.etatActives.text.includes("Temps figé")');
+  const droite = { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 };
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...droite });
+  await verifier("partieTest.joueur.x > 170");
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", ...droite });
+  assert.deepEqual(await lire("[cibleFigee.x, cibleFigee.y, partieTest.joueur.pv, partieTest.tempsFige]"), [100, 0, 100, true]);
+  // Le dash de retour traverse la même cible. La lame peut toujours la toucher.
+  await lire("partieTest.joueur.x = 160; true");
+  const gauche = { key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37 };
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...gauche });
+  const maj = { key: "Shift", code: "ShiftLeft", windowsVirtualKeyCode: 16 };
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...maj });
+  await verifier("partieTest.prochainDash > 0 && partieTest.joueur.x < 45");
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", ...maj });
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", ...gauche });
+  await verifier("cibleFigee.pv < cibleFigee.pvMax");
+  assert.ok(await lire("cibleFigee.x === 100 && partieTest.tempsFige"));
+  await lire('partieTest.sorts[0].age = 4999; true');
+  await verifier('!partieTest.tempsFige && partieTest.etatActives.text === ""');
 }
 
 async function tester() {
