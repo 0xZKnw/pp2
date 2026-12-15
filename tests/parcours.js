@@ -512,6 +512,7 @@ async function verifierEnfer() {
     return valeurs;
   })()`);
   assert.deepEqual(bilan, [100, 0, 180, -5, 5, 10, 180, 20, 15, 6, 1]);
+  await verifier('finPartie.open');
   assert.ok(await lire('finPartie.open && document.querySelector("#competences-fin").textContent.includes("Vampire")'));
   assert.deepEqual(await lire('Array.from(document.querySelectorAll("#bilan dd"), caseBilan => caseBilan.textContent)'),
     ["02:07", String(await lire("partieTest.totalEliminations")), "2"]);
@@ -758,7 +759,7 @@ async function partie(nombre) {
     await verifierActives();
     await lire(`deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
       declencherMort(partieTest);`);
-    await attendre(100);
+    await verifier('finPartie.open');
     assert.deepEqual(await lire('[partieTest.xp, partieTest.cristaux.length]'), [0, 1]);
     await appuyer("Enter", "Enter", 13);
     await verifier('!partieTest.estMort && partieTest.niveau === 1 && partieTest.cristaux.length === 0');
@@ -840,7 +841,7 @@ async function verifierProgressionArmes() {
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive()');
   await lire('declencherMort(partieTest)');
-  await attendre(100);
+  await verifier('finPartie.open');
   await appuyer("Enter", "Enter", 13);
   await verifier('!partieTest.estMort && partieTest.armesPossedees.length === 1 && !partieTest.armesActives.length');
   // Traverse une cible résistante avec le clavier, sans déplacer l’ennemi figé.
