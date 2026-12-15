@@ -29,7 +29,7 @@ const passives = [
   { categorie: "passive", niveauMax: 1, rang: 2, icone: 12, nom: "Secouriste", effet: "Tu récupères 5 PV à chaque niveau gagné." },
   { categorie: "passive", niveauMax: 1, rang: 2, icone: 13, nom: "Carapace", effet: "Tu subis 2 dégâts de moins par coup, avec un minimum de 1." },
   { categorie: "passive", niveauMax: 1, rang: 2, icone: 14, nom: "Élan", effet: "Tu récupères 2 PV au début de chaque dash." },
-  { categorie: "passive", niveauMax: 1, rang: 2, icone: 15, nom: "Savoir", effet: "Chaque cristal rapporte 12 XP au lieu de 10." },
+  { categorie: "passive", niveauMax: 1, rang: 2, icone: 15, nom: "Savoir", effet: "Chaque cristal rapporte 20 % d’XP en plus." },
   { categorie: "passive", niveauMax: 1, rang: 3, icone: 16, nom: "Vampire", effet: "Toutes les 5 éliminations, tu récupères 3 PV." },
   { categorie: "passive", niveauMax: 1, rang: 3, icone: 17, nom: "Adrénaline", effet: "À 30 % de tes PV ou moins, tu infliges le double de dégâts." },
   { categorie: "passive", niveauMax: 1, rang: 3, icone: 18, nom: "Esquive", effet: "Tu es invincible pendant le dash." },

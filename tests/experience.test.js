@@ -21,10 +21,17 @@ function nouvellePartie() {
   };
 }
 
-function cristalEn(x, y) {
-  // Vérifie que le même cristal ne peut pas être supprimé deux fois.
+function cristalEn(x, y, points = 10) {
+  // Vérifie que le même cristal ne peut pas être supprimé ni arrêté deux fois.
   return {
-    x, y, attire: false, detruit: false,
+    x, y, points, attire: false, detruit: false,
+    flottement: {
+      stop() {
+        // Remplace l’animation de Phaser et note son arrêt.
+        assert.equal(this.arrete, undefined);
+        this.arrete = true;
+      },
+    },
     destroy() {
       // Signale la disparition du cristal dans la scène.
       assert.equal(this.detruit, false);
@@ -41,7 +48,9 @@ test("un cristal est attiré à 64 pixels et ne donne de l’XP qu’à son arri
   scene.cristaux.push(proche, loin);
   ramasserCristaux(scene, 10);
   assert.ok(proche.attire);
+  assert.ok(proche.flottement.arrete);
   assert.ok(!loin.attire);
+  assert.ok(!loin.flottement.arrete);
   assert.equal(scene.xp, 0);
   scene.joueur.y = -150;
   ramasserCristaux(scene, 400);
@@ -110,10 +119,11 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
       };
     },
   };
+  const cibles = [];
   scene.tweens = {
     add(animation) {
-      // L’éclat de disparition doit viser l’ennemi éliminé.
-      assert.equal(animation.targets, cible);
+      // Le flottement vise le cristal, puis l’éclat de disparition vise l’ennemi éliminé.
+      cibles.push(animation.targets);
     },
   };
   scene.competences = { Chasseur: 1, Exécution: 1 };
@@ -125,7 +135,46 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   assert.equal(blesser(cible, 5, scene), true);
   assert.equal(blesser(cible, 30, scene), false);
   assert.equal(scene.cristaux.length, 1);
+  assert.equal(scene.cristaux[0].points, 10);
+  assert.deepEqual(cibles, [scene.cristaux[0], cible]);
   assert.equal(scene.ennemis.length, 0);
+});
+
+test("seul le colosse laisse un cristal jaune de 20 XP", () => {
+  // Élimine un ennemi de chaque type et relève le dessin et la valeur du cristal.
+  const ennemis = readFileSync("js/ennemis.js", "utf8");
+  const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
+  const scene = nouvellePartie();
+  scene.tweens = {
+    add() {
+      // Les animations sont vérifiées dans le navigateur.
+    },
+  };
+  scene.add = {
+    image(x, y, texture) {
+      // Garde le nom du dessin demandé à Phaser.
+      return {
+        texture,
+        setScale() {
+          // Conserve l’objet pour le réglage de profondeur.
+          return this;
+        },
+        setDepth() {
+          // Retourne le cristal à enregistrer.
+          return this;
+        },
+      };
+    },
+  };
+  const bilan = [];
+  for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
+    const cible = { x: 0, y: 0, pv: 10, typeNom };
+    scene.ennemis = [cible];
+    blesser(cible, 10, scene);
+    const cristal = scene.cristaux.pop();
+    bilan.push([cristal.texture, cristal.points]);
+  }
+  assert.deepEqual(bilan, [["cristal-jaune", 20], ["cristal", 10], ["cristal", 10]]);
 });
 
 test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {
@@ -147,11 +196,14 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
   assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
 });
 
-test("Savoir donne 12 XP par cristal, y compris au passage de niveau", () => {
-  // Trois cristaux dépassent de six points le premier seuil.
+test("Savoir donne 20 % d’XP en plus par cristal, y compris au passage de niveau", () => {
+  // Trois cristaux bleus dépassent de six points le premier seuil. Un jaune ajoute 24 XP.
   const scene = nouvellePartie();
   scene.competences = { Savoir: 1 };
   for (let i = 0; i < 3; i++) scene.cristaux.push(cristalEn(0, 0));
   ramasserCristaux(scene, 16);
   assert.deepEqual([scene.choix, scene.xp], [1, 6]);
+  scene.cristaux.push(cristalEn(0, 0, 20));
+  ramasserCristaux(scene, 16);
+  assert.deepEqual([scene.choix, scene.xp], [1, 30]);
 });

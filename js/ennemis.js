@@ -185,7 +185,8 @@ function blesserEnnemi(ennemi, degats, scene) {
       dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
     }
   }
-  deposerCristal(scene, ennemi.x, ennemi.y);
+  // « Standard » est le nom du colosse dans typesEnnemis.
+  deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard");
   if (ennemi.sprite) {
     ennemi.sprite.setTint(0xffcd56);
   }

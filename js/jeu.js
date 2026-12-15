@@ -23,13 +23,14 @@ function positionnerPrairie(scene) {
 }
 
 function preload() {
-  // Charge les personnages, le sol, le cristal et l’épée.
+  // Charge les personnages, le sol, les cristaux et l’épée.
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
   this.load.image("prairie", "assets/images/prairie.png");
   this.load.image("cristal", "assets/images/cristal.png");
+  this.load.image("cristal-jaune", "assets/images/cristal-jaune.png");
   this.load.image("epee", "assets/images/epee.png");
   this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
     frameWidth: 32,

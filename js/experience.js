@@ -19,10 +19,20 @@ function preparerExperience(scene) {
   });
 }
 
-function deposerCristal(scene, x, y) {
-  // Laisse un cristal à la position de l’ennemi éliminé.
-  const cristal = scene.add.image(x, y, "cristal").setScale(2).setDepth(3);
+function deposerCristal(scene, x, y, jaune = false) {
+  // Laisse un cristal bleu, ou un jaune qui vaut le double, à la place de l’ennemi éliminé.
+  const image = jaune ? "cristal-jaune" : "cristal";
+  const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
+  cristal.points = jaune ? 20 : 10;
   cristal.attire = false;
+  cristal.flottement = scene.tweens.add({
+    targets: cristal,
+    y: y - 6,
+    duration: 600, // En millisecondes, pour la montée. La descente dure autant.
+    ease: "Sine.easeInOut",
+    yoyo: true,
+    repeat: -1,
+  });
   scene.cristaux.push(cristal);
 }
 
@@ -57,8 +67,10 @@ function ramasserCristaux(scene, delta) {
     const dx = scene.joueur.x - cristal.x;
     const dy = scene.joueur.y - cristal.y;
     const distance = Math.hypot(dx, dy);
-    if (distance <= attraction) {
+    if (!cristal.attire && distance <= attraction) {
       cristal.attire = true;
+      // Le flottement ne doit plus changer la hauteur pendant le trajet vers le joueur.
+      cristal.flottement.stop();
     }
     if (!cristal.attire) {
       continue;
@@ -68,7 +80,7 @@ function ramasserCristaux(scene, delta) {
     if (distance <= pas + 8) {
       scene.cristaux.splice(i, 1);
       cristal.destroy();
-      points += scene.competences?.Savoir ? 12 : 10;
+      points += scene.competences?.Savoir ? cristal.points * 1.2 : cristal.points;
     } else {
       cristal.x += dx / distance * pas;
       cristal.y += dy / distance * pas;
