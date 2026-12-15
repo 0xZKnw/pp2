@@ -1084,6 +1084,21 @@ async function tester() {
   await clic("ouvrir-credits");
   assert.equal(await lire("generique.scrollTop"), 0);
   await clic("retour-credits");
+  // Le passage de l’usine garde la même vitesse que le reste du décor.
+  await lire("decor.currentTime = 73");
+  await verifier('!decor.seeking && decor.currentTime > 73 && decor.playbackRate === 1');
+  await clic("ouvrir-histoire");
+  await verifier('decor.paused && document.activeElement === epoques[0]');
+  assert.equal(await lire("epoques.length"), 6);
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === epoques[1]');
+  assert.equal(await lire('document.querySelector("#epoques [aria-current]").textContent'), "Révolution industrielle");
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === epoques[5]');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('histoire.hidden && document.activeElement === ouvrirHistoire');
+  await verifier('!decor.paused && decor.playbackRate === 1');
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");

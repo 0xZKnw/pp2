@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/histoire.css">
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
@@ -26,6 +27,7 @@
   <script defer src="js/armes/projectile.js"></script>
   <script defer src="js/portail.js"></script>
   <script defer src="js/menu.js"></script>
+  <script defer src="js/histoire.js"></script>
   <script defer src="js/intro.js"></script>
   <script defer src="js/terminal.js"></script>
   <script defer src="js/jeu.js"></script>
@@ -117,17 +119,22 @@
         <button id="retour-credits">← Retour</button>
       </section>
 
-      <section id="histoire" hidden>
-        <h2>Mode Histoire</h2>
-        <p>Niveaux à venir</p>
-        <ol>
-          <li>Époque moderne</li>
-          <li>Moyen Âge</li>
-          <li>Antiquité</li>
-          <li>Préhistoire</li>
-          <li>Jurassique</li>
-        </ol>
+      <section id="histoire" aria-labelledby="titre-histoire" hidden>
+        <h2 id="titre-histoire">Mode Histoire</h2>
+        <nav id="epoques" aria-label="Choix du niveau">
+          <button>Époque moderne</button>
+          <button>Révolution industrielle</button>
+          <button>Moyen Âge</button>
+          <button>Antiquité</button>
+          <button>Préhistoire</button>
+          <button>Jurassique</button>
+        </nav>
+        <p id="etat-histoire">
+          <svg aria-hidden="true" viewBox="0 0 12 14"><path fill-rule="evenodd" d="M1 6H2V2H4V0H8V2H10V6H11V14H1ZM4 6H8V2H4ZM5 8V11H7V8Z"/></svg>
+          Niveaux à venir
+        </p>
         <button id="retour">← Retour</button>
+        <p id="aide-histoire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</p>
       </section>
 
       <section id="parametres" hidden>

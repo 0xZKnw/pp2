@@ -93,20 +93,6 @@ retourDifficulte.onclick = () => {
   infini.focus();
 };
 
-ouvrirHistoire.onclick = () => {
-  // Affiche les époques disponibles sans lancer de niveau.
-  accueil.hidden = true;
-  histoire.hidden = false;
-  retour.focus();
-};
-
-retour.onclick = () => {
-  // Revient à l’accueil et replace la sélection sur Histoire.
-  histoire.hidden = true;
-  accueil.hidden = false;
-  ouvrirHistoire.focus();
-};
-
 function afficherParametres() {
   // Réutilise les mêmes réglages dans la fenêtre de pause sans la fermer.
   if (pause.open) {
@@ -236,6 +222,10 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   // Traite la navigation de l’écran ouvert.
   if (menu.inert || partie.inert) return;
+  if (!histoire.hidden) {
+    naviguerHistoire(event);
+    return;
+  }
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
@@ -287,8 +277,6 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !pause.open && !event.repeat) {
     if (!difficulte.hidden) {
       retourDifficulte.click();
-    } else if (!histoire.hidden) {
-      retour.click();
     } else if (!partie.hidden) {
       event.preventDefault();
       quitter.click();
@@ -296,7 +284,7 @@ document.addEventListener("keydown", (event) => {
   }
 
   // En partie, on laisse Phaser gérer les flèches pour déplacer le joueur.
-  if (!pause.open && (menu.hidden || !histoire.hidden)) {
+  if (!pause.open && menu.hidden) {
     return;
   }
   // Boss et Crédits partagent la dernière ligne de l’accueil.
