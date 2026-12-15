@@ -295,12 +295,25 @@ async function verifierEnfer() {
     scene.ennemis.pop().destroy();
     avancerEnfer(scene, 30000);
     valeurs.push(scene.ennemis.length, scene.ennemis.at(-1).pv, cible.pv);
+    // Simule une partie où Vampire s’est déclenché une fois.
+    scene.competences.Vampire = 1;
+    scene.tempsSurvie = 127500;
+    scene.niveau = 2;
+    const avant = scene.totalEliminations;
+    for (const ennemi of scene.ennemis.slice(0, 6)) {
+      blesserEnnemi(ennemi, ennemi.pv, scene);
+    }
     declencherMort(scene);
+    valeurs.push(scene.totalEliminations - avant, scene.eliminations);
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35]);
+  assert.deepEqual(bilan, [100, 20, 180, 15, 25, 30, 180, 40, 35, 6, 1]);
+  assert.ok(await lire('finPartie.open && document.querySelector("#competences-fin").textContent.includes("Vampire")'));
+  assert.deepEqual(await lire('Array.from(document.querySelectorAll("#bilan dd"), caseBilan => caseBilan.textContent)'),
+    ["02:07", String(await lire("partieTest.totalEliminations")), "2"]);
   await appuyer("Enter", "Enter", 13);
   await verifier('partieTest.enfer && !partieTest.estMort && partieTest.ennemis[0].pv === 20');
+  assert.ok(await lire("!finPartie.open && partieTest.tempsSurvie < 127500 && partieTest.totalEliminations === 0"));
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
   await appuyer("ArrowDown", "ArrowDown", 40);

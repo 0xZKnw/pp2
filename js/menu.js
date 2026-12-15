@@ -15,6 +15,8 @@ const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
 const boutonsPause = Array.from(pause.querySelectorAll("button"));
+const finPartie = document.getElementById("fin-partie");
+const boutonsFin = Array.from(finPartie.querySelectorAll("button"));
 
 ouvrirHistoire.onclick = () => {
   // Affiche les époques disponibles sans lancer de niveau.
@@ -45,7 +47,7 @@ retourParametres.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsPause, retourParametres]) {
+for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, retourParametres]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -63,6 +65,15 @@ document.addEventListener("keydown", (event) => {
     document.body.classList.add("au-clavier");
   }
 
+  if (finPartie.open) {
+    // Laisse Échap fermer le bilan et les flèches défiler dans la liste des compétences.
+    if (event.target.id !== "competences-fin" && event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      const autre = document.activeElement === boutonsFin[0] ? 1 : 0;
+      boutonsFin[autre].focus();
+    }
+    return;
+  }
   if (document.querySelector("dialog").open || event.target.id === "recap") {
     return;
   }
@@ -107,16 +118,39 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function afficherFinPartie(scene) {
+  // Convertit les millisecondes de jeu en minutes et secondes.
+  const duree = Math.floor(scene.tempsSurvie / 1000);
+  const minutes = String(Math.floor(duree / 60)).padStart(2, "0");
+  const secondes = String(duree % 60).padStart(2, "0");
+  document.getElementById("mode-fin").textContent = scene.enfer ? "Mode Enfer" : "Mode Infini";
+  document.getElementById("temps-fin").textContent = minutes + ":" + secondes;
+  document.getElementById("eliminations-fin").textContent = scene.totalEliminations;
+  document.getElementById("niveau-fin").textContent = scene.niveau;
+  const liste = document.getElementById("competences-fin");
+  scene.afficherInventaire(liste);
+  if (!liste.childElementCount) {
+    liste.textContent = "Aucune compétence obtenue";
+  }
+  finPartie.returnValue = "menu";
+  finPartie.onclose = () => {
+    // Échap conserve la valeur par défaut. Rejouer garde le même mode.
+    if (finPartie.returnValue === "rejouer") {
+      scene.scene.restart({ enfer: scene.enfer });
+    } else {
+      scene.scene.start("menu");
+    }
+  };
+  finPartie.showModal();
+  liste.scrollTop = 0;
+}
+
 function preparerPause(scene) {
   // Les deux modes utilisent le même menu de pause.
   scene.dureePauses = 0;
   let debutPause;
   quitter.onclick = () => {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
-    if (scene.estMort) {
-      scene.scene.start("menu");
-      return;
-    }
     debutPause = performance.now();
     scene.scene.pause();
     scene.afficherInventaire(document.getElementById("recap"));

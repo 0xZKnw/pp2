@@ -14,6 +14,8 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 
 Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
+En fin de partie, le bilan affiche le temps de survie hors pauses, les ennemis éliminés, le niveau et les compétences obtenues. Entrée valide le bouton sélectionné. Par défaut, « Rejouer » relance le même mode. Échap revient au menu principal.
+
 ## Lancer le jeu
 
 1. Sur GitHub, sélectionnez la branche `develop` pour récupérer le travail en cours.

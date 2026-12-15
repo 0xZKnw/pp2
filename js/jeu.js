@@ -75,6 +75,8 @@ function create(options) {
   this.joueur.pv = 100;
   this.joueur.prochainDegat = 0;
   this.estMort = false;
+  this.tempsSurvie = 0;
+  this.totalEliminations = 0;
   this.joueur.anims.create({
     key: "attente",
     frames: "joueur-attente",
@@ -131,37 +133,13 @@ function dessinerBarreVie(barre, pv, pvMax) {
   barre.strokeRect(0, 0, largeur, hauteur);
 }
 
-// Fige la partie, affiche l’écran de mort et permet de relancer avec Entrée.
 function declencherMort(scene) {
+  // Fige la partie avant de lire les statistiques finales.
   scene.estMort = true;
   scene.joueur.anims.stop();
   scene.joueur.setTint(0x777777);
-
-  const centreX = scene.scale.width / 2;
-  const centreY = scene.scale.height / 2;
-  scene.add
-    .text(centreX, centreY - 16, "Vous êtes mort", {
-      fontSize: "36px",
-      color: "#ffffff",
-      backgroundColor: "#181818",
-      padding: { x: 16, y: 8 },
-    })
-    .setOrigin(0.5)
-    .setScrollFactor(0);
-  scene.add
-    .text(centreX, centreY + 34, "Entrée pour rejouer · Échap pour le menu", {
-      fontSize: "16px",
-      color: "#bcbcbc",
-      backgroundColor: "#181818",
-      padding: { x: 12, y: 6 },
-    })
-    .setOrigin(0.5)
-    .setScrollFactor(0);
-
-  scene.input.keyboard.once("keydown-ENTER", () => {
-    // Recommence dans le mode choisi avec une difficulté remise à zéro.
-    scene.scene.restart({ enfer: scene.enfer });
-  });
+  scene.scene.pause();
+  afficherFinPartie(scene);
 }
 
 function creerIndicateurDash(scene) {
@@ -198,6 +176,8 @@ function update(temps, delta) {
   if (this.estMort) {
     return;
   }
+  // Phaser n’appelle pas update pendant la pause ou les choix de compétences.
+  this.tempsSurvie += delta;
 
   const touches = this.touches;
   let x = 0;
