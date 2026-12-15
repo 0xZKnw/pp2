@@ -86,7 +86,9 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   const joueur = origine;
   if (arme === rpg) {
     const tir = scene.add.image(origine.x, origine.y, arme.balle);
-    tir.setRotation(angle);
+    // La gueule suit le point de contact et reste à l’endroit quand on vise à gauche.
+    tir.setOrigin(.91, .5).setRotation(angle).setFlipY(Math.cos(angle) < 0);
+    tir.setDepth(1.5);
     tir.roquette = true;
     tir.puissance = puissance;
     lancerTir(scene, tir, angle, arme.rayon);

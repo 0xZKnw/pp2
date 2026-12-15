@@ -3,7 +3,7 @@ function creerSpritesTir(scene) {
   const palette = {
     N: "#101222", V: "#36345a", M: "#64688f", B: "#a7bfd9", W: "#fff7dc",
     T: "#345090", C: "#2ea8c7", G: "#ffc568", O: "#ce6638",
-    R: "#b1314c", P: "#ffe6a8",
+    R: "#b1314c", P: "#ffe6a8", K: "#41fff2",
   };
 
   function dessiner(nom, taille, lignes) {
@@ -66,13 +66,24 @@ function creerSpritesTir(scene) {
     ".....NNN....NNN...............",
   ]);
   dessiner("roquette", 2, [
-    ".NNN..........",
-    ".NGONNNNNNN...",
-    "NNRRNGNWWGGNN.",
-    "GWGGNPNPPWWGGN",
-    "NNRRNGNOOOGNN.",
-    ".NGONNNNNNN...",
-    ".NNN..........",
+    "..NNNNN.......................",
+    "...NWWPGNNNN.....NNN..........",
+    "....NPPPGGGGNNNNNGPN..........",
+    ".....NNOGPPPPGGGGPGNNNN.......",
+    ".NNNN..NNROGGGGGGWWPGGNN......",
+    "..NWPGNNNNNNOGPWWPPGGOGN......",
+    "...NPPGGGOPPGNNOGGGGONN.NNNNN.",
+    "....NNOGNGWGGOGNNNNNNGGNGPPPGN",
+    "..NNNNNNNGGOONKWWKNNOGPGGGNNGN",
+    ".NPGONRONONRGONKKCNOGGGGOOOOGN",
+    "NNGWNOGONONNGGONNOGGPPGNNNNNNN",
+    "NGPPNRRRNGRNNOGGGGONNNNWN..NWN",
+    "NNGONOGONOONNNORONNWWNNN....N.",
+    ".NRONNRNNNNPGNNNRRNNNNNNNNNN..",
+    "..NNGNNNGPGGGGONNROOGPPPPPPGN.",
+    "..NGGPPGGGONNGGOONNNNNNNNNNN..",
+    ".NNGGGONNNN..NNOGN............",
+    "NNNNNN.........NNN............",
   ]);
 
   // Les lignes transparentes conservent la zone de contact de 10 × 10 pixels.

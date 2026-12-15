@@ -107,3 +107,44 @@ test("le sillage d’Excalibur reste visible à chaque inversion et suit les deu
     assert.ok(arcs.some(y => y > 0) && arcs.some(y => y < 0));
   }
 });
+
+test("le dragon se déploie derrière la tête sans décaler le point d’impact", () => {
+  // Contrôle le départ et le vol dans huit directions, y compris les diagonales.
+  const sillage = runInNewContext(source + "\nsillageRoquette");
+  for (let i = 0; i < 8; i++) {
+    const direction = i * Math.PI / 4;
+    const dx = Math.cos(direction);
+    const dy = Math.sin(direction);
+    const tir = {
+      direction, x: -40, y: 121, rayon: 5,
+      setAlpha(valeur) {
+        // Enregistre la visibilité envoyée à Phaser.
+        this.alpha = valeur;
+      },
+      setScale(valeur) {
+        // Mesure la taille à chaque étape du vol.
+        this.taille = valeur;
+      },
+    };
+    let bandes = 0;
+    const trace = {
+      fillRect() {}, fillStyle() {},
+      fillPoints(points) {
+        // La projection sur le sens de vol doit rester derrière le point de contact.
+        bandes++;
+        for (const point of points) {
+          assert.ok((point.x + 40) * dx + (point.y - 121) * dy < 0);
+        }
+      },
+    };
+    for (const distance of [0, 28, 29, 68, 78, 79, 162, 183, 600]) {
+      bandes = 0;
+      sillage(trace, tir, distance);
+      assert.equal(tir.alpha === 0, distance <= 28);
+      assert.equal(tir.alpha === 1, distance >= 68);
+      assert.equal(bandes > 0, distance > 78);
+      if (distance >= 162) assert.equal(tir.taille, 1);
+      assert.deepEqual([tir.x, tir.y, tir.rayon], [-40, 121, 5]);
+    }
+  }
+});

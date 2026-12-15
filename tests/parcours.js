@@ -855,7 +855,7 @@ async function verifierProgressionArmes() {
     for (const arme of catalogueArmes) {
       partieTest.obtenirArme(arme);
     }`);
-  await verifier('partieTest.tirsAllies.some(tir => tir.roquette)');
+  await verifier('partieTest.tirsAllies.some(tir => tir.roquette && tir.alpha === 1 && tir.displayWidth === 60 && tir.rayon === 5)');
   assert.ok(await lire('partieTest.armesPossedees.length === catalogueArmes.length'));
   await verifier('partieTest.armesActives.some(o => o.garde?.visible && o.image.visible && o.garde.x !== o.image.x)');
   const explosion = await lire(`(() => {
