@@ -17,7 +17,7 @@ const universelles = [
 ];
 
 const competencesEpee = [
-  { rang: 0, nom: "Tranchant", effet: "L’épée inflige 45 dégâts au lieu de 30" },
+  { rang: 0, nom: "Tranchant", effet: "+50 % de dégâts de mêlée" },
   { rang: 1, nom: "Agilité", effet: "+20 % de vitesse d’attaque" },
   { rang: 2, nom: "Grande lame", effet: "+30 % de longueur de lame" },
   { rang: 3, nom: "Onde de choc", effet: "Chaque troisième coup lance une vague vers l’ennemi le plus proche" },
@@ -131,6 +131,7 @@ function preparerCompetences(scene) {
   const arme = scene.joueur.arme === "epee" ? competencesEpee : [];
   scene.competences = niveaux;
   let choixRestants = 0;
+  let premiereOffre = true;
   const palier = document.querySelector("#palier");
   const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
@@ -144,6 +145,13 @@ function preparerCompetences(scene) {
   function afficherInventaire(conteneur = acquises) {
     // Regroupe chaque compétence apprise sur une ligne avec son niveau et son effet.
     conteneur.replaceChildren();
+    for (const objet of scene.armesPossedees) {
+      const ligne = document.createElement("div");
+      const rarete = raretes[objet.rang];
+      ligne.style.color = rarete.couleur;
+      ligne.textContent = objet.nom + " · " + rarete.nom + " · " + detailsArme(scene, objet);
+      conteneur.append(ligne);
+    }
     for (const competence of [...universelles, ...arme]) {
       const niveau = niveaux[competence.nom];
       if (niveau) {
@@ -155,51 +163,67 @@ function preparerCompetences(scene) {
         conteneur.append(ligne);
       }
     }
-    if (conteneur.childElementCount === 0) {
-      conteneur.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
-    }
   }
   scene.afficherInventaire = afficherInventaire;
 
-  function apprendre(competence) {
-    // Remplace le niveau précédent et ferme le choix jusqu’au prochain tirage.
-    niveaux[competence.nom] = competence.niveau;
+  function choixSuivant() {
+    // Chaque niveau garde son propre tirage, même si plusieurs niveaux arrivent ensemble.
     choix.replaceChildren();
-    choixRestants--;
-    if (choixRestants > 0) {
-      afficher(false);
-    } else {
+    while (choixRestants > 0) {
+      const niveau = scene.niveau - choixRestants + 1;
+      const offre = proposerArme(niveau, scene.armesPossedees, premiereOffre);
+      const cartes = tirerCompetences(scene.joueur.arme, niveaux);
+      if (offre) {
+        premiereOffre = false;
+        if (cartes.length === 3) {
+          cartes.splice(1, 1);
+        }
+        cartes.push(offre);
+      }
+      if (cartes.length > 0) {
+        afficherChoix(cartes);
+        afficher(false);
+        return;
+      }
+      choixRestants--;
+    }
+    if (menu.open) {
       menu.close();
     }
   }
 
   scene.proposerCompetences = (gains) => {
-    // Réserve un choix par niveau, dans la limite des améliorations encore disponibles.
-    let disponibles = 0;
-    for (const bonus of [...universelles, ...arme]) {
-      disponibles += niveauMaximum(bonus) - (niveaux[bonus.nom] || 0);
-    }
-    choixRestants = Math.min(gains, disponibles);
-    if (choixRestants > 0) {
-      afficher(false);
-    }
+    // Prépare une récompense pour chaque niveau gagné.
+    choixRestants = gains;
+    choixSuivant();
   };
 
-  function afficherChoix() {
-    // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
-    if (choix.childElementCount > 0) {
-      return;
-    }
+  function afficherChoix(cartes) {
+    // Distingue les nouvelles armes des compétences.
     choix.classList.add("tirage");
-    for (const competence of tirerCompetences(scene.joueur.arme, niveaux)) {
+    for (const carte of cartes) {
       const bouton = document.createElement("button");
       const nom = document.createElement("strong");
-      nom.style.color = competence.rarete.couleur;
-      nom.textContent = competence.nom + " · " + competence.rarete.nom + " · Niv. " + competence.niveau;
-      bouton.append(nom, competence.effet);
+      if (carte.id) {
+        const rang = carte.rang;
+        nom.style.color = raretes[rang].couleur;
+        nom.textContent = carte.nom + " · " + raretes[rang].nom;
+        bouton.className = "carte-arme";
+        bouton.append(nom, "Ajouter aux armes · " + detailsArme(scene, carte));
+      } else {
+        nom.style.color = carte.rarete.couleur;
+        nom.textContent = carte.nom + " · " + carte.rarete.nom + " · Niv. " + carte.niveau;
+        bouton.append(nom, carte.effet);
+      }
       bouton.onclick = () => {
-        // Applique uniquement le bonus sélectionné.
-        apprendre(competence);
+        // Une seule des cartes proposées est validée pour ce niveau.
+        if (carte.id) {
+          scene.obtenirArme(carte);
+        } else {
+          niveaux[carte.nom] = carte.niveau;
+        }
+        choixRestants--;
+        choixSuivant();
       };
       choix.append(bouton);
     }
@@ -219,9 +243,8 @@ function preparerCompetences(scene) {
       afficherInventaire();
     } else {
       palier.textContent = "Niveau " + (scene.niveau - choixRestants + 1);
-      titre.textContent = "Choisis une compétence";
+      titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";
       basculer.textContent = "Inventaire (I)";
-      afficherChoix();
     }
     if (!menu.open) {
       scene.scene.pause();

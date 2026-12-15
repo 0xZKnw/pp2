@@ -23,10 +23,9 @@ function creerEpee(scene) {
     if (scene.estMort) {
       return;
     }
-    if (scene.joueur.arme === "epee") {
-      animerEpee(scene, delta);
-    } else {
-      animerTir(scene, delta);
+    animerEpee(scene, delta);
+    if (scene.armesActives) {
+      animerArmes(scene, delta);
     }
   }
   scene.events.on("postupdate", apresDeplacement);
@@ -77,7 +76,7 @@ function dessinerTrace(scene, angle, longueur) {
   }
 }
 
-function toucherEnnemis(scene, debut, fin, fantome = false) {
+function toucherEnnemis(scene, debut, fin, fantome = false, arme) {
   // Vérifie tout le passage de la lame entre deux images, par intervalles de 5 degrés au plus.
   const lame = new Phaser.Geom.Line();
   const etapes = Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
@@ -98,7 +97,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false) {
     return false;
   }
 
-  const degats = scene.competences?.Tranchant ? 45 : 30;
+  const degats = degatsMelee(scene, arme);
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (touche(ennemi)) {
@@ -268,8 +267,11 @@ function avancerTirs(scene, delta) {
       const zone = ennemi.getBounds();
       Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
       if (Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) {
-        const degatsEpee = scene.competences.Tranchant ? 45 : 30;
-        blesserEnnemi(ennemi, tir.degats ?? degatsEpee, scene);
+        if (tir.roquette) {
+          explosionRpg(scene, ennemi);
+        } else {
+          blesserEnnemi(ennemi, tir.degats ?? degatsMelee(scene), scene);
+        }
         tir.restant = 0;
         break;
       }
