@@ -108,22 +108,20 @@ function toucherEnnemis(scene, debut, fin, fantome = false) {
         const dy = ennemi.y - scene.joueur.y;
         const distance = Math.hypot(dx, dy);
         if (distance > 0) {
-          ennemi.reculX = (dx / distance) * 240;
-          ennemi.reculY = (dy / distance) * 240;
+          const niveau = scene.competences?.Knockback || 0;
+          const vitesseRecul = 240 + 120 * niveau;
+          ennemi.reculX = (dx / distance) * vitesseRecul;
+          ennemi.reculY = (dy / distance) * vitesseRecul;
           ennemi.reculRestant = 180;
         }
       }
     }
   }
-  if (scene.competences?.Parade || scene.competences?.["Contre-attaque"]) {
+  if (scene.competences?.["Contre-attaque"]) {
     for (let i = scene.projectiles.length - 1; i >= 0; i--) {
       const projectile = scene.projectiles[i];
       if (touche(projectile)) {
-        if (scene.competences["Contre-attaque"]) {
-          renvoyerTir(scene, projectile);
-        } else {
-          projectile.destroy();
-        }
+        renvoyerTir(scene, projectile);
         scene.projectiles.splice(i, 1);
       }
     }
