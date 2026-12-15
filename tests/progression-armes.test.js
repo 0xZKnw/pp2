@@ -4,11 +4,13 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 let source = "";
-for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
+for (const fichier of ["pistolet", "mitraillette", "rpg"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { proposerArme, tirerRangArme, catalogueArmes, epeeMetal } = runInNewContext(
-  source + "({ proposerArme, tirerRangArme, catalogueArmes, epeeMetal })"
+source += readFileSync("js/gacha.js", "utf8") + "\n";
+source += readFileSync("js/armes/progression.js", "utf8") + "\n";
+const { proposerArme, catalogueArmes, epeeMetal, chancesRaretesArme } = runInNewContext(
+  source + "({ proposerArme, catalogueArmes, epeeMetal, chancesRaretesArme })"
 );
 const depart = [epeeMetal];
 
@@ -20,34 +22,36 @@ function suite(...valeurs) {
   };
 }
 
-test("les six rangs couvrent 1 000 tirages, dont un mythique", () => {
-  // Teste chaque intervalle sans dépendre du hasard.
-  const comptes = [0, 0, 0, 0, 0, 0];
-  for (let i = 0; i < 1000; i++) {
-    comptes[tirerRangArme(suite((i + 0.5) / 1000))]++;
-  }
-  assert.deepEqual(comptes, [500, 280, 140, 60, 19, 1]);
+function etat(niveauxSansArme = 0) {
+  // Prépare un état gacha avec le compteur de pitié demandé.
+  return { niveauxSansArme: niveauxSansArme, offresSansEpic: 0 };
+}
+
+test("les chances d’armes couvrent 1 000 tirages, dont un mythique", () => {
+  // Vérifie la table de rareté partagée avec le module gacha.
+  assert.deepEqual([...chancesRaretesArme], [500, 280, 140, 60, 19, 1]);
+  assert.equal(chancesRaretesArme.reduce((total, poids) => total + poids, 0), 1000);
 });
 
-test("une première offre au plus tard au niveau 7, puis un plafond à 32 %", () => {
-  // Vérifie les bornes et les deux premiers déblocages possibles.
-  assert.equal(proposerArme(2, depart, true, suite(0.08)), null);
-  assert.equal(proposerArme(2, depart, true, suite(0.079, 0.51, 0)).id, "pistolet");
-  assert.equal(proposerArme(7, depart, true, suite(0.99, 0)).id, "minigun");
-  assert.equal(proposerArme(50, depart, false, suite(0.32)), null);
-  assert.equal(proposerArme(8, depart, false, suite(0.319, 0.1, 0)).rang, 0);
+test("la pitié monte la chance d’arme et garantit l’offre au compteur 10", () => {
+  // Compteur 0 : 8 % ; compteur 9 : 35 % ; compteur 10 : offre garantie.
+  assert.equal(proposerArme(etat(0), depart, suite(0.08)), null);
+  assert.equal(proposerArme(etat(0), depart, suite(0.079, 0.51, 0)).id, "pistolet");
+  assert.equal(proposerArme(etat(9), depart, suite(0.35)), null);
+  assert.equal(proposerArme(etat(9), depart, suite(0.349, 0.1, 0)).rang, 0);
+  assert.equal(proposerArme(etat(10), depart, suite(0.99, 0.999, 0)).id, "laser");
 });
 
-test("aucun doublon ni nouveau tirage quand une rareté est épuisée", () => {
-  // Les deux objets peu communs peuvent être cumulés une seule fois.
+test("aucun doublon et les chances des raretés épuisées sont redistribuées", () => {
+  // Pistolet puis marteau (rang 1), puis le rang 1 épuisé laisse sa place au rang 0.
   const inventaire = [...depart];
   for (const id of ["pistolet", "marteau"]) {
-    const offre = proposerArme(9, inventaire, false, suite(0, 0.51, 0));
+    const offre = proposerArme(etat(0), inventaire, suite(0, 0.51, 0));
     assert.equal(offre.id, id);
     inventaire.push(offre);
   }
-  assert.equal(proposerArme(9, inventaire, false, suite(0, 0.51)), null);
-  assert.equal(proposerArme(9, catalogueArmes, false, suite(0, 0.999)), null);
+  assert.equal(proposerArme(etat(0), inventaire, suite(0, 0.51, 0)).id, "batte");
+  assert.equal(proposerArme(etat(0), catalogueArmes, suite(0)), null);
 });
 
 test("chaque objet appartient à une seule rareté", () => {
@@ -61,5 +65,5 @@ test("chaque objet appartient à une seule rareté", () => {
   assert.equal(rangs.get("katana"), 3);
   assert.equal(rangs.get("rpg"), 4);
   assert.equal(rangs.get("minigun"), 4);
-  assert.equal(proposerArme(9, depart, false, suite(0, 0.999, 0)).id, "laser");
+  assert.equal(proposerArme(etat(0), depart, suite(0, 0.999, 0)).id, "laser");
 });

@@ -444,10 +444,13 @@ async function partie(nombre) {
 async function verifierProgressionArmes() {
   // Force deux offres dans cet onglet pour tester le choix sans dépendre de la chance.
   await lire(`window.tirageNormal = proposerArme;
-    proposerArme = function (niveau, inventaire, premiere) {
-      // Propose le pistolet puis la mitraillette.
+    window.offresTest = 0;
+    proposerArme = function (etat, inventaire) {
+      // Propose le pistolet puis la mitraillette, sans dépendre de la pitié ni du hasard.
+      const premiere = offresTest === 0;
+      offresTest++;
       const valeurs = [0, premiere ? 0.51 : 0.99, 0];
-      return tirageNormal(niveau, inventaire, premiere, () => valeurs.shift());
+      return tirageNormal(etat, inventaire, () => valeurs.shift());
     };
     partieTest.prochainSpawnEnnemi = Infinity;
     window.ciblesTest = partieTest.ennemis;

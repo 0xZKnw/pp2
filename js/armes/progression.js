@@ -15,29 +15,21 @@ const catalogueArmes = [
   { id: "laser", nom: "Épée laser", rang: 5, degats: 100, delai: 320 },
 ];
 
-// Une chance sur 1 000 pour le mythique, même quand les autres rangs sont déjà acquis.
-const chancesArmes = [500, 280, 140, 60, 19, 1];
+// Les chances par rang vivent dans js/gacha.js (chancesRaretesArme), base commune des tirages.
+const chancesArmes = chancesRaretesArme;
 
-function tirerRangArme(hasard = Math.random) {
-  // Répartit les 1 000 résultats possibles entre les six raretés.
-  let tirage = Math.floor(hasard() * 1000);
-  for (let rang = 0; rang < chancesArmes.length; rang++) {
-    if (tirage < chancesArmes[rang]) {
-      return rang;
-    }
-    tirage -= chancesArmes[rang];
-  }
-}
-
-function proposerArme(niveau, inventaire, premiereOffre, hasard = Math.random) {
-  // Augmente la chance de tirage de 8 % au niveau 2 à 32 % au niveau 8.
-  const chance = Math.min(8 + 4 * (niveau - 2), 32);
-  const garantie = premiereOffre && niveau >= 7;
-  if (!garantie && hasard() * 100 >= chance) {
+function proposerArme(etat, inventaire, hasard = Math.random) {
+  // Tire d'abord si une arme est proposée : la chance vient du compteur de pitié de l'état.
+  // Le compteur grimpe à chaque niveau sans arme choisie et retombe à zéro quand une arme est choisie.
+  const chance = chanceArmePourcentage(etat);
+  if (hasard() * 100 >= chance) {
     return null;
   }
 
-  const rang = tirerRangArme(hasard);
+  const rang = tirerRangArmeDisponible(etat, inventaire, hasard);
+  if (rang === null) {
+    return null;
+  }
   const possibles = [];
   for (const arme of catalogueArmes) {
     if (arme.rang === rang && !inventaire.includes(arme)) {

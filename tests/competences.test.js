@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/competences.js", "utf8");
+const source = readFileSync("js/gacha.js", "utf8") + "\n" + readFileSync("js/competences.js", "utf8");
 const tirer = runInNewContext(source + "\ntirerCompetences");
 
 function hasardFixe(valeur) {
@@ -48,8 +48,9 @@ test("répartition du premier choix sur 720 tirages régulièrement espacés", (
     const nom = choix.rarete.nom;
     compte[nom] = (compte[nom] || 0) + 1;
   }
+  // Poids = rareté × catégorie (Sprint 45 × 2,5 ; Dash prolongé passif 0,5 × 2), d'où cette répartition.
   assert.deepEqual(compte, {
-    Commune: 450, Rare: 150, Épique: 80, Légendaire: 35, Mythique: 5,
+    Commune: 466, Rare: 155, Épique: 66, Légendaire: 29, Mythique: 4,
   });
 });
 
@@ -87,12 +88,13 @@ test("Bénédiction double le poids des deux raretés les plus élevées", () =>
   // Vérifie les poids avec et sans bonus des compétences d’épée.
   const normal = tirer("epee", {}, hasardFixe(0.99999));
   const bonus = tirer("epee", { Bénédiction: 1 }, hasardFixe(0.99999));
-  assert.equal(normal[0].poids, 0.5);
-  assert.equal(normal[1].poids, 0.5);
-  assert.equal(bonus[0].poids, 1);
-  assert.equal(bonus[1].poids, 1);
+  // Excalibur : mythique 0,5 × catégorie d'arme 4 = 2 ; Bénédiction niveau 1 double ce poids.
+  assert.equal(normal[0].poids, 2);
+  assert.equal(normal[1].poids, 2);
+  assert.equal(bonus[0].poids, 4);
+  assert.equal(bonus[1].poids, 4);
   const suivants = tirer("epee", { Bénédiction: 1, Excalibur: 1, "Lames fantômes": 1 }, hasardFixe(0.99999));
-  assert.equal(suivants[0].poids, 7);
+  assert.equal(suivants[0].poids, 28);
 });
 
 function creerScene() {
@@ -327,7 +329,8 @@ test("les poussées opposées s’annulent et un ennemi éloigné ne pousse pas"
 
 test("les trois niveaux améliorent la vitesse et le tirage des raretés", () => {
   // Compare chaque trajet diagonal et le poids mythique à la progression prévue.
-  for (const [niveau, vitesse, poids] of [[1, 345, 1], [2, 468, 1.5], [3, 609, 2]]) {
+  // Poids mythique : 0,5 × catégorie passive 2 × (1 + niveau de Bénédiction).
+  for (const [niveau, vitesse, poids] of [[1, 345, 2], [2, 468, 3], [3, 609, 4]]) {
     const scene = creerScene();
     scene.competences = { Sprint: niveau, "Pas croisé": niveau, Bénédiction: niveau };
     scene.touches.D.isDown = true;
