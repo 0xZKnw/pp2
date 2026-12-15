@@ -4,11 +4,44 @@
 }
 
 body {
+  /* Le point de clic se situe sur la pointe de la flèche. */
+  cursor: url("../assets/images/curseur.svg") 1 1, auto;
   margin: 0;
   background: #161635;
   color: #fff6db;
   font: clamp(16px, min(3.5dvh, 6vw), 48px)/1 "Jersey 10", monospace;
   text-align: center;
+}
+
+body.au-clavier {
+  cursor: none;
+}
+
+/* Les contrôles et les fenêtres de Phaser gardent le curseur du jeu. */
+body *, dialog::backdrop {
+  cursor: inherit;
+}
+
+/* Le point de clic de la main est au bout de l’index. */
+body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) {
+  cursor: url("../assets/images/curseur-main.svg") 11 1, pointer;
+}
+
+.eclat-clic {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  box-shadow: 0 -12px #fff6db, 12px 0 #ffcd56, 0 12px #fff6db, -12px 0 #ffcd56,
+    8px 8px #78ffdb, -8px -8px #78ffdb, 8px -8px #78ffdb, -8px 8px #78ffdb;
+  animation: eclat-clic 240ms steps(6) forwards;
+}
+
+@keyframes eclat-clic {
+  from { transform: scale(.5); }
+  to { transform: scale(1.7); opacity: 0; }
 }
 
 /* Le fond reprend la couleur de la vidéo pour cacher les bandes autour de l’image. */
@@ -88,7 +121,6 @@ button {
   font: inherit;
   font-size: 1.3em;
   text-transform: uppercase;
-  cursor: pointer;
 }
 
 button + button {
@@ -117,7 +149,6 @@ header button:focus, header button:hover {
 
 button:disabled {
   opacity: .6;
-  cursor: default;
 }
 
 /* Le bouton grandit autour de son centre sans déplacer les autres. */
@@ -336,7 +367,6 @@ li::marker {
   margin: .15em 0 0;
   font: inherit;
   background: linear-gradient(to right, #45e7bf var(--niveau), #554e91 0) center / 100% .42em no-repeat;
-  cursor: pointer;
   --poignee: #fff6db;
 }
 
