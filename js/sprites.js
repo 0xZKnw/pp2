@@ -50,6 +50,30 @@ function creerSpritesTir(scene) {
     "..NNN..NNNN..........",
   ]);
 
+  // Les lignes transparentes conservent la zone de contact de 10 × 10 pixels.
+  dessiner("balleSniper", 1, [
+    "..........",
+    "..........",
+    ".NNNNNN...",
+    "NGNWWWWNN.",
+    "NGNPGGGGRN",
+    "NONOGOORRN",
+    "NRNRRRRNN.",
+    ".NNNNNN...",
+    "..........",
+    "..........",
+  ]);
+
+  dessiner("missile", 2, [
+    "....NNN..........",
+    "....NRRNNNNNN....",
+    ".OG.NMWBWWWWRNN..",
+    "OGWGNMBGWWBBROON.",
+    ".OG.NMMGMMMMRNN..",
+    "....NRRNNNNNN....",
+    "....NNN..........",
+  ]);
+
   dessiner("balle", 2, [".GGG.", "OGWWG", ".GGG."]);
   dessiner("balleRapide", 2, ["PPP", "OPW"]);
 }

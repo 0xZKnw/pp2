@@ -242,7 +242,10 @@ function renvoyerTir(scene, tir) {
     tir.destroy();
     return;
   }
-  tir.setFillStyle(0x50eaff);
+  tir.setRotation(direction);
+  if (tir.texture?.key === "balleSniper") {
+    tir.setTexture("balle").setScale(1);
+  }
   lancerTir(scene, tir, direction, 5);
 }
 
@@ -269,7 +272,19 @@ function avancerTirs(scene, delta) {
       Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
       if (Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) {
         const degatsEpee = scene.competences.Tranchant ? 45 : 30;
-        blesserEnnemi(ennemi, tir.degats ?? degatsEpee, scene);
+        if (tir.missile) {
+          // Un missile renvoyé ne touche que les ennemis autour de l’impact.
+          tir.setPosition(ennemi.x, ennemi.y);
+          exploserMissile(scene, tir);
+          for (let k = scene.ennemis.length - 1; k >= 0; k--) {
+            const cible = scene.ennemis[k];
+            if (Math.hypot(cible.x - tir.x, cible.y - tir.y) <= rayonExplosion) {
+              blesserEnnemi(cible, tir.degats, scene);
+            }
+          }
+        } else {
+          blesserEnnemi(ennemi, tir.degats ?? degatsEpee, scene);
+        }
         tir.restant = 0;
         break;
       }

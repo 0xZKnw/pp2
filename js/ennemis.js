@@ -1,11 +1,50 @@
 const tailleEnnemi = 20;
 const espace = 2;
+const chargeTank = 1100;
+const rayonExplosion = 72;
 
 const typesEnnemis = [
-  { nom: "Standard", couleur: 0xffffff, taille: 20, vitesse: 55, pvMax: 200, degats: 10 },
-  { nom: "Rapide", couleur: 0xffcc33, taille: 16, vitesse: 115, pvMax: 15, degats: 6 },
-  { nom: "Tireur", couleur: 0xe04f4f, taille: 22, vitesse: 60, pvMax: 50, degats: 12, porteeTir: 320 },
+  { nom: "Standard", image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 400 },
+  { nom: "Rapide", image: "rat", echelle: 1.5, dureeImage: 26, taille: 16, vitesse: 170, pvMax: 15, pvEnfer: 20, degats: 6 },
+  { nom: "Tireur", image: "tireur", echelle: 1.5, dureeImage: 45, taille: 22, vitesse: 60, pvMax: 70, pvEnfer: 40, degats: 15, porteeTir: 320 },
 ];
+
+// Les chances sont en pourcentage. Le reste revient aux rats.
+const paliersEnnemis = [
+  { seconde: 0, sniper: 33, tank: 5 },
+  { seconde: 30, sniper: 35, tank: 7 },
+  { seconde: 60, sniper: 37, tank: 10 },
+  { seconde: 120, sniper: 40, tank: 15 },
+  { seconde: 300, sniper: 45, tank: 25 },
+];
+
+function tirerEnnemi(tempsSurvie, hasard = Math.random()) {
+  // À mi-chemin entre deux paliers, chaque chance est à mi-chemin entre les deux valeurs.
+  const [tank, rat, sniper] = typesEnnemis;
+  const secondes = tempsSurvie / 1000;
+  const dernier = paliersEnnemis[paliersEnnemis.length - 1];
+  let chanceTank = dernier.tank;
+  let chanceSniper = dernier.sniper;
+  for (let i = 1; i < paliersEnnemis.length; i++) {
+    const debut = paliersEnnemis[i - 1];
+    const fin = paliersEnnemis[i];
+    if (secondes <= fin.seconde) {
+      const progression = (secondes - debut.seconde) / (fin.seconde - debut.seconde);
+      chanceTank = debut.tank + (fin.tank - debut.tank) * progression;
+      chanceSniper = debut.sniper + (fin.sniper - debut.sniper) * progression;
+      break;
+    }
+  }
+
+  const tirage = hasard * 100;
+  if (tirage < chanceTank) {
+    return tank;
+  }
+  if (tirage < chanceTank + chanceSniper) {
+    return sniper;
+  }
+  return rat;
+}
 
 // Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
 function positionLibre(x, y, taille, ennemis) {
@@ -19,16 +58,16 @@ function positionLibre(x, y, taille, ennemis) {
   return true;
 }
 
-function pvEnfer(temps) {
+function bonusPvEnfer(temps) {
   // Les ennemis gagnent 10 PV par tranche de 30 secondes jouées.
-  return 20 + 10 * Math.floor(temps / 30000);
+  return 10 * Math.floor(temps / 30000);
 }
 
 function avancerEnfer(scene, delta) {
   // Conserve les dégâts déjà reçus quand la horde passe au palier suivant.
-  const avant = pvEnfer(scene.tempsEnfer);
+  const avant = bonusPvEnfer(scene.tempsEnfer);
   scene.tempsEnfer += delta;
-  const gain = pvEnfer(scene.tempsEnfer) - avant;
+  const gain = bonusPvEnfer(scene.tempsEnfer) - avant;
   if (gain > 0) {
     for (const ennemi of scene.ennemis) {
       ennemi.pvMax += gain;
@@ -43,13 +82,23 @@ function avancerEnfer(scene, delta) {
   }
 }
 
+function renforcerInfini(scene) {
+  // Envoie un duo quand le joueur vide la carte, puis un seul renfort à la fois.
+  const nombre = scene.ennemis.length < 5 ? 2 : 1;
+  for (let i = 0; i < nombre; i++) {
+    ajouterEnnemi(scene);
+  }
+  scene.delaiSpawnEnnemis = Math.max(600, scene.delaiSpawnEnnemis - 40);
+  scene.prochainSpawnEnnemi = scene.tempsSurvie + scene.delaiSpawnEnnemis;
+}
+
 function ajouterEnnemi(scene) {
   // Cherche une place libre entre 450 et 700 pixels du joueur.
-  if (scene.ennemis.length >= (scene.enfer ? 180 : 20)) {
+  if (scene.ennemis.length >= (scene.enfer ? 180 : 26)) {
     return;
   }
 
-  const type = typesEnnemis[Math.floor(Math.random() * typesEnnemis.length)];
+  const type = tirerEnnemi(scene.tempsSurvie);
   const essais = scene.enfer ? 50 : 10;
   for (let essai = 0; essai < essais; essai++) {
     const angle = Math.random() * 2 * Math.PI;
@@ -57,10 +106,18 @@ function ajouterEnnemi(scene) {
     const x = scene.joueur.x + Math.cos(angle) * distance;
     const y = scene.joueur.y + Math.sin(angle) * distance;
     if (positionLibre(x, y, type.taille, scene.ennemis)) {
-      const ennemi = scene.add.rectangle(x, y, type.taille, type.taille, type.couleur);
+      // Le dessin peut déborder sans agrandir la zone de collision.
+      const ennemi = scene.add.rectangle(x, y, type.taille, type.taille).setVisible(false);
+      ennemi.sprite = scene.add.image(x, y, type.image, 0).setScale(type.echelle);
+      ennemi.dureeImage = type.dureeImage;
+      ennemi.pose = scene.ennemis.length % 16;
+      ennemi.once("destroy", () => {
+        // Retire aussi le dessin si la partie se termine pendant une animation.
+        ennemi.sprite.destroy();
+      });
       ennemi.typeNom = type.nom;
       ennemi.vitesse = type.vitesse;
-      ennemi.pvMax = scene.enfer ? pvEnfer(scene.tempsEnfer) : type.pvMax;
+      ennemi.pvMax = scene.enfer ? type.pvEnfer + bonusPvEnfer(scene.tempsEnfer) : type.pvMax;
       ennemi.pv = ennemi.pvMax;
       ennemi.degats = type.degats;
       ennemi.porteeTir = type.porteeTir || 0;
@@ -68,6 +125,34 @@ function ajouterEnnemi(scene) {
       ennemi.prochainTir = 0;
       scene.ennemis.push(ennemi);
       return;
+    }
+  }
+}
+
+function animerEnnemis(ennemis, joueur) {
+  // Les pattes et les chenilles suivent la distance parcourue entre deux images.
+  for (const ennemi of ennemis) {
+    const sprite = ennemi.sprite;
+    if (!sprite) {
+      continue;
+    }
+    const distance = Math.hypot(ennemi.x - sprite.x, ennemi.y - sprite.y);
+    const pixelsParPose = ennemi.vitesse * ennemi.dureeImage / 1000;
+    if (pixelsParPose > 0) {
+      ennemi.pose = (ennemi.pose + distance / pixelsParPose) % 16;
+    }
+    let image = Math.floor(ennemi.pose);
+    const dx = joueur.x - ennemi.x;
+    const dy = joueur.y - ennemi.y;
+    sprite.flipX = ennemi.viseeRestante > 0 ? ennemi.cibleX < ennemi.x : dx < 0;
+    if (ennemi.typeNom === "Rapide" && Math.abs(dy) > Math.abs(dx)) {
+      // La première ligne montre le profil, la deuxième la face et la troisième le dos.
+      image += dy > 0 ? 16 : 32;
+      sprite.flipX = false;
+    }
+    sprite.setPosition(ennemi.x, ennemi.y);
+    if (sprite.frame.name !== image) {
+      sprite.setFrame(image);
     }
   }
 }
@@ -95,15 +180,17 @@ function blesserEnnemi(ennemi, degats, scene) {
     }
   }
   deposerCristal(scene, ennemi.x, ennemi.y);
-  ennemi.setFillStyle(0xffcd56);
+  if (ennemi.sprite) {
+    ennemi.sprite.setTint(0xffcd56);
+  }
   scene.tweens.add({
-    targets: ennemi,
+    targets: ennemi.sprite || ennemi,
     angle: 45,
     scale: 0,
     alpha: 0,
     duration: 140,
     onComplete: () => {
-      // Retire le carré de l’affichage une fois l’éclat terminé.
+      // Retire l’ennemi de l’affichage une fois l’éclat terminé.
       ennemi.destroy();
     },
   });
@@ -170,8 +257,8 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   carre[axe] = position;
 }
 
-// Tire un projectile rouge depuis un ennemi vers la position mémorisée.
 function tirerProjectile(scene, ennemi) {
+  // Garde la position annoncée pour que le joueur puisse esquiver.
   const dx = ennemi.cibleX - ennemi.x;
   const dy = ennemi.cibleY - ennemi.y;
   const distance = Math.hypot(dx, dy);
@@ -179,12 +266,64 @@ function tirerProjectile(scene, ennemi) {
     return;
   }
 
-  const projectile = scene.add.rectangle(ennemi.x, ennemi.y, 10, 10, 0xff7755);
-  projectile.vx = (dx / distance) * 260;
-  projectile.vy = (dy / distance) * 260;
+  let projectile;
+  if (ennemi.typeNom === "Standard") {
+    projectile = scene.add.image(ennemi.x, ennemi.y, "missile").setDepth(3);
+    projectile.missile = true;
+    projectile.cibleX = ennemi.cibleX;
+    projectile.cibleY = ennemi.cibleY;
+    projectile.vitesse = 240;
+  } else {
+    projectile = scene.add.image(ennemi.x, ennemi.y, "balleSniper").setScale(1.2).setDepth(3);
+    const vitesse = 273;
+    projectile.vx = (dx / distance) * vitesse;
+    projectile.vy = (dy / distance) * vitesse;
+  }
+  projectile.setRotation(Math.atan2(dy, dx));
   projectile.degats = ennemi.degats || 12;
   projectile.distanceParcourue = 0;
   scene.projectiles.push(projectile);
+}
+
+function montrerImpact(dessin, x, y) {
+  // La zone annoncée reste visible jusqu’à l’explosion.
+  dessin.fillStyle(0xff8a18, 0.13);
+  dessin.fillCircle(x, y, rayonExplosion);
+  dessin.lineStyle(2, 0xffb52e, 0.9);
+  dessin.strokeCircle(x, y, rayonExplosion);
+}
+
+function exploserMissile(scene, tir) {
+  // L’animation couvre le diamètre du cercle annoncé, sans répéter les dégâts.
+  const explosion = scene.add.sprite(tir.x, tir.y, "explosion-tank", 0);
+  explosion.setDepth(3).setScale(2 * rayonExplosion / explosion.width);
+  explosion.once("animationcomplete", () => {
+    // Libère le dessin dès que la fumée disparaît.
+    explosion.destroy();
+  });
+  explosion.play("explosion-tank");
+}
+
+function avancerMissile(scene, tir, delta) {
+  // Accélère après le départ sans dépasser le point annoncé, même sur une image lente.
+  const dx = tir.cibleX - tir.x;
+  const dy = tir.cibleY - tir.y;
+  const distance = Math.hypot(dx, dy);
+  tir.vitesse = Math.min(780, tir.vitesse + 1800 * delta / 1000);
+  const pas = tir.vitesse * delta / 1000;
+  if (pas >= distance) {
+    tir.setPosition(tir.cibleX, tir.cibleY);
+    exploserMissile(scene, tir);
+    return true;
+  }
+  tir.x += pas * dx / distance;
+  tir.y += pas * dy / distance;
+  const dessin = scene.telegraphes;
+  montrerImpact(dessin, tir.cibleX, tir.cibleY);
+  const longueur = tir.vitesse / 16;
+  dessin.lineStyle(5, 0xff9023, 0.75);
+  dessin.lineBetween(tir.x, tir.y, tir.x - longueur * dx / distance, tir.y - longueur * dy / distance);
+  return false;
 }
 
 // Chaque ennemi avance vers le joueur ou télégraphe son tir s’il est à distance.
@@ -205,13 +344,22 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
     const dy = joueur.y - ennemi.y;
     const distance = Math.hypot(dx, dy);
 
-    if (ennemi.typeNom === "Tireur" && scene && scene.projectiles) {
+    if (ennemi.porteeTir > 0 && scene && scene.projectiles) {
+      const tank = ennemi.typeNom === "Standard";
       if (ennemi.viseeRestante > 0) {
         ennemi.viseeRestante -= delta;
         if (scene.telegraphes) {
-          scene.telegraphes.lineStyle(2, 0xff5555, 0.8);
+          scene.telegraphes.lineStyle(2, tank ? 0xffb52e : 0xff5555, 0.8);
           scene.telegraphes.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
-          scene.telegraphes.strokeCircle(ennemi.cibleX, ennemi.cibleY, 10);
+          if (tank) {
+            const charge = 1 - Math.max(0, ennemi.viseeRestante) / chargeTank;
+            montrerImpact(scene.telegraphes, ennemi.cibleX, ennemi.cibleY);
+            scene.telegraphes.fillStyle(0xffb52e, 0.25 + 0.55 * charge);
+            scene.telegraphes.fillCircle(ennemi.x, ennemi.y, 5 + 16 * charge);
+            scene.telegraphes.strokeCircle(ennemi.cibleX, ennemi.cibleY, rayonExplosion * charge);
+          } else {
+            scene.telegraphes.strokeCircle(ennemi.cibleX, ennemi.cibleY, 10);
+          }
         }
         if (ennemi.viseeRestante <= 0) {
           tirerProjectile(scene, ennemi);
@@ -221,10 +369,10 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
 
       if (distance <= ennemi.porteeTir) {
         if ((temps || 0) >= ennemi.prochainTir) {
-          ennemi.viseeRestante = 700;
+          ennemi.viseeRestante = tank ? chargeTank : 700;
           ennemi.cibleX = joueur.x;
           ennemi.cibleY = joueur.y;
-          ennemi.prochainTir = (temps || 0) + 2800;
+          ennemi.prochainTir = (temps || 0) + (tank ? 4200 : 2800);
         }
         continue;
       }
@@ -328,22 +476,30 @@ function mettreAJourProjectiles(scene, delta, temps) {
   let touche = false;
   for (let i = scene.projectiles.length - 1; i >= 0; i--) {
     const p = scene.projectiles[i];
-    const dx = (p.vx * delta) / 1000;
-    const dy = (p.vy * delta) / 1000;
-    p.x += dx;
-    p.y += dy;
-    p.distanceParcourue += Math.hypot(dx, dy);
-
-    const margeX = Math.abs(scene.joueur.x - p.x) - ecartMinimum(scene.joueur, p, "x");
-    const margeY = Math.abs(scene.joueur.y - p.y) - ecartMinimum(scene.joueur, p, "y");
-    if (margeX <= 0 && margeY <= 0) {
+    let impact;
+    if (p.missile) {
+      if (!avancerMissile(scene, p, delta)) {
+        continue;
+      }
+      impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= rayonExplosion;
+    } else {
+      const dx = (p.vx * delta) / 1000;
+      const dy = (p.vy * delta) / 1000;
+      p.x += dx;
+      p.y += dy;
+      p.distanceParcourue += Math.hypot(dx, dy);
+      // La collision garde les dimensions d’origine de la balle malgré le zoom.
+      const margeX = Math.abs(scene.joueur.x - p.x) - (scene.joueur.displayWidth + p.width) / 2 - espace;
+      const margeY = Math.abs(scene.joueur.y - p.y) - (scene.joueur.displayHeight + p.height) / 2 - espace;
+      impact = margeX <= 0 && margeY <= 0;
+    }
+    if (impact) {
       if (typeof scene.joueur.pv === "number" && temps >= scene.joueur.prochainDegat) {
         infligerDegatsJoueur(scene.joueur, p.degats, p.x, p.y, temps, scene);
         touche = true;
       }
-      p.destroy();
-      scene.projectiles.splice(i, 1);
-    } else if (p.distanceParcourue > 900) {
+    }
+    if (impact || p.missile || p.distanceParcourue > 900) {
       p.destroy();
       scene.projectiles.splice(i, 1);
     }
