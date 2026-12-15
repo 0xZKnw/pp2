@@ -841,6 +841,12 @@ dialog:has(#choix:not([hidden])) {
   filter: drop-shadow(0 3px #120d2b);
 }
 
+.bande canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .rouleau::after {
   content: "";
   position: absolute;
