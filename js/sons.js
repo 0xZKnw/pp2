@@ -1,6 +1,7 @@
 const musiqueMenu = document.getElementById("musique-menu");
 const sonSurvol = document.getElementById("son-survol");
 const sonClic = document.getElementById("son-clic");
+const sonPortail = document.getElementById("son-portail");
 
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
@@ -14,6 +15,7 @@ function reglerVolume(curseur) {
     musiqueMenu.volume = volume;
   } else {
     sonClic.volume = volume;
+    sonPortail.volume = volume;
     // Conserve le survol un peu plus discret que le clic.
     sonSurvol.volume = volume * 35 / 45;
   }
