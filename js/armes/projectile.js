@@ -4,6 +4,8 @@ function preparerArmes(scene) {
   scene.armesPossedees = [];
   scene.armesActives = [];
   scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
+  scene.salvesMinigun = 0;
+  scene.salvesSaturation = 0;
 
   scene.obtenirArme = (arme) => {
     // Ajoute une seule fois l’icône et le délai indépendant de chaque objet.
@@ -42,18 +44,21 @@ function animerArmes(scene, delta) {
   for (const objet of scene.armesActives) {
     objet.attente -= delta;
     const arme = objet.arme;
+    // Agilité accélère aussi les armes à balles cumulables, comme l’arme équipée de develop.
+    const delai = arme.balle ? arme.delai / (1 + 0.2 * (scene.competences?.["Agilité"] || 0)) : arme.delai;
     if (objet.attente <= 0 && angle !== undefined) {
-      objet.attente = arme.delai;
-      objet.direction = angle;
       if (arme.balle) {
-        const tir = scene.add.image(scene.joueur.x, scene.joueur.y, arme.balle);
-        tir.setRotation(angle);
-        tir.degats = arme.degats;
-        tir.roquette = arme === rpg;
-        lancerTir(scene, tir, angle, arme.rayon);
+        // Une cadence élevée peut produire plusieurs salves entre deux images.
+        while (objet.attente <= 0) {
+          tirerSalveArme(scene, arme, angle);
+          objet.attente += delai;
+        }
+      } else {
+        objet.attente = delai;
+        objet.direction = angle;
       }
     }
-    const temps = arme.delai - objet.attente;
+    const temps = delai - objet.attente;
     if (arme.balle) {
       // Montre brièvement l’objet à chaque tir pour laisser le personnage visible.
       objet.image.setVisible(temps < 90);
@@ -80,5 +85,90 @@ function animerFrappe(scene, objet, temps, delta) {
     objet.image.scaleY = 2;
     objet.image.setRotation(angle);
     objet.image.setPosition(scene.joueur.x + main * Math.cos(angle), scene.joueur.y + main * Math.sin(angle));
+  }
+}
+
+function tirerSalveArme(scene, arme, angle) {
+  // Applique les capacités de cette arme cumulable à cette salve uniquement.
+  const joueur = scene.joueur;
+  const bonus = scene.competences || {};
+  const pistoletActif = arme.id === "pistolet";
+  const minigunActif = arme.id === "minigun";
+  let degats = arme.degats + 3 * (bonus.Puissance || 0);
+  if (minigunActif && bonus.Frénésie) {
+    scene.salvesMinigun++;
+    if (scene.salvesMinigun === 5) {
+      degats *= 3;
+      scene.salvesMinigun = 0;
+    }
+  }
+
+  function tirer(direction) {
+    // Mémorise les effets sur la balle pour conserver ses propriétés après l’impact.
+    const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
+    balle.degats = degats;
+    balle.roquette = arme === rpg;
+    let rayon = arme.rayon;
+    if (pistoletActif) {
+      balle.jugement = bonus.Jugement;
+      balle.lointain = bonus["Tir lointain"];
+      balle.departX = joueur.x;
+      balle.departY = joueur.y;
+      balle.lourde = bonus["Balle lourde"];
+      balle.ricochet = bonus.Ricochet;
+    } else if (minigunActif) {
+      balle.rapide = bonus["Balles rapides"];
+      balle.givre = bonus.Givre;
+      balle.guidage = bonus.Guidage;
+      if (bonus["Gros calibre"]) {
+        balle.recul = true;
+        balle.setScale(2);
+        rayon *= 2;
+      }
+      if (bonus.Infinité) balle.traverses = new Set();
+    }
+    lancerTir(scene, balle, direction, rayon);
+    return balle;
+  }
+
+  const principale = tirer(angle);
+  if (pistoletActif) {
+    principale.singularite = bonus.Singularité;
+    if (bonus["Tir arrière"]) tirer(angle + Math.PI);
+    if (bonus["Double détente"]) tirer(angle);
+    if (bonus.Rosace) {
+      for (let i = 0; i < 8; i++) {
+        tirer(angle + (i + 0.5) * Math.PI / 4);
+      }
+    }
+    return;
+  }
+  if (minigunActif) {
+    if (bonus["Tir croisé"]) {
+      tirer(angle - Math.PI / 12);
+      tirer(angle + Math.PI / 12);
+    }
+    if (bonus.Saturation) {
+      scene.salvesSaturation++;
+      if (scene.salvesSaturation === 10) {
+        scene.salvesSaturation = 0;
+        for (let i = 0; i < 12; i++) {
+          tirer(angle + i * Math.PI / 6);
+        }
+      }
+    }
+  }
+}
+
+function attirerEnnemis(scene, centre) {
+  // Rapproche les voisins du point d’impact sans les faire traverser les autres personnages.
+  animerCercle(scene, centre.x, centre.y, 160, 0, 0xd5a4ff);
+  const personnages = scene.ennemis.concat(scene.joueur);
+  for (const ennemi of scene.ennemis) {
+    const dx = centre.x - ennemi.x;
+    const dy = centre.y - ennemi.y;
+    if (Math.hypot(dx, dy) <= 160) {
+      deplacerCarre(ennemi, dx / 2, dy / 2, personnages);
+    }
   }
 }

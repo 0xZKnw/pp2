@@ -116,11 +116,42 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
       assert.equal(animation.targets, cible);
     },
   };
-  assert.equal(blesser(cible, 10, scene), false);
+  scene.competences = { Chasseur: 1, Exécution: 1 };
+  cible.typeNom = "Tireur";
+  cible.pvMax = 100;
+  assert.equal(blesser(cible, 5, scene), false);
   assert.equal(cible.pv, 20);
   assert.equal(scene.cristaux.length, 0);
-  assert.equal(blesser(cible, 30, scene), true);
+  assert.equal(blesser(cible, 5, scene), true);
   assert.equal(blesser(cible, 30, scene), false);
   assert.equal(scene.cristaux.length, 1);
   assert.equal(scene.ennemis.length, 0);
+});
+
+test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {
+  // Huit cristaux à la limite du quatrième boost donnent deux niveaux et dix PV.
+  const scene = nouvellePartie();
+  scene.competences = { Aimant: 4, Secouriste: 1 };
+  scene.joueur.pv = 85;
+  scene.joueur.pvMax = 100;
+  const ramasser = runInNewContext(source + "\nramasserCristaux", {
+    document: { querySelector: Object },
+    dessinerBarreVie(barre, pv, max) {
+      // Vérifie que le jeu redessine la barre après avoir soigné le joueur.
+      assert.deepEqual([pv, max], [95, 100]);
+    },
+  });
+  for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(160, 0));
+  scene.cristaux.push(cristalEn(161, 0));
+  ramasser(scene, 500);
+  assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
+});
+
+test("Savoir donne 12 XP par cristal, y compris au passage de niveau", () => {
+  // Trois cristaux dépassent de six points le premier seuil.
+  const scene = nouvellePartie();
+  scene.competences = { Savoir: 1 };
+  for (let i = 0; i < 3; i++) scene.cristaux.push(cristalEn(0, 0));
+  ramasserCristaux(scene, 16);
+  assert.deepEqual([scene.choix, scene.xp], [1, 6]);
 });

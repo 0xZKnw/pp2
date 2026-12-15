@@ -78,7 +78,11 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (index === -1) {
     return false;
   }
+  const bonus = scene.competences;
+  if (bonus?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) degats *= 2;
+  if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
+  if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
   if (ennemi.pv > 0) {
     return false;
   }
@@ -90,7 +94,7 @@ function blesserEnnemi(ennemi, degats, scene) {
     if (scene.eliminations === 5) {
       scene.eliminations = 0;
       const joueur = scene.joueur;
-      joueur.pv = Math.min(joueur.pvMax, joueur.pv + 1);
+      joueur.pv = Math.min(joueur.pvMax, joueur.pv + 3);
       dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
     }
   }
@@ -194,6 +198,12 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 
   for (const ennemi of ennemis) {
+    const gele = ennemi.givreRestant > 0;
+    if (gele) ennemi.givreRestant -= delta;
+    if (ennemi.arretRestant > 0) {
+      ennemi.arretRestant -= delta;
+      continue;
+    }
     if (ennemi.reculRestant > 0) {
       const duree = Math.min(delta, ennemi.reculRestant);
       ennemi.reculRestant -= duree;
@@ -231,7 +241,9 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
     }
 
     if (distance > 0) {
-      const vitesse = ennemi.vitesse || 75;
+      let vitesse = ennemi.vitesse || 75;
+      if (gele) vitesse /= 2;
+      if (scene?.competences?.Chronos) vitesse /= 2;
       const pas = Math.min((vitesse * delta) / 1000, distance);
       deplacerCarre(ennemi, (dx / distance) * pas, (dy / distance) * pas, personnages);
     }
@@ -243,12 +255,8 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   let x = 0;
   let y = 0;
   for (const ennemi of ennemis) {
-    if (ennemi.reculRestant > 0) {
-      const duree = Math.min(delta, ennemi.reculRestant);
-      ennemi.reculRestant -= duree;
-      deplacerCarre(ennemi, (ennemi.reculX * duree) / 1000, (ennemi.reculY * duree) / 1000, personnages);
-      continue;
-    }
+    // Le déplacement forcé a déjà été traité dans deplacerEnnemis.
+    if (ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
 
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
@@ -271,8 +279,14 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
+  if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
+  if (scene.competences?.Bastion) degats = Math.min(8, degats);
   joueur.pv = Math.max(0, joueur.pv - degats);
-  joueur.prochainDegat = temps + 500;
+  if (joueur.pv === 0 && scene.competences?.["Seconde vie"] && !scene.secondeVieUtilisee) {
+    joueur.pv = joueur.pvMax;
+    scene.secondeVieUtilisee = true;
+  }
+  joueur.prochainDegat = temps + (scene.competences?.Réflexes ? 1000 : 500);
 
   if (typeof joueur.setTint === "function" && scene.time && scene.time.delayedCall) {
     joueur.setTint(0xff4444);
@@ -325,6 +339,7 @@ function mettreAJourProjectiles(scene, delta, temps) {
     return false;
   }
 
+  if (scene.competences?.Chronos) delta /= 2;
   let touche = false;
   for (let i = scene.projectiles.length - 1; i >= 0; i--) {
     const p = scene.projectiles[i];

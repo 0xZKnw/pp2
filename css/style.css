@@ -174,8 +174,100 @@ kbd {
   font: inherit;
 }
 
-#histoire, #parametres {
+#accueil #ouvrir-credits {
+  position: absolute;
+  right: max(16px, 2vw);
+  bottom: max(16px, 2.5dvh);
+  width: auto;
+  padding: .48em 1em;
+  font-size: 1em;
+}
+
+#credits {
+  padding-top: 5dvh;
+  text-shadow: 0 3px #181335;
+}
+
+#generique {
+  width: min(94vw, 22em);
+  height: 55dvh;
+  margin: 2dvh auto 4dvh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  line-height: 1.35;
+  mask-image: linear-gradient(transparent, black 8%, black 92%, transparent);
+}
+
+#generique h3 {
+  margin: .8em 0 .25em;
+  color: #78ffdb;
+  font-size: 1.05em;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+
+#generique h3:first-child { margin-top: .9em; }
+#generique ul + h3 { margin-top: 1.4em; }
+#generique h3::before, #generique h3::after {
+  content: "";
+  display: inline-block;
+  width: .22em;
+  height: .22em;
+  margin: 0 .65em .18em;
+  background: #ffda71;
+}
+
+#generique ul, #generique p {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 1.2em;
+}
+
+#generique .sources { font-size: .9em; }
+#generique a { color: #ffda71; }
+#generique p:last-child { padding-bottom: .7em; }
+
+#histoire {
   padding-top: 8dvh;
+}
+
+#menu #parametres, #menu #commandes {
+  padding-top: 4dvh;
+}
+
+#commandes dl {
+  box-sizing: border-box;
+  width: min(91vw, 21em, 100%);
+  margin: 2dvh auto;
+  padding: .4em .85em;
+  background: #211d51;
+  border: 3px solid #9687db;
+  box-shadow: 0 5px #181335;
+}
+
+#commandes dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .23em 0;
+}
+
+#commandes dl div + div { border-top: 2px solid #393376; }
+#commandes dd { margin: 0; }
+#commandes kbd {
+  min-width: 1em;
+  color: #ffda71;
+  border-color: #8177c4;
+  background: #302963;
+  box-shadow: 0 2px #100d2b;
+}
+
+#commandes p {
+  margin: 2.5dvh 0;
+  font-size: .9em;
+  text-shadow: 0 2px #181335;
 }
 
 h2 {
@@ -210,7 +302,7 @@ li::marker {
   grid-template-columns: 1fr auto;
   align-items: center;
   box-sizing: border-box;
-  width: min(86vw, 17em);
+  width: min(86vw, 17em, 100%);
   margin: 4dvh auto;
   padding: .8em 1em;
   color: #fff6db;
@@ -278,6 +370,56 @@ li::marker {
   box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
 }
 
+#volumes button {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: max(16px, .75em);
+  padding: .5em .55em .5em 1.8em;
+  text-align: left;
+  text-transform: none;
+  font: inherit;
+}
+
+#volumes button svg {
+  left: .55em;
+  fill: currentColor;
+}
+
+#volumes button span {
+  float: right;
+}
+
+#plein-ecran-menu[aria-pressed="true"]:not(:focus) span {
+  color: #78ffdb;
+}
+
+#actions-parametres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(86vw, 19.55em, 100%);
+  margin: auto;
+  gap: max(16px, 1em);
+}
+
+#actions-parametres button {
+  width: 100%;
+  margin: 0 auto;
+  font-size: 1.05em;
+}
+
+@media (max-height: 490px) {
+  #menu #parametres, #menu #commandes { padding-top: 2dvh; }
+  #volumes { padding: .5em .8em; }
+  #parametres p { display: none; }
+  #commandes dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.5em;
+    width: min(92vw, 34em, 100%);
+  }
+  #commandes dl div:nth-child(2) { border-top: none; }
+}
+
 #parametres p {
   margin: 4dvh 0 0;
   font-size: .85em;
@@ -315,10 +457,6 @@ header button {
   padding: .25em .6em;
 }
 
-header button[hidden] {
-  display: none;
-}
-
 @media (max-width: 700px) {
   header h2 {
     display: none;
@@ -347,57 +485,6 @@ dialog::backdrop {
 dialog h2 {
   margin-bottom: .7em;
   font-size: 1.7em;
-}
-
-#choix button {
-  width: 100%;
-  padding: .8em 1em;
-  font: inherit;
-  text-align: left;
-  text-transform: none;
-}
-
-@keyframes tirerCarte {
-  from {
-    opacity: .25;
-    transform: translateY(12px) scale(.94);
-  }
-  70% {
-    transform: translateY(-3px) scale(1.01);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  #choix.tirage button {
-    animation: tirerCarte 200ms ease-out backwards;
-  }
-
-  #choix.tirage button:nth-child(2) {
-    animation-delay: 80ms;
-  }
-
-  #choix.tirage button:nth-child(3) {
-    animation-delay: 160ms;
-  }
-}
-
-/* Le fond reste sombre pour que les couleurs de rareté restent lisibles. */
-#choix button:hover {
-  background: #494288;
-}
-
-#choix button:focus-visible {
-  background: #302963;
-  color: #fff6db;
-  outline: 3px solid #ffcd56;
-}
-
-#choix strong {
-  display: block;
-  margin-bottom: .2em;
-  font-size: 1.3em;
-  font-weight: normal;
-  text-shadow: 0 2px #181335;
 }
 
 #progression {
@@ -515,9 +602,42 @@ dialog h2 {
   color: #cec6ff;
 }
 
-#pause button {
+#contenu-pause button {
   width: 100%;
   font-size: 1.15em;
+}
+
+#pause #volumes, #pause #commandes dl {
+  margin: 0 auto 1em;
+  background: #171539;
+  border: none;
+  box-shadow: none;
+}
+
+#pause #parametres p { display: none; }
+#pause #commandes, #pause #parametres { font-size: clamp(16px, 3dvh, 23px); }
+
+@media (max-height: 490px) {
+  #pause { padding: .75em; }
+  #pause #volumes { margin-bottom: .85em; }
+  #pause h2 { margin-bottom: .35em; }
+  #pause #recap { max-height: 18dvh; }
+  #pause h3 { margin: .5em 0; }
+}
+
+@media (max-height: 360px) {
+  #menu #volumes { margin-top: 2dvh; margin-bottom: 18px; }
+  #menu #volumes button { padding-block: .3em; }
+  #menu #plein-ecran-menu { margin-top: .4em; }
+  #menu #volumes input:first-of-type { margin-bottom: .3em; }
+  #pause { padding: .5em; max-height: calc(100dvh - 26px); }
+  #pause #recap { margin-bottom: .75em; }
+  #pause #volumes { padding: .3em .8em; }
+  #pause #volumes input { height: 1.05em; }
+  #pause #volumes input:first-of-type { margin-bottom: .35em; }
+  #pause #plein-ecran-menu { margin-top: .5em; }
+  #pause button { padding-block: .28em; }
+  #contenu-pause button { font-size: 1em; }
 }
 
 #recap, #competences-fin {
@@ -530,7 +650,7 @@ dialog h2 {
 }
 
 /* Masque la barre blanche sans bloquer le défilement du bilan. */
-#fin-partie, #competences-fin {
+#fin-partie, #competences-fin, #pause, #recap {
   scrollbar-width: none;
 }
 
@@ -593,7 +713,7 @@ dialog footer button:hover, dialog footer button:focus-visible {
 @media (max-width: 560px) {
   header {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 10px;
     font-size: 14px;
   }
@@ -611,4 +731,227 @@ dialog footer button:hover, dialog footer button:focus-visible {
   dialog {
     padding: .85em;
   }
+}
+
+/* Le tirage garde les boutons en relief et la palette du menu. */
+dialog:has(#choix:not([hidden])) {
+  width: min(42em, 93vw);
+  font-size: clamp(17px, min(3dvh, 2.15vw), 26px);
+}
+
+#choix:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: clip;
+  overflow-clip-margin: 1em;
+  gap: 1em;
+  margin-top: 1em;
+}
+
+#choix button {
+  --fenetre: 5.4em;
+  display: grid;
+  grid-template-rows: var(--fenetre) auto auto 1fr;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: .6em;
+  font: inherit;
+  text-transform: none;
+  color: #fff6db;
+  text-shadow: 0 2px #191232;
+}
+
+#choix button:hover, #choix button:focus-visible {
+  z-index: 1;
+  outline: 3px solid #ffcd56;
+  outline-offset: 3px;
+  background: #494288;
+}
+
+#choix strong {
+  margin-top: .44em;
+  font-size: 1.4em;
+  font-weight: normal;
+  color: var(--couleur);
+}
+
+#choix .rarete {
+  color: #cec6ff;
+  font-size: .9em;
+  margin: .15em 0 .6em;
+}
+
+#choix .effet {
+  align-self: start;
+  min-height: 3.15em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.rouleau {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  isolation: isolate;
+  background: #1d1945;
+  box-shadow: inset 0 5px #110f2b, 0 3px #7369b4;
+}
+
+.bande, .bande span {
+  display: block;
+  height: 100%;
+}
+
+.bande span {
+  margin: auto;
+  aspect-ratio: 1;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 500%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px #120d2b);
+}
+
+.rouleau::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffcd56;
+  clip-path: polygon(0 42%, 4% 50%, 0 58%, 0 42%, 100% 42%, 96% 50%, 100% 58%, 100% 42%);
+}
+
+#choix .tourne > :not(.rouleau) {
+  opacity: 0;
+}
+
+#choix .tourne::before {
+  content: "?";
+  position: absolute;
+  inset: auto 0 .55em;
+  color: #9687db;
+  font-size: 3em;
+}
+
+.tourne .bande {
+  will-change: transform;
+}
+
+.tourne .rouleau {
+  mask-image: linear-gradient(transparent, black 28% 72%, transparent);
+}
+
+@keyframes arret {
+  0% { transform: scale(.93); }
+  38% { transform: scale(1.045) translateY(-.15em); }
+  68% { transform: scale(.99); }
+}
+
+@keyframes rayon {
+  from { transform: rotate(0); opacity: .8; }
+  to { transform: rotate(90deg); opacity: 0; }
+}
+
+@keyframes etincelle {
+  0% { transform: translate(0, 0) scale(.4); }
+  18% { opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) scale(.35) rotate(180deg); opacity: 0; }
+}
+
+@keyframes tension {
+  from { transform: translateX(-1px); }
+  to { transform: translateX(2px); }
+}
+
+@keyframes impact {
+  0% { transform: scale(.9); filter: brightness(2.6); }
+  26% { transform: scale(1.09) translateY(-.35em); filter: brightness(1.5); }
+  53% { transform: scale(.99); }
+  75% { transform: scale(1.02); }
+}
+
+#choix .revele {
+  animation: arret .32s ease-out;
+}
+
+#choix .charge {
+  animation: tension 70ms alternate infinite;
+  --haut: var(--couleur);
+}
+
+#choix :is([data-rang="4"], [data-rang="5"]):not(.tourne) {
+  --haut: var(--couleur);
+}
+
+#choix .revele:is([data-rang="4"], [data-rang="5"]) {
+  animation: impact .62s ease-out;
+  z-index: 2;
+}
+
+#choix .revele:is([data-rang="4"], [data-rang="5"]) .rouleau::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 160%;
+  aspect-ratio: 1;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(var(--couleur) 0 9deg, transparent 9deg 24deg);
+  animation: rayon 1.5s ease-out forwards;
+}
+
+#choix .revele[data-rang="5"] .rouleau {
+  animation: ondeMythique .85s ease-out;
+}
+
+@keyframes ondeMythique {
+  from { background: #fff2ae; }
+  30% { background: #d72d5c; }
+  to { background: #1d1945; }
+}
+
+#choix i {
+  position: absolute;
+  top: calc(.6em + var(--fenetre) / 2);
+  left: 50%;
+  width: .33em;
+  height: .33em;
+  background: #fff7c0;
+  box-shadow: 0 0 .35em var(--couleur);
+  pointer-events: none;
+  animation: etincelle ease-out forwards;
+}
+
+#choix i:nth-of-type(3n) {
+  background: var(--couleur);
+  transform: rotate(45deg);
+  scale: 1.7;
+  clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%);
+}
+
+@media (max-width: 700px) {
+  dialog:has(#choix:not([hidden])) { padding: .85em; }
+  #choix:not([hidden]) { grid-template-columns: 1fr; }
+  #choix button {
+    --fenetre: 4.4em;
+    grid-template-columns: var(--fenetre) 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: .65em;
+    text-align: left;
+    min-height: 6.6em;
+  }
+  #choix .rouleau { grid-area: 1 / 1 / 4 / 2; height: var(--fenetre); }
+  #choix strong { margin: 0; font-size: 1.2em; }
+  #choix .effet { min-height: 0; text-wrap: wrap; }
+  #choix .rarete { margin: .1em 0 .25em; }
+  #choix .tourne::before { inset: 28% 0 auto 55%; }
+  #choix i { left: 2.8em; top: 50%; }
+}
+
+@media (max-height: 520px) and (min-width: 701px) {
+  dialog:has(#choix:not([hidden])) { padding: .5em 1.2em; font-size: 16px; }
+  #choix:not([hidden]) { margin-top: .75em; }
+  #titre { font-size: 1.35em; margin-bottom: .35em; }
+  #choix button { --fenetre: 3.8em; }
+  #choix strong { margin-top: .25em; }
+  #choix ~ footer { margin-top: .8em; }
 }

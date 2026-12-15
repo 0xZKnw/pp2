@@ -3,15 +3,13 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-let source = "";
-for (const fichier of ["gacha", "competences"]) {
-  source += readFileSync("js/" + fichier + ".js", "utf8") + "\n";
-}
+let source = readFileSync("js/gacha.js", "utf8") + "\n";
+source += readFileSync("js/competences.js", "utf8") + "\n";
 for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, universelles, competencesEpee, competencesParArme } = runInNewContext(
-  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, universelles, competencesEpee, competencesParArme })"
+const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, bonusEpicGacha, noterOffreGacha, poidsGachaCarte, choisirDansGroupe, tirerRang, tirerRangArmeDisponible, catalogueArmes, categorieDeCarte } = runInNewContext(
+  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, bonusEpicGacha, noterOffreGacha, poidsGachaCarte, choisirDansGroupe, tirerRang, tirerRangArmeDisponible, catalogueArmes, categorieDeCarte })"
 );
 
 function suite(...valeurs) {
@@ -22,8 +20,8 @@ function suite(...valeurs) {
   };
 }
 
-test("chaque récompense existante appartient à une seule des cinq catégories", () => {
-  // Compte les catégories sur tout le catalogue actuel, armes comprises.
+test("chaque récompense du catalogue et des armes appartient à une seule catégorie", () => {
+  // Compte les catégories : 11 armes de progression, puis le catalogue de develop.
   const entrees = classificationGacha();
   const comptes = {};
   const noms = new Set();
@@ -32,44 +30,32 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
     assert.ok(!noms.has(entree.nom), "doublon : " + entree.nom);
     noms.add(entree.nom);
   }
-  // Aucune active pour l'instant : une active sera un bouton acquis, il n'y en a pas dans les exemples.
   assert.deepEqual(comptes, {
     arme: 11,
-    capaciteArme: 21,
-    passive: 3,
-    boostStat: 2,
+    capaciteArme: 24,
+    passive: 15,
+    boostStat: 11,
   });
 });
 
-test("chaque entrée déclare une catégorie valide et un plafond, null voulant dire infini", () => {
-  // Audit des définitions elles-mêmes : le repli automatique ne doit pas masquer un oubli.
-  const listes = [universelles, competencesEpee, ...Object.values(competencesParArme)];
-  for (const liste of listes) {
-    for (const definition of liste) {
-      assert.ok(Object.hasOwn(definition, "categorie"), definition.nom + " : categorie absente");
-      assert.ok(Object.hasOwn(definition, "niveauMax"), definition.nom + " : niveauMax absent");
+test("les boosts cumulables sont infinis, les autres récompenses sont uniques", () => {
+  // Le plafond null des boosts les garde proposables ; les autres cartes disparaissent après prise.
+  for (const entree of classificationGacha()) {
+    if (entree.categorie === "boostStat") {
+      assert.equal(entree.niveauMax, null, entree.nom);
+    } else {
+      assert.equal(entree.niveauMax, 1, entree.nom);
     }
   }
-  for (const entree of classificationGacha()) {
-    assert.ok(Object.hasOwn(nomsCategoriesGacha, entree.categorie), entree.nom + " : catégorie " + entree.categorie);
-    assert.ok(entree.niveauMax === null || Number.isInteger(entree.niveauMax), entree.nom + " : niveauMax " + entree.niveauMax);
-  }
-  assert.equal(estAuMaximum({ categorie: "boostStat", niveauMax: null }, 999), false);
-  assert.equal(estAuMaximum({ categorie: "boostStat", niveauMax: 3 }, 3), true);
-  assert.equal(estAuMaximum({ categorie: "boostStat", niveauMax: 3 }, 2), false);
 });
 
-test("les passifs d’arme restent des capacités d’armes et le dash n’est pas une active acquise", () => {
-  // Vérifie les cas limites : lien à une arme d'abord, et active réservée aux boutons acquis.
-  const parNom = new Map(classificationGacha().map((entree) => [entree.nom, entree.categorie]));
-  assert.equal(parNom.get("Vampire"), "capaciteArme");
-  assert.equal(parNom.get("Bénédiction"), "passive");
-  assert.equal(parNom.get("Recharge rapide"), "passive");
-  assert.equal(parNom.get("Dash prolongé"), "passive");
-  assert.equal(parNom.get("Sprint"), "boostStat");
-  assert.equal(parNom.get("Pas croisé"), "boostStat");
-  assert.equal(parNom.get("Excalibur"), "capaciteArme");
-  assert.equal(parNom.get("Pistolet"), "arme");
+test("un bouton futur sera une active, un boost d’arme reste un boost", () => {
+  // Vérifie la règle de classement sur les champs du catalogue de develop.
+  assert.equal(categorieDeCarte({ gain: 15 }), "boostStat");
+  assert.equal(categorieDeCarte({ gain: 30, arme: "epee" }), "boostStat");
+  assert.equal(categorieDeCarte({ effet: "x", arme: "katana" }), "capaciteArme");
+  assert.equal(categorieDeCarte({ effet: "x" }), "passive");
+  assert.equal(categorieDeCarte({ effet: "x", bouton: "Espace", cooldown: 8000 }), "active");
 });
 
 test("la chance d’arme grimpe avec le compteur puis garantit l’offre", () => {
@@ -91,30 +77,34 @@ test("seul le choix d’une arme remet le compteur d’armes à zéro", () => {
   assert.equal(etat.niveauxSansArme, 0);
 });
 
-test("la pitié épique adoucit les poids puis se remet à zéro", () => {
-  // Multiplicateur progressif et remise à zéro quand une épique ou mieux est proposée.
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 4 }), 1);
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 5 }), 1.5);
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 30 }), 3);
+test("la pitié épique déplace des tickets puis garantit une épique ou mieux", () => {
+  // Bonus progressif sur les tickets, remise à zéro quand une épique est proposée, garantie à douze offres.
+  assert.equal(bonusEpicGacha(4), 0);
+  assert.equal(bonusEpicGacha(5), 250);
+  assert.equal(bonusEpicGacha(30), 1500);
   const etat = creerEtatGacha();
   noterOffreGacha(etat, [{ rang: 1 }]);
   assert.equal(etat.offresSansEpic, 1);
   noterOffreGacha(etat, [{ rang: 0 }, { rang: 3 }]);
   assert.equal(etat.offresSansEpic, 0);
+  assert.equal(tirerRang(suite(0.43), false, { offresSansEpic: 5 }), 1);
+  assert.equal(tirerRang(suite(0.43), false, null), 0);
+  assert.deepEqual([0, 0.98, 0.99].map((valeur) => tirerRang(suite(valeur), false, { offresSansEpic: 12 })), [3, 4, 5]);
 });
 
-test("le poids combine la rareté et la catégorie", () => {
-  // Sprint : commune (45) × boost de stats (25/10) = 112,5 chances relatives.
-  const sprint = poidsGachaCompetence({ nom: "Sprint", rang: 0 }, "universelle", {}, null);
-  assert.equal(sprint.categorie, "boostStat");
-  assert.equal(sprint.poids, 112.5);
-  const excalibur = poidsGachaCompetence({ nom: "Excalibur", rang: 5 }, "epee", {}, null);
-  assert.equal(excalibur.categorie, "capaciteArme");
-  assert.equal(excalibur.poids, 2);
+test("le poids d’une carte vient de sa catégorie dans son groupe de rareté", () => {
+  // Boost 25/10, passive 20/10, capacité d’arme 40/10 : les intervalles suivent ces poids.
+  assert.equal(poidsGachaCarte({ gain: 15 }, null), 2.5);
+  assert.equal(poidsGachaCarte({ effet: "x" }, null), 2);
+  assert.equal(poidsGachaCarte({ effet: "x", arme: "epee" }, null), 4);
+  assert.equal(poidsGachaCarte({ effet: "x", bouton: "Espace" }, null), 1.5);
+  const groupe = [{ gain: 15 }, { effet: "x" }];
+  assert.equal(choisirDansGroupe(groupe, null, suite(0.5)), 0);
+  assert.equal(choisirDansGroupe(groupe, null, suite(0.6)), 1);
 });
 
 test("une rareté d’armes épuisée redistribue ses chances aux autres rangs", () => {
-  // Ne reste que le laser mythique : son rang est forcé sans consommer de hasard supplémentaire.
+  // Ne reste que le laser mythique : son rang est forcé ; catalogue entier possédé : aucun rang.
   const inventaire = catalogueArmes.filter((arme) => arme.id !== "laser");
   assert.equal(tirerRangArmeDisponible(creerEtatGacha(), inventaire, suite(0)), 5);
   assert.equal(tirerRangArmeDisponible(creerEtatGacha(), catalogueArmes, suite()), null);
