@@ -191,7 +191,7 @@ function animerEnnemis(ennemis, joueur) {
   // Les pattes et les chenilles suivent la distance parcourue entre deux images.
   for (const ennemi of ennemis) {
     const sprite = ennemi.sprite;
-    if (!sprite) {
+    if (!sprite || ennemi.estBoss) {
       continue;
     }
     const distance = Math.hypot(ennemi.x - sprite.x, ennemi.y - sprite.y);
@@ -227,6 +227,17 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (bonus?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) degats *= 2;
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
+  if (ennemi.estBoss) {
+    // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
+    if (ennemi.pv > 0) {
+      encaisserCoupBoss(scene, ennemi, degats);
+      return false;
+    }
+    scene.ennemis.splice(index, 1);
+    scene.totalEliminations++;
+    demarrerDefaiteBoss(scene, ennemi);
+    return true;
+  }
   if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
   if (ennemi.pv > 0) {
     return false;
@@ -299,6 +310,10 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     if (voisin === carre) {
       continue;
     }
+    // Un boss en plein saut passe au-dessus du joueur sans le bloquer.
+    if (voisin.estBoss && !voisin.solide) {
+      continue;
+    }
 
     const ecart = ecartMinimum(carre, voisin, axe);
     // Une erreur d’arrondi au contact ne doit pas bloquer le glissement.
@@ -315,7 +330,7 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     if (Math.abs(pas) <= placeLibre) {
       continue;
     }
-    if (pousse) {
+    if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
       const manque = Math.abs(pas) - placeLibre;
       deplacerSurAxe(voisin, axe, autreAxe, sens * manque, personnages, true);
@@ -404,7 +419,8 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 
   for (const ennemi of ennemis) {
-    if (ennemi.gelFin > scene?.tempsSurvie) continue;
+    // Le boss gère lui-même ses déplacements et ignore gel, arrêt et recul.
+    if (ennemi.estBoss || ennemi.gelFin > scene?.tempsSurvie) continue;
     const gele = ennemi.givreRestant > 0;
     if (gele) ennemi.givreRestant -= delta;
     if (ennemi.arretRestant > 0) {
@@ -471,8 +487,8 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   let x = 0;
   let y = 0;
   for (const ennemi of ennemis) {
-    // Le déplacement forcé a déjà été traité dans deplacerEnnemis.
-    if (ennemi.gelFin > joueur.scene?.tempsSurvie || ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
+    // Le déplacement forcé a déjà été traité dans deplacerEnnemis, et le boss ne repousse pas au contact.
+    if (ennemi.estBoss || ennemi.gelFin > joueur.scene?.tempsSurvie || ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
 
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
@@ -540,7 +556,8 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
   }
 
   for (const ennemi of ennemis) {
-    if (ennemi.gelFin > scene?.tempsSurvie) continue;
+    // Le boss ne blesse pas au simple contact : seules ses attaques annoncées comptent.
+    if (ennemi.estBoss || ennemi.gelFin > scene?.tempsSurvie) continue;
     const margeX = Math.abs(joueur.x - ennemi.x) - ecartMinimum(joueur, ennemi, "x");
     const margeY = Math.abs(joueur.y - ennemi.y) - ecartMinimum(joueur, ennemi, "y");
     if (margeX <= 1 && margeY <= 1) {
@@ -584,7 +601,7 @@ function mettreAJourProjectiles(scene, delta, temps) {
         touche = true;
       }
     }
-    if (impact || p.missile || p.distanceParcourue > 900) {
+    if (impact || p.missile || p.distanceParcourue > (p.portee || 900)) {
       p.destroy();
       scene.projectiles.splice(i, 1);
     }

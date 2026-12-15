@@ -886,6 +886,8 @@ async function verifierLimitesCartes() {
 
 async function verifierVagues() {
   // Accélère les combats en gardant les apparitions et les éliminations du jeu.
+  // Le test dépasse 60 secondes simulées : empêche le boss de remplacer les ennemis des vagues.
+  await lire("partieTest.bossDeclenche = true; true");
   assert.ok(await lire("partieTest.barreVie.depth > partieTest.ennemis[0].sprite.depth"));
   assert.ok(await lire(`{
     const gauche = document.querySelector("#inventaire").getBoundingClientRect();

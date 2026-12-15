@@ -228,6 +228,15 @@ kbd {
   font-size: 1em;
 }
 
+#accueil #ouvrir-boss-demo {
+  position: absolute;
+  left: max(16px, 2vw);
+  bottom: max(16px, 2.5dvh);
+  width: auto;
+  padding: .48em 1em;
+  font-size: 1em;
+}
+
 #credits {
   padding-top: 5dvh;
   text-shadow: 0 3px #181335;

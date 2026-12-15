@@ -165,6 +165,7 @@ function attirerEnnemis(scene, centre) {
   animerCercle(scene, centre.x, centre.y, 160, 0, 0xd5a4ff);
   const personnages = scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
+    if (ennemi.estBoss) continue;
     const dx = centre.x - ennemi.x;
     const dy = centre.y - ennemi.y;
     if (Math.hypot(dx, dy) <= 160) {

@@ -13,6 +13,7 @@ function adapterEcran() {
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
+  adapterHudBoss(this);
 }
 
 function positionnerPrairie(scene) {
@@ -23,7 +24,10 @@ function positionnerPrairie(scene) {
 }
 
 function preload() {
-  // Charge les personnages, le sol, les cristaux et l’épée.
+  // Charge les personnages, le sol, les cristaux, l’épée et les images du boss.
+  this.load.image("colosse-cuivre", "assets/images/colosse-cuivre.png");
+  this.load.image("aeronef-boss", "assets/images/aeronef-boss.png");
+  this.load.image("boule-vapeur", "assets/images/boule-vapeur.png");
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
@@ -64,6 +68,9 @@ function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
   retirerToilesIllisibles();
   preparerPause(this);
+  this.boss = null;
+  this.bossDeclenche = false;
+  this.bossDemo = Boolean(options.bossDemo);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.joueur = this.add.sprite(0, 0, "joueur-attente");
@@ -126,6 +133,11 @@ function create(options) {
   } else {
     preparerTerminal(this);
     commencerVague(this, 1);
+    if (this.bossDemo) {
+      // Le bouton « Boss (démo) » lance le combat immédiatement, sans attendre 60 secondes.
+      this.bossDeclenche = true;
+      demarrerBoss(this);
+    }
   }
 }
 
@@ -331,22 +343,28 @@ function update(temps, delta) {
   // Phaser n’appelle pas update pendant la pause ou les choix de compétences.
   this.tempsSurvie += delta;
 
+  // Pendant l’arrivée et le démarrage du boss, le joueur ne peut ni marcher ni dasher.
+  const bossBloque = Boolean(this.boss && (this.boss.etat === "arrivee" || this.boss.etat === "demarrage"));
   const touches = this.touches;
   let x = 0;
   let y = 0;
-  if (touches.D.isDown || touches.RIGHT.isDown) {
-    x++;
+  if (!bossBloque) {
+    if (touches.D.isDown || touches.RIGHT.isDown) {
+      x++;
+    }
+    if (touches.Q.isDown || touches.LEFT.isDown) {
+      x--;
+    }
+    if (touches.S.isDown || touches.DOWN.isDown) {
+      y++;
+    }
+    if (touches.Z.isDown || touches.UP.isDown) {
+      y--;
+    }
+  } else {
+    this.dashRestant = 0;
   }
-  if (touches.Q.isDown || touches.LEFT.isDown) {
-    x--;
-  }
-  if (touches.S.isDown || touches.DOWN.isDown) {
-    y++;
-  }
-  if (touches.Z.isDown || touches.UP.isDown) {
-    y--;
-  }
-  const demandeDash = Phaser.Input.Keyboard.JustDown(touches.SHIFT);
+  const demandeDash = !bossBloque && Phaser.Input.Keyboard.JustDown(touches.SHIFT);
   const enMouvement = x !== 0 || y !== 0;
   if (demandeDash && enMouvement && temps >= this.prochainDash) {
     this.dashX = x;
@@ -361,6 +379,10 @@ function update(temps, delta) {
   dessinerRecharge(this.indicateurDash, progression);
   if (this.enfer) {
     avancerEnfer(this, delta);
+  } else if (!this.boss && !this.bossDeclenche && this.tempsSurvie >= 60000) {
+    // En Infini seulement, le boss arrive une fois après une minute de survie.
+    this.bossDeclenche = true;
+    demarrerBoss(this);
   } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
     if (this.vague.elimines === this.vague.total) {
       commencerVague(this, this.vague.numero + 1);
@@ -384,7 +406,7 @@ function update(temps, delta) {
   if (this.dashRestant > 0 && this.competences.Esquive) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
-  if (enMouvement || this.dashRestant > 0) {
+  if (!bossBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;
@@ -392,10 +414,14 @@ function update(temps, delta) {
     if (!this.tempsFige) repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
+  let degatsBoss = false;
+  if (this.boss) {
+    degatsBoss = mettreAJourBoss(this, delta, temps);
+  }
   animerEnnemis(this.ennemis, joueur);
   const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
-  if (degatsContact || degatsProjectile) {
+  if (degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
     if (joueur.pv <= 0) {
       declencherMort(this);
