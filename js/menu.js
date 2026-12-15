@@ -10,7 +10,11 @@ const retourParametres = document.getElementById("retour-parametres");
 const choixParametres = [volumeMusique, volumeSons, retourParametres];
 const infini = document.getElementById("infini");
 const enfer = document.getElementById("enfer");
-const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres];
+const credits = document.getElementById("credits");
+const ouvrirCredits = document.getElementById("ouvrir-credits");
+const retourCredits = document.getElementById("retour-credits");
+const generique = document.getElementById("generique");
+const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres, ouvrirCredits];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
@@ -46,6 +50,46 @@ retourParametres.onclick = () => {
   ouvrirParametres.focus();
 };
 
+let animationCredits;
+
+function arreterDefilement() {
+  // Laisse le joueur parcourir les crédits à son rythme.
+  cancelAnimationFrame(animationCredits);
+}
+
+ouvrirCredits.onclick = () => {
+  // Repart du haut en laissant trois secondes pour lire les premiers noms.
+  accueil.hidden = true;
+  credits.hidden = false;
+  retourCredits.focus();
+  generique.scrollTop = 0;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  const debut = performance.now() + 3000;
+  function defiler(temps) {
+    // Parcourt la hauteur disponible en vingt secondes, quelle que soit la taille de l’écran.
+    const progression = Math.max(0, (temps - debut) / 20000);
+    generique.scrollTop = progression * (generique.scrollHeight - generique.clientHeight);
+    if (progression < 1) {
+      animationCredits = requestAnimationFrame(defiler);
+    }
+  }
+  animationCredits = requestAnimationFrame(defiler);
+};
+
+generique.onwheel = arreterDefilement;
+generique.onpointerdown = arreterDefilement;
+generique.addEventListener("focusin", arreterDefilement);
+
+retourCredits.onclick = () => {
+  // Arrête le défilement et revient au bouton Crédits.
+  arreterDefilement();
+  credits.hidden = true;
+  accueil.hidden = false;
+  ouvrirCredits.focus();
+};
+
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
 for (const bouton of [...boutonsAccueil, ...boutonsPause, ...boutonsFin, retourParametres]) {
   bouton.onpointermove = () => {
@@ -65,6 +109,17 @@ document.addEventListener("keydown", (event) => {
     document.body.classList.add("au-clavier");
   }
 
+  if (!credits.hidden) {
+    // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
+    if (event.key === "Escape" && !event.repeat) {
+      retourCredits.click();
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      arreterDefilement();
+      generique.scrollTop += event.key === "ArrowDown" ? 45 : -45;
+    }
+    return;
+  }
   if (finPartie.open) {
     // Laisse Échap fermer le bilan et les flèches défiler dans la liste des compétences.
     if (event.target.id !== "competences-fin" && event.key.startsWith("Arrow")) {

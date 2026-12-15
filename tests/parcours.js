@@ -256,6 +256,7 @@ async function verifierIntro() {
 async function verifierParametres() {
   // Règle chaque volume au clavier sans modifier l’autre, puis revient à l’accueil.
   await appuyer("ArrowUp", "ArrowUp", 38);
+  await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-parametres"');
   await appuyer("Enter", "Enter", 13);
   await verifier("document.activeElement === volumeMusique");
@@ -461,6 +462,17 @@ async function tester() {
       creerDansLeJeu(scene);
     };`);
   await verifierIntro();
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement.id === "ouvrir-credits"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier('!credits.hidden && accueil.hidden && !musiqueMenu.paused');
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier("generique.scrollTop > 0");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("credits.hidden && document.activeElement === ouvrirCredits");
+  await clic("ouvrir-credits");
+  assert.equal(await lire("generique.scrollTop"), 0);
+  await clic("retour-credits");
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");
