@@ -2,37 +2,54 @@ name: Vérification du jeu
 
 on:
   push:
-    branches: [main, develop]
+    branches: ['feature/**', develop, main]
   pull_request:
-    branches: [main, develop]
+    branches: [develop, main]
 
 permissions:
   contents: read
 
+# Une demande de fusion teste le résultat de la fusion au niveau de la branche cible.
+env:
+  CIBLE: ${{ github.base_ref || github.ref_name }}
+
 jobs:
   verification:
+    name: ${{ (github.base_ref || github.ref_name) == 'main' && 'CI complete' || (github.base_ref || github.ref_name) == 'develop' && 'CI integration' || 'CI rapide' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
-      - name: Vérifier la structure du projet
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.20.0'
+          package-manager-cache: false
+
+      - name: Structure et syntaxe
         run: |
-          test -f index.html || { echo "index.html absent"; exit 1; }
+          test -s index.html
           for dossier in js css html assets/images assets/audio assets/fonts; do
             test -d "$dossier" || { echo "Dossier absent : $dossier"; exit 1; }
           done
+          find js tests -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
 
-      - name: Vérifier la syntaxe JavaScript
-        run: find js -type f -name '*.js' -print0 | xargs -0 -r -n 1 node --check
+      - name: Compétences, déplacements et collisions
+        run: node --test tests/*.test.js
 
-      - name: Tests unitaires des chemins et des balises HTML
+      - name: Chemins et balises HTML
         run: python3 tests/test_jeu.py -v Unitaires
 
-      - name: Tests d’intégration des pages et fichiers locaux
-        run: python3 tests/test_jeu.py -v Integration
+      - name: Ressources et ouverture locale dans Chrome
+        if: env.CIBLE == 'develop' || env.CIBLE == 'main'
+        run: python3 tests/test_jeu.py -v Integration E2E
 
-      - name: Test de bout en bout dans Chrome sans serveur
-        run: python3 tests/test_jeu.py -v E2E
+      - name: Menu, partie et inventaire
+        if: env.CIBLE == 'develop' || env.CIBLE == 'main'
+        run: node tests/parcours.js
+
+      - name: Parcours complet sur trois tailles et nouvelle partie
+        if: env.CIBLE == 'main'
+        run: node tests/parcours.js --complet

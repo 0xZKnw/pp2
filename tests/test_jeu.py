@@ -10,6 +10,7 @@ RACINE = Path(__file__).resolve().parents[1]
 
 
 def fichier_local(page, adresse, racine):
+    # Résout le chemin local et refuse toute sortie du projet.
     url = urlsplit(adresse)
     if url.scheme in ("https", "http", "data", "blob") or adresse.startswith("#"):
         return None
@@ -24,10 +25,12 @@ def fichier_local(page, adresse, racine):
 
 class Ressources(HTMLParser):
     def __init__(self):
+        # Prépare la liste des adresses trouvées dans le HTML.
         super().__init__()
         self.adresses = []
 
     def handle_starttag(self, tag, attrs):
+        # Recueille les adresses des ressources et des liens de la balise.
         for nom, valeur in attrs:
             if nom in ("src", "poster") or (tag in ("link", "a") and nom == "href"):
                 self.adresses.append(valeur or "")
@@ -35,21 +38,25 @@ class Ressources(HTMLParser):
 
 class Unitaires(unittest.TestCase):
     def test_chemin_depuis_une_sous_page(self):
+        # Vérifie le chemin relatif et le décodage des espaces.
         page = RACINE / "html/menu.html"
         self.assertEqual(fichier_local(page, "../assets/a%20b.png?v=2#x", RACINE),
                          RACINE / "assets/a b.png")
 
     def test_adresses_non_locales(self):
+        # Vérifie que les adresses externes et les ancres sont ignorées.
         for adresse in ("https://example.org/a.js", "data:image/png;base64,AA", "#menu"):
             with self.subTest(adresse=adresse):
                 self.assertIsNone(fichier_local(RACINE / "index.html", adresse, RACINE))
 
     def test_chemins_invalides(self):
+        # Vérifie le rejet des chemins interdits ou vides.
         for adresse in ("", "/a.js", "file:///a.js", "../a.js", "%2e%2e/a.js", "js\\a.js"):
             with self.subTest(adresse=adresse), self.assertRaises(ValueError):
                 fichier_local(RACINE / "index.html", adresse, RACINE)
 
     def test_extraction(self):
+        # Vérifie que seules les balises actives fournissent des adresses.
         parser = Ressources()
         parser.feed('<!-- <img src="absent"> --><link href="a.css"><script src="b.js"></script>')
         self.assertEqual(parser.adresses, ["a.css", "b.js"])
@@ -57,6 +64,7 @@ class Unitaires(unittest.TestCase):
 
 class Integration(unittest.TestCase):
     def test_fichiers_references(self):
+        # Vérifie que chaque ressource locale référencée existe.
         for page in [RACINE / "index.html", *(RACINE / "html").rglob("*.html")]:
             parser = Ressources()
             parser.feed(page.read_text(encoding="utf-8"))
@@ -70,6 +78,7 @@ class Integration(unittest.TestCase):
 
 class E2E(unittest.TestCase):
     def test_ouverture_locale(self):
+        # Ouvre le jeu dans Chrome sans serveur et vérifie la présence du canevas.
         page = RACINE / "index.html"
         self.assertTrue(page.is_file())
         with tempfile.TemporaryDirectory() as profil:
@@ -82,10 +91,7 @@ class E2E(unittest.TestCase):
         self.assertIn("<body", chrome.stdout)
         self.assertNotIn('id="main-frame-error"', chrome.stdout)
         self.assertNotRegex(chrome.stderr, r'CONSOLE:\d+\].*Uncaught')
-        if not page.read_text(encoding="utf-8").strip():
-            print("index.html vide, seule l’ouverture locale a été vérifiée.")
-            return
-        self.assertNotRegex(chrome.stdout, r"<body[^>]*>\s*</body>")
+        self.assertIn("<canvas", chrome.stdout)
 
 
 if __name__ == "__main__":

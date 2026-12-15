@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time Travel</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+  <script defer src="js/gacha.js"></script>
+  <script defer src="js/competences.js"></script>
+  <script defer src="js/ennemis.js"></script>
+  <script defer src="js/experience.js"></script>
+  <script defer src="js/marche.js"></script>
+  <script defer src="js/epee.js"></script>
+  <script defer src="js/sons.js"></script>
+  <script defer src="js/sprites.js"></script>
+  <script defer src="js/armes/pistolet.js"></script>
+  <script defer src="js/armes/mitraillette.js"></script>
+  <script defer src="js/armes/rpg.js"></script>
+  <script defer src="js/armes/progression.js"></script>
+  <script defer src="js/armes/projectile.js"></script>
+  <script defer src="js/menu.js"></script>
+  <script defer src="js/intro.js"></script>
+  <script defer src="js/jeu.js"></script>
+</head>
+<body>
+  <audio id="musique-menu" src="assets/audio/sardana.mp3" loop></audio>
+  <audio id="son-survol" src="assets/audio/survol.wav" preload="auto"></audio>
+  <audio id="son-clic" src="assets/audio/clic.wav" preload="auto"></audio>
+
+  <div id="intro">
+    <video src="assets/videos/intro.mp4" preload="auto" playsinline></video>
+    <p>Appuyez sur une touche ou cliquez</p>
+  </div>
+
+  <main>
+    <div id="menu">
+      <video id="decor" src="assets/videos/epoques.mp4" poster="assets/images/epoques.png"
+             muted loop playsinline aria-hidden="true"></video>
+      <section id="accueil">
+        <h1><img src="assets/images/titre.svg" alt="Time Travel"></h1>
+        <button id="ouvrir-histoire">
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 1H7V2H9V3H11V2H13V1H20V14H13V15H7V14H0Z
+              M2 3V12H7V13H9V5H7V3Z M18 3H13V5H11V13H13V12H18Z"/>
+          </svg>
+          Histoire
+        </button>
+        <button id="infini" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 5H2V3H7V5H9V6H11V5H13V3H18V5H20V11H18V13H13V11H11V10H9V11H7V13H2V11H0Z
+              M2 6V10H6V9H8V7H6V6Z M18 6H14V7H12V9H14V10H18Z"/>
+          </svg>
+          Infini
+        </button>
+        <button id="enfer" disabled>
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M5 16V14H3V8H5V5H7V8H9V4H11V0H13V3H15V7H17V14H15V16Z
+              M8 16V12H10V9H12V12H13V16Z"/>
+          </svg>
+          Enfer
+        </button>
+        <button id="ouvrir-parametres">
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M0 2H4V0H8V2H20V4H8V6H4V4H0Z
+              M0 7H12V5H16V7H20V9H16V11H12V9H0Z
+              M0 12H5V10H9V12H20V14H9V16H5V14H0Z"/>
+          </svg>
+          Paramètres
+        </button>
+        <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
+      </section>
+
+      <section id="histoire" hidden>
+        <h2>Mode Histoire</h2>
+        <p>Niveaux à venir</p>
+        <ol>
+          <li>Époque moderne</li>
+          <li>Moyen Âge</li>
+          <li>Antiquité</li>
+          <li>Préhistoire</li>
+          <li>Jurassique</li>
+        </ol>
+        <button id="retour">← Retour</button>
+      </section>
+
+      <section id="parametres" hidden>
+        <h2>Paramètres</h2>
+        <div id="volumes">
+          <label for="volume-musique">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M4 3H8V2H12V1H16V12H15V13H11V12H10V10H11V9H14V5H10V6H6V14H5V15H1V14H0V12H1V11H4Z"/>
+            </svg>
+            Musique
+          </label>
+          <output for="volume-musique"></output>
+          <input id="volume-musique" type="range" min="0" max="100" step="5" value="35">
+          <label for="volume-sons">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M0 5H3V4H4V3H5V2H6V1H8V15H6V14H5V13H4V12H3V11H0Z
+                M10 5H12V11H10Z M12 2H14V4H12Z M14 4H16V12H14Z M12 12H14V14H12Z"/>
+            </svg>
+            Bruitages
+          </label>
+          <output for="volume-sons"></output>
+          <input id="volume-sons" type="range" min="0" max="100" step="5" value="45">
+        </div>
+        <button id="retour-parametres">← Retour</button>
+        <p><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>←</kbd> <kbd>→</kbd> Régler</p>
+      </section>
+    </div>
+
+    <section id="partie" hidden>
+      <header>
+        <h2>Mode Infini</h2>
+        <button id="inventaire">Inventaire (I)</button>
+        <button id="plein-ecran" hidden>Plein écran (F)</button>
+        <button id="quitter">Pause <kbd>Échap</kbd></button>
+      </header>
+      <div id="progression">
+        <span id="niveau">Niv. 1</span>
+        <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>
+        <span id="points">0 / 30 XP</span>
+      </div>
+      <dialog aria-labelledby="titre">
+        <p id="palier" hidden></p>
+        <h2 id="titre">Choisis une compétence</h2>
+        <div id="choix"></div>
+        <div id="acquises" hidden></div>
+        <footer>
+          <button id="basculer">Inventaire</button>
+          <button id="fermer">Fermer</button>
+        </footer>
+      </dialog>
+      <dialog id="pause" aria-labelledby="titre-pause">
+        <h2 id="titre-pause">Pause</h2>
+        <h3>Armes et compétences</h3>
+        <div id="recap" tabindex="0"></div>
+        <form method="dialog">
+          <button id="reprendre" value="reprendre" autofocus>Reprendre</button>
+          <button id="retour-menu" value="menu">Retour au menu principal</button>
+        </form>
+      </dialog>
+      <dialog id="fin-partie" aria-labelledby="titre-fin">
+        <p id="mode-fin"></p>
+        <h2 id="titre-fin">Fin de partie</h2>
+        <dl id="bilan">
+          <div>
+            <dt><svg aria-hidden="true" viewBox="0 0 16 16">
+              <path fill-rule="evenodd" d="M5 0H11V1H13V3H15V5H16V11H15V13H13V15H11V16H5V15H3V13H1V11H0V5H1V3H3V1H5ZM5 2V3H3V5H2V11H3V13H5V14H11V13H13V11H14V5H13V3H11V2ZM7 4H9V8H12V10H7Z"/>
+            </svg>Temps de survie</dt>
+            <dd id="temps-fin"></dd>
+          </div>
+          <div>
+            <dt><svg aria-hidden="true" viewBox="0 0 16 16">
+              <path fill-rule="evenodd" d="M4 1H12V2H14V4H15V11H12V15H10V12H9V15H7V12H6V15H4V11H1V4H2V2H4ZM3 6V9H7V6ZM9 6V9H13V6Z"/>
+            </svg>Ennemis éliminés</dt>
+            <dd id="eliminations-fin"></dd>
+          </div>
+          <div>
+            <dt><svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M7 0H9V2H10V5H16V7H14V9H12V12H13V15H11V14H9V13H7V14H5V15H3V12H4V9H2V7H0V5H6V2H7Z"/>
+            </svg>Niveau atteint</dt>
+            <dd id="niveau-fin"></dd>
+          </div>
+        </dl>
+        <h3>Armes et compétences</h3>
+        <div id="competences-fin" tabindex="0"></div>
+        <form method="dialog">
+          <button value="rejouer" autofocus>Rejouer</button>
+          <button value="menu">Menu principal</button>
+        </form>
+      </dialog>
+    </section>
+    <div id="jeu"></div>
+  </main>
+</body>
+</html>

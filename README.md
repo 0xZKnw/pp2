@@ -4,9 +4,17 @@ Projet universitaire n° 19 · Groupe V · Université de Montpellier
 
 Survécrasement est un projet de jeu de survie en 2D inspiré de *Vampire Survivors*. L’objectif est de survivre le plus longtemps possible face à des vagues d’ennemis. Le jeu doit fonctionner directement dans un navigateur.
 
-Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur chargera Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet sera nécessaire pour télécharger le moteur.
+Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScript pour gérer les scènes, les animations et les collisions. Le navigateur charge Phaser directement depuis un CDN via une balise `<script>` dans `index.html`. Une connexion Internet est nécessaire pour télécharger le moteur.
 
-**État actuel** — Phaser n’est pas encore intégré. `index.html` est vide. Une page blanche à l’ouverture est donc normale.
+**État actuel** — Le prototype s’ouvre sur le menu de *Time Travel*. Cliquez sur un mode ou utilisez les flèches ↑ et ↓ puis Entrée. Dans les modes Infini et Enfer, I ouvre ou ferme l’inventaire. En cours de partie, Échap met le jeu en pause et affiche les compétences acquises. Appuyez à nouveau sur Échap pour reprendre ou choisissez « Retour au menu principal » pour terminer la partie.
+
+- **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
+- **Paramètres** règle séparément la musique du menu et les bruitages des boutons. Déplacez les curseurs à la souris ou utilisez ↑ et ↓ pour choisir, puis ← et → pour régler le volume. Échap revient à l’accueil. Le navigateur mémorise les réglages si le stockage local est autorisé.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
+
+Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
+
+En fin de partie, le bilan affiche le temps de survie hors pauses, les ennemis éliminés, le niveau et les compétences obtenues. Entrée valide le bouton sélectionné. Par défaut, « Rejouer » relance le même mode. Échap revient au menu principal.
 
 ## Lancer le jeu
 
@@ -15,6 +23,80 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 3. Double-cliquez sur `index.html` à la racine du dossier extrait.
 
 Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape est nécessaire. Gardez les dossiers à côté de `index.html` pour que le navigateur retrouve les fichiers. Le jeu se lance sans installation, sans compilation et sans serveur local.
+
+## Comprendre le code du jeu
+
+### De la page à la partie
+
+1. [index.html](index.html) décrit les deux menus, les boutons et la zone de jeu. Le navigateur charge Phaser 4.3.0 puis les scripts locaux dans l’ordre des balises. [css/style.css](css/style.css) définit la police, les couleurs, la disposition des boutons et la taille de la zone de jeu.
+2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
+3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
+4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
+5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+
+### Ce qui se passe à chaque image
+
+Phaser appelle `update(temps, delta)`. Les deux valeurs sont en millisecondes. Le jeu utilise `temps` pour savoir si le dash est prêt et `delta`, la durée depuis l’image précédente, pour calculer les distances.
+
+- Droite ajoute 1 à la direction horizontale, gauche enlève 1. Bas ajoute 1 à la direction verticale, haut enlève 1. Deux touches opposées s’annulent.
+- `deplacerEnnemis` fait d’abord avancer chaque ennemi vers le joueur à 100 pixels par seconde. Si le joueur reste immobile, `repousserJoueur` calcule le recul. Sinon, `avancerJoueur` applique les touches ou poursuit le dash.
+- À 240 pixels par seconde, marcher pendant 100 millisecondes donne `240 × 100 / 1000 = 24` pixels. En diagonale, `Math.hypot` mesure la longueur de la direction. On divise par cette longueur pour conserver la même vitesse.
+- Maj avec une direction lance un dash de 120 pixels. Le jeu mémorise la direction même si on relâche les touches. `dessinerRecharge` affiche l’anneau pendant les 4 secondes de recharge.
+
+### Comment marche le personnage
+
+[La planche de marche](assets/images/joueur-marche.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image avec `flipX`.
+
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 et le personnage se tourne vers l’ennemi le plus proche.
+
+### Comment fonctionne l’épée
+
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
+
+Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. La poignée avance au milieu du geste. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
+
+### Pourquoi les personnages restent séparés
+
+Dans [js/ennemis.js](js/ennemis.js), `ajouterEnnemi` choisit une direction et une distance de 450 à 700 pixels. `positionLibre` utilise Phaser pour vérifier que le rectangle proposé ne touche pas un voisin. Après 10 essais ratés, le jeu attend la prochaine apparition. La partie démarre avec deux tentatives d’apparition, puis une toutes les 2,5 secondes, jusqu’à 20 ennemis.
+
+Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires permettent de distinguer les carrés blancs. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
+
+`deplacerCarre` traite séparément le déplacement horizontal et le déplacement vertical. Ainsi, on peut longer un voisin. Pour une diagonale, il découpe le trajet en petits pas de 8 pixels maximum par axe pour vérifier aussi le chemin du dash.
+
+`deplacerSurAxe` regarde les voisins devant le carré et ignore ceux qui sont assez décalés sur le côté. Exemple sur une même ligne, avec le joueur à 100 et deux ennemis à 144 et 166.
+
+- **Sans touche**, le premier ennemi au contact fait reculer le joueur de 1,8 pixel en 100 millisecondes. La vitesse totale de recul est limitée à 18 pixels par seconde. Deux pressions égales et opposées s’annulent.
+- **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 147. Pour lui faire de la place, le second passe à 169. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
+- **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts peuvent faire perdre de la vie. Après la mort, Entrée relance une partie au niveau 1.
+
+### Ramasser de l’expérience et monter de niveau
+
+L’épée inflige 30 points de dégâts. Chaque ennemi éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Approchez-vous à 64 pixels ou moins pour l’attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+
+Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramasser 80 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 50 nécessaires pour atteindre le niveau 4.
+
+### Comment sont proposées les compétences
+
+À chaque niveau gagné, [js/competences.js](js/competences.js) met la partie en pause et propose trois compétences différentes, ou celles qui restent si moins de trois sont disponibles. La touche I permet de consulter son inventaire et de revenir au même tirage. Sélectionnez une compétence pour l’apprendre ou l’améliorer. Si plusieurs niveaux ont été gagnés ensemble, les choix se succèdent avant la reprise de la partie.
+
+Avec l’épée, 26 améliorations sont disponibles (15 universelles et 11 pour l’épée). Une fois toutes les compétences au maximum, l’XP et les niveaux continuent de progresser sans interrompre le jeu. Une nouvelle partie réinitialise les niveaux et l’inventaire.
+
+| Compétence | Niveau 1 | Niveau 2 | Niveau 3 |
+| --- | --- | --- | --- |
+| Sprint | +15 % | +30 % | +45 % |
+| Pas croisé en diagonale | +25 % | +50 % | +75 % |
+| Recharge rapide | 3 s | 2,5 s | 2 s |
+| Bénédiction, poids légendaire et mythique | ×2 | ×3 | ×4 |
+| Dash prolongé | 180 px | 240 px | 300 px |
+| Knockback (épée), vitesse de recul des ennemis | +50 % | +100 % | +150 % |
+
+`tirerCompetences` exclut les compétences au niveau maximum. La fonction `piocher` donne à chaque choix un poids, c’est-à-dire un nombre de chances. Par exemple, avec deux poids de 3 et 1, le premier choix occupe trois chances sur quatre. Le choix tiré est retiré avant le suivant. Sans arme équipée, seuls les choix universels sont proposés.
+
+### Refaire les vérifications
+
+Lancez Infini et attendez quelques secondes. Un ennemi doit repousser doucement le joueur sans le recouvrir. Avancez vers lui, puis utilisez Maj. Les ennemis devant vous doivent se déplacer en gardant un espace visible. Revenez au menu et relancez Infini pour vérifier que la partie repart de zéro.
+
+Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) vérifient les tirages, les déplacements, les dashs et les collisions. Les tests Python de [tests/test_jeu.py](tests/test_jeu.py) vérifient les chemins des fichiers et l’ouverture de la page dans Chrome. Ces outils servent à vérifier le projet. Ils ne sont pas nécessaires pour jouer.
 
 ## Où mettre les fichiers ?
 
@@ -25,10 +107,15 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 | [css/](css/) | Feuilles de style |
 | [html/](html/) | Pages HTML secondaires |
 | [assets/images/](assets/images/) | Sprites, décors et illustrations |
+| [assets/videos/](assets/videos/) | Intro du studio et décor animé du menu |
 | [assets/audio/](assets/audio/) | Musiques et bruitages |
 | [assets/fonts/](assets/fonts/) | Polices locales |
 
 Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
+
+## Musique du menu
+
+Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com) en boucle, sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). La musique s’arrête au lancement d’une partie. Si le navigateur bloque le son, cliquez dans le décor ou utilisez les flèches du clavier.
 
 ## Contribuer avec Git Flow
 

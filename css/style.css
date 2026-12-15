@@ -1,0 +1,614 @@
+@font-face {
+  font-family: "Jersey 10";
+  src: url("../assets/fonts/Jersey10-Regular.ttf");
+}
+
+body {
+  margin: 0;
+  background: #161635;
+  color: #fff6db;
+  font: clamp(16px, min(3.5dvh, 6vw), 48px)/1 "Jersey 10", monospace;
+  text-align: center;
+}
+
+/* Le fond reprend la couleur de la vidéo pour cacher les bandes autour de l’image. */
+#intro {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0b0c17;
+}
+
+#intro video {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+#intro p {
+  position: relative;
+  margin: 0;
+}
+
+#menu {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: #25226c;
+}
+
+#decor {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* Garder la bande du bas libre pour le passage des monuments. */
+#accueil {
+  font-size: clamp(16px, min(3.12dvh, 6vw), 48px);
+}
+
+h1 {
+  margin: 0 0 3.4dvh;
+  padding-top: 5.2dvh;
+}
+
+h1 img {
+  display: block;
+  margin: auto;
+  width: min(85vw, 51dvh);
+}
+
+#accueil button {
+  width: min(72vw, 12.3em);
+  font-size: 1.28em;
+}
+
+/* Les ombres décalées dessinent les coins carrés et le relief des boutons. */
+button {
+  --haut: #8177c4;
+  --bas: #282353;
+  position: relative;
+  display: block;
+  margin: 0 auto;
+  width: min(72vw, 9em);
+  padding: .38em 0;
+  border: 0;
+  color: inherit;
+  background: #393376;
+  box-shadow: inset 0 4px var(--haut), inset 0 -5px var(--bas),
+    4px 0 #181335, -4px 0 #181335, 0 -4px #181335, 0 6px #181335;
+  font: inherit;
+  font-size: 1.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+button + button {
+  margin-top: max(14px, 2.5dvh);
+}
+
+@media (max-height: 510px) {
+  #accueil button {
+    font-size: 1.15em;
+    padding: .25em 0;
+  }
+
+  #accueil button + button {
+    margin-top: 11px;
+  }
+}
+
+#menu button:focus, #pause button:focus, #fin-partie button:focus,
+header button:focus, header button:hover {
+  --haut: #fff3a7;
+  --bas: #e6853b;
+  outline: none;
+  color: #301838;
+  background: #ffcd56;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+/* Le bouton grandit autour de son centre sans déplacer les autres. */
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition: scale 150ms ease-out;
+  }
+
+  body.au-clavier button:focus,
+  body:not(.au-clavier) button:enabled:hover {
+    scale: 1.05;
+  }
+}
+
+button:active {
+  transform: translateY(3px);
+}
+
+button svg {
+  position: absolute;
+  left: 12%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: .9em;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+#aide {
+  position: absolute;
+  bottom: 2dvh;
+  width: 100%;
+  margin: 0;
+  font-size: .8em;
+}
+
+/* En portrait, prolonger le ciel sans étirer les silhouettes. */
+@media (max-aspect-ratio: 5/4) {
+  #decor {
+    height: 75vw;
+    mask-image: linear-gradient(transparent, black 10%);
+  }
+
+  #aide {
+    position: static;
+    margin-top: 5dvh;
+  }
+}
+
+kbd {
+  display: inline-block;
+  padding: .08em .3em;
+  border: 2px solid #aba5d8;
+  font: inherit;
+}
+
+#histoire, #parametres {
+  padding-top: 8dvh;
+}
+
+h2 {
+  margin: 0;
+  color: #ffda71;
+  font-size: 2em;
+  font-weight: normal;
+  text-shadow: 0 4px #231737;
+}
+
+#histoire p {
+  margin: .25em 0;
+}
+
+ol {
+  width: fit-content;
+  margin: 3dvh auto 4dvh;
+  padding: .5em 1.5em .5em 2.5em;
+  background: #211d51;
+  border: 3px solid #9687db;
+  list-style: decimal-leading-zero;
+  line-height: 1.6;
+  text-align: left;
+}
+
+li::marker {
+  color: #ffcf69;
+}
+
+#volumes {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(86vw, 17em);
+  margin: 4dvh auto;
+  padding: .8em 1em;
+  color: #fff6db;
+  background: #211d51;
+  border: 4px solid #9687db;
+  box-shadow: 0 0 0 4px #181335, 0 9px #181335;
+  font-size: 1.15em;
+}
+
+#volumes label {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+}
+
+#volumes svg {
+  width: .8em;
+  fill: #78ffdb;
+}
+
+#volumes output {
+  color: #ffda71;
+}
+
+/* La piste reste fine, mais toute la hauteur du curseur réagit au toucher. */
+#volumes input {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 1.3em;
+  margin: .15em 0 0;
+  font: inherit;
+  background: linear-gradient(to right, #45e7bf var(--niveau), #554e91 0) center / 100% .42em no-repeat;
+  cursor: pointer;
+  --poignee: #fff6db;
+}
+
+#volumes input:first-of-type {
+  margin-bottom: .6em;
+}
+
+#volumes input:focus-visible {
+  outline: 2px solid #ffcd56;
+  outline-offset: 3px;
+}
+
+#volumes input:hover, #volumes input:focus {
+  --poignee: #ffcd56;
+}
+
+#volumes input::-webkit-slider-thumb {
+  appearance: none;
+  width: .65em;
+  height: .95em;
+  background: var(--poignee);
+  box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
+}
+
+#volumes input::-moz-range-thumb {
+  width: .65em;
+  height: .95em;
+  border: none;
+  border-radius: 0;
+  background: var(--poignee);
+  box-shadow: 0 0 0 3px #100d2b, inset 0 -4px #cf8439;
+}
+
+#parametres p {
+  margin: 4dvh 0 0;
+  font-size: .85em;
+}
+
+#jeu {
+  position: fixed;
+  inset: 0;
+}
+
+/* Phaser doit pouvoir mesurer la fenêtre même pendant le menu. */
+#partie[hidden] + #jeu {
+  visibility: hidden;
+}
+
+header {
+  position: fixed;
+  z-index: 1;
+  inset: 14px 14px auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(14px, 2.5dvh, 26px);
+}
+
+header h2 {
+  text-shadow: -2px 0 #181335, 2px 0 #181335, 0 -2px #181335, 0 3px #181335;
+}
+
+header button {
+  margin: 0;
+  width: auto;
+  padding: .25em .6em;
+}
+
+header button[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  header h2 {
+    display: none;
+  }
+}
+
+canvas {
+  display: block;
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(540px, 92vw);
+  padding: 1.2em;
+  background: #211d51;
+  color: #fff6db;
+  border: 4px solid #9687db;
+  box-shadow: 0 0 0 5px #181335, 0 10px #181335;
+  font-size: clamp(18px, 3dvh, 24px);
+}
+
+dialog::backdrop {
+  background: #100d2bc9;
+}
+
+dialog h2 {
+  margin-bottom: .7em;
+  font-size: 1.7em;
+}
+
+#choix button {
+  width: 100%;
+  padding: .8em 1em;
+  font: inherit;
+  text-align: left;
+  text-transform: none;
+}
+
+@keyframes tirerCarte {
+  from {
+    opacity: .25;
+    transform: translateY(12px) scale(.94);
+  }
+  70% {
+    transform: translateY(-3px) scale(1.01);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #choix.tirage button {
+    animation: tirerCarte 200ms ease-out backwards;
+  }
+
+  #choix.tirage button:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  #choix.tirage button:nth-child(3) {
+    animation-delay: 160ms;
+  }
+}
+
+/* Le fond reste sombre pour que les couleurs de rareté restent lisibles. */
+#choix button:hover {
+  background: #494288;
+}
+
+#choix button:focus-visible {
+  background: #302963;
+  color: #fff6db;
+  outline: 3px solid #ffcd56;
+}
+
+#choix strong {
+  display: block;
+  margin-bottom: .2em;
+  font-size: 1.3em;
+  font-weight: normal;
+  text-shadow: 0 2px #181335;
+}
+
+#progression {
+  position: fixed;
+  z-index: 1;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, calc(100vw - 160px));
+  padding: 8px 12px;
+  color: #fff6db;
+  background: #211d51;
+  border: 2px solid #9687db;
+  box-shadow: 0 0 0 4px #181335;
+  font-size: clamp(17px, 2.5dvh, 23px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#niveau, #palier {
+  color: #78ffdb;
+}
+
+#palier {
+  margin: 0 0 .35em;
+  text-transform: uppercase;
+}
+
+#experience {
+  flex: 1;
+  min-width: 0;
+  height: 13px;
+  appearance: none;
+  border: 2px solid #100d2b;
+  background: #393376;
+}
+
+#experience::-webkit-progress-bar {
+  background: #393376;
+}
+
+#experience::-webkit-progress-value {
+  background: #32e2bc;
+  box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
+}
+
+#experience::-moz-progress-bar {
+  background: #32e2bc;
+}
+
+#fin-partie {
+  width: min(94vw, 620px);
+  font-size: clamp(16px, 3dvh, 23px);
+}
+
+#mode-fin {
+  color: #78ffdb;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+
+#titre-fin {
+  font-size: 2.4em;
+  margin: 0 0 .35em;
+}
+
+#bilan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .45em;
+  margin: 0;
+}
+
+#bilan div {
+  background: #171539;
+  padding: .6em .1em;
+  border-bottom: 3px solid #554e91;
+}
+
+#bilan svg {
+  display: block;
+  width: 1.15em;
+  margin: 0 auto .35em;
+  fill: #78ffdb;
+  shape-rendering: crispEdges;
+}
+
+#bilan div:nth-child(2) svg { fill: #ff9083; }
+#bilan div:last-child svg { fill: #ffda71; }
+
+#bilan dd {
+  font-size: 1.65em;
+  margin: .12em 0 0;
+  color: #ffda71;
+}
+
+#fin-partie form {
+  display: flex;
+  gap: 1em;
+}
+
+#fin-partie button {
+  margin: 0;
+  width: 50%;
+  font-size: 1.05em;
+}
+
+#pause h3, #fin-partie h3 {
+  font: inherit;
+  text-transform: uppercase;
+  color: #cec6ff;
+}
+
+#pause button {
+  width: 100%;
+  font-size: 1.15em;
+}
+
+#recap, #competences-fin {
+  max-height: 30dvh;
+  overflow: auto;
+  background: #171539;
+  padding: .5em .8em;
+  margin-bottom: 1.2em;
+  border-left: 4px solid #8177c4;
+}
+
+/* Masque la barre blanche sans bloquer le défilement du bilan. */
+#fin-partie, #competences-fin {
+  scrollbar-width: none;
+}
+
+#competences-fin {
+  max-height: 22dvh;
+}
+
+@media (max-height: 490px) {
+  #fin-partie { padding: .65em; }
+  #fin-partie h3 { margin: .5em 0; }
+  #competences-fin { max-height: 16dvh; margin-bottom: .75em; }
+  #bilan div { padding: .25em 0; }
+}
+
+#acquises, #recap, #competences-fin {
+  text-align: left;
+  line-height: 1.15;
+}
+
+#acquises div, #recap div + div, #competences-fin div + div {
+  padding: .5em 0;
+  border-top: 2px solid #494288;
+}
+
+#acquises strong, #recap strong, #competences-fin strong {
+  display: block;
+  font-size: 1.15em;
+  font-weight: normal;
+}
+
+dialog footer {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 1.3em;
+}
+
+dialog footer button {
+  margin: 0;
+  width: auto;
+  padding: .5em .8em;
+  font-size: 1em;
+}
+
+dialog footer button[hidden] {
+  display: none;
+}
+
+dialog footer button:hover, dialog footer button:focus-visible {
+  background: #494288;
+  outline: 3px solid #ffcd56;
+}
+
+@media (max-width: 880px) {
+  #progression {
+    bottom: 76px;
+  }
+}
+
+@media (max-width: 560px) {
+  header {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  header button {
+    font-size: 15px;
+    padding: .5em .2em;
+  }
+
+  #progression {
+    width: calc(100vw - 64px);
+    gap: 6px;
+  }
+
+  dialog {
+    padding: .85em;
+  }
+}
