@@ -13,6 +13,9 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 - **Paramètres** est accessible depuis l’accueil et la pause. Le bouton « Plein écran » permet de changer le mode d’affichage. Utilisez la souris ou ↑ et ↓ pour choisir, ← et → pour régler le volume et Entrée pour valider un bouton. Le navigateur mémorise les volumes si le stockage local est autorisé. « Réinitialiser » revient au mode fenêtré et restaure la musique à 35 % et les bruitages à 45 %.
 - **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
 - **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
+- **Boss (démo)** lance directement le combat contre le Colosse de cuivre, sans attendre. En Infini, ce boss arrive aussi une seule fois après 60 secondes de survie ; il n’apparaît pas en Enfer.
+
+Le **Colosse de cuivre** descend d’un aéronef pendant que les contrôles sont bloqués, puis enchaîne trois attaques toujours annoncées au sol ou par des lignes : un poing dans un cercle, une salve de trois boules de vapeur le long de lignes et un saut dont le cercle indique la zone d’impact. Sa barre de vie s’affiche sous l’en-tête. Vaincu, il surchauffe, explose et laisse la partie reprendre normalement. Le code se trouve dans [js/boss.js](js/boss.js).
 
 Les armes visent automatiquement l’ennemi le plus proche, sans clic. Vous commencez avec une épée. Les armes choisies à la montée de niveau attaquent ensemble. Après dix niveaux sans nouvelle arme, le prochain tirage en propose une si le catalogue le permet. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
@@ -127,6 +130,8 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 ### Refaire les vérifications
 
 Lancez Infini et attendez quelques secondes. Un ennemi doit repousser doucement le joueur sans le recouvrir. Avancez vers lui, puis utilisez Maj. Les ennemis devant vous doivent se déplacer en gardant un espace visible. Revenez au menu et relancez Infini pour vérifier que la partie repart de zéro.
+
+Pour le boss, cliquez sur « Boss (démo) ». L’aéronef arrive, le joueur reste immobile jusqu’à la fin du démarrage du Colosse, puis la barre de vie apparaît sous l’en-tête. Attendez chaque attaque sans bouger pour voir les dégâts, ou déplacez-vous hors du cercle ou des lignes pour l’éviter. Frappez le boss avec l’épée : sa barre diminue et un éclair clair le traverse. Une fois sa vie à zéro, il surchauffe, explose, le bandeau « Colosse vaincu ! » s’affiche puis les ennemis ordinaires reviennent. Le bouton « Rejouer » de la fin de partie relance la démo.
 
 Les tests JavaScript de [tests/competences.test.js](tests/competences.test.js) vérifient les tirages, les déplacements, les dashs et les collisions. Les tests Python de [tests/test_jeu.py](tests/test_jeu.py) vérifient les chemins des fichiers et l’ouverture de la page dans Chrome. Ces outils servent à vérifier le projet. Ils ne sont pas nécessaires pour jouer.
 

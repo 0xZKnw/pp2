@@ -19,7 +19,8 @@ const credits = document.getElementById("credits");
 const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
-const boutonsAccueil = [ouvrirHistoire, infini, enfer, ouvrirParametres, ouvrirCredits];
+const bossDemo = document.getElementById("ouvrir-boss-demo");
+const boutonsAccueil = [ouvrirHistoire, bossDemo, infini, enfer, ouvrirParametres, ouvrirCredits];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
 const pause = document.getElementById("pause");
@@ -297,7 +298,7 @@ function afficherFinPartie(scene) {
   finPartie.onclose = () => {
     // Échap conserve la valeur par défaut. Rejouer garde le même mode.
     if (finPartie.returnValue === "rejouer") {
-      scene.scene.restart({ enfer: scene.enfer });
+      scene.scene.restart({ enfer: scene.enfer, bossDemo: scene.bossDemo });
     } else {
       scene.scene.start("menu");
     }
@@ -344,16 +345,16 @@ function creerMenu() {
     });
   }
   ouvrirHistoire.focus();
-  for (const bouton of [infini, enfer]) {
+  for (const bouton of [infini, enfer, bossDemo]) {
     bouton.disabled = false;
     bouton.onclick = () => {
-      // Les deux modes utilisent la même scène avec des règles d’apparition différentes.
+      // Les modes utilisent la même scène avec des règles d’apparition différentes.
       musiqueMenu.pause();
       musiqueMenu.currentTime = 0;
       decor.pause();
       menu.hidden = true;
       partie.hidden = false;
-      this.scene.start("infini", { enfer: bouton === enfer });
+      this.scene.start("infini", { enfer: bouton === enfer, bossDemo: bouton === bossDemo });
     };
   }
 }
