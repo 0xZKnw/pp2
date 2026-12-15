@@ -28,6 +28,21 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
   }
 });
 
+test("Grande lame et Dash prolongé quittent le tirage à trois prises", () => {
+  // Parcourt le tirage rare pour retrouver les deux cartes avant le plafond uniquement.
+  for (const nom of ["Grande lame", "Dash prolongé"]) {
+    for (const niveau of [2, 3, 4]) {
+      const offres = new Set();
+      for (let i = 0; i < 100; i++) {
+        const valeurs = [0.8, i / 100];
+        const cartes = tirer("epee", { [nom]: niveau }, () => valeurs.shift() ?? 0);
+        offres.add(cartes[0].nom);
+      }
+      assert.equal(offres.has(nom), niveau < 3);
+    }
+  }
+});
+
 test("les boosts restent cumulables et un tirage peut donner trois stats", () => {
   // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
   const { boosts, passives, actives, capacites } = runInNewContext(source + "\n({ boosts, passives, actives, capacites })");
@@ -190,7 +205,7 @@ test("Recharge rapide et Dash prolongé fonctionnent seuls et ensemble", () => {
   // Vérifie la distance en diagonale et la date du prochain dash.
   for (const [bonus, distance, delai] of [
     [{}, 120, 4000],
-    [{ "Recharge rapide": 4, "Dash prolongé": 4 }, 360, 2000],
+    [{ "Recharge rapide": 4, "Dash prolongé": 3 }, 300, 2000],
     [{ "Recharge rapide": 2, "Dash prolongé": 2 }, 240, 4000 / 1.5],
     [{ "Recharge rapide": 3, "Dash prolongé": 3 }, 300, 4000 / 1.75],
     [{ "Recharge rapide": 1 }, 120, 3200],

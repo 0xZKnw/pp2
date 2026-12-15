@@ -4,9 +4,9 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const source = readFileSync("js/ennemis.js", "utf8");
-const tirerEnnemi = runInNewContext(source + "\ntirerEnnemi");
+const { tirerEnnemiEnfer, tirerEnnemi, creerVague, statsInfini } = runInNewContext(source + "\n({ tirerEnnemiEnfer, tirerEnnemi, creerVague, statsInfini })");
 
-test("les rats dominent au départ puis les snipers et les tanks deviennent plus fréquents", () => {
+test("Enfer : les rats dominent au départ puis les snipers et les tanks deviennent plus fréquents", () => {
   // Vérifie les paliers, leurs milieux et le plafond après cinq minutes.
   for (const [temps, rats, snipers, tanks] of [
     [0, 62, 33, 5],
@@ -22,7 +22,7 @@ test("les rats dominent au départ puis les snipers et les tanks deviennent plus
   ]) {
     const comptes = { rat: 0, tireur: 0, colosse: 0 };
     for (let i = 0; i < 200; i++) {
-      const type = tirerEnnemi(temps, (i + 0.5) / 200);
+      const type = tirerEnnemiEnfer(temps, (i + 0.5) / 200);
       comptes[type.image] += 0.5;
     }
     assert.deepEqual(comptes, { rat: rats, tireur: snipers, colosse: tanks });
@@ -37,15 +37,54 @@ test("Infini envoie deux renforts sous cinq ennemis, puis un seul", () => {
       scene.ennemis.push({});
     };
     renforcerInfini`);
-  const scene = { ennemis: Array(4), tempsSurvie: 2000, delaiSpawnEnnemis: 2000 };
+  const scene = {
+    ennemis: Array(4), vague: creerVague(1), tempsSurvie: 1000,
+    prochainSpawnEnnemi: 1000, delaiSpawnEnnemis: 1000,
+  };
   renforcer(scene);
   assert.equal(scene.ennemis.length, 6);
-  assert.equal(scene.prochainSpawnEnnemi, 3960);
-  scene.ennemis.pop();
+  assert.equal(scene.prochainSpawnEnnemi, 2000);
+  scene.tempsSurvie = 2000;
   renforcer(scene);
-  assert.equal(scene.ennemis.length, 6);
-  for (let i = 0; i < 40; i++) {
-    renforcer(scene);
+  assert.equal(scene.ennemis.length, 7);
+  scene.tempsSurvie = 5000;
+  renforcer(scene);
+  assert.equal(scene.ennemis.length, 10);
+  scene.tempsSurvie = 35000;
+  renforcer(scene);
+  assert.equal(scene.ennemis.length, 26);
+  assert.equal(scene.prochainSpawnEnnemi, 36000);
+});
+
+test("Infini augmente la taille des vagues et la part des ennemis lourds", () => {
+  // Répartit 200 tirages réguliers pour mesurer les chances au demi-point près.
+  for (const [numero, total, rats, snipers, tanks] of [
+    [1, 50, 62, 33, 5],
+    [2, 65, 59.5, 34, 6.5],
+    [5, 110, 52, 37, 11],
+    [10, 185, 41.5, 40, 18.5],
+    [11, 200, 40, 40, 20],
+    [50, 785, 40, 40, 20],
+    [75, 1160, 40, 40, 20],
+    [100, 1535, 40, 40, 20],
+  ]) {
+    const vague = creerVague(numero);
+    assert.equal(vague.total, total);
+    const comptes = { rat: 0, tireur: 0, colosse: 0 };
+    for (let i = 0; i < 200; i++) {
+      const type = tirerEnnemi(vague.chanceTank, vague.chanceSniper, (i + 0.5) / 200);
+      comptes[type.image] += 0.5;
+    }
+    assert.deepEqual(comptes, { rat: rats, tireur: snipers, colosse: tanks });
   }
-  assert.equal(scene.delaiSpawnEnnemis, 600);
+});
+
+test("Infini augmente les PV et les dégâts sans modifier le modèle de départ", () => {
+  // Vérifie la progression du sniper au-delà de la vague 100.
+  const type = { pvMax: 70, degats: 15 };
+  assert.deepEqual({ ...statsInfini(type, 1) }, type);
+  assert.deepEqual({ ...statsInfini(type, 2) }, { pvMax: 76, degats: 16 });
+  assert.deepEqual({ ...statsInfini(type, 20) }, { pvMax: 176, degats: 34 });
+  assert.deepEqual({ ...statsInfini(type, 101) }, { pvMax: 630, degats: 115 });
+  assert.deepEqual(type, { pvMax: 70, degats: 15 });
 });

@@ -112,28 +112,54 @@ function distanceSort(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-function cibleActive(scene, centre, exclus, rayon = Infinity) {
+function cibleActive(scene, centre, exclus, rayon = Infinity, angle) {
   // Cherche le prochain ennemi sans revenir sur une cible déjà frappée.
   let cible;
+  let devant;
+  let minimum = rayon;
   for (const ennemi of scene.ennemis) {
+    if (exclus.has(ennemi)) continue;
     const distance = distanceSort(centre, ennemi);
-    if (distance < rayon && !exclus.has(ennemi)) {
+    if (angle !== undefined && distance < minimum && devantLeJoueur(centre, angle, ennemi)) {
+      devant = ennemi;
+      minimum = distance;
+    }
+    if (distance < rayon) {
       cible = ennemi;
       rayon = distance;
     }
   }
-  return cible;
+  return devant || cible;
+}
+
+function directionActive(scene) {
+  // Le dash impose sa trajectoire, puis la marche et enfin le regard du personnage.
+  const joueur = scene.joueur;
+  if (scene.dashRestant > 0) return Math.atan2(scene.dashY, scene.dashX);
+  if (joueur.marcheX || joueur.marcheY) return Math.atan2(joueur.marcheY, joueur.marcheX);
+  if (joueur.regardY) return Math.atan2(joueur.regardY, joueur.regardX);
+  return joueur.flipX ? Math.PI : 0;
+}
+
+function devantLeJoueur(origine, angle, ennemi) {
+  // Une projection positive place l’ennemi devant la direction choisie au lancement.
+  const x = ennemi.x - origine.x;
+  const y = ennemi.y - origine.y;
+  return x * Math.cos(angle) + y * Math.sin(angle) > 0.000001;
 }
 
 function lancerActive(scene, carte) {
-  // La visée est automatique. Sans cible, un sort dirigé reste disponible.
+  // Fige la direction au lancement, même si le joueur tourne ensuite.
   if (scene.recharges[carte.nom] > 0) return;
   const joueur = scene.joueur;
   const touches = new Set();
-  const cible = cibleActive(scene, joueur, touches);
   const nom = carte.nom;
-  if (!cible && ["Boule de feu", "Éclair en chaîne", "Tornade", "Vague de mammouths", "Pluie de météorites", "Trou noir"].includes(nom)) return;
-  const angle = cible ? Math.atan2(cible.y - joueur.y, cible.x - joueur.x) : 0;
+  if (!scene.ennemis.length && ["Boule de feu", "Éclair en chaîne", "Tornade", "Vague de mammouths", "Pluie de météorites", "Trou noir"].includes(nom)) return;
+  const angle = directionActive(scene);
+  let cible;
+  if (["Trou noir", "Pluie de météorites"].includes(nom)) {
+    cible = cibleActive(scene, joueur, touches, Infinity, angle);
+  }
   const sort = {
     nom, touches, cible, angle, x: joueur.x, y: joueur.y, age: 0, prochain: 0,
     puissance: 1 + 0.15 * (scene.competences.Amplification || 0),
@@ -180,14 +206,28 @@ function aspirer(scene, sort, delta, rayon, vitesse) {
 }
 
 function avancerFeu(scene, sort, delta) {
-  // Suit la cible jusqu’à l’impact puis applique trois secondes de brûlure.
+  // Vérifie tout le trajet de la boule pour toucher le premier ennemi même sur une image lente.
   if (!sort.impact) {
-    sort.angle = Math.atan2(sort.cible.y - sort.y, sort.cible.x - sort.x);
-    const distance = distanceSort(sort, sort.cible);
-    const pas = Math.min(1, delta * 0.72 / Math.max(1, distance));
-    sort.x += (sort.cible.x - sort.x) * pas;
-    sort.y += (sort.cible.y - sort.y) * pas;
-    if (pas < 1 && sort.age < 1800) return true;
+    const dx = Math.cos(sort.angle);
+    const dy = Math.sin(sort.angle);
+    let pas = Math.min(delta, 1800 - (sort.age - delta)) * 0.72;
+    let contact = false;
+    for (const ennemi of scene.ennemis) {
+      const x = ennemi.x - sort.x;
+      const y = ennemi.y - sort.y;
+      const devant = x * dx + y * dy;
+      const ecart = Math.abs(y * dx - x * dy);
+      const rayon = 14 + ennemi.displayWidth / 2;
+      if (devant < 0 || ecart > rayon) continue;
+      const distance = Math.max(0, devant - Math.sqrt(rayon * rayon - ecart * ecart));
+      if (distance <= pas) {
+        pas = distance;
+        contact = true;
+      }
+    }
+    sort.x += dx * pas;
+    sort.y += dy * pas;
+    if (!contact && sort.age < 1800) return true;
     sort.impact = sort.age;
     for (const ennemi of scene.ennemis) {
       if (distanceSort(sort, ennemi) <= 135) sort.touches.add(ennemi);
@@ -204,16 +244,21 @@ function avancerFeu(scene, sort, delta) {
 }
 
 function avancerMeteores(scene, sort) {
-  // Privilégie les groupes denses, puis change de cible à chaque chute.
+  // Cherche les groupes devant le joueur et se rabat sur les autres si nécessaire.
   while (sort.points.length < 8 && sort.age >= sort.prochain) {
     let centre = sort.cible;
     let maximum = -1;
-    if (scene.ennemis.every(dejaTouche)) sort.touches.clear();
+    const devant = scene.ennemis.filter(ennemi => devantLeJoueur(sort, sort.angle, ennemi));
+    let cibles = devant;
+    if (!devant.length) {
+      cibles = sort.points.length ? scene.ennemis : [sort.cible];
+    }
+    if (cibles.every(dejaTouche)) sort.touches.clear();
     function dejaTouche(ennemi) {
       // Évite de viser huit fois le même groupe quand plusieurs sont présents.
       return sort.touches.has(ennemi);
     }
-    for (const ennemi of scene.ennemis) {
+    for (const ennemi of cibles) {
       if (sort.touches.has(ennemi)) continue;
       let voisins = 0;
       for (const autre of scene.ennemis) {
@@ -388,7 +433,12 @@ function avancerSort(scene, sort, delta) {
     case "Éclair en chaîne":
       while (age >= sort.prochain && sort.points.length < 6) {
         const depart = sort.points.at(-1) || sort;
-        const cible = cibleActive(scene, depart, sort.touches, depart === sort ? Infinity : 320);
+        let cible;
+        if (depart === sort) {
+          cible = cibleActive(scene, sort, sort.touches, Infinity, sort.angle);
+        } else {
+          cible = cibleActive(scene, depart, sort.touches, 320);
+        }
         if (!cible) break;
         sort.points.push({ x: cible.x, y: cible.y, date: sort.prochain });
         sort.touches.add(cible);
@@ -398,8 +448,8 @@ function avancerSort(scene, sort, delta) {
       }
       return age < sort.prochain + 500;
     case "Tornade":
-      sort.x += dx * delta * 0.29;
-      sort.y += dy * delta * 0.29;
+      sort.x += dx * delta * 0.34;
+      sort.y += dy * delta * 0.34;
       aspirer(scene, sort, delta, 160, 450);
       if (age >= sort.prochain) {
         explosion(scene, sort, sort, 115, 40);

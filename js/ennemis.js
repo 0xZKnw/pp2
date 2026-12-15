@@ -1,5 +1,6 @@
 const tailleEnnemi = 20;
 const espace = 2;
+const maxEnnemisInfini = 26;
 const chargeTank = 1100;
 const rayonExplosion = 72;
 
@@ -18,9 +19,8 @@ const paliersEnnemis = [
   { seconde: 300, sniper: 45, tank: 25 },
 ];
 
-function tirerEnnemi(tempsSurvie, hasard = Math.random()) {
+function tirerEnnemiEnfer(tempsSurvie, hasard = Math.random()) {
   // À mi-chemin entre deux paliers, chaque chance est à mi-chemin entre les deux valeurs.
-  const [tank, rat, sniper] = typesEnnemis;
   const secondes = tempsSurvie / 1000;
   const dernier = paliersEnnemis[paliersEnnemis.length - 1];
   let chanceTank = dernier.tank;
@@ -36,6 +36,12 @@ function tirerEnnemi(tempsSurvie, hasard = Math.random()) {
     }
   }
 
+  return tirerEnnemi(chanceTank, chanceSniper, hasard);
+}
+
+function tirerEnnemi(chanceTank, chanceSniper, hasard = Math.random()) {
+  // Les deux premières plages du tirage donnent un tank ou un sniper, le reste un rat.
+  const [tank, rat, sniper] = typesEnnemis;
   const tirage = hasard * 100;
   if (tirage < chanceTank) {
     return tank;
@@ -82,23 +88,69 @@ function avancerEnfer(scene, delta) {
   }
 }
 
-function renforcerInfini(scene) {
-  // Envoie un duo quand le joueur vide la carte, puis un seul renfort à la fois.
-  const nombre = scene.ennemis.length < 5 ? 2 : 1;
-  for (let i = 0; i < nombre; i++) {
+function creerVague(numero) {
+  // Le nombre d’ennemis augmente sans limite, avec au moins 40 % de rats.
+  const finies = numero - 1;
+  return {
+    numero,
+    elimines: 0,
+    total: 50 + 15 * finies,
+    chanceTank: Math.min(20, 5 + 1.5 * finies),
+    chanceSniper: Math.min(40, 33 + finies),
+  };
+}
+
+function commencerVague(scene, numero) {
+  // Répartit les renforts sur 50 secondes si le joueur libère assez de places.
+  scene.vague = creerVague(numero);
+  scene.indicateurVague.textContent = "Vague " + numero;
+  if (numero % 10 === 0) {
+    annoncerVague(scene, numero);
+  }
+  const nombreInitial = Math.min(8, 3 + numero);
+  for (let i = 0; i < nombreInitial; i++) {
     ajouterEnnemi(scene);
   }
-  scene.delaiSpawnEnnemis = Math.max(600, scene.delaiSpawnEnnemis - 40);
+  scene.delaiSpawnEnnemis = 50000 / scene.vague.total;
   scene.prochainSpawnEnnemi = scene.tempsSurvie + scene.delaiSpawnEnnemis;
+}
+
+function statsInfini(type, numero) {
+  // Les statistiques restent identiques du premier au dernier ennemi de la vague.
+  const vaguesFinies = numero - 1;
+  const bonusPv = 8 * vaguesFinies;
+  return {
+    pvMax: Math.round(type.pvMax * (100 + bonusPv) / 100),
+    degats: type.degats + vaguesFinies,
+  };
+}
+
+function renforcerInfini(scene) {
+  // Regroupe les arrivées si plusieurs renforts sont prévus entre deux images.
+  const retard = scene.tempsSurvie - scene.prochainSpawnEnnemi;
+  const arrivees = 1 + Math.floor(retard / scene.delaiSpawnEnnemis);
+  scene.prochainSpawnEnnemi += arrivees * scene.delaiSpawnEnnemis;
+  const nombre = scene.ennemis.length < 5 ? arrivees * 2 : arrivees;
+  const restants = scene.vague.total - scene.vague.elimines - scene.ennemis.length;
+  const places = Math.min(nombre, restants, maxEnnemisInfini - scene.ennemis.length);
+  for (let i = 0; i < places; i++) {
+    ajouterEnnemi(scene);
+  }
 }
 
 function ajouterEnnemi(scene) {
   // Cherche une place libre entre 450 et 700 pixels du joueur.
-  if (scene.ennemis.length >= (scene.enfer ? 180 : 26)) {
+  if (scene.ennemis.length >= (scene.enfer ? 180 : maxEnnemisInfini)) {
     return;
   }
 
-  const type = tirerEnnemi(scene.tempsSurvie);
+  if (scene.vague && scene.vague.elimines + scene.ennemis.length >= scene.vague.total) {
+    return;
+  }
+
+  const type = scene.enfer
+    ? tirerEnnemiEnfer(scene.tempsSurvie)
+    : tirerEnnemi(scene.vague.chanceTank, scene.vague.chanceSniper);
   const essais = scene.enfer ? 50 : 10;
   for (let essai = 0; essai < essais; essai++) {
     const angle = Math.random() * 2 * Math.PI;
@@ -117,9 +169,15 @@ function ajouterEnnemi(scene) {
       });
       ennemi.typeNom = type.nom;
       ennemi.vitesse = type.vitesse;
-      ennemi.pvMax = scene.enfer ? type.pvEnfer + bonusPvEnfer(scene.tempsEnfer) : type.pvMax;
+      if (scene.enfer) {
+        ennemi.pvMax = type.pvEnfer + bonusPvEnfer(scene.tempsEnfer);
+        ennemi.degats = type.degats;
+      } else {
+        const stats = statsInfini(type, scene.vague.numero);
+        ennemi.pvMax = stats.pvMax;
+        ennemi.degats = stats.degats;
+      }
       ennemi.pv = ennemi.pvMax;
-      ennemi.degats = type.degats;
       ennemi.porteeTir = type.porteeTir || 0;
       ennemi.viseeRestante = 0;
       ennemi.prochainTir = 0;
@@ -176,6 +234,12 @@ function blesserEnnemi(ennemi, degats, scene) {
 
   scene.ennemis.splice(index, 1);
   scene.totalEliminations++;
+  if (scene.vague) {
+    scene.vague.elimines++;
+    if (scene.vague.elimines === scene.vague.total) {
+      scene.prochainSpawnEnnemi = scene.tempsSurvie + 3000;
+    }
+  }
   if (scene.competences?.Vampire) {
     scene.eliminations++;
     if (scene.eliminations === 5) {
