@@ -89,23 +89,34 @@ Chaque prise ajoute le même bonus, sans plafond. Par exemple, quatre Sprint don
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
-| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par impact) |
-| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash) |
-| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px) |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par balle de pistolet ou de mitraillette) |
+| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
+| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
 | Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
 #### Capacités
 
-Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les autres sont proposées pour les armes possédées.
+Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les capacités d’arme sont proposées pour les armes possédées.
 
 | Famille | Rare | Épique | Légendaire | Mythique |
 | --- | --- | --- | --- | --- |
+| Active | Boule de feu, Nova de glace, Éclair en chaîne, Tornade | Vague de mammouths, Pluie de météorites, Berserker, Égide | Trou noir, Armée d’ombres, Arrêt du temps, Apocalypse | Time Travel |
 | Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
 | Épée | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
 | Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
 | Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
+
+Les quatre flèches permettent de parcourir les trois cartes. La première flèche termine le tirage et déplace la sélection. Entrée valide la carte sélectionnée. L’inventaire conserve cette sélection.
+
+Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
+
+Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. Les sorts dirigés visent automatiquement et restent disponibles si aucun ennemi n’est présent.
+
+**Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
+
+**Time Travel** remonte jusqu’à quatre secondes de déplacements en 1,5 s et restaure le meilleur total de PV observé. Les ennemis éliminés restent morts. Six doubles rejouent le trajet en tirant sur les ennemis puis se rejoignent pour infliger 3 000 dégâts aux ennemis à l’écran. Le joueur reste invincible pendant les 7,7 s de la séquence. La recharge de base dure 45 s.
 
 Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
 

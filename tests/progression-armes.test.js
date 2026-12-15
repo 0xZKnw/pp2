@@ -67,3 +67,21 @@ test("chaque objet appartient à une seule rareté", () => {
   assert.equal(rangs.get("minigun"), 4);
   assert.equal(proposerArme(etat(0), depart, suite(0, 0.999, 0)).id, "laser");
 });
+
+test("la mitraillette distingue la puissance de chaque balle du nombre de balles par tir", () => {
+  // Les bonus qui ne s’activent qu’un tir sur cinq ou dix ne changent pas le tir ordinaire.
+  const { detailsArme: details, mitraillette: arme } = runInNewContext(source + "\n({ detailsArme, mitraillette })");
+  const scene = { competences: {} };
+  assert.equal(details(scene, arme), "10 dégâts par balle · 1 balle par tir");
+  scene.competences = { Puissance: 1, "Tir croisé": 1, Frénésie: 1, Saturation: 1 };
+  assert.equal(details(scene, arme), "13 dégâts par balle · 3 balles par tir");
+});
+
+test("Puissance augmente aussi la mêlée secondaire et Tranchant reste réservé à l’épée", () => {
+  // Deux prises de Puissance ajoutent six dégâts sur la batte, y compris dans sa description.
+  const jeu = runInNewContext(source + "\n({ detailsArme, degatsMelee, catalogueArmes })");
+  const batte = jeu.catalogueArmes[1];
+  const scene = { competences: { Puissance: 2, Tranchant: 1 } };
+  assert.equal(jeu.degatsMelee(scene, batte), 28);
+  assert.equal(jeu.detailsArme(scene, batte), "28 dégâts par coup.");
+});

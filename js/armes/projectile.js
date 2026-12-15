@@ -24,6 +24,7 @@ function preparerArmes(scene) {
     icone.setScale(24 / icone.width);
     scene.inventaireArmes.add([fond, icone]);
     scene.armesPossedees.push(arme);
+    document.querySelector("#actives").style.setProperty("--demi-armes", 16 * scene.armesPossedees.length + "px");
 
     // L’épée de départ conserve son animation et ses compétences dans epee.js.
     if (arme !== epeeMetal) {
@@ -40,6 +41,7 @@ function animerArmes(scene, delta) {
   if (scene.armesActives.length === 0) {
     return;
   }
+  if (scene.rage) delta *= 2;
   const angle = directionEnnemiProche(scene, scene.joueur);
   for (const objet of scene.armesActives) {
     objet.attente -= delta;
@@ -54,12 +56,7 @@ function animerArmes(scene, delta) {
     while (objet.attente <= 0 && angle !== undefined) {
       objet.attente += delai;
       objet.direction = angle;
-      if (arme === rpg) {
-        const tir = scene.add.image(scene.joueur.x, scene.joueur.y, arme.balle);
-        tir.setRotation(angle);
-        tir.roquette = true;
-        lancerTir(scene, tir, angle, arme.rayon);
-      } else if (arme.balle) {
+      if (arme.balle) {
         tirerSalve(scene, arme, angle);
       }
     }
@@ -94,24 +91,33 @@ function animerFrappe(scene, objet, temps, delta) {
   }
 }
 
-function tirerSalve(scene, arme, angle) {
+function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
-  const joueur = scene.joueur;
+  const joueur = origine;
+  if (arme === rpg) {
+    const tir = scene.add.image(origine.x, origine.y, arme.balle);
+    tir.setRotation(angle);
+    tir.roquette = true;
+    tir.puissance = puissance;
+    lancerTir(scene, tir, angle, arme.rayon);
+    return;
+  }
+  const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;
   const pistoletActif = arme === pistolet;
-  let degats = arme.degats + 3 * (bonus.Puissance || 0);
+  let degats = degatsBalle(scene, arme);
   if (!pistoletActif && bonus.Frénésie) {
-    scene.salvesMinigun++;
-    if (scene.salvesMinigun === 5) {
+    compteurs.salvesMinigun++;
+    if (compteurs.salvesMinigun === 5) {
       degats *= 3;
-      scene.salvesMinigun = 0;
+      compteurs.salvesMinigun = 0;
     }
   }
 
   function tirer(direction) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
-    balle.degats = degats;
+    balle.degats = degats * puissance;
     let rayon = arme.rayon;
     if (pistoletActif) {
       balle.jugement = bonus.Jugement;
@@ -152,9 +158,9 @@ function tirerSalve(scene, arme, angle) {
     tirer(angle + Math.PI / 12);
   }
   if (bonus.Saturation) {
-    scene.salvesSaturation++;
-    if (scene.salvesSaturation === 10) {
-      scene.salvesSaturation = 0;
+    compteurs.salvesSaturation++;
+    if (compteurs.salvesSaturation === 10) {
+      compteurs.salvesSaturation = 0;
       for (let i = 0; i < 12; i++) {
         tirer(angle + i * Math.PI / 6);
       }

@@ -6,8 +6,10 @@ function adapterEcran() {
   const hauteur = this.scale.height;
   this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
   // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
-  const margeArmes = largeur <= 880 ? 150 : 92;
-  this.inventaireArmes.setPosition(largeur / 2, hauteur - margeArmes);
+  const margeArmes = largeur <= 700 ? 150 : 92;
+  const centre = largeur / 2;
+  this.inventaireArmes.setPosition(largeur > 620 ? centre - 100 : centre, hauteur - margeArmes);
+  this.inventaireArmes.setScale(Math.min(1, (largeur - 12) / 352));
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
@@ -71,7 +73,7 @@ function create(options) {
   this.dashRestant = 0;
   this.indicateurDash = creerIndicateurDash(this);
   this.barreVie = this.add.graphics();
-  this.barreVie.setScrollFactor(0);
+  this.barreVie.setScrollFactor(0).setDepth(10);
   this.cameras.main.startFollow(this.joueur);
   adapterEcran.call(this);
   dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
@@ -81,6 +83,7 @@ function create(options) {
     this.scale.off("resize", adapterEcran, this);
   });
   preparerCompetences(this);
+  preparerActives(this);
   preparerExperience(this);
   creerMarche(this);
   this.ennemis = [];
@@ -229,8 +232,17 @@ function update(temps, delta) {
   } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
     renforcerInfini(this);
   }
-  const personnages = this.ennemis.concat(this.joueur);
-  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
+  if (this.equipees) {
+    avancerActives(this, delta);
+    if (this.rembobinage) {
+      animerEnnemis(this.ennemis, this.joueur);
+      positionnerPrairie(this);
+      return;
+    }
+  }
+  // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
+  const personnages = this.tempsFige ? [] : this.ennemis.concat(this.joueur);
+  if (!this.tempsFige) deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
   if (this.dashRestant > 0 && this.competences.Esquive) {
@@ -241,7 +253,7 @@ function update(temps, delta) {
   } else {
     joueur.marcheX = 0;
     joueur.marcheY = 0;
-    repousserJoueur(joueur, this.ennemis, delta, personnages);
+    if (!this.tempsFige) repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
   animerEnnemis(this.ennemis, joueur);

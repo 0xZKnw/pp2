@@ -1,3 +1,9 @@
+function placerIcone(dessin, index) {
+  // Repère la case de 24 pixels dans la planche commune au tirage et aux raccourcis.
+  dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
+  dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 6 + "%";
+}
+
 // Temps de rotation en millisecondes, de commune à mythique.
 const dureesTirage = [230, 420, 720, 1100, 1800, 2700];
 
@@ -11,12 +17,14 @@ function creerCarte(carte, scene) {
   bouton.style.setProperty("--couleur", rarete.couleur);
   const prises = scene?.competences?.[carte.nom] || 0;
   const cumul = carte.gain ? (prises > 0 ? "Déjà ×" + prises + " · cumulable sans plafond" : "Cumulable sans plafond") : "";
+  let effet = carte.id ? detailsArme(scene, carte) : decrireEffet(carte, prises + 1);
+  if (carte.gain && prises) effet = "Après ce choix, " + effet[0].toLowerCase() + effet.slice(1);
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
     <span class="categorie">${familleCarte(carte)}</span>
     <strong>${carte.nom}</strong>
     <span class="rarete">${carte.arme ? lienCarte(carte) + " · " : ""}${rarete.nom}</span>
-    <span class="effet">${carte.id ? detailsArme(scene, carte) : decrireEffet(carte, prises + 1)}</span>
+    <span class="effet">${effet}</span>
     ${cumul ? `<span class="cumul">${cumul}</span>` : ""}`;
   const bande = bouton.querySelector(".bande");
   const nombre = Math.ceil(dureesTirage[carte.rang] / 95);
@@ -33,9 +41,8 @@ function creerCarte(carte, scene) {
       dessin.style.backgroundImage = "none";
       dessin.append(imageDessin);
     } else {
-      const index = ((carte.icone ?? 0) + i * 13) % 50;
-      dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
-      dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 4 + "%";
+      const index = ((carte.icone ?? 0) + i * 17) % catalogue.length;
+      placerIcone(dessin, index);
     }
     bande.append(dessin);
   }
