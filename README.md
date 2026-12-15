@@ -10,8 +10,9 @@ Nous avons choisi **[Phaser](https://phaser.io/)** comme moteur de jeu JavaScrip
 
 - **Histoire** affiche les cinq époques du voyage. Les niveaux ne sont pas encore jouables.
 - **Crédits** présente l’équipe et les ressources du jeu. La molette ou les flèches ↑ et ↓ permettent de prendre la main sur le défilement. Échap revient à l’accueil.
-- **Paramètres** règle séparément la musique du menu et les bruitages des boutons. Déplacez les curseurs à la souris ou utilisez ↑ et ↓ pour choisir, puis ← et → pour régler le volume. Échap revient à l’accueil. Le navigateur mémorise les réglages si le stockage local est autorisé.
-- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide), I pour l’inventaire et F pour le plein écran.
+- **Paramètres** est accessible depuis l’accueil et la pause. Le bouton « Plein écran » permet de changer le mode d’affichage. Utilisez la souris ou ↑ et ↓ pour choisir, ← et → pour régler le volume et Entrée pour valider un bouton. Le navigateur mémorise les volumes si le stockage local est autorisé. « Réinitialiser » revient au mode fenêtré et restaure la musique à 35 % et les bruitages à 45 %.
+- **Commandes** affiche les raccourcis depuis les paramètres. Échap ou « Retour » remonte d’un écran à la fois. La partie reste en pause pendant la consultation.
+- **Infini** lance la partie sur une carte sans bords. Le personnage au centre est le joueur. Les ennemis le suivent et peuvent le repousser. Utilisez les flèches ou ZQSD pour avancer, Maj pour le dash (déplacement rapide) et I pour l’inventaire.
 
 Les armes visent automatiquement l’ennemi le plus proche, sans clic. Utilisez 1 pour l’épée, 2 pour le pistolet et 3 pour la mitraillette. Les tirs reprennent dès qu’une cible apparaît. Ouvrir les compétences ou l’inventaire suspend l’attaque.
 
@@ -33,7 +34,7 @@ Si vous avez déjà le projet sur votre ordinateur, seule la dernière étape es
 2. À la fin de [js/jeu.js](js/jeu.js), `new Phaser.Game` démarre le moteur. Une *scène* est une étape du jeu. On commence dans la scène du menu.
 3. [js/intro.js](js/intro.js) affiche l’intro du studio par-dessus le menu. Les navigateurs refusent le son tant que le joueur n’a rien fait, donc la vidéo attend une touche ou un clic. Entrée, Espace, Échap ou un clic passent l’intro. L’attribut `inert` empêche le menu de réagir pendant ce temps.
 4. Dans [js/menu.js](js/menu.js), `creerMenu` affiche l’accueil. Les flèches changent le bouton sélectionné. Entrée ou un clic valide ce choix. Histoire affiche la liste des époques. Infini lance la scène de jeu. Échap ferme l’inventaire. Un choix de niveau doit être validé avant de reprendre la partie.
-5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser. `preparerPleinEcran` relie le bouton et F à la fonction plein écran du navigateur.
+5. Dans [js/jeu.js](js/jeu.js), Phaser appelle `create` une fois par partie. Cette fonction crée le joueur, prépare les touches, la caméra, le menu des compétences et les ennemis. Phaser répète [la prairie](assets/images/prairie.png) avec un `TileSprite`, une surface couverte par un motif. `adapterEcran` adapte cette surface à la fenêtre et `positionnerPrairie` fait défiler le motif avec la caméra. Les fleurs et pierres sont des repères visuels que le joueur peut traverser.
 
 ### Ce qui se passe à chaque image
 

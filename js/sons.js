@@ -45,6 +45,19 @@ for (const curseur of [volumeMusique, volumeSons]) {
   };
 }
 
+function reinitialiserVolumes() {
+  // Reprend les valeurs du HTML et efface uniquement les deux préférences audio.
+  for (const curseur of [volumeMusique, volumeSons]) {
+    curseur.value = curseur.defaultValue;
+    reglerVolume(curseur);
+    try {
+      localStorage.removeItem("time-travel-" + curseur.id);
+    } catch {
+      // Les volumes changent aussi quand le navigateur bloque le stockage.
+    }
+  }
+}
+
 async function jouerSon(son) {
   // Un deuxième survol peut arriver avant la fin du premier bruitage.
   if (son !== musiqueMenu) {

@@ -20,37 +20,6 @@ function positionnerPrairie(scene) {
   prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
 }
 
-function preparerPleinEcran(clavier) {
-  // Active le bouton et le raccourci si le navigateur autorise le plein écran.
-  const bouton = document.querySelector("#plein-ecran");
-  if (!document.fullscreenEnabled) {
-    return;
-  }
-  bouton.hidden = false;
-  bouton.onclick = async () => {
-    // Agrandit toute la page pour garder le menu accessible pendant la partie.
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else {
-        await document.documentElement.requestFullscreen();
-      }
-    } catch {
-      bouton.textContent = "Plein écran refusé · Réessayer (F)";
-    }
-  };
-  document.onfullscreenchange = () => {
-    // Actualise aussi le bouton quand Échap ferme le plein écran.
-    bouton.textContent = document.fullscreenElement ? "Quitter (F)" : "Plein écran (F)";
-  };
-  clavier.on("keydown-F", (event) => {
-    // Ignore les répétitions et les raccourcis du navigateur.
-    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      bouton.click();
-    }
-  });
-}
-
 function preload() {
   // Charge le sol, le cristal, l’épée et les images du personnage.
   this.load.image("prairie", "assets/images/prairie.png");
@@ -107,7 +76,6 @@ function create(options) {
     // Ne plus redimensionner la prairie de la partie quittée lors d’un redimensionnement.
     this.scale.off("resize", adapterEcran, this);
   });
-  preparerPleinEcran(this.input.keyboard);
   preparerCompetences(this);
   preparerExperience(this);
   creerMarche(this);
