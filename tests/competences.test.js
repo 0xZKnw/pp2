@@ -464,6 +464,30 @@ test("une carte plus rare finit toujours après une carte moins rare", () => {
   }
 });
 
+test("les trois rouleaux freinent sans reculer et arrivent exactement sur la carte tirée", () => {
+  // Vérifie chaque milliseconde des six durées pour les trois emplacements.
+  const { positionRouleau, dureesTirage } = runInNewContext(
+    readFileSync("js/tirage.js", "utf8") + "\n({ positionRouleau, dureesTirage })"
+  );
+  for (const base of dureesTirage) {
+    const crans = Math.ceil(base / 82);
+    for (const decalage of [0, 85, 170]) {
+      const duree = base + decalage;
+      let avant = positionRouleau(crans, 0);
+      assert.equal(avant, crans);
+      let vitesse = Infinity;
+      for (let t = 1; t <= duree; t++) {
+        const position = positionRouleau(crans, t / duree);
+        assert.ok(position >= 0 && position < avant);
+        assert.ok(avant - position <= vitesse + 1e-10);
+        vitesse = avant - position;
+        avant = position;
+      }
+      assert.equal(avant, 0);
+    }
+  }
+});
+
 test("chaque arme possédée débloque ses huit capacités dans le même tirage", () => {
   // Compare les quatre inventaires possibles avec l’épée de départ.
   const capacites = runInNewContext(source + "\ncapacites");

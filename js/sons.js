@@ -125,12 +125,25 @@ function noteTirage(audio, frequence, duree, volume, retard, forme) {
   onde.stop(debut + duree);
 }
 
+function sonCran(audio, cran) {
+  // Alterne le choc du cliquet et la résonance métallique de la roue.
+  noteTirage(audio, 145 + cran % 2 * 34, 0.046, 0.13, 0, "triangle");
+  noteTirage(audio, 1220 + cran % 3 * 115, 0.026, 0.045, 0.002, "square");
+}
+
 function sonRevelation(audio, rang) {
   // Allonge l’arpège selon la rareté et ajoute une basse aux deux derniers rangs.
+  noteTirage(audio, 116, 0.17, 0.33, 0, "triangle");
+  noteTirage(audio, 74, 0.14, 0.19, 0.035, "triangle");
   const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
   const nombre = [1, 2, 3, 4, 5, 7][rang];
   const hauteur = rang === 5 ? 1.5 : 1;
   if (rang >= 4) {
+    for (let i = 0; i < (rang === 5 ? 7 : 4); i++) {
+      const note = notes[3 + i % 4];
+      noteTirage(audio, note, 0.18, 0.11, 0.18 + i * 0.085, "sine");
+      noteTirage(audio, note * 1.98, 0.075, 0.05, 0.19 + i * 0.085, "sine");
+    }
     noteTirage(audio, 98 * hauteur, 0.85, 0.55, 0, "sine");
     noteTirage(audio, 196 * hauteur, 0.6, 0.22, 0, "triangle");
   }
