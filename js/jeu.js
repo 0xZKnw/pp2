@@ -280,10 +280,11 @@ function avancerJoueur(scene, x, y, delta, personnages) {
   const vitesse = 240 * (1 + 0.15 * sprint);
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
-    // On garde la direction de départ et on avance de 1 pixel par milliseconde.
+    // La vitesse de base du dash est de 1 pixel par milliseconde.
     x = scene.dashX;
     y = scene.dashY;
-    distance = Math.min(delta, scene.dashRestant);
+    const vitesseDash = 1 + 0.25 * (scene.competences.Ruée || 0);
+    distance = Math.min(delta * vitesseDash, scene.dashRestant);
     scene.dashRestant -= distance;
   }
   joueur.marcheX = x;
