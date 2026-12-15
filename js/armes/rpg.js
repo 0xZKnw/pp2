@@ -47,37 +47,64 @@ function chargerRpg(scene, objet, direction) {
 }
 
 function sillageRoquette(g, tir, trajet) {
-  // La flamme se divise en deux langues de feu qui tournent autour des volutes de fumée.
+  // La crinière se déploie derrière le dragon puis ondule selon la distance parcourue.
   const { x, y, direction } = tir;
   const dx = Math.cos(direction);
   const dy = Math.sin(direction);
-  const arriere = direction + Math.PI;
-  const feu = Math.min(1, trajet / 80);
-  for (let i = 0; i < 12; i++) {
-    const d = 16 + 9 * i + trajet % 9;
-    if (d > trajet) break;
-    const phase = d * .087 - trajet * .052;
-    const px = x - d * dx;
-    const py = y - d * dy;
-    const alpha = 1 - i / 12;
-    const taille = 5 + i + 2 * Math.sin(i * 3);
-    const fumee = py - d * d / 450 + 3 * Math.cos(phase);
-    g.fillStyle(0x492642, alpha * .57);
-    g.fillCircle(px, fumee, taille);
-    g.fillStyle(0xffbf72, alpha * .55);
-    g.fillCircle(px - 2, fumee - 3, taille * .68);
-    for (const sens of [-1, 1]) {
-      const cote = sens * (12 + i) * Math.sin(phase);
-      const fx = px - dy * cote;
-      const fy = py + dx * cote;
-      pointe(g, fx, fy, arriere, 19, 3 * alpha, 0xff7a19, alpha);
-      pointe(g, fx, fy, arriere, 13, 1.8 * alpha, 0xfff074, alpha);
-      if (i % 3 === 1) etoileArme(g, fx - dy * cote, fy + dx * cote, direction, 6, 0xffd236, alpha);
-    }
+  const sortie = Math.min(1, Math.max(0, (trajet - 28) / 40));
+  tir.setAlpha(sortie);
+  if (!sortie) return;
+  const taille = .44 + .56 * Math.min(1, (trajet - 28) / 134);
+  tir.setScale(taille);
+  const envol = Math.min(1, Math.max(0, (trajet - 78) / 105));
+  if (!envol) return;
+  const phase = trajet * .052;
+
+  function point(d, cote) {
+    // Ramène les coordonnées du dessin dans le repère du terrain.
+    return { x: x - dx * d - dy * cote, y: y - dy * d + dx * cote };
   }
-  pointe(g, x, y, arriere, (79 + 9 * Math.sin(trajet * .2)) * feu, 13, 0xe43421, .87);
-  pointe(g, x, y, arriere, 58 * feu, 9, 0xffac16, 1);
-  pointe(g, x, y, arriere, 42 * feu, 5, 0xfffcaf, 1);
+
+  function flamme(sens, longueur, largeur, couleur) {
+    // Chaque bande suit la même vague, avec une extrémité plus fine et découpée.
+    const bord = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const d = 37 * taille + t * longueur * envol;
+      const onde = Math.sin(phase - d * .079 + sens * .9);
+      const depart = Math.min(1, t * 5) * envol;
+      const axe = depart * (sens * (7 + 11 * Math.sin(t * Math.PI)) + (5 + 6 * t) * onde);
+      const epaisseur = largeur * (1 - t) * (.44 + .56 * depart) * (1 + .26 * Math.sin(phase * 2 - i * 1.6));
+      bord.push(point(d, Math.round((axe + epaisseur) * taille / 2) * 2));
+      bord.unshift(point(d, Math.round((axe - epaisseur) * taille / 2) * 2));
+    }
+    g.fillStyle(couleur, .98);
+    g.fillPoints(bord, true);
+  }
+
+  for (let i = 0; i < 16; i++) {
+    const d = 48 + trajet % 8 + i * 8;
+    if (d > trajet - 80) break;
+    const age = (d - 48) / 128;
+    const graine = Math.floor(trajet / 8) - i;
+    const sens = graine % 2 ? -1 : 1;
+    const ecart = sens * (15 + 21 * age + 11 * Math.sin(graine * 4.12));
+    const p = point(d, ecart);
+    const cote = 5 - 3 * age;
+    g.fillStyle(0xd4401c, 1 - age);
+    g.fillRect(Math.round(p.x), Math.round(p.y), cote + 2, cote + 2);
+    g.fillStyle(0xffed76, 1 - age);
+    g.fillRect(Math.round(p.x) + 1, Math.round(p.y) + 1, cote, cote);
+  }
+  for (const sens of [-1, 1, 0]) {
+    const longueur = (sens ? 90 : 135) + 12 * Math.sin(phase * 1.8 + sens * 2);
+    const largeur = sens ? 9 : 15;
+    flamme(sens, longueur, largeur + 4, 0x9b1838);
+    flamme(sens, longueur * .94, largeur + 2, 0xff4b13);
+    flamme(sens, longueur * .82, largeur, 0xffac0d);
+    flamme(sens, longueur * .62, largeur * .58, 0xfff198);
+    if (!sens) flamme(0, longueur * .45, 5, 0xffffef);
+  }
 }
 
 function souffleRpg(scene, x, y, t) {
