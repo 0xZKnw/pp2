@@ -1,3 +1,5 @@
+const seuilCourse = 0.3; // Le personnage court à partir de 30 % de vitesse en plus.
+
 function adapterEcran() {
   // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
   const largeur = this.scale.width;
@@ -59,6 +61,10 @@ function preload() {
     frameHeight: 48,
   });
   this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
+    frameWidth: 32,
+    frameHeight: 48,
+  });
+  this.load.spritesheet("joueur-course", "assets/images/joueur-course.png", {
     frameWidth: 32,
     frameHeight: 48,
   });
@@ -278,6 +284,7 @@ function avancerJoueur(scene, x, y, delta, personnages) {
   const joueur = scene.joueur;
   const sprint = scene.competences.Sprint || 0;
   const vitesse = 240 * (1 + 0.15 * sprint);
+  joueur.court = vitesse >= 240 * (1 + seuilCourse);
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
     // On garde la direction de départ et on avance de 1 pixel par milliseconde.
