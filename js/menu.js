@@ -211,7 +211,7 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("keydown", (event) => {
   // Traite la navigation de l’écran ouvert.
-  if (menu.inert) return;
+  if (menu.inert || partie.inert) return;
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {

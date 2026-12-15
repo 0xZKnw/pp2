@@ -471,7 +471,8 @@ li::marker {
 }
 
 /* Phaser doit pouvoir mesurer la fenêtre même pendant le menu. */
-#partie[hidden] + #jeu {
+#partie[hidden] + #jeu,
+#partie[inert] {
   visibility: hidden;
 }
 
@@ -576,6 +577,31 @@ dialog h2 {
 #fin-partie {
   width: min(94vw, 620px);
   font-size: clamp(16px, 3dvh, 23px);
+}
+
+/* Garde le terrain visible derrière le bilan sans faire réapparaître les commandes. */
+#partie:has(#fin-partie[open]) > :is(header, #progression, #actives) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #fin-partie[open] {
+    animation: apparition-bilan 460ms cubic-bezier(.2, .75, .25, 1);
+  }
+
+  #fin-partie[open]::backdrop {
+    animation: fondu-bilan 400ms ease-out;
+  }
+}
+
+@keyframes apparition-bilan {
+  from { opacity: 0; scale: .58; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes fondu-bilan {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 #mode-fin {
