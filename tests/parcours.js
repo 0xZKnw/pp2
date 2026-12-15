@@ -360,6 +360,7 @@ async function appuyer(key, code, numero) {
 async function verifierIntro() {
   // Lance puis passe l’intro avec Entrée sans activer le menu placé derrière.
   assert.ok(await lire('document.querySelector("#menu").inert'));
+  assert.ok(await lire('document.querySelector("#intro p").checkVisibility()'));
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await appuyer("Enter", "Enter", 13);
   await verifier('document.querySelector("#intro video").currentTime > 0.5');
