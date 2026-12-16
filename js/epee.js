@@ -112,8 +112,9 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   }
 
   const degats = (arme ? degatsMelee(scene, arme) : degatsLame(scene)) * puissance;
-  for (let i = scene.ennemis.length - 1; i >= 0; i--) {
-    const ennemi = scene.ennemis[i];
+  const cibles = scene.grilleHorde?.autour(origine.x, origine.y, longueur + 180) || scene.ennemis;
+  for (let i = cibles.length - 1; i >= 0; i--) {
+    const ennemi = cibles[i];
     if (!ennemi.sousTerre && touche(ennemi)) {
       // Les deux extrémités, le boss et les images successives partagent le même numéro de coup.
       if (!fantome && !arme) {
@@ -285,7 +286,7 @@ function lancerVagues(scene) {
   // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
   const onde = scene.competences?.["Onde de choc"];
   const tempete = scene.competences?.Tempête;
-  if (!onde && !tempete) return;
+  if (scene.boss?.etat === "enrage" || (!onde && !tempete)) return;
   scene.coupsOnde++;
   if (scene.coupsOnde < 3) return;
   scene.coupsOnde = 0;
@@ -330,19 +331,26 @@ function tournerFantomes(scene, delta) {
 
 function directionEnnemiProche(scene, origine, ignorer) {
   // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
-  // La première cible admissible gagne forcément. Chaque suivante doit être strictement plus proche.
+  // Sans cible pendant le cri, les armes et les ombres attendent sans accumuler de tirs.
+  if (scene.boss?.etat === "enrage") return undefined;
   let distance = Infinity;
   let direction;
-  for (const ennemi of scene.ennemis) {
-    if (ennemi.sousTerre || ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
-    const cible = ennemi.estBoss && ennemi.sprite ? ennemi.sprite : ennemi;
-    const dx = cible.x - origine.x;
-    const dy = cible.y - origine.y;
-    const ecart = Math.hypot(dx, dy);
-    if (ecart < distance) {
-      distance = ecart;
-      direction = Math.atan2(dy, dx);
+  const proches = scene.grilleHorde?.autour(origine.x, origine.y, 160);
+  const groupes = proches ? [proches, scene.ennemis] : [scene.ennemis];
+  for (const groupe of groupes) {
+    for (const ennemi of groupe) {
+      if (ennemi.sousTerre || ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
+      const cible = ennemi.estBoss && ennemi.sprite ? ennemi.sprite : ennemi;
+      const dx = cible.x - origine.x;
+      const dy = cible.y - origine.y;
+      const ecart = dx * dx + dy * dy;
+      if (ecart < distance) {
+        distance = ecart;
+        direction = Math.atan2(dy, dx);
+      }
     }
+    // Une cible dans le rayon est forcément plus proche que celles des autres cases.
+    if (distance < 160 * 160) break;
   }
   return direction;
 }
@@ -412,9 +420,13 @@ function avancerTirs(scene, delta) {
 
 function verifierTrajet(scene, tir, trajet) {
   // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
-  for (let j = scene.ennemis.length - 1; j >= 0; j--) {
-    const ennemi = scene.ennemis[j];
+  const limites = zoneDuTir(trajet, tir.rayon);
+  const rayon = Math.max(Math.abs(trajet.x2 - trajet.x1), Math.abs(trajet.y2 - trajet.y1)) + tir.rayon + 128;
+  const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon) || scene.ennemis;
+  for (let j = cibles.length - 1; j >= 0; j--) {
+    const ennemi = cibles[j];
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
+    if (loinDuTir(ennemi, limites)) continue;
     const zone = zoneTouchee(ennemi);
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;

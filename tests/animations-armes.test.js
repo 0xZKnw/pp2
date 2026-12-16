@@ -221,3 +221,25 @@ test("une salve sonne au départ même sans cible et sans doubler les tirs bonus
     }
   }
 });
+
+test("la transformation suspend les tirs sans accumuler de salves à la reprise", () => {
+  // Simule chaque milliseconde du cri avec un autre ennemi encore à portée.
+  const armes = runInNewContext(source + readFileSync("js/epee.js", "utf8") + `
+    animerRecul = Object;
+    ({ animerArmes, lancerVagues, catalogueArmes })`);
+  for (const arme of armes.catalogueArmes) {
+    if (!arme.balle) continue;
+    const boss = { estBoss: true, etat: "enrage", x: 150, y: 0 };
+    const objet = { arme, attente: 0 };
+    const scene = {
+      boss, joueur: { x: 0, y: 0 }, ennemis: [boss, { x: 100, y: 0 }],
+      competences: { "Onde de choc": 1 }, coupsOnde: 2,
+      armesActives: [objet], tirsAllies: [], add: { image: assert.fail, graphics: assert.fail },
+    };
+    for (let ms = 0; ms < 2400; ms++) armes.animerArmes(scene, 1);
+    armes.lancerVagues(scene);
+    assert.equal(scene.coupsOnde, 2);
+    assert.equal(objet.attente, 0);
+    assert.equal(scene.tirsAllies.length, 0);
+  }
+});

@@ -106,6 +106,8 @@ function animerArmes(scene, delta) {
 
 function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
+  // Un coup de mêlée peut déclencher le cri après le calcul de la visée.
+  if (scene.boss?.etat === "enrage") return;
   // Chaque ombre compte ses propres salves sans avancer le compteur du joueur.
   const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;
@@ -179,7 +181,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
 function attirerEnnemis(scene, centre) {
   // Rapproche les voisins du point d’impact sans les faire traverser les autres personnages.
   animerCercle(scene, centre.x, centre.y, 160, 0, 0xd5a4ff);
-  const personnages = scene.ennemis.concat(scene.joueur);
+  const personnages = scene.grilleHorde || scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
     if (ennemi.estBoss) continue;
     const dx = centre.x - ennemi.x;

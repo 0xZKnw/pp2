@@ -810,7 +810,7 @@ function dessinerActives(scene) {
       for (const ennemi of scene.ennemis) {
         const q = ecran(ennemi);
         if (q.x < 0 || q.x > largeur || q.y < 0 || q.y > hauteur) continue;
-        pause(q.x, q.y - 6 - ennemi.sprite.displayHeight / 6);
+        if (ennemi.sprite) pause(q.x, q.y - 6 - ennemi.sprite.displayHeight / 6);
       }
       for (const tir of scene.projectiles) {
         const q = ecran(tir);

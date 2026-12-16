@@ -144,6 +144,7 @@ function preparerJoueur(scene) {
 
 function preparerEnnemis(scene, enfer) {
   // Crée les listes de combat et lance la première vague ou la horde selon le mode.
+  scene.grilleHorde = null;
   scene.ennemis = [];
   scene.projectiles = [];
   for (const type of bestiaire) {
@@ -532,17 +533,20 @@ function update(temps, delta) {
     avancerActives(this, delta);
     // Le sort a déjà replacé les personnages sur leur trajet passé. Ne pas les déplacer deux fois.
     if (this.rembobinage) {
+      this.grilleHorde = null;
       animerEnnemis(this.ennemis, this.joueur);
       positionnerPrairie(this);
       return;
     }
   }
   // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
-  const personnages = this.tempsFige ? [] : this.ennemis.concat(this.joueur);
+  const grille = preparerCollisions(this);
+  const personnages = this.tempsFige ? [] : grille;
+  const proches = this.grilleHorde ? actualiserHorde(this, delta, grille) : this.ennemis;
   // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
   if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;
-  if (!this.tempsFige) deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
+  if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
   if (this.dashRestant > 0 && this.competences.Esquive) {
@@ -554,7 +558,7 @@ function update(temps, delta) {
   } else {
     joueur.marcheX = 0;
     joueur.marcheY = 0;
-    if (!this.tempsFige) repousserJoueur(joueur, this.ennemis, delta, personnages);
+    if (!this.tempsFige) repousserJoueur(joueur, proches, delta, personnages);
   }
 
   // Chaque appel fait aussi avancer le jeu. Un contact ne doit pas empêcher un projectile de bouger.
@@ -563,8 +567,8 @@ function update(temps, delta) {
     degatsBoss = mettreAJourBoss(this, delta, temps);
     cadrerBoss(this, delta);
   }
-  animerEnnemis(this.ennemis, joueur, delta);
-  const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
+  animerEnnemis(proches, joueur, delta);
+  const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
   if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);

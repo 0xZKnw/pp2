@@ -98,7 +98,7 @@ test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
     prairie: { width: 960, height: 540 },

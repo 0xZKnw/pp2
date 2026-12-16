@@ -1293,9 +1293,27 @@ async function verifierVagues() {
     viderCombat(scene.projectiles);
     for (let i = 0; i < 100 && !scene.ennemis.includes(chef); i++) mettreAJourBoss(scene, 100, i * 100);
     if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1200) throw Error("Colosse absent");
+    const armeTest = { arme: pistolet, image: scene.add.image(0, 0, "pistolet"), attente: 0 };
+    const combat = {
+      add: scene.add, boss: chef, ennemis: [chef], joueur: scene.joueur, competences: {},
+      armesActives: [armeTest], tirsAllies: [], etincelles: scene.etincelles, cameras: scene.cameras,
+    };
+    animerArmes(combat, 1);
+    if (combat.tirsAllies.length !== 1) throw Error("Tir initial absent");
     blesserEnnemi(chef, chef.pvMax / 2, scene);
     if (!chef.phase2 || chef.etat !== "enrage") throw Error("Transformation du mini-boss");
-    for (let i = 0; i < 30 && chef.etat === "enrage"; i++) mettreAJourBoss(scene, 100, i * 100);
+    avancerTirs(combat, 600);
+    if (combat.tirsAllies.length || chef.pv !== 600) throw Error("Balle en vol pendant le cri");
+    for (let i = 0; i < 24; i++) {
+      animerArmes(combat, 100);
+      blesserEnnemi(chef, 1000, scene);
+      if (combat.tirsAllies.length || chef.pv !== 600) throw Error("Protection du Colosse");
+      mettreAJourBoss(scene, 100, i * 100);
+    }
+    animerArmes(combat, 1);
+    if (combat.tirsAllies.length !== 1) throw Error("Reprise du pistolet");
+    viderCombat(combat.tirsAllies);
+    armeTest.image.destroy();
     if (chef.sprite.texture.key !== "colosse-surchauffe") throw Error("Seconde forme absente");
     blesserEnnemi(chef, chef.pv, scene);
     for (let i = 0; i < 25 && scene.boss; i++) mettreAJourBoss(scene, 100, i * 100);
