@@ -65,6 +65,8 @@ function viderEnnemisOrdinaires(scene) {
     if (ennemi.estBoss) {
       continue;
     }
+    // Les ennemis retirés à l’arrivée du boss reviendront après le combat.
+    if (scene.vague && ennemi.typeNom) scene.vague.restants[ennemi.typeNom]++;
     if (typeof ennemi.destroy === "function") {
       ennemi.destroy();
     }

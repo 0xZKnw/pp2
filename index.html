@@ -223,8 +223,13 @@
           <label for="commande">Console de test</label>
           <span>Échap · Reprendre</span>
           <input id="commande" placeholder="/give mammouths" autocomplete="off" spellcheck="false" autofocus>
-          <output for="commande"></output>
         </form>
+        <form id="saut-vague">
+          <label for="numero-vague">Vague</label>
+          <input id="numero-vague" type="number" min="1" max="999" required>
+          <button id="lancer-vague" type="submit">Aller à la vague</button>
+        </form>
+        <output for="commande numero-vague"></output>
       </dialog>
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">

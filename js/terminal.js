@@ -3,11 +3,24 @@ function nomCommande(texte) {
   return texte.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 }
 
+function remplirInventaire(scene) {
+  // Donne les armes avant leurs capacités et conserve les niveaux déjà obtenus.
+  for (const arme of catalogueArmes) {
+    if (!scene.armesPossedees.includes(arme)) scene.ajouterRecompense(arme);
+  }
+  for (const carte of catalogue) {
+    if (!scene.competences[carte.nom]) scene.ajouterRecompense(carte);
+  }
+  return "Inventaire complet · Échap puis I pour le consulter.";
+}
+
 function donnerObjet(scene, commande) {
   // Recherche une carte du jeu sans exécuter le texte saisi comme du JavaScript.
   const demande = commande.trim().match(/^\/give\s+(.+)$/i);
   const nom = demande ? nomCommande(demande[1]) : "";
   if (!nom) return "Utilise /give suivi du nom d’une arme ou d’une compétence.";
+
+  if (nom === "all") return remplirInventaire(scene);
 
   // Une correspondance exacte gagne même si des noms plus longs ont déjà été trouvés.
   const resultats = [];
@@ -42,6 +55,8 @@ function aideTerminal() {
   // Construit l’aide depuis les mêmes cartes que /give pour inclure les futurs ajouts.
   const lignes = [
     "/help — Affiche les commandes",
+    "Vague — Entre un numéro de 1 à 999 puis clique sur Aller à la vague.",
+    "/give all — Ajoute toutes les armes et compétences manquantes",
     "/give <nom> — Ajoute une arme ou une compétence",
     "Un nom partiel suffit s’il est unique, par exemple /give mammouths.",
   ];
@@ -68,6 +83,8 @@ function preparerTerminal(scene) {
   const terminal = document.getElementById("terminal");
   const champ = document.getElementById("commande");
   const retour = terminal.querySelector("output");
+  const numero = document.getElementById("numero-vague");
+  const lancer = document.getElementById("lancer-vague");
   let debutPause;
   scene.input.keyboard.on("keydown", (touche) => {
     // Laisse les raccourcis du navigateur et les autres menus tranquilles.
@@ -77,6 +94,9 @@ function preparerTerminal(scene) {
     debutPause = performance.now();
     scene.scene.pause();
     champ.value = "";
+    numero.value = scene.vague.numero;
+    numero.disabled = lancer.disabled = Boolean(scene.boss);
+    lancer.textContent = scene.boss ? "Boss en cours" : "Aller à la vague";
     retour.textContent = "Entrée pour valider · /help pour les commandes";
     terminal.showModal();
   });
@@ -95,6 +115,21 @@ function preparerTerminal(scene) {
       retour.textContent = donnerObjet(scene, commande);
     }
     champ.select();
+  };
+  document.getElementById("saut-vague").onsubmit = (event) => {
+    // Change de vague sans offrir d’XP pour les ennemis retirés.
+    event.preventDefault();
+    if (scene.boss || !numero.checkValidity()) return;
+    viderEnnemisOrdinaires(scene);
+    viderProjectilesEnnemis(scene);
+    scene.telegraphes.clear();
+    const annonce = scene.children.getByName("annonce-vague");
+    if (annonce) {
+      scene.tweens.killTweensOf(annonce);
+      annonce.destroy();
+    }
+    commencerVague(scene, numero.valueAsNumber);
+    terminal.close();
   };
   terminal.onclose = () => {
     // Reprend les minuteurs et oublie les touches maintenues pendant la saisie.

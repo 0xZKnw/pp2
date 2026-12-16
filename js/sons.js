@@ -128,6 +128,15 @@ function noteTirage(audio, frequence, duree, volume, retard, forme) {
   onde.stop(debut + duree);
 }
 
+function sonVague(audio, palier) {
+  // Deux notes montantes annoncent la vague, puis une troisième marque chaque dizaine.
+  noteTirage(audio, 392, 0.24, 0.18, 0, "triangle");
+  noteTirage(audio, 587, 0.38, 0.16, 0.1, "triangle");
+  if (palier) {
+    noteTirage(audio, 784, 0.65, 0.2, 0.2, "triangle");
+  }
+}
+
 function sonCran(audio, cran) {
   // Alterne le choc du cliquet et la résonance métallique de la roue.
   noteTirage(audio, 145 + cran % 2 * 34, 0.046, 0.13, 0, "triangle");
