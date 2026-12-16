@@ -33,9 +33,9 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Le Colosse de cuivre rejoint les survivants aux vagues 5, 15, 25… Le Chronophage occupe les vagues 10, 20, 30… |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss rejoint les survivants toutes les dix vagues : le Colosse de cuivre aux vagues 5, 25, 45… et la Foreuse titan aux vagues 15, 35, 55… Le Chronophage occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
-| Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
+| Boss (démo) | Accès direct au combat contre la Foreuse titan. Le joueur peut bouger après l’arrivée de la machine. |
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. Il n’apparaît pas encore dans les vagues. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
@@ -51,7 +51,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Comment passe-t-on du menu au terrain ? | [intro.js](js/intro.js), [menu.js](js/menu.js) → `creerMenu`, [portail.js](js/portail.js), [histoire.js](js/histoire.js) |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS` |
+| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
@@ -180,7 +180,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Chronophage, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, le Colosse rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
+Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
 En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
@@ -214,11 +214,11 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
-**Mini-boss** — Le Colosse de cuivre rejoint les survivants dans les six époques. Il a 1 200 PV à la vague 5 et gagne 900 PV à chaque retour. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+**Mini-boss** — Le Colosse de cuivre et la Foreuse titan se relaient dans les six époques. Le premier a 1 200 PV à la vague 5, la seconde 2 100 à la vague 15. Le total augmente de 900 PV à chaque nouveau mini-boss. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
 
 **Boss de fin de monde** — Le [Chronophage](js/chronophage.js) a 3 600 PV à la vague 10 et gagne 1 800 PV à chaque retour. Aux deux tiers de vie puis au dernier tiers, il change de couleur et accélère. À la vague 10, les attaques infligent 22, 26 puis 30 dégâts avant réduction. Sortez des lignes des aiguilles, passez entre les cercles du cadran et traversez la bande de l’anneau avant l’impact. Chaque attaque vise la position du joueur au début de l’annonce.
 
-À chaque retour du Colosse ou du Chronophage, ses attaques gagnent 20 % de leurs dégâts de départ. Par exemple, la dernière phase du Chronophage inflige 30 dégâts à la vague 10, 36 à la vague 20 et 618 à la vague 990. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+Toutes les dix vagues, les attaques des mini-boss et du Chronophage gagnent 20 % de leurs dégâts de départ. Par exemple, la dernière phase du Chronophage inflige 30 dégâts à la vague 10, 36 à la vague 20 et 618 à la vague 990. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -248,9 +248,27 @@ Ses 17 bruitages sont les fichiers `chevalier-….wav` de [assets/audio/](assets
 
 Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit images. `CHEVALIER_GESTES` donne la ligne de chaque geste. La [planche de rage](assets/images/chevalier-ecarlate-rage.png) reprend les mêmes dessins avec d’autres couleurs.
 
+#### La Foreuse titan
+
+[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Boss (démo)**. Elle a alors 1 200 PV. Pour sa version de la vague 15, ouvrez la console avec **C** en mode Normal, entrez **15** dans **Vague**, puis cliquez sur **Aller à la vague**. Pour revoir le Colosse, choisissez la vague **5**.
+
+**Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
+
+| Attaque | Signal | Danger à la vague 5, avant le bonus de 20 % |
+| --- | --- | --- |
+| Ruée | Couloir de 140 pixels de large pendant 900 ms | 26 dégâts sur 760 pixels. Écartez-vous sur le côté. |
+| Plongée | Mottes qui suivent le joueur, puis cercle de 120 pixels de rayon pendant 760 ms | 28 dégâts à la sortie. Sous terre, la machine est intouchable. |
+| Mèches | Trois lignes pendant 850 ms | 14 dégâts par mèche, jusqu’à 1 000 pixels. L’épée peut les arrêter. |
+
+À la vague 15, ces dégâts deviennent 31, 34 et 17. À la moitié de sa vie, la mèche chauffe à blanc. La machine enchaîne alors deux ruées, tire cinq mèches et raccourcit ses annonces d’un quart. À sa mort, la carrosserie tourne sur elle-même, explose, et la mèche retombe se planter dans le sol.
+
+La [planche de la machine](assets/images/foreuse.png) contient des poses de 176 × 176 pixels, huit par ligne. Les neuf premières lignes montrent les directions du haut vers le bas, tournées vers la droite. Le jeu retourne l’image pour la gauche. Viennent ensuite la pose dressée, la bascule et la plongée. Par exemple, un cap de 0 donne la ligne 4, donc les images 32 à 39. [foreuse-surchauffe.png](assets/images/foreuse-surchauffe.png) suit le même découpage pour la seconde phase. Les dix bruitages `foreuse-*.wav` ont été synthétisés pour le jeu.
+
+Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger, l’invulnérabilité sous terre et le temps laissé pour esquiver.
+
 ### Armes et récompenses spéciales
 
-Chaque partie commence avec l’épée. En Normal, le Colosse et le Chronophage alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Chaque partie commence avec l’épée. En Normal, un mini-boss et le Chronophage alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
 Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
 
@@ -397,7 +415,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
-- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
+- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
 
 ### Avec les outils déjà disponibles

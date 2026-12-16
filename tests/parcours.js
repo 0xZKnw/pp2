@@ -524,13 +524,44 @@ async function prendreRecompenseBoss() {
   await verifier("partieTest.scene.isActive() && !partieTest.lots.length");
 }
 
-async function verifierDemoBoss() {
-  // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
+async function verifierDemoForeuse() {
+  // Suit dans la démo l’entrée de la Foreuse, sa plongée, sa surchauffe et sa mort.
   await clic("ouvrir-boss-demo");
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  await lire("partieTest.invincible = true");
   assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
-  assert.ok(await lire('partieTest.vague.restants.length === partieTest.vague.total'));
+  assert.ok(await lire("partieTest.vague.restants.length === partieTest.vague.total"));
+  await verifier('partieTest.boss?.foreuse && partieTest.boss.etape === "approche" && partieTest.boss.sousTerre');
+  await verifier('partieTest.boss.etape === "dressee" && partieTest.boss.sprite.visible && partieTest.boss.sprite.isCropped');
+  assert.ok(await lire('sonsCombat.foreuseJaillit.currentTime > 0 && !sonsCombat.foreuseJaillit.error'));
+  await verifier('partieTest.boss.etat === "attaque" && partieTest.boss.attaque.type === "ruee"');
+  assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
+  assert.equal(await lire("partieTest.ennemis.length"), 1);
+  assert.deepEqual(await lire("[partieTest.boss.pvMax, partieTest.boss.hudNom.text, partieTest.boss.sprite.isCropped]"), [1200, "FOREUSE TITAN", false]);
+  await verifier('partieTest.boss.attaque?.phase === "poursuite"');
+  assert.equal(await lire("const pvForeuse = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 500, partieTest); pvForeuse - partieTest.boss.pv"), 0);
+  await verifier("!partieTest.boss.sousTerre");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
+  await verifier('partieTest.boss.phase2 && partieTest.boss.etat === "attaque" && partieTest.boss.sprite.texture.key === "foreuse-surchauffe"');
+  await verifier("!partieTest.boss.sousTerre");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  await verifier("partieTest.boss.mechePlantee");
+  await prendreRecompenseBoss();
+  await verifier("partieTest.vague.numero === 1 && partieTest.ennemis.length > 0");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
+async function verifierBossVagues() {
+  // Suit le Colosse à la vague 5 en Normal, puis le Chronophage à la vague 20.
+  await clic("infini");
+  await clic("normal");
+  await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
+  await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 5); true");
+  await verifier('partieTest.boss?.etat === "arrivee" && !partieTest.boss.foreuse');
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
   await verifier('partieTest.boss.etat === "attaque"');
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
@@ -1749,7 +1780,8 @@ async function tester() {
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
   if (!complet) {
-    await verifierDemoBoss();
+    await verifierDemoForeuse();
+    await verifierBossVagues();
     await verifierDemoChevalier();
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
@@ -1762,7 +1794,7 @@ const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--complet") ? 150000 : 90000);
+}, process.argv.includes("--complet") ? 150000 : 120000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.
