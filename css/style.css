@@ -236,7 +236,7 @@ kbd {
   font-size: 1em;
 }
 
-/* Sur un écran étroit, les deux démos s’empilent au lieu de passer sous Crédits. */
+/* Réserver le centre de la ligne à l’aide clavier, même au survol. */
 #demos {
   position: absolute;
   left: max(16px, 2vw);
@@ -252,6 +252,21 @@ kbd {
   margin: 0;
   padding: .48em 1em;
   font-size: 1em;
+}
+
+@media (min-aspect-ratio: 5/4) {
+  #demos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: min(35vw, 23em);
+    gap: max(14px, .75em);
+  }
+
+  #accueil #demos button {
+    font-size: min(.9em, 1.36vw);
+    padding: .5em .25em;
+    white-space: nowrap;
+  }
 }
 
 #credits {

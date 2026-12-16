@@ -381,7 +381,7 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
     boss.sprite.setFrame(8 + [0, 2, 4, 5, 6, 7, 6, 5][pose]);
     if (fin) appelerTroupeau(scene);
     animerCriAlpha(scene, boss, p);
-    if (a.cri) repousserJoueurEnrage(scene, boss, delta);
+    if (a.cri) repousserJoueurEnrage(scene, boss, delta, 360);
   } else if (a.type === "glace") {
     touche = soufflerGlaceAlpha(scene, boss, temps);
   } else if (a.type === "charge") {

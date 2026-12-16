@@ -1111,18 +1111,18 @@ function demarrerEnrageBoss(scene, boss) {
   noteBoss(scene, 160, 0.9, 0.13, 0.1, "triangle", 680);
 }
 
-function repousserJoueurEnrage(scene, boss, delta) {
+function repousserJoueurEnrage(scene, boss, delta, limite = BOSS_DISTANCE_RECUL_ENRAGE) {
   // Éloigne le joueur du boss pendant le cri, sans lui infliger de dégâts.
   const joueur = scene.joueur;
   const dx = joueur.x - boss.x;
   const dy = joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
-  if (distance >= BOSS_DISTANCE_RECUL_ENRAGE) {
+  if (distance >= limite) {
     return;
   }
   const directionX = distance > 1 ? dx / distance : boss.dernierCote || 1;
   const directionY = distance > 1 ? dy / distance : 0;
-  const pas = Math.min((520 * delta) / 1000, BOSS_DISTANCE_RECUL_ENRAGE - distance);
+  const pas = Math.min((520 * delta) / 1000, limite - distance);
   joueur.x += directionX * pas;
   joueur.y += directionY * pas;
 }

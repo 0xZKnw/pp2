@@ -1919,7 +1919,7 @@ async function tester() {
           blesserEnnemi(scene.boss, 100, scene);
           scene.boss.pv === pv && sons.length === 0;
         }`));
-        await verifier('partieTest.boss.etat === "enrage" && partieTest.joueur.x - partieTest.boss.x >= 299');
+        await verifier('partieTest.boss.etat === "enrage" && partieTest.joueur.x - partieTest.boss.x >= 359');
         await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
         await lire(`for (const e of partieTest.ennemis.slice()) {
           if (!e.estBoss) blesserEnnemi(e, e.pv, partieTest);
