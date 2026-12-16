@@ -694,6 +694,7 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
   ennemi.viseeRestante = Math.max(0, -reste);
   const progression = 1 - ennemi.viseeRestante / type.charge;
   const dessin = scene.telegraphes;
+  const charge = type.attaque === "charge" || type.attaque === "bond";
   dessin.lineStyle(2, type.couleur || 0xffb52e, 0.85);
   if (type.salve) {
     dessinerSalve(dessin, ennemi);
@@ -711,12 +712,22 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
     dessin.fillCircle(ennemi.cibleX, ennemi.cibleY, type.rayonSeisme);
     dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, type.rayonSeisme);
     dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, progression * type.rayonSeisme);
+  } else if (charge) {
+    // Remplit un couloir large pour annoncer la trajectoire, sans trait ni cercle de cible.
+    const dx = ennemi.cibleX - ennemi.x;
+    const dy = ennemi.cibleY - ennemi.y;
+    const longueur = Math.max(1, Math.hypot(dx, dy));
+    const demiLargeur = Math.max(54, ennemi.displayWidth * 0.9);
+    const decalageX = (-dy / longueur) * demiLargeur;
+    const decalageY = (dx / longueur) * demiLargeur;
+    dessin.fillStyle(0xff5726, 0.28 + progression * 0.12);
+    dessin.fillPoints([
+      { x: ennemi.x + decalageX, y: ennemi.y + decalageY },
+      { x: ennemi.cibleX + decalageX, y: ennemi.cibleY + decalageY },
+      { x: ennemi.cibleX - decalageX, y: ennemi.cibleY - decalageY },
+      { x: ennemi.x - decalageX, y: ennemi.y - decalageY },
+    ], true);
   } else if (!chevalier) {
-    if (type.attaque === "charge") {
-      dessin.lineStyle(ennemi.displayWidth, 0xff5726, 0.2);
-      dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
-      dessin.lineStyle(3, 0xffcf65, 0.95);
-    }
     dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
     dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, 18 - 12 * progression);
   }
