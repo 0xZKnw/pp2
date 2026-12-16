@@ -437,13 +437,14 @@ function verifierTrajet(scene, tir, trajet) {
   const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon, limites) || scene.ennemis;
   for (let j = cibles.length - 1; j >= 0; j--) {
     const ennemi = cibles[j];
-    if (ennemi.estBoss && ennemi.etat === "enrage") continue;
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
     if (!scene.grilleHorde && loinDuTir(ennemi, limites)) continue;
     const zone = zoneTouchee(ennemi);
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;
 
+    // Le cri absorbe le projectile au contact, sans dégâts ni bruit de coup.
+    if (ennemi.estBoss && ennemi.etat === "enrage") return true;
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else {
