@@ -190,6 +190,7 @@ function afficherBanniereVictoire(scene) {
   let message = "COLOSSE VAINCU !";
   if (scene.boss?.chevalier) message = "CHEVALIER VAINCU !";
   if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
+  if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
   if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
   const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
@@ -270,6 +271,11 @@ function cadrerBoss(scene, delta) {
     const retour = Math.min(1, Math.max(0, (boss.age - 1450) / 500));
     vertical = Math.min(115, marge) * Math.min(1, boss.age / 450) * (1 - retour * retour * (3 - 2 * retour));
   }
+  if (boss.stanley) {
+    // Son armure arrive aussi par le haut et par le bas : le cadre se rapproche un peu de lui.
+    const cibleY = boss.etat === "blindage" ? Math.max(-150, Math.min(150, scene.joueur.y - boss.y)) : 0;
+    vertical = camera.followOffset.y + (cibleY - camera.followOffset.y) * interpolation;
+  }
   camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, vertical);
 }
 
@@ -293,6 +299,7 @@ function creerHudBoss(scene, boss) {
   if (boss.mammouthAlpha) titre = "Mammouth alpha";
   if (boss.foreuse) titre = "Foreuse titan";
   if (boss.chevalier) titre = "Chevalier écarlate";
+  if (boss.stanley) titre = "Colonnel Stanley";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -314,8 +321,10 @@ function dessinerOmbreBoss(boss, alpha, largeur, hauteur) {
   // Dessine une ombre elliptique sous le boss pour marquer sa position au sol.
   if (!boss.ombre) return;
   boss.ombre.fillStyle(0x101020, alpha);
-  // Le chevalier se tient droit : ses pieds sont plus bas que ceux des autres boss.
-  const pieds = boss.chevalier ? 94 : 68;
+  // Le chevalier et le colonnel se tiennent droits : leurs pieds sont plus bas que ceux des autres boss.
+  let pieds = 68;
+  if (boss.chevalier) pieds = 94;
+  if (boss.stanley) pieds = 100;
   boss.ombre.fillEllipse(boss.x, boss.y + pieds, largeur, hauteur);
 }
 
@@ -391,6 +400,9 @@ function encaisserCoupBoss(scene, boss, degats) {
     boss.prochainSonImpact = maintenant + 70;
     if (boss.chevalier) {
       scene.sonChevalier?.("touche");
+    } else if (boss.stanley) {
+      scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
+      gemirStanley(scene, boss);
     } else {
       noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
       noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
@@ -407,7 +419,7 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
-  if (!boss.chevalier && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (!boss.chevalier && !boss.stanley && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -1223,6 +1235,7 @@ function demarrerDefaiteBoss(scene, boss) {
     scene.sonChevalier?.("defaite");
     return;
   }
+  if (boss.stanley) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }
@@ -1317,6 +1330,7 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.ombre?.clear();
   if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
   if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
+  if (boss.stanley) return avancerStanley(scene, boss, delta, temps);
   if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);
