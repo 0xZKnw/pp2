@@ -171,7 +171,7 @@ function explosion(scene, sort, centre, rayon, degats) {
 
 function aspirer(scene, sort, delta, rayon, vitesse) {
   // Le centre d’attraction ne peut pas être dépassé, même sur une image lente.
-  const personnages = scene.ennemis.concat(scene.joueur);
+  const personnages = scene.grilleHorde || scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
     const distance = distanceSort(ennemi, sort);
     if (distance <= 1 || distance > rayon) continue;
@@ -293,6 +293,7 @@ function memoriser(scene) {
   // Garde au plus 81 positions, sans conserver les objets Phaser des ennemis morts.
   const instant = { date: scene.tempsSurvie, x: scene.joueur.x, y: scene.joueur.y, pv: scene.joueur.pv, positions: new Map() };
   for (const objet of [...scene.ennemis, ...scene.projectiles]) {
+    if (objet.actifLeger && !objet.sprite) continue;
     objet.numeroTemps ||= ++scene.numeroTemps;
     instant.positions.set(objet.numeroTemps, { x: objet.x, y: objet.y });
   }
@@ -343,6 +344,7 @@ function avancerTemps(scene, sort) {
       }
     }
     if (age < 1500) return true;
+    scene.grilleHorde = null;
     scene.rembobinage = false;
     const avant = joueur.pv;
     for (const moment of passe) joueur.pv = Math.max(joueur.pv, moment.pv);

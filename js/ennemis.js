@@ -200,6 +200,7 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
 
 function retirerEnnemisSansXp(scene) {
   // Retire les survivants et leurs tirs sans déclencher de mort ni toucher aux cristaux déjà au sol.
+  scene.grilleHorde = null;
   viderCombat(scene.ennemis);
   viderCombat(scene.projectiles);
   scene.telegraphes.clear();
@@ -207,6 +208,7 @@ function retirerEnnemisSansXp(scene) {
 
 function commencerVague(scene, numero) {
   // Prépare la composition et lance la vague entière sur la même image.
+  scene.grilleHorde = null;
   scene.vague = creerVague(numero, Math.random, scene.mondes);
   scene.indicateurVague.textContent = "Vague " + numero;
   if (!scene.bossDemo || numero > 1) {
@@ -343,17 +345,22 @@ function ajouterEnnemiEnfer(scene) {
 function creerEnnemi(scene, type, x, y) {
   // Crée une espèce précise sans dépendre du tirage ni du numéro de vague.
   // Le dessin peut déborder sans agrandir la zone de collision.
-  const ennemi = scene.add.rectangle(x, y, type.taille, type.taille).setVisible(false);
-  ennemi.sprite = scene.add.sprite(x, y, type.image, 0).setScale(type.echelle);
+  let ennemi;
+  if (scene.vague && scene.vague.total >= seuilHorde) {
+    ennemi = creerEnnemiLeger(x, y, type.taille);
+  } else {
+    ennemi = scene.add.rectangle(x, y, type.taille, type.taille).setVisible(false);
+    ennemi.sprite = scene.add.sprite(x, y, type.image, 0).setScale(type.echelle);
+    ennemi.once("destroy", () => {
+      // Retire aussi le dessin si la partie se termine pendant une animation.
+      if (ennemi.galerie) effacerGalerie(ennemi);
+      ennemi.sprite.destroy();
+    });
+  }
   ennemi.dureeImage = type.dureeImage;
   ennemi.decalage = scene.ennemis.length % 16;
   ennemi.pose = ennemi.decalage;
   ennemi.hauteur = 0;
-  ennemi.once("destroy", () => {
-    // Retire aussi le dessin si la partie se termine pendant une animation.
-    if (ennemi.galerie) effacerGalerie(ennemi);
-    ennemi.sprite.destroy();
-  });
   ennemi.numeroVague = scene.vague?.numero;
   ennemi.typeNom = type.nom;
   ennemi.vitesse = type.vitesse;
@@ -421,6 +428,10 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
   for (const ennemi of ennemis) {
     const sprite = ennemi.sprite;
     if (!sprite || ennemi.estBoss || joueur.scene?.tempsFige || ennemi.gelFin > joueur.scene?.tempsSurvie) continue;
+    if (horsChamp(ennemi, joueur.scene?.cameras?.main)) {
+      sprite.setPosition(ennemi.x, ennemi.y);
+      continue;
+    }
     const pasX = ennemi.x - sprite.x;
     const pasY = ennemi.y - (sprite.y + (ennemi.hauteur || 0));
     let image = poseEnnemi(ennemi, Math.hypot(pasX, pasY), delta);
@@ -494,6 +505,7 @@ function blesserEnnemi(ennemi, degats, scene) {
       encaisserCoupBoss(scene, ennemi, degats);
       return false;
     }
+    scene.grilleHorde?.oublier(ennemi);
     scene.ennemis.splice(index, 1);
     scene.totalEliminations++;
     demarrerDefaiteBoss(scene, ennemi);
@@ -514,6 +526,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (ennemi.pv > 0) return false;
 
   if (ennemi.galerie) effacerGalerie(ennemi);
+  scene.grilleHorde?.oublier(ennemi);
   scene.ennemis.splice(index, 1);
   scene.totalEliminations++;
   // Les survivants des vagues précédentes ne retardent pas la suivante.
@@ -569,7 +582,8 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   if (pas === 0) return;
   const sens = Math.sign(pas);
   let position = carre[axe] + pas;
-  for (const voisin of personnages) {
+  const voisins = personnages.voisins ? personnages.voisins(carre, axe, pas, pousse) : personnages;
+  for (const voisin of voisins) {
     if (voisin === carre || voisin.sousTerre) continue;
     // Le joueur et la horde passent sous les ennemis en plein saut.
     if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
@@ -585,7 +599,8 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     if (devant <= 0) continue;
 
     const placeLibre = devant - ecart;
-    if (Math.abs(pas) <= placeLibre) continue;
+    // Une erreur d'arrondi ne doit pas relancer une chaîne de poussées déjà terminée.
+    if (Math.abs(pas) <= placeLibre + 0.000001) continue;
     if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
       const manque = Math.abs(pas) - placeLibre;
@@ -597,6 +612,7 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     }
   }
   carre[axe] = position;
+  personnages.placer?.(carre);
 }
 
 function ajouterProjectileEnnemi(scene, ennemi, tir) {
@@ -799,7 +815,7 @@ function animerCoup(scene, ennemi, x, y, nom) {
   coup.play(nom);
 }
 
-function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
+function preparerAttaque(scene, ennemi, joueur, distance, delta, temps, personnages = scene.ennemis) {
   // Durant la préparation, la cible reste fixe. Après une esquive, le monstre continue tout droit.
   const type = ennemi.espece;
   const seisme = type.attaque === "seisme";
@@ -888,7 +904,7 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
       const sens = Math.sign(dx) || (ennemi.sprite.flipX ? -1 : 1);
       const pasX = margeX <= margeY ? sens * margeX : 0;
       const pasY = margeX > margeY ? (Math.sign(dy) || 1) * margeY : 0;
-      deplacerCarre(joueur, pasX, pasY, scene.ennemis, true);
+      deplacerCarre(joueur, pasX, pasY, personnages, true);
     }
   } else {
     ennemi.ruee = type.dureeRuee;
@@ -1038,14 +1054,20 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
       avancerRuee(ennemi, delta, personnages, ralenti, scene.telegraphes);
       continue;
     }
-    if (ennemi.espece?.tunnel && !ennemi.tempsMelee && avancerTunnel(ennemi, joueur, distance, ralenti ? delta / 2 : delta, temps, scene)) continue;
+    if (ennemi.espece?.tunnel && !ennemi.tempsMelee && avancerTunnel(ennemi, joueur, distance, ralenti ? delta / 2 : delta, temps, scene)) {
+      personnages.placer?.(ennemi);
+      continue;
+    }
     if (ennemi.espece?.melee && ennemi.viseeRestante <= 0 && avancerMelee(ennemi, joueur, delta, temps, scene)) continue;
     // Une visée ou une rafale en cours se termine même si le joueur sort du champ.
     const camera = scene?.vague && scene.cameras?.main;
     const visible = !camera || (Math.abs(dx) < camera.width / 2 && Math.abs(dy) < camera.height / 2);
     if (ennemi.porteeTir > 0 && scene?.projectiles && (visible || ennemi.viseeRestante > 0 || ennemi.ballesRestantes > 0)) {
       if (ennemi.espece?.charge) {
-        if (preparerAttaque(scene, ennemi, joueur, distance, delta, temps)) continue;
+        if (preparerAttaque(scene, ennemi, joueur, distance, delta, temps, personnages)) {
+          if (ennemi.espece.vol) personnages.placer?.(ennemi);
+          continue;
+        }
       } else if (viserJoueur(scene, ennemi, joueur, distance, delta, temps)) continue;
     }
 
