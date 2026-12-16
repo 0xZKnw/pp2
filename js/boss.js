@@ -188,8 +188,8 @@ function afficherBanniereVictoire(scene) {
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
   let message = "COLOSSE VAINCU !";
-  if (scene.boss?.chronophage) message = "CHRONOPHAGE VAINCU !";
   if (scene.boss?.chevalier) message = "CHEVALIER VAINCU !";
+  if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
   if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
   const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
@@ -263,7 +263,14 @@ function cadrerBoss(scene, delta) {
   const limite = transformation ? Math.abs(ecart) : Math.max(0, demiEcran - 52);
   const cible = -Math.sign(ecart) * Math.min(manque, limite);
   const interpolation = 1 - Math.exp(-delta / 120);
-  camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, 0);
+  let vertical = 0;
+  if (boss.mammouthAlpha && boss.etat === "arrivee") {
+    // Relâche le cadrage de l’entrée avant que le joueur reprenne la main.
+    const marge = Math.max(0, scene.scale.height / 2 - 130);
+    const retour = Math.min(1, Math.max(0, (boss.age - 1450) / 500));
+    vertical = Math.min(115, marge) * Math.min(1, boss.age / 450) * (1 - retour * retour * (3 - 2 * retour));
+  }
+  camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, vertical);
 }
 
 function adapterHudBoss(scene) {
@@ -283,7 +290,7 @@ function creerHudBoss(scene, boss) {
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
   let titre = "Colosse de cuivre";
-  if (boss.chronophage) titre = "Chronophage";
+  if (boss.mammouthAlpha) titre = "Mammouth alpha";
   if (boss.foreuse) titre = "Foreuse titan";
   if (boss.chevalier) titre = "Chevalier écarlate";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
@@ -396,7 +403,11 @@ function encaisserCoupBoss(scene, boss, degats) {
     boss.prochaineSecousse = maintenant + 130;
     scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
   }
-  if (!boss.chronophage && !boss.chevalier && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (boss.mammouthAlpha) {
+    if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
+    return;
+  }
+  if (!boss.chevalier && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -404,12 +415,13 @@ function encaisserCoupBoss(scene, boss, degats) {
 function demarrerBoss(scene) {
   // Lance le duel de fin de monde ou fait arriver un mini-boss parmi les survivants.
   if (scene.boss) return;
-  if (scene.vague.boss) return demarrerChronophage(scene);
-  // La démo interrompt la première vague pour la Foreuse et la reprend après la victoire.
+  if (scene.vague.boss) return demarrerAlpha(scene);
+  // La démo interrompt la première vague pour le duel et la reprend après la victoire.
   if (!scene.vague.miniBoss) {
     for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
     retirerEnnemisSansXp(scene);
-    return demarrerForeuse(scene);
+    if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
+    if (scene.bossDemo !== "ouvrir-colosse-demo") return demarrerForeuse(scene);
   }
   // La Foreuse occupe aussi les vagues 15, 35, 55… et laisse les autres mini-boss au Colosse.
   if (scene.vague.numero % 20 === 15) return demarrerForeuse(scene);
@@ -1198,6 +1210,13 @@ function demarrerDefaiteBoss(scene, boss) {
     boss.aeronef = null;
   }
   viderCombat(scene.projectiles);
+  if (boss.mammouthAlpha) {
+    boss.brume.destroy();
+    boss.cretes.destroy();
+    retirerEnnemisSansXp(scene);
+    noteBoss(scene, 195, 1.1, 0.18, 0, "sawtooth", 44);
+    return;
+  }
   if (boss.chevalier) {
     // Les épées qu’il faisait tomber disparaissent avec lui.
     viderCombat(boss.epees);
@@ -1218,7 +1237,7 @@ function surchaufferBoss(scene, boss) {
     // Il s’agenouille une seule fois. Les deux machines tremblent en boucle.
     poserChevalier(boss, "defaite", progression * 8);
   } else {
-    boss.sprite.setFrame((boss.chronophage ? 16 : 80) + Math.floor(boss.vaincuTemps / 70) % 8);
+    boss.sprite.setFrame(80 + Math.floor(boss.vaincuTemps / 70) % 8);
   }
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.03 * Math.sin(boss.vaincuTemps * 0.05)));
@@ -1296,8 +1315,8 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
   if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
-  if (boss.chronophage && boss.etat !== "vaincu") return avancerChronophage(scene, boss, delta, temps);
   if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);

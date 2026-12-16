@@ -565,7 +565,7 @@ async function verifierDemoForeuse() {
 }
 
 async function verifierBossVagues() {
-  // Suit le Colosse à la vague 5 en Normal, puis le Chronophage à la vague 20.
+  // Suit le Colosse à la vague 5 en Normal, puis le Mammouth alpha à la vague 20.
   await clic("infini");
   await clic("normal");
   await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
@@ -614,7 +614,7 @@ async function verifierBossVagues() {
   await verifier('partieTest.boss?.etat === "vaincu"');
   await prendreRecompenseBoss();
   await verifier("partieTest.ennemis.length > 0");
-  // Le deuxième Chronophage remplace toute la vague 20 et sa mort lance la vague 21.
+  // Le deuxième Mammouth alpha remplace toute la vague 20 et sa mort lance la vague 21.
   assert.ok(await lire(`{
     const scene = partieTest;
     const survivants = scene.ennemis.slice();
@@ -626,12 +626,11 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 5400);
-  assert.ok(await lire('partieTest.boss.sprite.texture.key === "chronophage" && partieTest.boss.sprite.texture.has(23)'));
-  for (const phase of [2, 3]) {
-    await lire("blesserEnnemi(partieTest.boss, 1800, partieTest)");
-    await verifier("partieTest.boss.phase === " + phase);
-  }
+  assert.equal(await lire("partieTest.boss.pvMax"), 4050);
+  assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
+  await verifier('!partieTest.boss.sousTerre');
+  await lire("blesserEnnemi(partieTest.boss, 2025, partieTest)");
+  await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await prendreRecompenseBoss();
   await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
@@ -1792,11 +1791,17 @@ async function tester() {
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement.id === "ouvrir-mammouth-demo"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement.id === "ouvrir-colosse-demo"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement === bossDemo');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement === chevalierDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === ouvrirCredits');
   assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
@@ -1877,6 +1882,59 @@ async function tester() {
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
   if (!complet) {
+    for (const nom of ["colosse", "mammouth"]) {
+      await clic("ouvrir-" + nom + "-demo");
+      await verifier('partieTest.boss?.etat === "arrivee"');
+      await lire("partieTest.invincible = true");
+      await verifier('partieTest.boss.etat === "attaque"');
+      if (nom === "mammouth") {
+        await verifier('partieTest.boss.sprite.texture.key === "mammouth-alpha-face"');
+        await verifier('partieTest.boss.mammouthAlpha && partieTest.ennemis.length === 1');
+        await verifier('partieTest.boss.attaque.type === "saut" && partieTest.boss.sousTerre');
+        await verifier('partieTest.boss.etat === "repos" && !partieTest.boss.sousTerre');
+        assert.equal(await lire(`(() => {
+          // Frappe le mammouth au sol avec la même lame que dans le combat du Colosse.
+          const scene = partieTest;
+          const boss = scene.boss;
+          const pv = boss.pv;
+          scene.coupLame++;
+          toucherEnnemis(scene, 0, 0, false, null, { x: boss.x - 225, y: boss.y - 60 });
+          return pv - boss.pv;
+        })()`), 30);
+        await verifier('partieTest.boss.attaque.souffle');
+        await verifier('partieTest.boss.etat === "repos" && partieTest.boss.dernierCoup === "glace"');
+        await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 1350, partieTest)");
+        await verifier('partieTest.boss.etat === "enrage" && partieTest.boss.attaque.type === "appel"');
+        assert.ok(await lire(`{
+          const scene = partieTest;
+          const pv = scene.boss.pv;
+          scene.joueur.x = scene.boss.x + 150;
+          scene.joueur.y = scene.boss.y;
+          const sons = [];
+          const sonCombat = scene.sonCombat;
+          scene.sonCombat = nom => sons.push(nom);
+          scene.coupLame++;
+          toucherEnnemis(scene, 0, 0, false, null, { x: scene.boss.x - 225, y: scene.boss.y });
+          scene.sonCombat = sonCombat;
+          blesserEnnemi(scene.boss, 100, scene);
+          scene.boss.pv === pv && sons.length === 0;
+        }`));
+        await verifier('partieTest.boss.etat === "enrage" && partieTest.joueur.x - partieTest.boss.x >= 299');
+        await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
+        await lire(`for (const e of partieTest.ennemis.slice()) {
+          if (!e.estBoss) blesserEnnemi(e, e.pv, partieTest);
+        }
+        blesserEnnemi(partieTest.boss, 50, partieTest)`);
+        await verifier('partieTest.boss.etat === "attaque" && partieTest.boss.attaque.type !== "appel"');
+        assert.equal(await lire("partieTest.ennemis.length"), 1);
+      } else {
+        await verifier('partieTest.boss.sprite.texture.key === "colosse-cuivre"');
+      }
+      await appuyer("Escape", "Escape", 27);
+      await verifier("pause.open");
+      await clic("retour-menu");
+      await verifier('!document.querySelector("#menu").hidden');
+    }
     await verifierDemoForeuse();
     await verifierBossVagues();
     await verifierDemoChevalier();

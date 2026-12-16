@@ -44,12 +44,12 @@ test("la Foreuse prend les vagues 15, 35, 55… et le Colosse garde les autres",
   // Relève le boss lancé à chaque vague de boss ou de mini-boss.
   const lancer = runInNewContext(source + `
     demarrerForeuse = () => "foreuse";
-    demarrerChronophage = () => "chronophage";
+    demarrerAlpha = () => "alpha";
     retirerEnnemisSansXp = () => { throw Error("Les survivants doivent rester"); };
     demarrerBoss`);
   for (let numero = 5; numero <= 200; numero += 5) {
     const scene = { vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 }, ennemis: [] };
-    if (numero % 10 === 0) assert.equal(lancer(scene), "chronophage");
+    if (numero % 10 === 0) assert.equal(lancer(scene), "alpha");
     else if (numero % 20 === 15) assert.equal(lancer(scene), "foreuse");
     // Le Colosse lit ensuite la position du joueur, absente de cette scène réduite.
     else assert.throws(() => lancer(scene), { name: "TypeError" });

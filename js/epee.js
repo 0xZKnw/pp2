@@ -120,6 +120,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   const cibles = scene.grilleHorde?.autour(origine.x, origine.y, longueur + 180) || scene.ennemis;
   for (let i = cibles.length - 1; i >= 0; i--) {
     const ennemi = cibles[i];
+    // Un coup bloqué par le cri ne produit ni bruit d’impact ni étincelles.
+    if (ennemi.estBoss && ennemi.etat === "enrage") continue;
     if (!ennemi.sousTerre && touche(ennemi)) {
       // Les deux extrémités, le boss et les images successives partagent le même numéro de coup.
       if (!fantome && !arme) {
@@ -441,6 +443,8 @@ function verifierTrajet(scene, tir, trajet) {
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;
 
+    // Le cri absorbe le projectile au contact, sans dégâts ni bruit de coup.
+    if (ennemi.estBoss && ennemi.etat === "enrage") return true;
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else {
