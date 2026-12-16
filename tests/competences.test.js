@@ -108,6 +108,7 @@ function creerScene() {
     rechargeDash: 4000,
     prochainDash: 0,
     dashRestant: 0,
+    sons: [],
   };
   for (const touche of ["Z", "Q", "S", "D", "UP", "LEFT", "DOWN", "RIGHT", "SHIFT"]) {
     scene.touches[touche] = { isDown: false };
@@ -128,6 +129,11 @@ function creerScene() {
     document: { querySelector: Object },
     Phaser: { Input: { Keyboard: { JustDown: touchePressee } } },
     enregistrerRecharge,
+    sonDash: "dash",
+    jouerSon(son) {
+      // Retient le bruitage demandé sans lire de fichier audio.
+      scene.sons.push(son);
+    },
   };
   scene.update = runInNewContext(sourceJeu + "\ndessinerRecharge = enregistrerRecharge; dessinerBarreVie = Object; update", contexte);
   return scene;
@@ -380,6 +386,26 @@ test("Ruée accélère le dash sans changer sa distance ni sa recharge", () => {
       assert.equal(scene.dashRestant, 0);
     }
   }
+});
+
+test("le dash joue un seul son et garde sa pose jusqu’au dernier pixel", () => {
+  // Maintient Maj, relâche la direction en plein dash, puis repart en marchant.
+  const scene = creerScene();
+  scene.touches.SHIFT.isDown = true;
+  scene.update(50, 16);
+  assert.deepEqual(scene.sons, []);
+  scene.touches.D.isDown = true;
+  scene.update(100, 50);
+  assert.equal(scene.joueur.enDash, true);
+  assert.deepEqual(scene.sons, ["dash"]);
+  scene.touches.D.isDown = false;
+  scene.update(170, 70);
+  assert.equal(scene.dashRestant, 0);
+  assert.equal(scene.joueur.enDash, true);
+  scene.touches.D.isDown = true;
+  scene.update(186, 16);
+  assert.equal(scene.joueur.enDash, false);
+  assert.deepEqual(scene.sons, ["dash"]);
 });
 
 test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {

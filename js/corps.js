@@ -1,10 +1,11 @@
-// Ligne de chaque vue dans les planches et position de l’épaule à l’écran, depuis le centre du personnage.
+// Ligne de chaque vue dans les planches et position des épaules à l’écran, depuis le centre du personnage.
+// La première épaule porte le bras mécanique, « second » porte le bras en tissu.
 const vuesCorps = {
-  "bas": { ligne: 0, x: 11, y: -4, derriere: false },
-  "bas-cote": { ligne: 1, x: 9, y: -5, derriere: false },
-  "cote": { ligne: 2, x: 5, y: -5, derriere: true },
-  "haut-cote": { ligne: 3, x: -6, y: -5, derriere: true },
-  "haut": { ligne: 4, x: -12, y: -4, derriere: true },
+  "bas": { ligne: 0, x: 11, y: -4, second: { x: -11, y: -4, derriere: false } },
+  "bas-cote": { ligne: 1, x: 9, y: -5, second: { x: -7, y: -4, derriere: false } },
+  "cote": { ligne: 2, x: 5, y: -5, second: { x: 3, y: -4, derriere: false } },
+  "haut-cote": { ligne: 3, x: -6, y: -5, second: { x: 7, y: -5, derriere: false } },
+  "haut": { ligne: 4, x: -12, y: -4, second: { x: 12, y: -4, derriere: true } },
 };
 
 // Les huit directions, dans le sens des aiguilles d’une montre à partir de la droite.
@@ -32,26 +33,29 @@ function vueVers(angle) {
   return { vue: vuesParDirection[direction], retourne: direction >= 3 && direction <= 5 };
 }
 
-function angleMoulinet(scene) {
+function angleMoulinet(scene, temps = scene.tempsCoup) {
   // Au troisième coup, le personnage fait un tour sur lui-même puis rejoint l’angle de la frappe.
-  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || scene.tempsCoup >= dureeMoulinet) {
+  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || temps >= dureeMoulinet) {
     return 0;
   }
-  const reste = 1 - scene.tempsCoup / dureeMoulinet;
+  const reste = 1 - temps / dureeMoulinet;
   return -scene.sensCoup * 2 * Math.PI * reste * reste;
 }
 
 function choisirPosture(scene, delta) {
+  // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
+  scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+  return postureDuCoup(scene, scene.tempsCoup);
+}
+
+function postureDuCoup(scene, temps) {
   // Réunit le dessin du corps, son inclinaison et son élan pour cet instant du coup.
   const joueur = scene.joueur;
   const tourComplet = scene.competences?.Excalibur;
-  const balayage = scene.sensCoup * angleDuCoup(scene.tempsCoup, tourComplet);
-  const moulinet = angleMoulinet(scene);
+  const balayage = scene.sensCoup * angleDuCoup(temps, tourComplet);
+  const moulinet = angleMoulinet(scene, temps);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
-
-  // Dans une foule, la cible change sans cesse. Le corps pivote vers elle au lieu de se retourner d’un coup.
-  scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
 
   // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
   let direction = scene.faceCorps;
@@ -63,7 +67,7 @@ function choisirPosture(scene, delta) {
   }
   const { vue, retourne } = vueVers(direction);
 
-  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(scene.tempsCoup / 50))];
+  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps / 50))];
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -81,9 +85,9 @@ function choisirPosture(scene, delta) {
   const force = final ? 6 : 5;
   let elan = 0;
   if (!tourComplet) {
-    elan = (final ? 6 : 4) * Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
+    elan = (final ? 6 : 4) * Math.sin(Math.PI * temps / dureeCoup);
   }
-  return {
+  const posture = {
     vue, retourne, planche, image,
     angleBras: scene.visee + balayage * (tourComplet ? 1 : 0.75) + moulinet,
     angleLame: scene.visee + balayage + moulinet,
@@ -92,6 +96,40 @@ function choisirPosture(scene, delta) {
     elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
     elanY: 2 * Math.round(elan * Math.sin(scene.faceCorps)),
   };
+  return joueur.enDash ? postureDash(joueur, posture) : posture;
+}
+
+function postureDash(joueur, posture) {
+  // Tourne le corps vers le dash. Le bras et la lame gardent les angles du coup en cours.
+  const { vue, retourne } = vueVers(Math.atan2(joueur.marcheY, joueur.marcheX));
+  return {
+    vue, retourne,
+    planche: joueur.texture.key,
+    image: joueur.anims.currentFrame.index - 1,
+    angleBras: posture.angleBras,
+    angleLame: posture.angleLame,
+    // Le personnage est déjà penché dans la planche de dash.
+    teteX: 0, teteY: 0, elanX: 0, elanY: 0,
+  };
+}
+
+function laisserSilhouette(scene, posture) {
+  // Dépose une copie du corps qui s’efface, tous les 30 pixels environ pendant le dash.
+  const joueur = scene.joueur;
+  const derniere = scene.derniereSilhouette;
+  if (derniere?.active && Math.hypot(joueur.x - derniere.x, joueur.y - derniere.y) < 30) return;
+  const image = vuesCorps[posture.vue].ligne * 16 + posture.image;
+  const silhouette = scene.add.image(joueur.x, joueur.y, posture.planche, image);
+  // Le bras et la lame descendent jusqu’à la profondeur -1. Les silhouettes restent derrière eux.
+  silhouette.setScale(2).setFlipX(posture.retourne).setAlpha(0.5).setDepth(-2);
+  scene.derniereSilhouette = silhouette;
+  scene.tweens.add({
+    targets: silhouette, alpha: 0, duration: 250,
+    onComplete() {
+      // Libère le dessin une fois invisible.
+      silhouette.destroy();
+    },
+  });
 }
 
 function decalageLigne(posture, ligne) {

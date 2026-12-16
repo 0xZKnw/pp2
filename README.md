@@ -9,7 +9,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 1. Si vous n’avez pas encore le projet, ouvrez la branche `develop` sur GitHub, choisissez **Code → Download ZIP** et décompressez l’archive.
 2. Double-cliquez sur [index.html](index.html). Gardez les dossiers `assets`, `css` et `js` à côté du fichier. Aucun serveur ni compilation à lancer.
 3. Cliquez ou appuyez sur une touche pour démarrer la vidéo. Après une demi-seconde, un clic, Entrée, Espace ou Échap permet de la passer.
-4. Choisissez **Infini → Normal**. Ramassez six cristaux turquoise de 5 points pour obtenir votre premier choix de compétence.
+4. Choisissez **Infini → Normal**. Ramassez quinze cristaux turquoise ordinaires de 2 points pour obtenir votre premier choix de compétence. Une annonce « Niveau supérieur » précède les trois cartes.
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
@@ -21,7 +21,8 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 | Se déplacer | Z, Q, S, D ou flèches |
 | Faire un dash, un déplacement rapide en ligne droite | Maj avec une direction |
 | Utiliser une capacité active équipée | A, E ou R |
-| Consulter l’inventaire et réattribuer les capacités | I, puis clic sur une lettre |
+| Ouvrir ou fermer l’inventaire | I |
+| Sélectionner une case et réattribuer une capacité | Flèches ou clic, puis A, E ou R au clavier ou à l’écran |
 | Mettre en pause, reprendre ou remonter d’un écran | Échap |
 | Ouvrir la console de test en Normal ou dans la démo du boss | C, puis `/help` et Entrée |
 
@@ -31,7 +32,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 40 points de danger pour la première vague, puis 20 de plus à chaque vague. Le Colosse de cuivre arrive une fois après 60 secondes de survie. |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Le Colosse de cuivre rejoint les survivants aux vagues 5, 15, 25… Le Chronophage occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
@@ -97,6 +98,8 @@ Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du d
 
 À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
+Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-dash-sans-bras.png), rangée comme les deux autres. `postureDash` dans [js/corps.js](js/corps.js) tourne le corps dans le sens du dash, alors que le bras et l’épée continuent leur coup. Un dash de base dure seulement 120 millisecondes. Pour le rendre visible, `laisserSilhouette` dépose tous les 30 pixels environ une copie du corps qui s’efface en 250 millisecondes. `actualiserDash` lance [le bruitage](assets/audio/dash.wav) au départ, au volume du curseur Bruitages.
+
 ### Où modifier le dessin d’une arme ?
 
 Le champ `id` dans [le catalogue](js/armes/progression.js) correspond au nom du PNG sans son extension. Avec `id: "katana"`, Phaser charge [katana.png](assets/images/katana.png). Le tirage, l’inventaire et le combat partagent cette image. Pour modifier un dessin, gardez sa taille et son fond transparent, puis rechargez la page.
@@ -105,25 +108,28 @@ Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L
 
 ### Comment fonctionne l’épée
 
-Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin, sous la main mécanique. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
-`animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
+`animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, le jeu recalcule la position de la poignée et de la pointe toutes les 3 ms au maximum, et toutes les 1 ms au troisième coup. Phaser vérifie si chaque segment traverse la zone de la cible.
 
-[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et son bras mécanique ont des images séparées.
+[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et ses deux bras ont des images séparées.
 
 1. `choisirPosture` lit le temps écoulé dans le coup et choisit la pose : la direction du corps, l’image des jambes, la position de la tête et l’élan vers l’ennemi.
 2. `dessinerCorps` recopie le personnage ligne par ligne. La tête se décale de quelques pixels, les pieds restent au sol et les lignes du milieu suivent. Le personnage penche ainsi sans devenir flou.
 3. `tenirLame` place [le bras](assets/images/joueur-bras.png) sur l’épaule, choisit parmi ses 24 angles celui qui vise l’ennemi, puis pose l’épée dans la main.
+4. `placerSecondBras` tend [le bras en tissu](assets/images/joueur-second-bras.png) vers le bout de la poignée. Chaque colonne de la planche correspond à un angle et chaque ligne à une longueur. Par exemple, si la main est à 22 pixels de l’épaule à l’écran, le jeu prend la ligne du bras de 11 pixels, car les dessins sont agrandis deux fois.
 
-Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Chaque coup ouvre [trois entailles](assets/images/entaille.png), plus grandes au troisième.
+Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Les deux premiers coups ouvrent [une entaille en croissant](assets/images/entaille.png). Le troisième en ouvre [une plus grande](assets/images/grande-entaille.png).
 
-`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur départ, leur distance, leur angle ou leur taille dans `entaillesSimples` et `entaillesFinales`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
+Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche de dash contient déjà le bras en tissu, tendu vers l’avant, et `placerSecondBras` cache alors l’autre. Pour rapprocher ou écarter les mains, change `ecartMains` dans [js/lame.js](js/lame.js).
+
+`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur image ou leur départ dans `petiteEntaille` et `grandeEntaille`, ou leur vitesse avec `dureeImageEntaille`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
 
 Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
 
 ### Pourquoi les personnages restent séparés
 
-En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les rats peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
+En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les ennemis du rôle Rapide peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
 
 En Enfer, `ajouterEnnemiEnfer` cherche une place libre à 450–700 pixels du joueur et abandonne après 50 essais.
 
@@ -137,31 +143,82 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 - **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 147. Pour lui faire de la place, le second passe à 169. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
 - **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts peuvent faire perdre de la vie. Après la mort, Entrée relance une partie au niveau 1.
 
+### Bestiaire
+
+Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
+
+Les 14 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, douze gardent 15 PV. L’automate et le mineur sont plus résistants. Les nombres du tableau donnent leur vitesse en pixels par seconde.
+
+| Époque | Lents | Rapides | Attaques particulières |
+|---|---|---|---|
+| moderne | — | Pigeon (152) | CRS au bouclier, colosse lance-missiles, drone à rafales, tireur de précision |
+| industrie | Automate (82), mineur (92) | Rat mécanique (170), araignée (160), Vesper (178) | — |
+| moyen-age | Gobelin au couteau (118) | — | Mimique qui bondit, spectre aux trois flammes, chevalier et archer |
+| antiquite | Momie (58), cobra (101) | Scorpion (146) | Scarabée qui accélère, Anubis aux huit orbes |
+| prehistoire | Dodo (88), homme de Cro-Magnon (125) | — | Cro-Magnon lanceur de pierres, smilodon qui charge, mammouth qui saute et provoque un séisme |
+| jurassique | — | Ptérosaure (168), compsognathus (198) | Tricératops lourd qui charge, raptor qui contourne, dilophosaure aux cinq crachats |
+
+Chacune des six époques compte cinq espèces. Les 30 espèces ont chacune 16 images de déplacement. Sur les nouvelles planches, une pose mesure 48 × 44 pixels, ou 80 × 44 pour laisser au gobelin la place de tendre le bras. Le CRS, le mineur, le chevalier, l’archer, les deux Cro-Magnon et le tricératops ont des poses de 80 × 72 pixels. Chaque attaque animée ajoute deux lignes de huit images. Les 16 dernières poses de chaque planche montrent la mort en 480 ms. Dès le coup fatal, la cible quitte le combat et laisse un seul cristal.
+
+Le lanceur de pierres vise à 320 pixels pendant 900 ms. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [ennemis.js](js/ennemis.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
+
+À 280 pixels ou moins, le mammouth marque la position du joueur. Il se tasse pendant 350 ms puis bondit vers cette position en 600 ms. Sortez du cercle de 110 pixels de rayon avant sa réception. Le tricératops baisse ses cornes pendant 900 ms puis charge pendant 420 ms. Écartez-vous de la ligne dès qu’elle apparaît. Au contact, il donne un coup de tête après 540 ms. Cro-Magnon abat sa massue après 450 ms. Entre 85 et 280 pixels, le mineur plonge pendant 320 ms. Sous terre, il traverse les personnages et reste intouchable durant 820 ms. Les mottes marquent son trajet. Il cesse de suivre le joueur 200 ms avant de remonter. Sa sortie prend 320 ms, puis il donne un coup de pioche après 495 ms si le joueur est à portée. Le CRS avance à 72 pixels par seconde et frappe avec son bouclier après 585 ms. Pour les quatre coups, la dixième pose déclenche les dégâts si le joueur est encore devant et à portée. Le drone s’arrête à 380 pixels, vise pendant 650 ms puis tire cinq balles à 125 ms d’intervalle. Sortez de la ligne annoncée pour éviter la rafale entière.
+
 ### Vagues et boss
 
-En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne 20 points par vague, sans plafond. Un rat coûte 1 point, un sniper 5 et un tank 10. Le jeu tire une part du budget pour les ennemis forts, choisit le nombre de tanks en favorisant les petits groupes, puis achète autant de snipers que possible avec cette part. Les rats dépensent tous les points restants.
+En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Chronophage, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-| Exemples pour la vague 1 | Rats | Snipers | Tanks | Danger |
-|---|---:|---:|---:|---:|
-| 40 ennemis | 40 | 0 | 0 | 40 |
-| 31 ennemis | 30 | 0 | 1 | 40 |
-| 15 ennemis | 10 | 4 | 1 | 40 |
+Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, le Colosse rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
-Le jeu répartit les types d’ennemis au hasard autour du joueur. Si le boss interrompt la vague, seuls les ennemis encore en vie reviennent après le combat, tous ensemble hors champ. La vague suivante commence trois secondes après la dernière élimination. Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
+En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
-Chaque vague terminée ajoute 6 % des PV de départ aux rats et aux snipers, 8 % aux tanks et 1,5 % des dégâts de départ à tous. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 10, un tank passe ainsi de 360 à 619 PV et de 25 à 28 dégâts.
+Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur et 10 pour un tank. Le jeu déduit le coût exact de chaque espèce tirée. Chaque époque conserve au moins une espèce à 1 point pour dépenser le reste.
 
-En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis gagnent 10 points de vie, y compris ceux déjà présents. Un ennemi à 12 sur 20 passe à 22 sur 30. Il lui manque toujours 8 points.
+| Époque | Espèces avec un coût particulier |
+|---|---|
+| Industrie | Mineur 3, automate 4 |
+| Antiquité | Scarabée 2, scorpion 2, Anubis 7 |
+| Préhistoire | Cro-Magnon au corps à corps 2, smilodon 3, mammouth 11 |
 
-Le boss suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
+En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs et 12 ennemis à 1 point. Ces 17 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
 
-Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois boules de vapeur suivent les lignes et le saut se termine dans le cercle annoncé. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
+Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
 
-À 600 points de vie sur 1 200, le boss entre en phase 2. Son cri repousse le joueur et bloque brièvement ses déplacements. De la fumée apparaît, les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Chronophage, la couleur passe au violet.
+
+Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À la vague 5, par exemple, les ennemis encore en vie et leurs tirs restent en jeu avec le mini-boss. Dès la fin de son animation de défaite, la vague 6 rejoint les survivants.
+
+Le Chronophage combat seul. À son arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
+
+Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
+
+Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même chance de sortir. Les 12 ennemis simples à statistiques fixes gardent leurs valeurs de départ. Pour les autres, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 11, un tank ordinaire passe ainsi de 360 à 648 PV et de 25 à 29 dégâts. En Normal, le sniper vise à 520 pixels, le tank à 470 et l’archer à 430.
+
+**Élites** — Le jeu choisit au hasard de 1 à 4 ennemis de la vague, avec un maximum d’une élite par tranche de 15 ennemis. Chaque balayage d’épée compte une seule fois par élite, même si la lame la touche sur plusieurs images. Une élite garde au moins 1 PV pendant les quatre premiers impacts qui infligent des dégâts, même avec Exécution. Dès le cinquième, les dégâts et Exécution peuvent l’éliminer. Les élites se déplacent 10 % plus vite. Leurs sprites et leurs projectiles sont 35 % plus grands. Leur zone de collision augmente de 20 % et celle des projectiles reste inchangée. Leurs dégâts de départ augmentent de 5 avec un minimum de 10, puis progressent de 2 % de cette valeur par vague terminée.
+
+| Rôle de l’élite | PV de départ | PV ajoutés par vague |
+|---|---:|---:|
+| Rapide | 180 | 22 |
+| Tireur | 270 | 30 |
+| Standard | 600 | 50 |
+
+**Mini-boss** — Le Colosse de cuivre rejoint les survivants dans les six époques. Il a 1 200 PV à la vague 5 et gagne 900 PV à chaque retour. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+
+**Boss de fin de monde** — Le [Chronophage](js/chronophage.js) a 3 600 PV à la vague 10 et gagne 1 800 PV à chaque retour. Aux deux tiers de vie puis au dernier tiers, il change de couleur et accélère. Les attaques infligent 22, 26 puis 30 dégâts avant réduction. Sortez des lignes des aiguilles, passez entre les cercles du cadran et traversez la bande de l’anneau avant l’impact. Chaque attaque vise la position du joueur au début de l’annonce.
+
+En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
+
+Le Colosse suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
+
+Le dirigeable transporte le Colosse avant de le lâcher. Une fois au sol, chaque pas avance selon la distance parcourue. Le jeu change de pose tous les 4 pixels et boucle après 16 poses. À l’arrêt, le moteur continue de tourner et les pieds restent au sol.
+
+Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois projectiles suivent les lignes et le saut se termine dans le cercle annoncé. Le poing vérifie la position du centre du joueur une seule fois à pleine extension, le saut à la réception. Revenir dans le cercle après le choc ne coûte aucun point de vie. Pour les projectiles, seul le noyau lumineux peut toucher le joueur ou être renvoyé avec l’épée. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
+
+Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, les rats et les snipers laissent un cristal turquoise de 5 points d’expérience (XP). Le tank laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -204,7 +261,13 @@ Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jug
 
 En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ajoute les armes et compétences manquantes sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
-Une capacité active se déclenche avec une touche. Une passive agit automatiquement. Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
+Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
+
+Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
+
+Les trois premières capacités actives occupent **A, E et R**. Les suivantes restent en réserve. Pour modifier une attribution, sélectionnez une capacité dans l’inventaire puis appuyez sur la lettre voulue ou cliquez dessus. Les échanges conservent le temps de recharge, même en réserve.
+
+Les trois ombres copient la dernière arme obtenue. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
 
 **Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
 
@@ -238,7 +301,7 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 
 ### À la main
 
-- **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet.
+- **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 

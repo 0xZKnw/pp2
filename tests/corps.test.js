@@ -4,6 +4,10 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const Phaser = { Math: {
+  Clamp(valeur, minimum, maximum) {
+    // Garde la valeur entre les deux bornes comme la fonction de Phaser.
+    return Math.max(minimum, Math.min(maximum, valeur));
+  },
   Wrap(valeur, minimum, maximum) {
     // Ramène la valeur dans l’intervalle comme la fonction de Phaser.
     const largeur = maximum - minimum;
@@ -20,7 +24,8 @@ const Phaser = { Math: {
 
 const source = ["epee", "corps", "lame"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
 const jeu = runInNewContext(source + `
-  ({ vueVers, vuesCorps, angleMoulinet, choisirPosture, decalageLigne, vitessePivot })`, { Phaser });
+  ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot,
+    positionEpaule, placerSecondBras })`, { Phaser });
 
 function sceneDeTest() {
   // Prépare un joueur à l’arrêt face à un ennemi placé à sa droite.
@@ -118,6 +123,52 @@ test("toutes les poses existent dans les planches", () => {
   }
 });
 
+test("le second bras relie l’épaule à la poignée pendant tout le combo", () => {
+  // Retrouve la main et l’épaule à partir de l’image choisie, même si le joueur marche à l’opposé de sa cible.
+  const planche = readFileSync("assets/images/joueur-second-bras.png");
+  assert.deepEqual([planche.readUInt32BE(16), planche.readUInt32BE(20)], [24 * 44, 8 * 44]);
+  const bras = {
+    setFrame(image) { this.image = image; },
+    setPosition(x, y) { this.x = x; this.y = y; },
+    setDepth() {},
+    setVisible(visible) { this.visible = visible; },
+  };
+  for (let i = 0; i < 48 * 9; i++) {
+    const scene = sceneDeTest();
+    scene.bras = { depth: 2.1 };
+    scene.secondBras = bras;
+    scene.coupCombo = i % 3;
+    scene.sensCoup = i % 2 === 0 ? 1 : -1;
+    scene.visee = scene.faceCorps = Math.floor(i / 6) * Math.PI / 4;
+    // Neuf déplacements : l’arrêt et les huit directions de marche.
+    const pas = Math.floor(i / 48);
+    scene.joueur.marcheX = pas % 3 - 1;
+    scene.joueur.marcheY = Math.floor(pas / 3) - 1;
+    for (scene.tempsCoup = 0; scene.tempsCoup < 500; scene.tempsCoup += 10) {
+      const posture = jeu.choisirPosture(scene, 0);
+      const poignee = jeu.positionLame(scene, posture);
+      scene.epee = { x: poignee.x, y: poignee.y, scaleX: 2 };
+      jeu.placerSecondBras(scene, posture);
+      assert.ok(Number.isInteger(bras.image) && bras.image >= 0 && bras.image < 192);
+
+      // La ligne de la planche donne la longueur du bras et la colonne donne son angle.
+      const longueur = 2 * (3 + 2 * Math.floor(bras.image / 24));
+      const angle = (bras.image % 24) * Math.PI / 12;
+      const mainX = bras.x + longueur * Math.cos(angle);
+      const mainY = bras.y + longueur * Math.sin(angle);
+      assert.ok(Math.abs(mainX - (poignee.x - 15 * Math.cos(posture.angleLame))) < 1e-9);
+      assert.ok(Math.abs(mainY - (poignee.y - 15 * Math.sin(posture.angleLame))) < 1e-9);
+      const epaule = jeu.positionEpaule(scene, posture, jeu.vuesCorps[posture.vue].second);
+      assert.ok(Math.hypot(bras.x - epaule.x, bras.y - epaule.y) < 8);
+      assert.equal(bras.visible, true);
+    }
+    // La planche de dash contient déjà ce bras.
+    scene.joueur.enDash = true;
+    jeu.placerSecondBras(scene, jeu.choisirPosture(scene, 0));
+    assert.equal(bras.visible, false);
+  }
+});
+
 test("le corps pivote sans à-coups quand la cible change à chaque image", () => {
   // Alterne deux ennemis opposés, puis garde le second jusqu’à la fin du demi-tour.
   const scene = sceneDeTest();
@@ -131,4 +182,62 @@ test("le corps pivote sans à-coups quand la cible change à chaque image", () =
   scene.visee = 3;
   for (let temps = 0; temps < 270; temps += 10) jeu.choisirPosture(scene, 10);
   assert.equal(scene.faceCorps, 3);
+});
+
+test("le dash tourne le corps vers le déplacement sans changer le coup d’épée", () => {
+  // Dashe vers la gauche et vers le haut pendant que la lame frappe un ennemi à droite.
+  const scene = sceneDeTest();
+  scene.tempsCoup = 250;
+  scene.joueur.texture.key = "joueur-dash-sans-bras";
+  for (const [x, y, vue, retourne] of [[-1, 0, "cote", true], [0, -1, "haut", false], [1, 1, "bas-cote", false]]) {
+    scene.joueur.marcheX = x;
+    scene.joueur.marcheY = y;
+    const coup = jeu.choisirPosture(scene, 0);
+    const dash = jeu.postureDash(scene.joueur, coup);
+    scene.joueur.enDash = true;
+    const positions = jeu.trajectoireEpee(scene, 240, 250);
+    assert.deepEqual(positions.at(-1), jeu.positionLame(scene, dash));
+    assert.deepEqual(jeu.choisirPosture(scene, 0), dash);
+    scene.joueur.enDash = false;
+    assert.deepEqual([dash.vue, dash.retourne], [vue, retourne]);
+    assert.deepEqual([dash.planche, dash.image], ["joueur-dash-sans-bras", 3]);
+    assert.deepEqual([dash.angleBras, dash.angleLame], [coup.angleBras, coup.angleLame]);
+    assert.deepEqual([dash.teteX, dash.teteY, dash.elanX, dash.elanY], [0, 0, 0, 0]);
+  }
+});
+
+test("le dash laisse une silhouette tous les 30 pixels environ puis les efface", () => {
+  // Avance de 120 pixels, attend la fin des effets puis dashe à nouveau au même endroit.
+  const silhouettes = [];
+  const effets = [];
+  const scene = {
+    joueur: { x: 0, y: 0 },
+    add: {
+      image(x, y, planche, image) {
+        // Retient la position et l’image, et accepte les réglages d’affichage enchaînés.
+        const silhouette = { x, y, planche, image, active: true };
+        for (const reglage of ["setScale", "setFlipX", "setAlpha", "setDepth"]) {
+          silhouette[reglage] = () => silhouette;
+        }
+        silhouette.destroy = () => { silhouette.active = false; };
+        silhouettes.push(silhouette);
+        return silhouette;
+      },
+    },
+    tweens: { add: effet => effets.push(effet) },
+  };
+  const posture = { vue: "cote", retourne: false, planche: "joueur-dash-sans-bras", image: 3 };
+  for (let i = 0; i <= 15; i++) {
+    // Un arrondi juste sous 8 pixels ne doit pas sauter une silhouette.
+    scene.joueur.x = i * 7.9999;
+    jeu.laisserSilhouette(scene, posture);
+  }
+  assert.deepEqual(silhouettes.map(image => Math.round(image.x)), [0, 32, 64, 96]);
+  // Le profil est la troisième ligne de 16 images : 2 × 16 + 3.
+  assert.ok(silhouettes.every(image => image.image === 35));
+  for (const effet of effets) effet.onComplete();
+  assert.ok(silhouettes.every(image => !image.active));
+  scene.joueur.x = 96;
+  jeu.laisserSilhouette(scene, posture);
+  assert.equal(silhouettes.length, 5);
 });

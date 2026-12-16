@@ -27,7 +27,7 @@ const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
 const boutonsAccueil = [...lignesAccueil, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
-const quitter = document.getElementById("quitter");
+let ouvrirPause;
 const pause = document.getElementById("pause");
 const contenuPause = document.getElementById("contenu-pause");
 const parametresPause = document.getElementById("parametres-pause");
@@ -265,17 +265,12 @@ document.addEventListener("keydown", (event) => {
       reinitialiser.focus();
     }
   }
-  if (!partie.hidden && !pause.open && event.key.toLowerCase() === "i"
-      && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
-    document.getElementById("inventaire").click();
-    return;
-  }
   if (event.key === "Escape" && !pause.open && !event.repeat) {
     if (!difficulte.hidden) {
       retourDifficulte.click();
     } else if (!partie.hidden) {
       event.preventDefault();
-      quitter.click();
+      ouvrirPause?.();
     }
   }
 
@@ -326,7 +321,7 @@ function afficherFinPartie(scene) {
   document.getElementById("eliminations-fin").textContent = scene.totalEliminations;
   document.getElementById("niveau-fin").textContent = scene.niveau;
   const liste = document.getElementById("competences-fin");
-  scene.afficherInventaire(liste);
+  scene.afficherRecap(liste);
   if (!liste.childElementCount) {
     liste.textContent = "Aucune compétence obtenue";
   }
@@ -347,11 +342,11 @@ function preparerPause(scene) {
   // Les deux modes utilisent le même menu de pause.
   scene.dureePauses = 0;
   let debutPause;
-  quitter.onclick = () => {
+  ouvrirPause = () => {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
     debutPause = performance.now();
     scene.scene.pause();
-    scene.afficherInventaire(document.getElementById("recap"));
+    scene.afficherRecap(document.getElementById("recap"));
     pause.returnValue = "reprendre";
     pause.showModal();
   };

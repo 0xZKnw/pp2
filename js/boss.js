@@ -2,14 +2,14 @@
 // Arrivée et démarrage précèdent le combat. Repos et attaque alternent jusqu’à la défaite.
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
-// La zone solide couvre la silhouette visible pour empêcher de traverser le corps.
+// La zone solide bloque le passage au sol. La zone des coups suit le dessin dans les airs.
 const BOSS_LARGEUR = 192;
 const BOSS_HAUTEUR = 238;
 const BOSS_ECHELLE = 2;
 const BOSS_VITESSE = 88;
 const BOSS_VITESSE_PHASE2 = 140;
-const BOSS_SEUIL_PHASE_2 = BOSS_PV_MAX / 2;
 const BOSS_DUREE_ENRAGE = 2400;
+const BOSS_DUREE_CHARGE = 1000;
 const BOSS_DISTANCE_RECUL_ENRAGE = 300;
 const BOSS_INTERVALLE_FUMEE = 160;
 const BOSS_INTERVALLE_FUMEE_ENRAGE = 70;
@@ -30,8 +30,8 @@ const BOSS_DUREES = {
   saut: { annonce: 1000, actif: 500, retour: 360 },
   vapeur: { annonce: 780, actif: 240, retour: 280 },
 };
-const BOSS_DUREE_AIRONEF = 900;
-const BOSS_DUREE_CHUTE = 380;
+const BOSS_DUREE_AIRONEF = 1350;
+const BOSS_DUREE_CHUTE = 480;
 const BOSS_DUREE_DEMARRAGE = 1000;
 const BOSS_DUREE_RUGISSEMENT = 450;
 const BOSS_DELAI_REPOS = 650;
@@ -104,7 +104,13 @@ function souffleBoss(scene, x, y, rayon, couleur, dx, dy, duree) {
 }
 
 function fumeeCorpsBoss(scene, boss, enrage) {
-  // Fait s’échapper une bouffée sombre ou claire d’un point du corps du boss.
+  // Laisse la vapeur de la seconde phase sortir des cheminées sans masquer la mâchoire.
+  if (boss.phase2 && boss.etat !== "vaincu") {
+    const cote = Math.random() < 0.5 ? -1 : 1;
+    souffleBoss(scene, boss.x + cote * 64, boss.y - boss.hauteurSaut - 98,
+      enrage ? 14 : 9, 0xacebff, cote * 38, -72, 420);
+    return;
+  }
   const x = boss.x + (Math.random() - 0.5) * 150;
   const y = boss.y - 55 + Math.random() * 130;
   const couleur = Math.random() < 0.5 ? 0x5f5650 : 0xe8dccb;
@@ -173,7 +179,7 @@ function afficherBanniereVictoire(scene) {
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  const titre = scene.add.text(0, 0, "COLOSSE VAINCU !", {
+  const titre = scene.add.text(0, 0, scene.boss?.chronophage ? "CHRONOPHAGE VAINCU !" : "COLOSSE VAINCU !", {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -230,6 +236,24 @@ function dessinerBarreBoss(boss) {
   dessin.strokeRect(-w / 2, -h / 2, w, h);
 }
 
+function cadrerBoss(scene, delta) {
+  // Sur un écran étroit, rapproche le cadre du boss sans masquer le joueur pendant le combat.
+  const camera = scene.cameras.main;
+  const boss = scene.boss;
+  if (!boss) {
+    camera.setFollowOffset(0, 0);
+    return;
+  }
+  const ecart = boss.x - scene.joueur.x;
+  const demiEcran = scene.scale.width / 2;
+  const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
+  const transformation = boss.etat === "enrage" && boss.enrageTemps < 1900;
+  const limite = transformation ? Math.abs(ecart) : Math.max(0, demiEcran - 52);
+  const cible = -Math.sign(ecart) * Math.min(manque, limite);
+  const interpolation = 1 - Math.exp(-delta / 120);
+  camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, 0);
+}
+
 function adapterHudBoss(scene) {
   // Place la barre du boss en haut au centre, sous l’en-tête pour laisser son nom lisible.
   const boss = scene.boss;
@@ -246,7 +270,8 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  const nom = scene.add.text(0, -16, "COLOSSE DE CUIVRE", {
+  const titre = boss.chronophage ? "Chronophage" : "Colosse de cuivre";
+  const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -255,9 +280,9 @@ function creerHudBoss(scene, boss) {
   const barre = scene.add.graphics();
   barre.setPosition(0, 11);
   hud.add([fond, nom, barre]);
-  hud.setVisible(false);
-  hud.setAlpha(0);
+  hud.setVisible(false).setAlpha(0);
   boss.hud = hud;
+  boss.hudNom = nom;
   boss.hudFond = fond;
   boss.hudBarre = barre;
   adapterHudBoss(scene);
@@ -270,9 +295,29 @@ function dessinerOmbreBoss(boss, alpha, largeur, hauteur) {
   boss.ombre.fillEllipse(boss.x, boss.y + 68, largeur, hauteur);
 }
 
+function poseBoss(boss) {
+  // Les trois attaques ont huit poses par phase, même lorsque la phase 2 accélère le geste.
+  if (boss.etat === "enrage") {
+    if (boss.enrageTemps < BOSS_DUREE_CHARGE) return 56 + Math.min(7, Math.floor(boss.enrageTemps / 100));
+    return 80 + Math.floor((boss.enrageTemps - BOSS_DUREE_CHARGE) / 70) % 8;
+  }
+  if (!boss.attaque) {
+    if (!boss.marche) return 96 + Math.floor(boss.reposTemps / 110) % 8;
+    // Un cycle de 16 poses pour 64 pixels parcourus. Les deux pas occupent deux lignes.
+    const pose = Math.floor(boss.distanceMarche / 4) % 16;
+    return pose < 8 ? pose : 88 + pose - 8;
+  }
+  const { type, phase, temps } = boss.attaque;
+  const debut = { punch: 8, vapeur: 32, saut: 56 };
+  const ligne = { annonce: 0, actif: 8, retour: 16 };
+  const progression = temps / dureesAttaqueBoss(boss, type)[phase];
+  return debut[type] + ligne[phase] + Math.min(7, Math.floor(8 * progression));
+}
+
 function appliquerPositionBoss(boss) {
   // Place le dessin du boss et ajoute un léger recul et un écrasement quand il encaisse un coup.
   if (!boss.sprite || !boss.sprite.active) return;
+  boss.sprite.setFrame(poseBoss(boss));
   let decalageX = 0;
   let decalageY = 0;
   let etirementX = 1;
@@ -330,22 +375,21 @@ function encaisserCoupBoss(scene, boss, degats) {
     boss.prochaineSecousse = maintenant + 130;
     scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
   }
-  if (!boss.phase2 && boss.pv <= BOSS_SEUIL_PHASE_2) {
+  if (!boss.chronophage && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
 
 function demarrerBoss(scene) {
-  // Fait arriver le boss, vide les ennemis ordinaires et verrouille le joueur.
+  // Lance le duel de fin de monde ou fait arriver le Colosse parmi les survivants.
   if (scene.boss) return;
-  // Après le boss, seuls les ennemis encore en vie reviennent dans la vague.
-  if (scene.vague) {
-    for (const ennemi of scene.ennemis) scene.vague.restants[ennemi.typeNom]++;
+  if (scene.vague?.boss) return demarrerChronophage(scene);
+  // La démo interrompt la première vague et la reprend après la victoire.
+  if (scene.vague && !scene.vague.miniBoss) {
+    for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
   }
-  viderCombat(scene.ennemis);
-  viderCombat(scene.projectiles);
+  if (!scene.vague?.miniBoss) retirerEnnemisSansXp(scene);
   scene.prochainSpawnEnnemi = Infinity;
-  scene.telegraphes?.clear();
 
   const joueur = scene.joueur;
   const { width: largeur, height: hauteur } = scene.scale;
@@ -357,9 +401,10 @@ function demarrerBoss(scene) {
   const boss = scene.add.rectangle(cibleX, cibleY, BOSS_LARGEUR, BOSS_HAUTEUR).setVisible(false);
   boss.estBoss = true;
   boss.solide = true;
-  boss.pvMax = BOSS_PV_MAX;
-  boss.pv = BOSS_PV_MAX;
-  boss.pvAffiche = BOSS_PV_MAX;
+  const rang = scene.vague?.miniBoss ? Math.floor(scene.vague.numero / 10) + 1 : 1;
+  boss.pvMax = BOSS_PV_MAX + (rang - 1) * 900;
+  boss.pv = boss.pvMax;
+  boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";
   boss.etape = "aeronef";
   boss.tempsEtape = 0;
@@ -375,30 +420,33 @@ function demarrerBoss(scene) {
   boss.prochaineSecousse = 0;
   boss.echelleX = BOSS_ECHELLE;
   boss.echelleY = BOSS_ECHELLE;
+  boss.distanceMarche = 0;
+  boss.marche = false;
   boss.cycleAttaques = -1;
   boss.reposTemps = 0;
   boss.attaque = null;
   boss.phase2 = false;
   boss.enrageTemps = 0;
-  boss.prochaineOndeEnrage = 0;
   boss.fumeeTemps = 0;
   boss.brasExtension = 0;
   boss.dernierCote = 1;
   boss.cibleX = cibleX;
   boss.cibleY = cibleY;
-  boss.hauteurSurvol = hauteurSurvol;
   // Le corps invisible sert aux collisions. Son dessin existe de l’arrivée à la fin de la défaite.
-  boss.sprite = scene.add.image(cibleX, cibleY, "colosse-cuivre").setScale(BOSS_ECHELLE).setDepth(1.5);
+  boss.sprite = scene.add.image(cibleX, cibleY, "colosse-cuivre", 0).setScale(BOSS_ECHELLE).setDepth(1.5);
   boss.sprite.setVisible(false);
   boss.ombre = scene.add.graphics().setDepth(0.5);
   boss.dessin = scene.add.graphics().setDepth(1);
   boss.bras = scene.add.graphics().setDepth(2.5);
+  boss.poing = scene.add.image(cibleX, cibleY, "poing-cuivre").setScale(2).setDepth(2.6).setVisible(false);
 
-  const echelleAeronef = largeur < 600 ? 2.2 : 3;
+  const echelleAeronef = Math.min(largeur < 600 ? 2.2 : 3, hauteur / 220);
+  boss.longueurSuspension = Math.min(142, hauteur * 0.21);
   boss.aeronefDepartX = cibleX + Math.max(420, largeur * 0.55);
   boss.aeronefDepartY = cibleY - hauteurSurvol - Math.max(280, hauteur * 0.45);
   boss.aeronefArriveX = cibleX;
-  boss.aeronefArriveY = cibleY - hauteurSurvol;
+  boss.aeronefArriveY = cibleY - Math.min(hauteur * 0.37, 285);
+  boss.sprite.flipX = true;
   boss.aeronef = scene.add.image(boss.aeronefDepartX, boss.aeronefDepartY, "aeronef-boss");
   boss.aeronef.setScale(echelleAeronef).setDepth(4);
 
@@ -445,55 +493,65 @@ function dessinerTelegraphVapeur(dessin, boss, attaque, progression, actif, rest
   dessin.fillCircle(boss.x, boss.y, actif ? 34 : 18 + 20 * p);
 }
 
+function dessinerEclatsBoss(dessin, x, y, progression, rayon, couleur) {
+  // Projette des éclats en arcs de cercle depuis le point du choc.
+  for (let i = 0; i < 24; i++) {
+    const angle = i * Math.PI / 12;
+    const distance = rayon * (0.25 + 0.75 * progression) * (1 - (i % 4) * 0.1);
+    const hauteur = Math.sin(progression * Math.PI) * (18 + 13 * (i % 5));
+    const px = Math.round(x + distance * Math.cos(angle));
+    const py = Math.round(y + distance * Math.sin(angle) * 0.52 - hauteur);
+    const taille = 4 + 2 * (i % 4);
+    dessin.fillStyle(0x291832, 1 - progression);
+    dessin.fillRect(px, py, taille, taille);
+    dessin.fillStyle(couleur, 1 - progression);
+    dessin.fillRect(px, py, taille, taille / 2);
+  }
+}
+
 function dessinerBrasBoss(dessin, boss, attaque, actif, durees) {
   // Dessine le bras mécanique replié pendant l’annonce puis tendu vers la cible.
-  const cx = boss.x + (boss.jitterX || 0);
-  const cy = boss.y - 28 + (boss.jitterY || 0);
-  const epauleX = cx + attaque.directionX * 64;
-  const epauleY = cy + attaque.directionY * 28 - 4;
-  let extension;
-  if (actif) {
-    const avancement = Math.min(1, attaque.temps / durees.actif);
-    extension = extensionPoingBoss(avancement);
-  } else {
-    const progression = Math.min(1, attaque.temps / durees.annonce);
-    extension = -0.12 - progression * 0.08;
+  const cote = boss.sprite.flipX ? -1 : 1;
+  const avance = actif ? attaque.temps / durees.actif : 0;
+  const extension = extensionPoingBoss(avance);
+  const preparation = actif ? 1 : attaque.temps / durees.annonce;
+  // Lève le poing au-dessus de l’épaule, frappe à la verticale puis ramène le bras au repos.
+  const descente = actif ? Math.min(1, 0.25 + 3 * avance) : Math.max(0, preparation - 0.85) * 0.25 / 0.15;
+  const levee = Math.sin(preparation * Math.PI / 2) * (1 - descente);
+  const arc = Math.sin(preparation * Math.PI);
+  const epauleX = boss.x + cote * (74 - 12 * levee + 10 * extension) + boss.jitterX;
+  const epauleY = boss.y - 40 - 24 * levee + 18 * extension + boss.jitterY;
+  const mainX = epauleX + cote * (12 + 54 * arc + 34 * levee);
+  const mainY = epauleY + 96 - 178 * levee;
+  const cibleX = mainX + (attaque.x - mainX) * extension;
+  const cibleY = mainY + (attaque.y - mainY) * extension - 50 * levee * extension;
+  boss.poing.setVisible(true).setPosition(Math.round(cibleX), Math.round(cibleY));
+  boss.poing.setFlipX(cote < 0).setScale(2 + 0.65 * levee + 0.9 * extension);
+  boss.poing.setRotation(cote * (-0.85 * levee + 0.25 * arc));
+
+  const coudeX = epauleX + (cibleX - epauleX) / 2 + cote * (6 + 38 * levee);
+  const coudeY = epauleY + (cibleY - epauleY) / 2 + 26 * levee;
+  const cuivre = boss.phase2 ? 0x645dc0 : 0xe77431;
+  const feu = boss.phase2 ? 0x55edff : 0xffb64f;
+  for (const [largeur, couleur] of [[42, 0x160f22], [34, 0x39324a], [20, 0x58526a], [8, 0x9a9ba0]]) {
+    dessin.lineStyle(largeur, couleur);
+    dessin.lineBetween(epauleX, epauleY, coudeX, coudeY);
+    dessin.lineBetween(coudeX, coudeY, cibleX, cibleY);
   }
-  boss.brasExtension = extension;
-  const cibleX = epauleX + (attaque.x - epauleX) * extension;
-  const cibleY = epauleY + (attaque.y - epauleY) * extension;
-  const coudeX = epauleX + (cibleX - epauleX) * 0.55 - attaque.directionY * 18;
-  const coudeY = epauleY + (cibleY - epauleY) * 0.55 + attaque.directionX * 12;
-  dessin.lineStyle(18, 0x3a2430, 0.85);
-  dessin.lineBetween(epauleX, epauleY, coudeX, coudeY);
-  dessin.lineBetween(coudeX, coudeY, cibleX, cibleY);
-  dessin.lineStyle(10, 0xc98f4a, 1);
-  dessin.lineBetween(epauleX, epauleY, coudeX, coudeY);
-  dessin.lineBetween(coudeX, coudeY, cibleX, cibleY);
-  dessin.lineStyle(4, 0xffe6a8, 0.85);
-  dessin.lineBetween(epauleX, epauleY, coudeX, coudeY);
-  dessin.fillStyle(0x8b5a3c, 1);
-  dessin.fillCircle(cibleX, cibleY, 24);
-  dessin.lineStyle(4, 0xffd27a, 0.95);
-  dessin.strokeCircle(cibleX, cibleY, 24);
-  dessin.fillStyle(0xffe6a8, 0.9);
-  dessin.fillCircle(cibleX - attaque.directionX * 8, cibleY - attaque.directionY * 8, 5);
-  if (actif && extension > 0.6) {
-    dessin.lineStyle(3, 0xfff0c0, 0.65);
-    for (const cote of [-1, 1]) {
-      const nx = -attaque.directionY * cote;
-      const ny = attaque.directionX * cote;
-      dessin.lineBetween(
-        cibleX + nx * 32 - attaque.directionX * 22,
-        cibleY + ny * 32 - attaque.directionY * 22,
-        cibleX + nx * 56 - attaque.directionX * 42,
-        cibleY + ny * 56 - attaque.directionY * 42
-      );
+  for (const [rayon, couleur] of [[23, 0x160f22], [19, cuivre], [14, 0x292034], [8, feu]]) {
+    dessin.fillStyle(couleur);
+    dessin.fillCircle(coudeX, coudeY, rayon);
+  }
+  if (actif && avance >= 0.25) {
+    dessinerEclatsBoss(dessin, attaque.x, attaque.y, (avance - 0.25) / 0.75, attaque.rayon, feu);
+  } else if (levee > 0.7) {
+    // Concentre les étincelles sur les articulations du poing avant la descente.
+    for (let i = 0; i < 10; i++) {
+      const angle = i * Math.PI / 5 + preparation;
+      const rayon = 52 + ((i * 13 + 80 * (1 - preparation)) % 32);
+      dessin.fillStyle(feu, levee);
+      dessin.fillRect(cibleX + Math.cos(angle) * rayon, cibleY + Math.sin(angle) * rayon, 5, 5);
     }
-  } else if (!actif) {
-    const progression = Math.min(1, attaque.temps / durees.annonce);
-    dessin.lineStyle(3, 0xffc568, 0.35 + 0.45 * progression);
-    dessin.strokeCircle(epauleX, epauleY, 28 + 10 * progression);
   }
 }
 
@@ -525,7 +583,7 @@ function dessinerAttaqueBoss(boss) {
   // Le trait du poing relie le boss au point qu’il va frapper.
   dessin.lineStyle(4, 0xffc568, 0.35 + 0.35 * charge);
   dessin.lineBetween(boss.x, boss.y, x, y);
-  dessinerCercleDanger(dessin, x, y, rayon, charge, actif);
+  dessinerCercleDanger(dessin, x, y, rayon, charge, actif && progression >= 0.25);
   if (actif) {
     dessin.lineStyle(4, 0xfff0c0, 0.9 - 0.6 * progression);
     dessin.strokeCircle(x, y, rayon * (0.75 + 0.3 * progression));
@@ -534,13 +592,8 @@ function dessinerAttaqueBoss(boss) {
 }
 
 function joueurDansCercle(joueur, x, y, rayon) {
-  // Vérifie si le rectangle du joueur touche le cercle d’une attaque.
-  const demiLargeur = (joueur.displayWidth || 64) / 2;
-  const demiHauteur = (joueur.displayHeight || 96) / 2;
-  // Ramener le centre du cercle dans le rectangle donne le point du joueur le plus proche de l’impact.
-  const plusProcheX = Math.max(joueur.x - demiLargeur, Math.min(x, joueur.x + demiLargeur));
-  const plusProcheY = Math.max(joueur.y - demiHauteur, Math.min(y, joueur.y + demiHauteur));
-  return Math.hypot(x - plusProcheX, y - plusProcheY) <= rayon;
+  // Les marges transparentes et les bras du joueur peuvent dépasser sans subir de dégâts.
+  return Math.hypot(joueur.x - x, joueur.y - y) <= rayon;
 }
 
 function ecarterJoueurDuBoss(scene, boss) {
@@ -593,10 +646,16 @@ function tirerVapeurBoss(scene, boss, attaque) {
   for (const direction of attaque.directions) {
     const departX = boss.x + direction.x * BOSS_VAPEUR_DEPART;
     const departY = boss.y + direction.y * BOSS_VAPEUR_DEPART;
-    const boule = scene.add.image(departX, departY, "boule-vapeur").setScale(1.25).setDepth(3);
+    const premiereImage = boss.phase2 ? 8 : 0;
+    const boule = scene.add.image(departX, departY, "boule-vapeur", premiereImage).setScale(1.5).setDepth(3);
+    // Chaque image mesure 64 × 32 et le noyau de rayon 12 est centré en (50, 16).
+    boule.setOrigin(50 / 64, 0.5);
+    boule.rayonNoyau = 12 * boule.scaleX;
+    boule.premiereImage = premiereImage;
     boule.vx = direction.x * BOSS_VAPEUR_VITESSE;
     boule.vy = direction.y * BOSS_VAPEUR_VITESSE;
     boule.degats = BOSS_DEGATS_VAPEUR;
+    boule.vapeurBoss = true;
     boule.distanceParcourue = 0;
     boule.portee = BOSS_VAPEUR_PORTEE;
     boule.setRotation(Math.atan2(direction.y, direction.x));
@@ -645,6 +704,7 @@ function demarrerAttaqueBoss(scene, boss) {
   }
   boss.attaque = attaque;
   boss.brasExtension = 0;
+  boss.marche = false;
   boss.etat = "attaque";
   boss.reposTemps = 0;
   boss.sprite.flipX = dx < 0;
@@ -657,7 +717,10 @@ function mettreAJourReposBoss(scene, boss, delta) {
   const dy = joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
   boss.sprite.flipX = dx < 0;
+  boss.marche = false;
   if (distance > BOSS_DISTANCE_ARRET) {
+    const avantX = boss.x;
+    const avantY = boss.y;
     let vitesse = boss.phase2 ? BOSS_VITESSE_PHASE2 : BOSS_VITESSE;
     if (scene.competences && scene.competences.Chronos) {
       vitesse /= 2;
@@ -665,6 +728,9 @@ function mettreAJourReposBoss(scene, boss, delta) {
     const pas = Math.min((vitesse * delta) / 1000, distance - BOSS_DISTANCE_ARRET);
     const personnages = scene.ennemis.concat(joueur);
     deplacerCarre(boss, (dx / distance) * pas, (dy / distance) * pas, personnages);
+    const avance = Math.hypot(boss.x - avantX, boss.y - avantY);
+    boss.marche = avance > 0;
+    boss.distanceMarche += avance;
     ecarterJoueurDuBoss(scene, boss);
   }
   boss.reposTemps += delta;
@@ -672,6 +738,28 @@ function mettreAJourReposBoss(scene, boss, delta) {
     demarrerAttaqueBoss(scene, boss);
   }
   return false;
+}
+
+function impactPoingBoss(scene, attaque, temps) {
+  // Synchronise le son, la poussière et le test de dégâts avec la fin de l’extension.
+  scene.cameras?.main?.shake(140, 0.009);
+  noteBoss(scene, 95, 0.3, 0.4, 0, "square", 52);
+  if (typeof animerCercle === "function") {
+    animerCercle(scene, attaque.x, attaque.y, 26, attaque.rayon, 0xffe6a8);
+  }
+  for (let i = 0; i < 3; i++) {
+    souffleBoss(
+      scene,
+      attaque.x + (Math.random() - 0.5) * 50,
+      attaque.y + (Math.random() - 0.5) * 40,
+      12,
+      0xfff2d6,
+      (Math.random() - 0.5) * 80,
+      -30 - Math.random() * 40,
+      360
+    );
+  }
+  return verifierCoupPoingBoss(scene, attaque, temps);
 }
 
 function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
@@ -685,8 +773,13 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
   while (reste > 0) {
     const dureePhase = durees[attaque.phase];
     const pas = Math.min(reste, Math.max(0, dureePhase - attaque.temps));
+    const avant = attaque.temps;
     attaque.temps += pas;
     reste -= pas;
+    const impact = durees.actif / 4;
+    if (attaque.type === "punch" && attaque.phase === "actif" && avant < impact && attaque.temps >= impact) {
+      degats = impactPoingBoss(scene, attaque, temps);
+    }
     if (attaque.temps < dureePhase - 0.000001) break;
     if (attaque.phase === "annonce") {
       attaque.phase = "actif";
@@ -694,27 +787,6 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
       if (attaque.type === "vapeur") {
         tirerVapeurBoss(scene, boss, attaque);
         noteBoss(scene, 300, 0.35, 0.16, 0, "sawtooth", 120);
-      } else if (attaque.type === "punch") {
-        scene.cameras?.main?.shake(140, 0.009);
-        noteBoss(scene, 95, 0.3, 0.4, 0, "square", 52);
-        if (typeof animerCercle === "function") {
-          animerCercle(scene, attaque.x, attaque.y, 26, attaque.rayon, 0xffe6a8);
-        }
-        for (let i = 0; i < 3; i++) {
-          souffleBoss(
-            scene,
-            attaque.x + (Math.random() - 0.5) * 50,
-            attaque.y + (Math.random() - 0.5) * 40,
-            12,
-            0xfff2d6,
-            (Math.random() - 0.5) * 80,
-            -30 - Math.random() * 40,
-            360
-          );
-        }
-        if (verifierCoupPoingBoss(scene, attaque, temps)) {
-          degats = true;
-        }
       } else if (attaque.type === "saut") {
         boss.solide = false;
         noteBoss(scene, 220, 0.25, 0.12, 0, "triangle", 340);
@@ -772,9 +844,6 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
       const poussee = extensionPoingBoss(avancement);
       boss.jitterX = attaque.directionX * 14 * poussee;
       boss.jitterY = attaque.directionY * 10 * poussee;
-      if (verifierCoupPoingBoss(scene, attaque, temps)) {
-        degats = true;
-      }
     }
   }
   dessinerAttaqueBoss(boss);
@@ -821,6 +890,20 @@ function mettreAJourEntreeBoss(scene, boss, delta) {
     if (boss.aeronef) {
       boss.aeronef.setPosition(x, y + Math.sin(progression * 9) * 4 * progression);
       boss.aeronef.setRotation((1 - progression) * -0.06);
+      // Le colosse se balance sous les deux élingues jusqu’au largage.
+      const balancement = Math.sin(progression * Math.PI * 3) * (1 - progression) * 55;
+      const chargeX = x + balancement;
+      const chargeY = y + boss.longueurSuspension;
+      boss.sprite.setVisible(true).setScale(1.15).setFrame(63);
+      boss.sprite.setPosition(chargeX, chargeY).setRotation(-balancement / 380);
+      for (const cote of [-1, 1]) {
+        const crochet = x + cote * 44;
+        const fixation = chargeX + cote * 48;
+        boss.dessin.lineStyle(7, 0x20172e);
+        boss.dessin.lineBetween(crochet, y, fixation, chargeY - 15);
+        boss.dessin.lineStyle(3, 0xc98f4a);
+        boss.dessin.lineBetween(crochet, y, fixation, chargeY - 15);
+      }
     }
     // L’ombre grandit à l’endroit où le boss va atterrir.
     const facteur = 0.25 + 0.55 * progression;
@@ -828,16 +911,22 @@ function mettreAJourEntreeBoss(scene, boss, delta) {
     if (progression >= 1) {
       boss.etape = "chute";
       boss.tempsEtape = 0;
-      boss.sprite.setVisible(true);
-      boss.sprite.setPosition(cibleX, cibleY - boss.hauteurSurvol - 30);
-      boss.sprite.setScale(BOSS_ECHELLE);
+      boss.sprite.setRotation(0);
       noteBoss(scene, 190, 0.35, 0.12, 0, "square", 90);
     }
     return;
   }
   const progression = Math.min(1, boss.tempsEtape / BOSS_DUREE_CHUTE);
   const accelere = progression * progression;
-  const departY = cibleY - boss.hauteurSurvol - 30;
+  const departY = boss.aeronefArriveY + boss.longueurSuspension;
+  boss.sprite.setScale(1.15 + (BOSS_ECHELLE - 1.15) * accelere);
+  for (let i = 0; i < 10; i++) {
+    const x = cibleX + (i % 2 ? 1 : -1) * (74 + 6 * i);
+    const y = departY + (cibleY - departY) * accelere - (i * 17 % 80);
+    boss.dessin.lineStyle(3, 0xffe9ad, progression * 0.9);
+    boss.dessin.lineBetween(x, y, x, y - 25 - 60 * progression);
+  }
+  boss.sprite.setFrame(64 + Math.min(7, Math.floor(progression * 8)));
   boss.sprite.setPosition(cibleX, departY + (cibleY - departY) * accelere);
   if (boss.aeronef) {
     boss.aeronef.setPosition(boss.aeronefArriveX, boss.aeronefArriveY + Math.sin(boss.tempsEtape * 0.012) * 5);
@@ -853,11 +942,31 @@ function chaufferMoteur(scene, boss) {
   // La même progression commande les vibrations du moteur et le départ de l’aéronef.
   const progression = Math.min(1, boss.tempsEtape / BOSS_DUREE_DEMARRAGE);
   const vibration = 1 + 2 * progression;
+  const choc = Math.min(1, progression * 1.65);
+  dessinerEclatsBoss(boss.bras, boss.x, boss.y + 104, choc, 210, 0xffbd56);
+  boss.dessin.lineStyle(5, 0xffdb9c, 1 - choc);
+  boss.dessin.strokeEllipse(boss.x, boss.y + 104, 100 + 420 * choc, 30 + 96 * choc);
+  // Les fissures partent des deux pieds, puis disparaissent lorsque la poussière retombe.
+  for (let i = 0; i < 12; i++) {
+    const angle = i * Math.PI / 6;
+    let x = boss.x;
+    let y = boss.y + 104;
+    for (let j = 0; j < 5; j++) {
+      const direction = angle + Math.sin(i + j * 4) * 0.55;
+      const longueur = (32 + i % 4 * 5) * Math.min(1, choc * 4);
+      const finX = x + longueur * Math.cos(direction);
+      const finY = y + longueur * Math.sin(direction) * 0.42;
+      boss.dessin.lineStyle(7 - j, 0x391c30, 1 - progression);
+      boss.dessin.lineBetween(x, y, finX, finY);
+      x = finX;
+      y = finY;
+    }
+  }
   boss.jitterX = Math.sin(boss.tempsEtape * 0.07) * vibration;
   boss.jitterY = Math.cos(boss.tempsEtape * 0.11) * vibration * 0.6;
+  boss.sprite.setFrame(72 + Math.min(7, Math.floor(progression * 8)));
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
-  const clignote = Math.floor(boss.tempsEtape / 90) % 2 === 0;
-  boss.sprite.setTint(clignote ? 0xffd9a8 : 0xfff2d6);
+  boss.sprite.setTint(progression < 0.45 ? 0xffd9a8 : 0xfff2d6);
   dessinerOmbreBoss(boss, 0.3, 200, 52);
   // Petits jets de vapeur et cliquetis réguliers pendant la montée en puissance.
   while (boss.tempsEtape >= boss.prochaineVapeur) {
@@ -912,6 +1021,7 @@ function mettreAJourDemarrageBoss(scene, boss, delta) {
   // Rugissement : le boss se redresse et son corps pulse brièvement.
   const progression = Math.min(1, boss.tempsEtape / BOSS_DUREE_RUGISSEMENT);
   const pulsation = Math.sin(Math.PI * progression);
+  boss.sprite.setFrame(80 + Math.min(7, Math.floor(progression * 8)));
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.06 * pulsation));
   boss.sprite.setTint(0xffe0b0);
   boss.sprite.setPosition(boss.x, boss.y - 4 * pulsation);
@@ -940,7 +1050,6 @@ function demarrerEnrageBoss(scene, boss) {
   boss.phase2 = true;
   boss.etat = "enrage";
   boss.enrageTemps = 0;
-  boss.prochaineOndeEnrage = 0;
   boss.fumeeTemps = 0;
   boss.attaque = null;
   boss.reposTemps = 0;
@@ -957,33 +1066,14 @@ function demarrerEnrageBoss(scene, boss) {
   }
   if (boss.bras) {
     boss.bras.clear();
+    boss.poing?.setVisible(false);
   }
   if (scene.telegraphes) {
     scene.telegraphes.clear();
   }
-  if (scene.cameras && scene.cameras.main) {
-    scene.cameras.main.shake(900, 0.03);
-    scene.cameras.main.flash(260, 255, 110, 50);
-  }
-  noteBoss(scene, 70, 1, 0.42, 0, "sawtooth", 36);
-  noteBoss(scene, 140, 0.8, 0.26, 0.05, "square", 52);
-  noteBoss(scene, 420, 0.6, 0.12, 0, "sawtooth", 140);
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2;
-    souffleBoss(
-      scene,
-      boss.x + Math.cos(angle) * 60,
-      boss.y - 30 + Math.sin(angle) * 40,
-      18 + (i % 2) * 8,
-      i % 2 ? 0xe9d8c2 : 0x6f6660,
-      Math.cos(angle) * 130,
-      Math.sin(angle) * 80 - 30,
-      620
-    );
-  }
-  if (typeof animerCercle === "function") {
-    animerCercle(scene, boss.x, boss.y, 50, 280, 0xff6b4a);
-  }
+  boss.sprite.clearTint();
+  noteBoss(scene, 75, 1, 0.22, 0, "sawtooth", 280);
+  noteBoss(scene, 160, 0.9, 0.13, 0.1, "triangle", 680);
 }
 
 function repousserJoueurEnrage(scene, boss, delta) {
@@ -1004,29 +1094,45 @@ function repousserJoueurEnrage(scene, boss, delta) {
 
 function mettreAJourEnrageBoss(scene, boss, delta) {
   // Joue le cri de rage : secousses, pulsations, fumée et recul forcé du joueur.
+  const avant = boss.enrageTemps;
   boss.enrageTemps += delta;
   boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 180 * delta / 1000);
   dessinerBarreBoss(boss);
   const progression = Math.min(1, boss.enrageTemps / BOSS_DUREE_ENRAGE);
-  const intensite = Math.sin(Math.PI * Math.min(1, progression * 1.25));
-  const vibration = 2 + 7 * intensite;
+  // L’énergie converge pendant une seconde, puis le blindage s’ouvre et libère la pression.
+  const charge = Math.min(1, boss.enrageTemps / BOSS_DUREE_CHARGE);
+  const explosion = Math.max(0, (boss.enrageTemps - BOSS_DUREE_CHARGE) / (BOSS_DUREE_ENRAGE - BOSS_DUREE_CHARGE));
+  const vibration = 4 * charge * (1 - explosion);
   boss.jitterX = Math.sin(boss.enrageTemps * 0.08) * vibration;
-  boss.jitterY = Math.cos(boss.enrageTemps * 0.11) * vibration * 0.6;
-  boss.echelleX = BOSS_ECHELLE * (1 + 0.05 * intensite);
-  boss.echelleY = BOSS_ECHELLE * (1 - 0.08 * intensite);
-  if (boss.sprite) {
-    boss.sprite.setTint(Math.floor(boss.enrageTemps / 90) % 2 === 0 ? 0xffb15c : 0xd94b3d);
-    boss.sprite.flipX = scene.joueur.x < boss.x;
+  boss.jitterY = Math.cos(boss.enrageTemps * 0.11) * vibration;
+  boss.sprite.flipX = scene.joueur.x < boss.x;
+  if (charge < 1) {
+    for (let i = 0; i < 32; i++) {
+      const angle = i * Math.PI / 16 + charge * 1.8;
+      const rayon = 20 + (1 - charge) * (130 + i % 5 * 30);
+      const x = boss.x + Math.cos(angle) * rayon;
+      const y = boss.y + Math.sin(angle) * rayon;
+      boss.bras.lineStyle(3 + i % 3, i % 2 ? 0x55edff : 0xffffff, charge);
+      boss.bras.lineBetween(x, y, x + Math.cos(angle) * 22, y + Math.sin(angle) * 22);
+    }
+  } else {
+    if (avant < BOSS_DUREE_CHARGE) {
+      boss.sprite.setTexture("colosse-surchauffe", 80);
+      boss.poing.setTexture("poing-surchauffe");
+      scene.cameras?.main?.shake(320, 0.016);
+      noteBoss(scene, 110, 0.68, 0.4, 0, "sawtooth", 36);
+      noteBoss(scene, 620, 0.48, 0.18, 0, "triangle", 110);
+    }
+    const onde = Math.min(1, explosion * 1.7);
+    dessinerEclatsBoss(boss.bras, boss.x, boss.y, onde, 340, 0xffac53);
+    for (let i = 0; i < 3; i++) {
+      const rayon = Math.max(0, onde * 420 - i * 58);
+      boss.dessin.lineStyle(10 - 3 * i, i === 1 ? 0xffffff : 0x55edff, 1 - onde);
+      boss.dessin.strokeCircle(boss.x, boss.y, rayon);
+    }
+    emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE_ENRAGE, true);
   }
   repousserJoueurEnrage(scene, boss, delta);
-  emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE_ENRAGE, true);
-  while (boss.enrageTemps >= boss.prochaineOndeEnrage) {
-    if (typeof animerCercle === "function") {
-      animerCercle(scene, boss.x, boss.y, 40, 240, 0xff8a3c);
-    }
-    noteBoss(scene, 90 + Math.random() * 40, 0.25, 0.18, 0, "sawtooth", 45);
-    boss.prochaineOndeEnrage += 420;
-  }
   if (progression < 1) {
     return;
   }
@@ -1058,6 +1164,7 @@ function demarrerDefaiteBoss(scene, boss) {
   boss.prochaineEtincelle = 0;
   boss.dessin?.clear();
   boss.bras?.clear();
+  boss.poing?.setVisible(false);
   scene.telegraphes?.clear();
   // Repart d’une teinte normale avant la surchauffe, même si un coup venait d’éclaircir le boss.
   if (boss.sprite?.active) {
@@ -1078,6 +1185,7 @@ function surchaufferBoss(scene, boss) {
   const vibration = 2 + 5 * progression;
   boss.jitterX = Math.sin(boss.vaincuTemps * 0.09) * vibration;
   boss.jitterY = Math.cos(boss.vaincuTemps * 0.13) * vibration * 0.6;
+  boss.sprite.setFrame((boss.chronophage ? 16 : 80) + Math.floor(boss.vaincuTemps / 70) % 8);
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.03 * Math.sin(boss.vaincuTemps * 0.05)));
   boss.sprite.setTint(Math.floor(boss.vaincuTemps / 80) % 2 === 0 ? 0xffb15c : 0xff5a44);
@@ -1128,7 +1236,7 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
   }
   if (boss.vaincuTemps < BOSS_FIN_SEQUENCE) return;
   // Fin de la séquence : libère les dessins et rend la main aux apparitions normales.
-  for (const nom of ["sprite", "dessin", "bras", "ombre", "hud"]) {
+  for (const nom of ["sprite", "dessin", "bras", "poing", "ombre", "hud"]) {
     if (boss[nom]) {
       boss[nom].destroy();
       boss[nom] = null;
@@ -1136,7 +1244,7 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
   }
   if (boss.active) boss.destroy();
   scene.boss = null;
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + 2500;
+  scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
 
 function mettreAJourBoss(scene, delta, temps) {
@@ -1145,7 +1253,9 @@ function mettreAJourBoss(scene, delta, temps) {
   if (!boss) return false;
   boss.dessin?.clear();
   boss.bras?.clear();
+  boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.chronophage && boss.etat !== "vaincu") return avancerChronophage(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);
     return false;
@@ -1184,6 +1294,7 @@ function mettreAJourBoss(scene, delta, temps) {
     boss.echelleX = BOSS_ECHELLE;
     boss.echelleY = BOSS_ECHELLE;
     degats = mettreAJourReposBoss(scene, boss, delta);
+    if (boss.attaque) dessinerAttaqueBoss(boss);
   } else if (boss.etat === "attaque") {
     degats = mettreAJourAttaqueBoss(scene, boss, delta, temps);
   }

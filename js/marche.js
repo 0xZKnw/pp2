@@ -1,11 +1,11 @@
 function creerMarche(scene) {
-  // Crée les animations de marche, de course et d’arrêt. Chaque ligne des planches contient 16 images.
+  // Crée les animations de marche, de course, de dash et d’arrêt. Chaque ligne des planches contient 16 images.
   const joueur = scene.joueur;
   const vues = ["bas", "bas-cote", "cote", "haut-cote", "haut"];
   for (let i = 0; i < vues.length; i++) {
     const premiere = i * 16;
-    // Les deux planches ont la même disposition. La course lit les 16 images plus vite.
-    for (const action of ["marche", "course"]) {
+    // Les trois planches ont la même disposition. La marche lit les 16 images plus lentement.
+    for (const action of ["marche", "course", "dash"]) {
       const planche = "joueur-" + action + "-sans-bras";
       joueur.anims.create({
         key: action + "-" + vues[i],
@@ -42,6 +42,7 @@ function animerMarche(joueur) {
   let action = "arret";
   if (joueur.marcheX !== 0 || joueur.marcheY !== 0) {
     action = joueur.court ? "course" : "marche";
+    if (joueur.enDash) action = "dash";
     joueur.regardX = joueur.marcheX;
     joueur.regardY = joueur.marcheY;
   }

@@ -31,6 +31,7 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
           const scene = {
             estMort, rembobinage, effetsActifs, sorts: actif ? [{}] : [],
             etincelles: { clear: Object }, trace: { clear: Object },
+            joueur: { enDash: false },
           };
           terminer.call(scene, 100, 16);
           const attendus = [];

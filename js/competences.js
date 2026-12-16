@@ -81,19 +81,19 @@ const capacites = definirCartes("capaciteArme", 1, [
 ]);
 
 const actives = definirCartes("active", 1, [
-  { rang: 2, icone: 50, nom: "Boule de feu", recharge: 6, effet: "Les ennemis touchés subissent 120 dégâts, puis 18 toutes les 0,5 s pendant 3 s." },
+  { rang: 2, icone: 50, nom: "Boule de feu", recharge: 6, degats: 120, brulure: 18, brulures: 6, effet: "{n} dégâts à l’impact, puis {brulures} brûlures de {brulure} dégâts toutes les 0,5 s." },
   { rang: 2, icone: 51, nom: "Nova de glace", recharge: 10, effet: "Gèle pendant 2 s les ennemis dans un rayon de 265 px autour de toi." },
-  { rang: 2, icone: 52, nom: "Éclair en chaîne", recharge: 8, effet: "L’éclair frappe jusqu’à 6 ennemis, pour 180 dégâts par cible." },
-  { rang: 2, icone: 53, nom: "Tornade", recharge: 9, effet: "Le tourbillon attire les ennemis et leur inflige 40 dégâts toutes les 0,2 s." },
-  { rang: 3, icone: 54, nom: "Vague de mammouths", recharge: 15, effet: "3 mammouths chargent. Chaque ennemi touché recule et subit 240 dégâts." },
-  { rang: 3, icone: 55, nom: "Pluie de météorites", recharge: 16, effet: "8 météorites visent les groupes ennemis. Chaque impact inflige 165 dégâts de zone." },
+  { rang: 2, icone: 52, nom: "Éclair en chaîne", recharge: 8, degats: 180, effet: "L’éclair frappe jusqu’à 6 ennemis, pour {n} dégâts par cible." },
+  { rang: 2, icone: 53, nom: "Tornade", recharge: 9, degats: 40, effet: "Le tourbillon attire les ennemis et leur inflige {n} dégâts toutes les 0,2 s." },
+  { rang: 3, icone: 54, nom: "Vague de mammouths", recharge: 15, degats: 240, effet: "{n} dégâts par ennemi touché. Les 3 mammouths chargent et repoussent les ennemis." },
+  { rang: 3, icone: 55, nom: "Pluie de météorites", recharge: 16, degats: 165, effet: "8 météorites visent les groupes ennemis. Chaque impact inflige {n} dégâts de zone." },
   { rang: 3, icone: 56, nom: "Berserker", recharge: 20, effet: "Dégâts et vitesse d’attaque doublés pendant 5 s." },
   { rang: 3, icone: 57, nom: "Égide", recharge: 18, effet: "Pendant 3 s, tu ne subis aucun dégât." },
-  { rang: 4, icone: 58, nom: "Trou noir", recharge: 25, effet: "Aspire les ennemis pendant 3 s, puis inflige 550 dégâts de zone." },
+  { rang: 4, icone: 58, nom: "Trou noir", recharge: 25, degats: 550, effet: "Aspire les ennemis pendant 3 s, puis inflige {n} dégâts de zone." },
   { rang: 4, icone: 59, nom: "Armée d’ombres", recharge: 30, effet: "Pendant 8 s, 3 doubles attaquent avec ta dernière arme obtenue." },
   { rang: 4, icone: 60, nom: "Arrêt du temps", recharge: 30, effet: "Fige les ennemis et leurs tirs pendant 5 s. Traverse-les et attaque." },
-  { rang: 4, icone: 61, nom: "Apocalypse", recharge: 35, effet: "Après 2,3 s, le soleil inflige 1 200 dégâts à tous les ennemis à l’écran." },
-  { rang: 5, icone: 64, nom: "Time Travel", recharge: 45, effet: "Remonte 4 s, retrouve tes meilleurs PV et deviens invincible. Tes 6 doubles attaquent puis explosent." },
+  { rang: 4, icone: 61, nom: "Apocalypse", recharge: 35, degats: 1200, effet: "Après 2,3 s, le soleil inflige {n} dégâts à tous les ennemis à l’écran." },
+  { rang: 5, icone: 64, nom: "Time Travel", recharge: 45, degats: 3000, degatsDouble: 125, effet: "Remonte 4 s, retrouve tes meilleurs PV et deviens invincible. Tes 6 doubles attaquent puis explosent." },
 ]);
 
 const catalogue = [...boosts, ...passives, ...capacites, ...actives];
@@ -171,10 +171,21 @@ function lienCarte(carte) {
   return carte.arme ? nomsArmes[carte.arme] : "";
 }
 
+function effetActif(carte, puissance = 1) {
+  // Le tirage montre les dégâts de base, la fiche applique les bonus du joueur.
+  let effet = carte.effet;
+  if (carte.degats) effet = effet.replace("{n}", (carte.degats * puissance).toLocaleString("fr-FR"));
+  if (carte.brulure) {
+    effet = effet.replace("{brulures}", carte.brulures);
+    effet = effet.replace("{brulure}", (carte.brulure * puissance).toLocaleString("fr-FR"));
+  }
+  return effet;
+}
+
 function decrireEffet(carte, quantite) {
   // Montre le gain d’une carte au tirage et le cumul dans l’inventaire.
   if (carte.gain) return carte.effet.replaceAll("{n}", carte.gain * quantite);
-  if (carte.recharge) return carte.effet + " Recharge de base de " + carte.recharge + " s.";
+  if (carte.recharge) return effetActif(carte) + " Recharge de base de " + carte.recharge + " s.";
   return carte.effet;
 }
 
@@ -187,17 +198,21 @@ function preparerCompetences(scene) {
   let choixRestants = 0;
   let selection = 0;
   let passerTirage;
-  const inventaire = document.querySelector("#inventaire");
   const menu = document.querySelector("dialog");
   const titre = document.querySelector("#titre");
   const choix = document.querySelector("#choix");
   const acquises = document.querySelector("#acquises");
   const basculer = document.querySelector("#basculer");
   const fermer = document.querySelector("#fermer");
+  const annonceNiveau = document.querySelector("#montee-niveau");
+  let minuterieNiveau = null;
+  let minuterieSortieNiveau = null;
+  let annonceNiveauEnCours = false;
+  annonceNiveau.hidden = true;
   choix.replaceChildren();
 
-  function afficherInventaire(conteneur = acquises) {
-    // Regroupe chaque compétence apprise sur une ligne avec son effet total.
+  scene.afficherRecap = (conteneur) => {
+    // Conserve un résumé compact pour la pause et la fin de partie.
     conteneur.replaceChildren();
     for (const carte of [...scene.armesPossedees, ...catalogue]) {
       const niveau = niveaux[carte.nom];
@@ -221,14 +236,12 @@ function preparerCompetences(scene) {
       let effet = carte.id ? detailsArme(scene, carte) : decrireEffet(carte, niveau);
       if (carte.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";
       ligne.append(effet);
-      if (carte.recharge && conteneur === acquises) ajouterTouches(scene, carte, ligne);
       conteneur.append(ligne);
     }
     if (conteneur.childElementCount === 0) {
       conteneur.textContent = "Aucune compétence apprise. Ramasse les cristaux pour monter de niveau.";
     }
-  }
-  scene.afficherInventaire = afficherInventaire;
+  };
 
   function afficherIndicateurs(visible) {
     // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
@@ -268,12 +281,50 @@ function preparerCompetences(scene) {
     }
   }
 
+  function annoncerMonteeNiveau() {
+    // Affiche « Niveau supérieur » puis s’efface vers les cartes en rotation.
+    if (minuterieNiveau !== null) {
+      window.clearTimeout(minuterieNiveau);
+    }
+    if (minuterieSortieNiveau !== null) {
+      window.clearTimeout(minuterieSortieNiveau);
+    }
+    annonceNiveauEnCours = true;
+    annonceNiveau.classList.remove("sortie");
+    // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
+    annonceNiveau.textContent = "";
+    annonceNiveau.hidden = false;
+    annonceNiveau.textContent = "Niveau supérieur";
+    choix.replaceChildren();
+    choix.hidden = true;
+    acquises.hidden = true;
+    basculer.hidden = true;
+    fermer.hidden = true;
+    if (!menu.open) {
+      scene.scene.pause();
+      menu.showModal();
+    }
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    minuterieNiveau = window.setTimeout(() => {
+      // Lance les cartes pendant que l’annonce s’efface.
+      minuterieNiveau = null;
+      annonceNiveau.classList.add("sortie");
+      annonceNiveauEnCours = false;
+      afficher(false);
+      minuterieSortieNiveau = window.setTimeout(() => {
+        minuterieSortieNiveau = null;
+        annonceNiveau.hidden = true;
+        annonceNiveau.classList.remove("sortie");
+      }, reduit ? 120 : 220);
+    }, reduit ? 400 : 900);
+  }
+
   scene.proposerCompetences = (gains) => {
     // Chaque niveau gagné donne un choix, même après avoir appris toutes les capacités.
     choixRestants = gains;
     if (choixRestants > 0) {
       afficherIndicateurs(false);
-      afficher(false);
+      annoncerMonteeNiveau();
     }
   };
 
@@ -315,7 +366,7 @@ function preparerCompetences(scene) {
       if (passerTirage) passerTirage();
       titre.textContent = "Inventaire";
       basculer.textContent = "Retour au choix";
-      afficherInventaire();
+      afficherInventaire(scene);
     } else {
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
@@ -325,29 +376,39 @@ function preparerCompetences(scene) {
       scene.scene.pause();
       menu.showModal();
     }
-    // En plein tirage, le seul retour possible depuis l’inventaire mène aux cartes.
-    const retour = choixRestants > 0 ? basculer : fermer;
-    const bouton = voirInventaire ? retour : choix.children[selection];
-    bouton.focus();
+    if (voirInventaire) {
+      document.querySelector("#collection").scrollTop = 0;
+      acquises.querySelector("button").focus({ preventScroll: true });
+    } else {
+      choix.children[selection].focus();
+    }
   }
 
   menu.oncancel = (event) => {
     // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
+    if (annonceNiveauEnCours) {
+      event.preventDefault();
+      return;
+    }
     if (choixRestants > 0) {
       event.preventDefault();
       afficher(false);
     }
   };
-  inventaire.onclick = () => {
-    // Consulte les bonus de la partie en cours.
+  scene.input.keyboard.on("keydown", (event) => {
+    // En jeu, I ouvre directement l’inventaire de cette partie.
+    if (event.key.toLowerCase() !== "i" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (annonceNiveauEnCours || scene.estMort || !scene.scene.isActive() || document.querySelector("dialog[open]")) return;
     afficher(true);
-  };
+  });
   basculer.onclick = () => {
-    // Affiche l’autre vue du menu.
+    // Affiche l’autre vue du menu, une fois l’annonce terminée.
+    if (annonceNiveauEnCours) return;
     afficher(acquises.hidden);
   };
   fermer.onclick = () => {
     // Ferme l’inventaire ouvert pendant la partie.
+    if (annonceNiveauEnCours) return;
     menu.close();
   };
   menu.onclose = () => {
@@ -358,6 +419,10 @@ function preparerCompetences(scene) {
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
+    if (annonceNiveauEnCours) {
+      event.preventDefault();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.repeat && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -365,6 +430,12 @@ function preparerCompetences(scene) {
     }
     const suivant = event.key === "ArrowRight" || event.key === "ArrowDown";
     const precedent = event.key === "ArrowLeft" || event.key === "ArrowUp";
+    if (!acquises.hidden && (suivant || precedent)) {
+      event.preventDefault();
+      event.stopPropagation();
+      parcourirInventaire(event.key);
+      return;
+    }
     if (!choix.hidden && (suivant || precedent)) {
       event.preventDefault();
       event.stopPropagation();
@@ -377,6 +448,13 @@ function preparerCompetences(scene) {
       return;
     }
     if (event.repeat) return;
+    if (!acquises.hidden && touchesActives.includes(event.key.toUpperCase())) {
+      // L’inventaire permet d’équiper le sort sélectionné sans le lancer.
+      event.stopPropagation();
+      const place = touchesActives.indexOf(event.key.toUpperCase());
+      acquises.querySelectorAll(".affectation button")[place]?.click();
+      return;
+    }
     if (event.key === "Escape" && choixRestants > 0) {
       event.preventDefault();
       afficher(false);
@@ -390,4 +468,18 @@ function preparerCompetences(scene) {
       }
     }
   };
+  scene.events.once("shutdown", () => {
+    // Annule l’annonce si la partie se termine pendant son affichage.
+    if (minuterieNiveau !== null) {
+      window.clearTimeout(minuterieNiveau);
+      minuterieNiveau = null;
+    }
+    if (minuterieSortieNiveau !== null) {
+      window.clearTimeout(minuterieSortieNiveau);
+      minuterieSortieNiveau = null;
+    }
+    annonceNiveauEnCours = false;
+    annonceNiveau.classList.remove("sortie");
+    annonceNiveau.hidden = true;
+  });
 }
