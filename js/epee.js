@@ -237,6 +237,40 @@ function placerEpees(scene, tourComplet) {
   dessinerTrace(scene, angle);
 }
 
+function dessinerOnde(onde) {
+  // Dessine les deux moitiés du croissant sur une grille de 3 pixels.
+  const image = Math.floor(onde.distanceParcourue / 24);
+  if (onde.imageOnde === image) return;
+  onde.imageOnde = image;
+  onde.clear();
+  const bord = [8, 8, 8, 8, 7, 7, 6, 5, 4, 3, 1, -1, -4];
+  for (let ligne = -12; ligne <= 12; ligne++) {
+    const distance = Math.abs(ligne);
+    const x = bord[distance] * 3;
+    const y = ligne * 3 - 1;
+    const largeur = distance < 8 ? 15 : 12;
+    onde.fillStyle(0x163b85).fillRect(x - largeur, y, largeur + 3, 3);
+    onde.fillStyle(0x009bea).fillRect(x - largeur + 3, y, largeur - 3, 3);
+    onde.fillStyle(0x42fbff).fillRect(x - largeur + 6, y, largeur - 6, 3);
+    if (distance < 11) {
+      const reflet = (ligne + 12 + image) % 8;
+      onde.fillStyle(0xf2ffff).fillRect(x - 6, y, reflet < 3 ? 9 : 6, 3);
+    }
+  }
+
+  // Les éclats se détachent du bord intérieur et s’éteignent en arrière.
+  for (let i = 0; i < 9; i++) {
+    const age = (image + i * 3) % 8;
+    const ligne = (i - 4) * 2;
+    const x = (bord[Math.abs(ligne)] - 5 - 2 * age) * 3;
+    const y = ligne * 3 - 1;
+    onde.fillStyle(0x42fbff, 1 - age / 10).fillRect(x - 6, y, 9, 3);
+    if (age === 3 || age === 4) {
+      onde.fillStyle(0xefffff).fillRect(x - 3, y - 3, 3, 9);
+    }
+  }
+}
+
 function lancerVagues(scene) {
   // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
   const onde = scene.competences?.["Onde de choc"];
@@ -251,9 +285,9 @@ function lancerVagues(scene) {
 
   function vague(angle) {
     // Lance un arc visible dans la direction de son déplacement.
-    const arc = scene.add.arc(joueur.x, joueur.y, 36, -65, 65);
-    arc.setStrokeStyle(6, 0x50eaff).setRotation(angle);
+    const arc = scene.add.graphics().setPosition(joueur.x, joueur.y).setRotation(angle);
     lancerTir(scene, arc, angle, 36);
+    dessinerOnde(arc);
   }
 
   if (onde) vague(direction);
@@ -321,7 +355,7 @@ function lancerTir(scene, tir, direction, rayon) {
   // Les tirs alliés restent séparés des projectiles qui blessent le joueur.
   tir.direction = direction;
   tir.rayon = rayon;
-  tir.restant = 600;
+  tir.distanceParcourue = 0;
   scene.tirsAllies.push(tir);
 }
 
@@ -346,15 +380,22 @@ function avancerTirs(scene, delta) {
         tir.setRotation(tir.direction);
       }
     }
-    const pas = Math.min(tir.restant, delta * (tir.rapide ? 1 : 0.5));
+    const pas = delta * (tir.rapide ? 1 : 0.5);
     const trajet = new Phaser.Geom.Line();
     Phaser.Geom.Line.SetToAngle(trajet, tir.x, tir.y, tir.direction, pas);
     tir.setPosition(trajet.x2, trajet.y2);
-    tir.restant -= pas;
-    verifierTrajet(scene, tir, trajet);
-    if (tir.restant <= 0) {
+    tir.distanceParcourue += pas;
+    const termine = verifierTrajet(scene, tir, trajet);
+    // Laisse sortir la traînée entière, même quand la caméra suit le joueur.
+    const vue = scene.cameras.main.worldView;
+    const marge = tir.roquette ? 192 : 64;
+    const horsChamp = tir.x < vue.left - marge || tir.x > vue.right + marge ||
+      tir.y < vue.top - marge || tir.y > vue.bottom + marge;
+    if (termine || horsChamp) {
       tir.destroy();
       scene.tirsAllies.splice(i, 1);
+    } else if (tir.imageOnde !== undefined) {
+      dessinerOnde(tir);
     }
   }
 }
@@ -371,17 +412,16 @@ function verifierTrajet(scene, tir, trajet) {
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else explosionRpg(scene, ennemi, tir.puissance);
-      tir.restant = 0;
-      return;
+      return true;
     }
     appliquerImpact(scene, tir, ennemi);
-    if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return;
+    if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
     if (!tir.traverses) {
-      tir.restant = 0;
-      return;
+      return true;
     }
     tir.traverses.add(ennemi);
   }
+  return false;
 }
 
 function impactMissileRenvoye(scene, tir, ennemi) {
@@ -409,7 +449,7 @@ function appliquerImpact(scene, tir, ennemi) {
 }
 
 function rebondir(scene, tir, ennemi) {
-  // Un rebond réussi finit le trajet actuel. Le suivant repart de l’impact avec 600 pixels de portée.
+  // Relance la balle et sa traînée depuis le point d’impact.
   const angle = directionEnnemiProche(scene, ennemi, ennemi);
   if (angle === undefined) return false;
   tir.rebondSur = ennemi;
@@ -417,6 +457,6 @@ function rebondir(scene, tir, ennemi) {
   tir.setPosition(ennemi.x, ennemi.y).setRotation(angle);
   tir.departX = ennemi.x;
   tir.departY = ennemi.y;
-  tir.restant = 600;
+  tir.distanceParcourue = 0;
   return true;
 }

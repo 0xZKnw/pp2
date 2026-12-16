@@ -313,14 +313,13 @@ function dessinerTirs(scene) {
   // Dessine un sillage dans le sens réel du tir, même après guidage ou ricochet.
   const g = scene.trace;
   for (const tir of scene.tirsAllies) {
-    const { x, y, direction, restant } = tir;
+    const { x, y, direction, distanceParcourue } = tir;
     const arriere = direction + Math.PI;
-    const trajet = 600 - restant;
     if (tir.roquette) {
-      sillageRoquette(g, tir, trajet);
+      sillageRoquette(g, tir, distanceParcourue);
     } else if (tir.degats) {
       const couleurs = tir.givre ? couleursCoups.givre : couleursCoups[tir.texture.key] || couleursCoups.epee;
-      const d = Math.min(trajet, tir.rapide ? 58 : 36);
+      const d = Math.min(distanceParcourue, tir.rapide ? 58 : 36);
       pointe(g, x, y, arriere, d, tir.rayon * 1.8, couleurs[0], .78);
       pointe(g, x, y, arriere, d * .85, tir.rayon, couleurs[1], 1);
       pointe(g, x, y, arriere, d * .45, tir.rayon * .6, 0xfffce4, 1);
