@@ -8,6 +8,16 @@ function placerIcone(dessin, index) {
 // Temps de rotation en millisecondes, de commune à mythique.
 const dureesTirage = [230, 420, 720, 1100, 1800, 2700];
 
+function dessinerArme(scene, carte) {
+  // En file://, le navigateur autorise le dessin de la texture Phaser sans l’exporter.
+  const image = scene.textures.get(carte.id).getSourceImage();
+  const dessin = document.createElement("canvas");
+  dessin.width = image.width;
+  dessin.height = image.height;
+  dessin.getContext("2d").drawImage(image, 0, 0);
+  return dessin;
+}
+
 function creerCarte(carte, scene) {
   // Réserve la place du résultat final avant de faire tourner les symboles.
   const bouton = document.createElement("button");
@@ -43,14 +53,8 @@ function creerCarte(carte, scene) {
   for (let i = -1; i <= nombre + 1; i++) {
     const dessin = document.createElement("span");
     if (carte.id && i === 0) {
-      const image = scene.textures.get(carte.id).getSourceImage();
-      // En file://, le navigateur peut bloquer l’export de l’image, mais autorise son dessin.
-      const imageDessin = document.createElement("canvas");
-      imageDessin.width = image.width;
-      imageDessin.height = image.height;
-      imageDessin.getContext("2d").drawImage(image, 0, 0);
       dessin.style.backgroundImage = "none";
-      dessin.append(imageDessin);
+      dessin.append(dessinerArme(scene, carte));
     } else {
       const index = ((carte.icone ?? 0) + i * 17 + catalogue.length) % catalogue.length;
       placerIcone(dessin, index);

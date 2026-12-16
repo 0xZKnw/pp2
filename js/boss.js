@@ -338,6 +338,10 @@ function encaisserCoupBoss(scene, boss, degats) {
 function demarrerBoss(scene) {
   // Fait arriver le boss, vide les ennemis ordinaires et verrouille le joueur.
   if (scene.boss) return;
+  // Après le boss, seuls les ennemis encore en vie reviennent dans la vague.
+  if (scene.vague) {
+    for (const ennemi of scene.ennemis) scene.vague.restants[ennemi.typeNom]++;
+  }
   viderCombat(scene.ennemis);
   viderCombat(scene.projectiles);
   scene.prochainSpawnEnnemi = Infinity;

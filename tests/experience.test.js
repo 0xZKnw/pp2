@@ -140,7 +140,7 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   assert.equal(scene.ennemis.length, 0);
 });
 
-test("seul le colosse laisse un cristal jaune de 20 XP", () => {
+test("les cristaux donnent deux fois moins d’XP en Normal qu’en Enfer", () => {
   // Élimine un ennemi de chaque type et relève le dessin et la valeur du cristal.
   const ennemis = readFileSync("js/ennemis.js", "utf8");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
@@ -166,15 +166,19 @@ test("seul le colosse laisse un cristal jaune de 20 XP", () => {
       };
     },
   };
-  const bilan = [];
-  for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
-    const cible = { x: 0, y: 0, pv: 10, typeNom };
-    scene.ennemis = [cible];
-    blesser(cible, 10, scene);
-    const cristal = scene.cristaux.pop();
-    bilan.push([cristal.texture, cristal.points]);
+  for (const normal of [false, true]) {
+    scene.vague = normal ? { elimines: 0, total: 10 } : null;
+    const bilan = [];
+    for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
+      const cible = { x: 0, y: 0, pv: 10, typeNom };
+      scene.ennemis = [cible];
+      blesser(cible, 10, scene);
+      const cristal = scene.cristaux.pop();
+      bilan.push([cristal.texture, cristal.points]);
+    }
+    const valeur = normal ? 5 : 10;
+    assert.deepEqual(bilan, [["cristal-jaune", 2 * valeur], ["cristal", valeur], ["cristal", valeur]]);
   }
-  assert.deepEqual(bilan, [["cristal-jaune", 20], ["cristal", 10], ["cristal", 10]]);
 });
 
 test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {

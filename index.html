@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/inventaire.css">
   <link rel="stylesheet" href="css/histoire.css">
   <!-- defer conserve cet ordre après la lecture du HTML. jeu.js démarre Phaser en dernier. -->
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
   <script defer src="js/competences.js"></script>
+  <script defer src="js/inventaire.js"></script>
   <script defer src="js/actives.js"></script>
   <script defer src="js/animations.js"></script>
   <script defer src="js/ennemis.js"></script>
@@ -196,7 +198,6 @@
 
     <section id="partie" hidden>
       <header>
-        <button id="inventaire">Inventaire (I)</button>
         <h2 id="vague">Mode Infini</h2>
         <button id="quitter">Pause <kbd>Échap</kbd></button>
       </header>
@@ -210,12 +211,42 @@
         <p id="montee-niveau" role="status" aria-live="assertive" hidden>Niveau supérieur</p>
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
-        <div id="acquises" hidden></div>
+        <div id="acquises" hidden>
+          <section id="personnage" aria-label="Personnage">
+            <div class="portrait" role="img" aria-label="Personnage de la partie">
+              <div class="silhouette"></div>
+            </div>
+            <div class="statistiques">
+              <h3 id="niveau-inventaire"></h3>
+              <label>Vie <span id="vie-inventaire"></span>
+                <progress id="barre-vie"></progress>
+              </label>
+            </div>
+          </section>
+          <div id="collection">
+            <section>
+              <h3>Armes <span></span></h3>
+              <div class="grille" id="armes"></div>
+            </section>
+            <section>
+              <h3>Passifs <span></span></h3>
+              <div class="grille" id="passifs"></div>
+              <p>Les bonus et effets passifs obtenus apparaîtront ici.</p>
+            </section>
+            <section>
+              <h3>Capacités <span></span></h3>
+              <div class="grille" id="capacites"></div>
+              <p>Choisis une capacité active pour l’équiper sur A, E ou R.</p>
+            </section>
+          </div>
+          <section id="fiche" aria-live="polite"></section>
+        </div>
         <footer>
+          <span class="aide-inventaire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</span>
           <span class="aide-tirage"><kbd>←</kbd> <kbd>→</kbd> Choisir</span>
           <span class="aide-tirage"><kbd>Entrée</kbd> <span class="valider">Valider</span><span class="passer">Passer</span></span>
           <button id="basculer">Inventaire</button>
-          <button id="fermer">Fermer</button>
+          <button id="fermer">Fermer <kbd>I</kbd></button>
         </footer>
       </dialog>
       <dialog id="terminal" aria-label="Console de test">
@@ -223,8 +254,13 @@
           <label for="commande">Console de test</label>
           <span>Échap · Reprendre</span>
           <input id="commande" placeholder="/give mammouths" autocomplete="off" spellcheck="false" autofocus>
-          <output for="commande"></output>
         </form>
+        <form id="saut-vague">
+          <label for="numero-vague">Vague</label>
+          <input id="numero-vague" type="number" min="1" max="999" required>
+          <button id="lancer-vague" type="submit">Aller à la vague</button>
+        </form>
+        <output for="commande numero-vague"></output>
       </dialog>
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">
