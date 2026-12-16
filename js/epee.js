@@ -71,7 +71,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   const degats = (arme ? degatsMelee(scene, arme) : degatsLame(scene)) * puissance;
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
-    if (touche(ennemi)) {
+    if (!ennemi.sousTerre && touche(ennemi)) {
       // Le boss ne prend qu’un coup de mêlée par coup d’épée, même si la lame reste dans sa zone plusieurs images.
       if (ennemi.estBoss) {
         if (fantome) {
@@ -253,7 +253,7 @@ function directionEnnemiProche(scene, origine, ignorer) {
   let distance = Infinity;
   let direction;
   for (const ennemi of scene.ennemis) {
-    if (ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
+    if (ennemi.sousTerre || ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
     const dx = ennemi.x - origine.x;
     const dy = ennemi.y - origine.y;
     const ecart = Math.hypot(dx, dy);
@@ -325,7 +325,7 @@ function verifierTrajet(scene, tir, trajet) {
   // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
   for (let j = scene.ennemis.length - 1; j >= 0; j--) {
     const ennemi = scene.ennemis[j];
-    if (ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
+    if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
     const zone = ennemi.getBounds();
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;

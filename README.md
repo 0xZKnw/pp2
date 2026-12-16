@@ -137,11 +137,32 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 - **En avançant de 3 pixels vers la droite**, le joueur doit atteindre 103. Le premier ennemi doit donc passer à 147. Pour lui faire de la place, le second passe à 169. La fonction s’appelle elle-même sur le voisin suivant tant qu’il manque de la place. C’est ce qu’on appelle la récursivité. Elle s’arrête au premier espace libre ou à la fin de la file.
 - **En s’éloignant**, le joueur ne tire personne derrière lui. Les ennemis continuent leur poursuite normale. Les contacts peuvent faire perdre de la vie. Après la mort, Entrée relance une partie au niveau 1.
 
+### Bestiaire
+
+Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
+
+Les 14 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». Ils gardent 15 PV en Normal et 20 en Enfer, donc un seul coup de l’épée de départ suffit. Les nombres du tableau donnent leur vitesse en pixels par seconde.
+
+| Époque | Lents | Rapides | Attaques particulières |
+|---|---|---|---|
+| moderne | — | Pigeon (152) | CRS au bouclier, colosse lance-missiles, drone à rafales, tireur de précision |
+| industrie | Automate (82), mineur (92) | Rat mécanique (170), araignée (160), Vesper (178) | — |
+| moyen-age | Gobelin au couteau (118) | — | Mimique qui bondit, spectre aux trois flammes, chevalier et archer |
+| antiquite | Momie (58), cobra (101) | Scorpion (146) | Scarabée qui accélère, Anubis aux huit orbes |
+| prehistoire | Dodo (88), homme de Cro-Magnon (125) | — | Cro-Magnon lanceur de pierres, smilodon qui charge, mammouth qui saute et provoque un séisme |
+| jurassique | — | Ptérosaure (168), compsognathus (198) | Tricératops lourd qui charge, raptor qui contourne, dilophosaure aux cinq crachats |
+
+Chacune des six époques compte cinq espèces. Les 30 espèces ont chacune 16 images de déplacement. Sur les nouvelles planches, une pose mesure 48 × 44 pixels, ou 80 × 44 pour laisser au gobelin la place de tendre le bras. Le CRS, le mineur, le chevalier, l’archer, les deux Cro-Magnon et le tricératops ont des poses de 80 × 72 pixels. Chaque attaque animée ajoute deux lignes de huit images. Les 16 dernières poses de chaque planche montrent la mort en 480 ms. Dès le coup fatal, la cible quitte le combat et laisse un seul cristal.
+
+Le lanceur de pierres vise à 320 pixels pendant 900 ms. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [ennemis.js](js/ennemis.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
+
+Le mammouth se tasse pendant 350 ms puis saute pendant 600 ms. Sortez du cercle avant sa réception. Le tricératops baisse ses cornes pendant 900 ms puis charge pendant 420 ms. Écartez-vous de la ligne dès qu’elle apparaît. Au contact, il donne un coup de tête après 540 ms. Cro-Magnon abat sa massue après 450 ms. Entre 85 et 280 pixels, le mineur plonge pendant 320 ms. Sous terre, il traverse les personnages et reste intouchable durant 820 ms. Les mottes marquent son trajet. Il cesse de suivre le joueur 200 ms avant de remonter. Sa sortie prend 320 ms, puis il donne un coup de pioche après 495 ms si le joueur est à portée. Le CRS avance à 72 pixels par seconde et frappe avec son bouclier après 585 ms. Pour les quatre coups, la dixième pose déclenche les dégâts si le joueur est encore devant et à portée. Le drone s’arrête à 380 pixels, vise pendant 650 ms puis tire cinq balles à 125 ms d’intervalle. Sortez de la ligne annoncée pour éviter la rafale entière.
+
 ### Vagues et boss
 
-En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne 20 points par vague, sans plafond. Un rat coûte 1 point, un sniper 5 et un tank 10. Le jeu tire une part du budget pour les ennemis forts, choisit le nombre de tanks en favorisant les petits groupes, puis achète autant de snipers que possible avec cette part. Les rats dépensent tous les points restants.
+En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne 20 points par vague, sans plafond. Un ennemi du rôle Rapide coûte 1 point, un tireur 5 et un tank 10. Le jeu tire une part du budget pour les ennemis forts, choisit le nombre de tanks en favorisant les petits groupes, puis achète autant de tireurs que possible avec cette part. Les points restants financent les ennemis du rôle Rapide, y compris les marcheurs lents.
 
-| Exemples pour la vague 1 | Rats | Snipers | Tanks | Danger |
+| Exemples pour la vague 1 | Rapides | Tireurs | Tanks | Danger |
 |---|---:|---:|---:|---:|
 | 40 ennemis | 40 | 0 | 0 | 40 |
 | 31 ennemis | 30 | 0 | 1 | 40 |
@@ -149,9 +170,9 @@ En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne
 
 Le jeu répartit les types d’ennemis au hasard autour du joueur. Si le boss interrompt la vague, seuls les ennemis encore en vie reviennent après le combat, tous ensemble hors champ. La vague suivante commence trois secondes après la dernière élimination. Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
 
-Chaque vague terminée ajoute 6 % des PV de départ aux rats et aux snipers, 8 % aux tanks et 1,5 % des dégâts de départ à tous. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 10, un tank passe ainsi de 360 à 619 PV et de 25 à 28 dégâts.
+Dans chaque rôle, les espèces ont la même chance de sortir. Les 14 ennemis simples gardent leurs statistiques de départ. Pour les autres, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 10, un tank passe ainsi de 360 à 619 PV et de 25 à 28 dégâts.
 
-En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis gagnent 10 points de vie, y compris ceux déjà présents. Un ennemi à 12 sur 20 passe à 22 sur 30. Il lui manque toujours 8 points.
+En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
 Le boss suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
 
@@ -161,7 +182,7 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, les rats et les snipers laissent un cristal turquoise de 5 points d’expérience (XP). Le tank laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, les rapides et les tireurs laissent un cristal turquoise de 5 points d’expérience (XP). Chaque tank (colosse, CRS, chevalier, mammouth ou tricératops) laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
