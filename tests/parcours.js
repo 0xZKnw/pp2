@@ -535,10 +535,19 @@ async function verifierDemoForeuse() {
   await verifier('partieTest.boss?.foreuse && partieTest.boss.etape === "approche" && partieTest.boss.sousTerre');
   await verifier('partieTest.boss.etape === "dressee" && partieTest.boss.sprite.visible && partieTest.boss.sprite.isCropped');
   assert.ok(await lire('sonsCombat.foreuseJaillit.currentTime > 0 && !sonsCombat.foreuseJaillit.error'));
-  await verifier('partieTest.boss.etat === "attaque" && partieTest.boss.attaque.type === "ruee"');
+  await verifier('partieTest.boss.etat === "attaque"');
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
   assert.equal(await lire("partieTest.ennemis.length"), 1);
+  // Les attaques sont tirées au sort : le parcours impose celles qu’il veut regarder.
+  for (const motif of ["eventail", "couronne", "rafale"]) {
+    await verifier('!partieTest.boss.sousTerre');
+    await lire(`partieTest.projectiles.length = 0; preparerAttaqueForeuse(partieTest, partieTest.boss, "forets", "${motif}")`);
+    await verifier("partieTest.projectiles.some(tir => tir.texture.key === 'foret')");
+  }
   assert.deepEqual(await lire("[partieTest.boss.pvMax, partieTest.boss.hudNom.text, partieTest.boss.sprite.isCropped]"), [1200, "FOREUSE TITAN", false]);
+  await lire('preparerAttaqueForeuse(partieTest, partieTest.boss, "eboulement")');
+  await verifier("partieTest.boss.attaque?.rochers.some(rocher => rocher.tombe)");
+  await lire('preparerAttaqueForeuse(partieTest, partieTest.boss, "plongee")');
   await verifier('partieTest.boss.attaque?.phase === "poursuite"');
   assert.equal(await lire("const pvForeuse = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 500, partieTest); pvForeuse - partieTest.boss.pv"), 0);
   await verifier("!partieTest.boss.sousTerre");

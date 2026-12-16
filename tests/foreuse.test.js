@@ -8,7 +8,8 @@ const source = ["ennemis", "boss", "foreuse"].map(nom => readFileSync("js/" + no
 const jeu = runInNewContext(source + `
   semerTerre = gerbeTerre = couronneTerre = dessinerAttaqueForeuse = placerSurChenilles = Object;
   ({ imageCap, tournerVers, preparerAttaqueForeuse, avancerAttaqueForeuse, dureePhaseForeuse, blesserEnnemi,
-    degagerJoueurForeuse, FOREUSE_PHASES, PLONGEE_RAYON })`, { animerCercle: Object });
+    degagerJoueurForeuse, choisirAttaqueForeuse, viserForeuse, FOREUSE_REPRISES, PLONGEE_RAYON, RUEE_DEMI_LARGEUR,
+    ROCHER_RAYON, ROCHER_MECHE })`, { animerCercle: Object });
 
 function rencontre(type, joueurX, joueurY, options = {}) {
   // Place la machine en (0, 0) et prépare l’attaque demandée vers le joueur.
@@ -17,22 +18,25 @@ function rencontre(type, joueurX, joueurY, options = {}) {
   const foreuse = {
     x: 0, y: 0, displayWidth: 180, displayHeight: 150, estBoss: true, foreuse: true, solide: true, pv: 2100, pvMax: 2100,
     phase2: Boolean(options.phase2), cap: 0, sprite: { setVisible: Object },
-    cycleAttaques: (options.phase2 ? ["ruee", "", "plongee", "forets"] : ["ruee", "plongee", "forets"]).indexOf(type) - 1,
+    dernieresAttaques: [],
   };
   const scene = {
     joueur, projectiles, boss: foreuse, ennemis: [foreuse], competences: {}, sonCombat: Object,
     vague: { numero: options.vague || 15, miniBoss: true }, cameras: { main: { shake: Object, flash: Object } },
+    tweens: { add: Object },
     add: {
       image(x, y, image) {
         // Garde la position et l’image du projectile sans créer d’objet Phaser.
         const foret = { x, y, image };
-        foret.setDepth = foret.setRotation = () => foret;
+        foret.setDepth = foret.setRotation = foret.setScale = () => foret;
         return foret;
       },
     },
   };
-  jeu.preparerAttaqueForeuse(scene, foreuse);
-  assert.equal(foreuse.attaque.type, type);
+  jeu.preparerAttaqueForeuse(scene, foreuse, type, options.motif || "eventail");
+  foreuse.attaque.reprises = options.reprises || 0;
+  // Une durée fixe remplace le tirage, pour que la machine ait toujours le temps d’atteindre le joueur.
+  foreuse.attaque.poursuite = 1500;
   return { scene, joueur, foreuse };
 }
 
@@ -157,6 +161,76 @@ test("le tir lance trois mèches, puis cinq en surchauffe, sur les lignes annonc
       assert.deepEqual([foret.portee, foret.degats, foret.vapeurBoss], [1000, 17, true]);
     }
     assert.ok(Math.abs(scene.projectiles[(nombre - 1) / 2].vx) < 0.001);
+  }
+});
+
+test("la rafale et la couronne changent la forme du tir", () => {
+  // La rafale vise de nouveau le joueur avant chaque mèche. La couronne couvre régulièrement tout le tour.
+  const { scene, joueur, foreuse } = rencontre("forets", 400, 0, { motif: "rafale", reprises: 2 });
+  for (const [x, y] of [[0, 400], [-400, 0]]) {
+    const avant = scene.projectiles.length;
+    Object.assign(joueur, { x, y });
+    while (scene.projectiles.length === avant) jeu.avancerAttaqueForeuse(scene, foreuse, 16, 1000);
+    while (foreuse.attaque.phase === "actif") jeu.avancerAttaqueForeuse(scene, foreuse, 16, 1000);
+  }
+  while (foreuse.attaque) jeu.avancerAttaqueForeuse(scene, foreuse, 16, 1000);
+  assert.deepEqual(scene.projectiles.map(tir => [Math.round(tir.vx), Math.round(tir.vy)]), [[430, 0], [0, 430], [-430, 0]]);
+  for (const [phase2, nombre] of [[false, 8], [true, 10]]) {
+    const couronne = rencontre("forets", 400, 0, { motif: "couronne", phase2 }).foreuse.attaque.directions;
+    assert.equal(couronne.length, nombre);
+    for (let i = 1; i < nombre; i++) {
+      const produit = couronne[i].x * couronne[i - 1].x + couronne[i].y * couronne[i - 1].y;
+      assert.ok(Math.abs(Math.acos(produit) - 2 * Math.PI / nombre) < 0.000001);
+    }
+  }
+});
+
+test("le tirage ne répète jamais la dernière attaque et ne suit aucun cycle", () => {
+  // Relève 4 000 tirages près et loin, puis vérifie que chaque attaque peut suivre les trois autres.
+  for (const distance of [200, 800]) {
+    const boss = { dernieresAttaques: [] };
+    const nombre = {};
+    const suites = new Set();
+    for (let i = 0; i < 4000; i++) {
+      const type = jeu.choisirAttaqueForeuse(boss, distance);
+      const derniere = boss.dernieresAttaques[0];
+      assert.notEqual(type, derniere);
+      if (derniere) suites.add(derniere + ">" + type);
+      nombre[type] = (nombre[type] || 0) + 1;
+      boss.dernieresAttaques = [type, derniere];
+    }
+    assert.equal(suites.size, 12);
+    for (const type of ["ruee", "plongee", "forets", "eboulement"]) assert.ok(nombre[type] > 500, type);
+  }
+});
+
+test("une attaque répétée vise la nouvelle position et laisse le temps de s’écarter", () => {
+  // Déplace le joueur pendant la première ruée, puis lit l’annonce suivante.
+  const { scene, joueur, foreuse } = rencontre("ruee", 300, 0, { phase2: true, reprises: 1 });
+  while (!foreuse.attaque.reprise) {
+    Object.assign(joueur, { x: 640, y: 500 });
+    jeu.avancerAttaqueForeuse(scene, foreuse, 16, 1000);
+  }
+  assert.equal(foreuse.attaque.phase, "annonce");
+  assert.ok(Math.abs(foreuse.attaque.angle - Math.PI / 2) < 0.1);
+  assert.ok(foreuse.solide && !foreuse.sousTerre && !foreuse.attaque.touche);
+  assert.ok(240 * jeu.dureePhaseForeuse(foreuse, foreuse.attaque) / 1000 > 1.5 * jeu.RUEE_DEMI_LARGEUR);
+  while (foreuse.attaque) jeu.avancerAttaqueForeuse(scene, foreuse, 16, 1000);
+  assert.ok(foreuse.y > 600);
+});
+
+test("l’éboulement touche un joueur immobile et laisse le temps de marcher hors d’un cercle", () => {
+  // Un cercle laisse 900 ms, donc bien plus que le temps de marcher jusqu’à son bord.
+  assert.ok(240 * jeu.ROCHER_MECHE / 1000 > 2.5 * jeu.ROCHER_RAYON);
+  for (const [phase2, nombre] of [[false, 6], [true, 9]]) {
+    for (const pas of [16, 100, 5000]) {
+      const { scene, joueur, foreuse } = rencontre("eboulement", 300, 0, { phase2 });
+      const attaque = foreuse.attaque;
+      while (foreuse.attaque) jeu.avancerAttaqueForeuse(scene, foreuse, pas, 1000);
+      assert.equal(attaque.rochers.length, nombre);
+      assert.ok(attaque.rochers.every(rocher => rocher.tombe));
+      assert.equal(joueur.pv, 1000 - 22);
+    }
   }
 });
 
