@@ -10,16 +10,8 @@ const rpg = {
 };
 
 function explosionRpg(scene, cible, puissance = 1) {
-  // Parcourt la liste à rebours car les ennemis éliminés en sont retirés.
-  const x = cible.x;
-  const y = cible.y;
-  for (let i = scene.ennemis.length - 1; i >= 0; i--) {
-    const ennemi = scene.ennemis[i];
-    if (Math.hypot(ennemi.x - x, ennemi.y - y) <= rpg.zone) {
-      blesserEnnemi(ennemi, rpg.degats * puissance, scene);
-    }
-  }
-
+  // La même portée détermine les dégâts et le cercle visible.
+  blesserDansRayon(scene, cible, rpg.zone, rpg.degats * puissance);
   exploserMissile(scene, cible, rpg.zone);
   noterImpact(scene, cible, 0, "rpg");
 }

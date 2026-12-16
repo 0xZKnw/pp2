@@ -64,7 +64,7 @@ function aideTerminal() {
 }
 
 function preparerTerminal(scene) {
-  // Lie la console à cette partie en mode Infini uniquement.
+  // La scène installe ces raccourcis en Normal et dans la démo du boss.
   const terminal = document.getElementById("terminal");
   const champ = document.getElementById("commande");
   const retour = terminal.querySelector("output");

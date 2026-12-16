@@ -43,6 +43,7 @@ function croissant(scene, angle, balayage, rayon, largeur, couleurs, alpha) {
       const interieur = r - epaisseur * (1 - t);
       const dx = Math.cos(a);
       const dy = Math.sin(a);
+      // Le contour suit le bord extérieur à l’aller et le bord intérieur au retour pour fermer la forme.
       points.push({ x: x + dx * r, y: y + dy * r });
       points.unshift({ x: x + dx * interieur, y: y + dy * interieur });
     }

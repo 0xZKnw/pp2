@@ -26,3 +26,26 @@ test("le poing conserve le temps restant et ne frappe qu’une fois au bord du c
     assert.equal(scene.joueur.pv, x === 118 ? 78 : 100);
   }
 });
+
+test("le saut prévient le joueur pendant les 120 dernières millisecondes et disparaît au retour", () => {
+  // Observe les couleurs du cercle tracé par le jeu, sans lancer Phaser.
+  const dessiner = runInNewContext(readFileSync("js/boss.js", "utf8") + "\ndessinerAttaqueBoss");
+  const couleurs = [];
+  const dessin = {
+    fillStyle: Object, fillCircle: Object, strokeCircle: Object,
+    lineStyle(epaisseur, couleur) {
+      // Retient le contour extérieur avant le tracé éventuel du cercle intérieur.
+      couleurs.push(couleur);
+    },
+  };
+  const attaque = { type: "saut", x: 10, y: 20, rayon: 122 };
+  for (const [phase, temps, couleur] of [
+    ["actif", 379, 0xffc568],
+    ["actif", 380, 0xfff0c0],
+    ["retour", 0, undefined],
+  ]) {
+    couleurs.length = 0;
+    dessiner({ dessin, attaque: { ...attaque, phase, temps } });
+    assert.equal(couleurs[0], couleur);
+  }
+});
