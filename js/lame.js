@@ -27,28 +27,38 @@ function creerLame(scene) {
   }
 }
 
-function tenirLame(scene, posture) {
-  // Oriente le bras depuis l’épaule du corps penché et place la poignée de la lame dans la main.
-  const joueur = scene.joueur;
-  const epee = scene.epee;
-  const bras = scene.bras;
+function positionLame(scene, posture) {
+  // Calcule la même épaule et la même poignée pour le dessin et la détection des coups.
   const epaule = vuesCorps[posture.vue];
   const cote = posture.retourne ? -1 : 1;
-  // Une image tous les 15°. Wrap ramène par exemple le numéro −1 à la dernière image, la 23.
   const numero = Math.round(posture.angleBras / pasBras);
   const angleBras = numero * pasBras;
-  bras.setFrame(Phaser.Math.Wrap(numero, 0, 24));
-  // L’épaule se trouve sur la ligne 22 du personnage.
-  bras.x = scene.corpsJoueur.x + cote * epaule.x + 2 * decalageLigne(posture, 22);
-  bras.y = scene.corpsJoueur.y + epaule.y + 2 * posture.teteY;
+  const brasX = scene.joueur.x + posture.elanX + cote * epaule.x + 2 * decalageLigne(posture, 22);
+  const brasY = scene.joueur.y + posture.elanY + epaule.y + 2 * posture.teteY;
+  return {
+    numero, brasX, brasY,
+    x: brasX + longueurBras * Math.cos(angleBras),
+    y: brasY + longueurBras * Math.sin(angleBras),
+    angle: posture.angleLame,
+  };
+}
+
+function tenirLame(scene, posture) {
+  // Pose le bras et la lame sur la trajectoire utilisée pour les collisions.
+  const joueur = scene.joueur;
+  const epee = scene.epee;
+  const position = positionLame(scene, posture);
+  scene.bras.setFrame(Phaser.Math.Wrap(position.numero, 0, 24));
+  scene.bras.setPosition(position.brasX, position.brasY);
+  const epaule = vuesCorps[posture.vue];
 
   // Le tranchant blanc passe toujours en premier, dans les deux sens de frappe.
   epee.setFlipY(scene.sensCoup < 0).setRotation(posture.angleLame);
-  epee.setPosition(bras.x + longueurBras * Math.cos(angleBras), bras.y + longueurBras * Math.sin(angleBras));
+  epee.setPosition(position.x, position.y);
   const hauteur = Math.sin(posture.angleLame);
   epee.setDepth(hauteur < -0.5 ? -1 : 2);
   // De profil et de dos, le corps cache le haut du bras, mais la lame reste devant les ennemis.
-  bras.setDepth(epaule.derriere || hauteur < -0.5 ? -1 : 2);
+  scene.bras.setDepth(epaule.derriere || hauteur < -0.5 ? -1 : 2);
   if (scene.lameJumelle) {
     scene.lameJumelle.setFlipY(epee.flipY).setRotation(posture.angleLame + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - epee.x, 2 * joueur.y - epee.y).setDepth(hauteur > 0.5 ? -1 : 2);

@@ -5,7 +5,7 @@ const { runInNewContext } = require("node:vm");
 
 const sourceBoss = readFileSync("js/boss.js", "utf8");
 const boss = runInNewContext(sourceBoss +
-  "\n({ dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR, BOSS_SEUIL_PHASE_2 })");
+  "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR, BOSS_SEUIL_PHASE_2 })");
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {
   // Vérifie le seuil : 600 PV restants sur les 1200 PV de départ.
@@ -51,20 +51,55 @@ const avancer = runInNewContext(sourceBoss + "\nsouffleBoss = Object; mettreAJou
   },
 });
 
-test("le poing conserve le temps restant et ne frappe qu’une fois au bord du cercle", () => {
-  // La cible de 64 px touche le cercle de rayon 86 à 118 px de son centre.
-  for (const x of [118, 119]) {
-    const scene = { joueur: { x, y: 0, pv: 100, prochainDegat: 0 } };
-    const attaque = { type: "punch", phase: "annonce", temps: 640, directionX: 1, directionY: 0, x: 0, y: 0, rayon: 86 };
-    const boss = { etat: "attaque", attaque };
-    assert.equal(avancer(scene, boss, 16, 656), x === 118);
-    assert.equal(attaque.phase, "actif");
-    assert.equal(attaque.temps, 6);
-    assert.equal(avancer(scene, boss, 1, 657), false);
-    assert.equal(avancer(scene, boss, 433, 1090), false);
-    assert.equal(boss.etat, "repos");
-    assert.equal(boss.attaque, null);
-    assert.equal(scene.joueur.pv, x === 118 ? 78 : 100);
+test("le poing frappe une fois à pleine extension, sans rattraper une esquive", () => {
+  // Essaie toutes les coupures de la première image jusqu’au retour du bras, dans les deux phases.
+  for (const phase2 of [false, true]) {
+    const durees = boss.dureesAttaqueBoss({ phase2 }, "punch");
+    const impact = durees.annonce + durees.actif / 4;
+    for (let instant = 1; instant <= durees.annonce + durees.actif; instant++) {
+      for (const x of [86, 87]) {
+        const scene = { joueur: { x, y: 0, pv: 100, prochainDegat: 0 } };
+        const attaque = { type: "punch", phase: "annonce", temps: 0, directionX: 1, directionY: 0, x: 0, y: 0, rayon: 86 };
+        const colosse = { etat: "attaque", attaque, phase2 };
+        assert.equal(avancer(scene, colosse, instant, instant), instant >= impact && x === 86);
+        if (instant < impact) assert.equal(avancer(scene, colosse, impact - instant, impact), x === 86);
+        scene.joueur.x = 0;
+        avancer(scene, colosse, 500, instant + 500);
+        assert.equal(scene.joueur.pv, x === 86 ? 78 : 100);
+        assert.equal(colosse.etat, "repos");
+      }
+    }
+  }
+});
+
+test("le poing et le saut épargnent le joueur dès que son centre sort du cercle", () => {
+  // Vérifie les deux rayons sur les quatre axes et dans les diagonales.
+  for (const rayon of [86, 122]) {
+    for (let i = 0; i < 360; i++) {
+      const angle = i * Math.PI / 180;
+      for (const ecart of [-1, 1]) {
+        const joueur = { x: 80 + Math.cos(angle) * (rayon + ecart), y: -3 + Math.sin(angle) * (rayon + ecart) };
+        assert.equal(boss.joueurDansCercle(joueur, 80, -3, rayon), ecart < 0);
+      }
+    }
+  }
+});
+
+test("les trois attaques parcourent leurs huit poses par phase aux deux vitesses", () => {
+  // Parcourt chaque milliseconde des annonces, impacts et retours du colosse.
+  for (const phase2 of [false, true]) {
+    const images = new Set();
+    for (const type of ["punch", "vapeur", "saut"]) {
+      const durees = boss.dureesAttaqueBoss({ phase2 }, type);
+      for (const phase of ["annonce", "actif", "retour"]) {
+        for (let temps = 0; temps < durees[phase]; temps++) {
+          images.add(boss.poseBoss({ phase2, attaque: { type, phase, temps } }));
+        }
+      }
+    }
+    assert.equal(images.size, 72);
+    assert.equal(Math.min(...images), 8);
+    assert.equal(Math.max(...images), 79);
   }
 });
 
@@ -88,5 +123,73 @@ test("le saut prévient le joueur pendant les 120 dernières millisecondes et di
     couleurs.length = 0;
     dessiner({ dessin, attaque: { ...attaque, phase, temps } });
     assert.equal(couleurs[0], couleur);
+  }
+});
+
+test("le poing dessiné atteint le centre annoncé au moment des dégâts", () => {
+  // Contrôle la position réelle du gant sur les 360 directions aux deux vitesses.
+  const dessiner = runInNewContext(sourceBoss + "\ndessinerBrasBoss");
+  const dessin = { lineStyle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillRect: Object };
+  const poing = {
+    setVisible: Object.prototype.valueOf, setFlipX: Object.prototype.valueOf, setScale: Object, setRotation: Object,
+    setPosition(x, y) {
+      // Relève la position que Phaser afficherait.
+      this.x = x;
+      this.y = y;
+    },
+  };
+  for (const phase2 of [false, true]) {
+    const durees = boss.dureesAttaqueBoss({ phase2 }, "punch");
+    for (let i = 0; i < 360; i++) {
+      const angle = i * Math.PI / 180;
+      const directionX = Math.cos(angle);
+      const directionY = Math.sin(angle);
+      const colosse = { x: 30, y: 80, jitterX: 9, jitterY: -3, sprite: { flipX: directionX < 0 }, poing };
+      const attaque = { directionX, directionY, x: 30 + directionX * 112, y: 80 + directionY * 112, temps: durees.actif / 4 };
+      dessiner(dessin, colosse, attaque, true, durees);
+      assert.ok(Math.abs(poing.x - attaque.x) <= 0.5);
+      assert.ok(Math.abs(poing.y - attaque.y) <= 0.5);
+    }
+  }
+});
+
+test("la marche dépend des pixels parcourus et les pieds s’arrêtent au repos", () => {
+  // Contrôle deux cycles complets, aux deux vitesses, puis une pause sans déplacement.
+  for (const phase2 of [false, true]) {
+    const colosse = { phase2, reposTemps: 0, marche: true };
+    const poses = [0, 1, 2, 3, 4, 5, 6, 7, 88, 89, 90, 91, 92, 93, 94, 95];
+    for (let distance = 0; distance <= 128; distance++) {
+      colosse.distanceMarche = distance;
+      assert.equal(boss.poseBoss(colosse), poses[Math.floor(distance / 4) % 16]);
+    }
+    colosse.marche = false;
+    for (let temps = 0; temps < 880; temps++) {
+      colosse.reposTemps = temps;
+      assert.equal(boss.poseBoss(colosse), 96 + Math.floor(temps / 110));
+    }
+  }
+});
+
+test("le cadrage de la transformation montre le colosse puis rend la caméra au joueur", () => {
+  // Reproduit le recul de 300 pixels sur un téléphone, dans les deux directions.
+  const cadrer = runInNewContext(sourceBoss + "\ncadrerBoss");
+  const camera = {
+    followOffset: { x: 0 },
+    setFollowOffset(x) {
+      // Mémorise le décalage entre le joueur et le centre de la caméra.
+      this.followOffset.x = x;
+    },
+  };
+  for (const sens of [-1, 1]) {
+    const scene = { cameras: { main: camera }, scale: { width: 360 }, joueur: { x: 0 },
+      boss: { x: sens * 300, etat: "enrage", enrageTemps: 1200 } };
+    for (let i = 0; i < 60; i++) cadrer(scene, 16);
+    assert.ok(Math.abs(scene.boss.x + camera.followOffset.x) + 128 <= 180);
+    scene.boss.etat = "repos";
+    for (let i = 0; i < 60; i++) cadrer(scene, 16);
+    assert.ok(Math.abs(camera.followOffset.x) < 130);
+    scene.boss = null;
+    cadrer(scene, 16);
+    assert.equal(camera.followOffset.x, 0);
   }
 });

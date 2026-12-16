@@ -103,7 +103,7 @@ test("le séisme atteint le bord une seule fois et respecte l’invulnérabilit�
     const { scene, avancer } = rencontre("mammouth", 110);
     avancer(949);
     assert.equal(scene.joueur.pv, 100);
-    scene.joueur.x = distance;
+    scene.joueur.x = 110 + distance;
     scene.joueur.prochainDegat = protection;
     avancer(1);
     avancer(510);
@@ -479,4 +479,58 @@ test("en Normal, chaque tireur entre dans le champ avant de viser", () => {
     avancer(16);
     assert.ok(ennemi.viseeRestante > 0, type.image);
   }
+});
+
+test("la vapeur du colosse effleure le buste sans toucher les coins du joueur", () => {
+  // Avec une boule de rayon 8 et un buste de rayon 12, la limite est à 20 pixels.
+  for (const distance of [19, 20, 21, 40]) {
+    const joueur = { x: 0, y: 0, displayWidth: 64, displayHeight: 96, pv: 100, prochainDegat: 0 };
+    const vapeur = objet(0, distance, "boule-vapeur", 0);
+    Object.assign(vapeur, { vx: 0, vy: 0, distanceParcourue: 0, vapeurBoss: true, rayonNoyau: 8, premiereImage: 0, degats: 14 });
+    const scene = { joueur, projectiles: [vapeur] };
+    assert.equal(mettreAJourProjectiles(scene, 16, 1000), distance <= 20);
+    assert.equal(joueur.pv, distance <= 20 ? 86 : 100);
+    assert.equal(scene.projectiles.length, distance <= 20 ? 0 : 1);
+  }
+});
+
+test("le mammouth saute sur la cible annoncée, même après une esquive en diagonale", () => {
+  // Compare chaque découpage possible du saut en deux images, au pixel près.
+  for (let instant = 1; instant <= 950; instant++) {
+    const { scene, ennemi, avancer } = rencontre("mammouth", -160);
+    scene.joueur.y = 120;
+    avancer(instant);
+    const vol = Math.max(0, instant - 350) / 600;
+    assert.ok(Math.abs(ennemi.x + 160 * vol) < 0.000001);
+    assert.ok(Math.abs(ennemi.y - 120 * vol) < 0.000001);
+    if (instant < 950) {
+      scene.joueur.x = 0;
+      scene.joueur.y = 0;
+      avancer(1000 - instant);
+      assert.equal(scene.joueur.pv, 100);
+    } else {
+      assert.equal(scene.joueur.pv, 75);
+      assert.ok(Math.hypot(scene.joueur.x - ennemi.x, scene.joueur.y - ennemi.y) > 0);
+    }
+    assert.equal(ennemi.x, -160);
+    assert.equal(ennemi.y, 120);
+    assert.equal(ennemi.hauteur, 0);
+  }
+});
+
+test("le mammouth franchit la horde et ne bloque pas le joueur pendant le saut", () => {
+  // Passe sous le mammouth au sommet de sa trajectoire et vérifie la limite de déclenchement.
+  const deplacer = runInNewContext(source + "\ndeplacerCarre");
+  const { scene, ennemi, avancer } = rencontre("mammouth", 280);
+  avancer(650);
+  assert.equal(ennemi.x, 140);
+  deplacer(scene.joueur, -280, 0, [ennemi], true);
+  assert.equal(scene.joueur.x, 0);
+  assert.equal(ennemi.x, 140);
+  avancer(300);
+  assert.equal(scene.joueur.pv, 100);
+  assert.equal(ennemi.x, 280);
+  const loin = rencontre("mammouth", 281);
+  loin.avancer(1);
+  assert.equal(loin.ennemi.viseeRestante, 0);
 });

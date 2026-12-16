@@ -139,6 +139,43 @@ async function verifierEpee() {
   })()`);
   assert.deepEqual(impacts, [70, 3, 240, 25, 3, -70, 360, 0, 180, 480, 600, 0]);
 
+  const pointe = await lire(`(() => {
+    // Mesure la pointe sur le dessin Phaser puis place une cible juste au bord de chaque lame.
+    const jeu = partieTest;
+    const scene = {
+      joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras,
+      visee: 0, faceCorps: 0, tempsCoup: 250, sensCoup: 1, coupCombo: 0, competences: {},
+    };
+    const cible = jeu.add.rectangle(0, 0, 16, 16);
+    cible.sprite = jeu.add.image(0, 0, "rat", 0).setScale(1.5);
+    cible.espece = bestiaire.find(type => type.image === "rat");
+    scene.ennemis = [cible];
+    const bilan = [];
+    for (const niveau of [0, 3]) {
+      scene.competences["Grande lame"] = niveau;
+      placerEpeesPourTest();
+      const pointeX = scene.epee.x + (scene.epee.width - scene.epee.displayOriginX) * scene.epee.scaleX;
+      for (const ecart of [10, 48]) {
+        cible.pv = 100;
+        cible.setPosition(pointeX + ecart, scene.epee.y);
+        cible.sprite.setPosition(cible.x, cible.y);
+        avancerCombo(scene, 1, false);
+        bilan.push(cible.pv);
+        scene.tempsCoup = 250;
+      }
+    }
+    function placerEpeesPourTest() {
+      // Reproduit la posture à mi-coup sans déplacer le joueur de la partie.
+      const posture = postureDuCoup(scene, 250);
+      scene.epee.scaleX = 2 * longueurLame(scene) / portee;
+      tenirLame(scene, posture);
+    }
+    cible.sprite.destroy();
+    cible.destroy();
+    return bilan;
+  })()`);
+  assert.deepEqual(pointe, [70, 100, 70, 100]);
+
   const tours = await lire(`(() => {
     // Place une cible Phaser à chaque degré, à 90 pixels de la main centrale.
     const scene = {
@@ -432,13 +469,43 @@ async function verifierDemoBoss() {
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
   assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
   assert.ok(await lire('Object.values(partieTest.vague.restants).reduce((a, b) => a + b) === partieTest.vague.total'));
+  await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
   await verifier('partieTest.boss.etat === "attaque"');
   assert.equal(await lire("partieTest.ennemis.length"), 1);
   await verifier("Number.isFinite(partieTest.boss.attaque.directionX) && Number.isFinite(partieTest.boss.attaque.directionY)");
+  assert.ok(await lire('partieTest.textures.get("colosse-cuivre").has(103) && partieTest.boss.poing.texture.key === "poing-cuivre"'));
+  const saut = await lire(`(() => {
+    // Atteint l’épaule en hauteur avec la pointe, puis repasse au même endroit dans le même coup.
+    const scene = partieTest;
+    const boss = scene.boss;
+    const depart = boss.sprite.y;
+    const pv = boss.pv;
+    boss.sprite.y -= 140;
+    const origine = { x: boss.sprite.x - 225, y: boss.sprite.y - 60 };
+    scene.coupLame++;
+    toucherEnnemis(scene, 0, 0, false, null, origine);
+    toucherEnnemis(scene, 0, 0, false, null, origine);
+    boss.sprite.y = depart;
+    return pv - boss.pv;
+  })()`);
+  assert.equal(saut, 30);
   // À mi-vie, le cri interrompt le coup de poing avant la reprise du combat.
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
   await verifier('partieTest.boss?.etat === "enrage" && partieTest.boss.phase2');
   await verifier('partieTest.boss?.etat === "attaque" && partieTest.boss.phase2');
+  assert.ok(await lire('partieTest.boss.sprite.texture.key === "colosse-surchauffe" && partieTest.boss.poing.texture.key === "poing-surchauffe"'));
+  const tirs = await lire(`(() => {
+    // Mesure la collision après rotation du projectile, indépendamment de la longueur de sa traînée.
+    const scene = partieTest;
+    const projectiles = [];
+    tirerVapeurBoss({ add: scene.add, projectiles }, scene.boss, { directions: [{ x: 0, y: 1 }] });
+    const tir = projectiles[0];
+    const zone = zoneTouchee(tir);
+    const resultat = [tir.frame.name, zone.width, zone.height, zone.centerX === tir.x, zone.centerY === tir.y];
+    tir.destroy();
+    return resultat;
+  })()`);
+  assert.deepEqual(tirs, [8, 36, 36, true, true]);
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await verifier('partieTest.boss?.etat === "vaincu"');
   await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
