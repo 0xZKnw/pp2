@@ -1242,6 +1242,7 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
   }
   if (boss.active) boss.destroy();
   scene.boss = null;
+  if (scene.lots) offrirArme(scene);
   scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
 

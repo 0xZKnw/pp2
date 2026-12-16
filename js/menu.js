@@ -4,6 +4,9 @@ const accueil = document.getElementById("accueil");
 const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
 const retour = document.getElementById("retour");
+const arsenal = document.getElementById("arsenal");
+const ouvrirArsenal = document.getElementById("ouvrir-arsenal");
+const retourArsenal = document.getElementById("retour-arsenal");
 const parametres = document.getElementById("parametres");
 const ouvrirParametres = document.getElementById("ouvrir-parametres");
 const retourParametres = document.getElementById("retour-parametres");
@@ -23,7 +26,7 @@ const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
-const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
+const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
 const boutonsAccueil = [...lignesAccueil, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
@@ -178,7 +181,7 @@ retourCredits.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes]) {
+for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes, retourArsenal]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -222,6 +225,11 @@ document.addEventListener("keydown", (event) => {
   if (menu.inert || partie.inert) return;
   if (!histoire.hidden) {
     naviguerHistoire(event);
+    return;
+  }
+  if (!arsenal.hidden) {
+    // Les flèches parcourent les armes et Échap referme l’Arsenal sans déplacer l’accueil.
+    naviguerArsenal(event);
     return;
   }
   if (!credits.hidden) {

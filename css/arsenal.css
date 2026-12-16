@@ -1,0 +1,352 @@
+#arsenal {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  height: 100dvh;
+  padding: 1.6dvh 3vw;
+  background: radial-gradient(circle, #524c903b 1px, transparent 1.5px) 0 0 / 24px 24px,
+    linear-gradient(#211e55, #161331);
+  font-size: clamp(16px, min(2.65dvh, 1.65vw), 22px);
+}
+
+#titre-arsenal {
+  margin: 0 0 .12em;
+  font-size: clamp(34px, min(6.6dvh, 8vw), 70px);
+  color: #ffe487;
+  text-transform: uppercase;
+  text-shadow: 0 .06em #e58337, 0 .12em #281333, .055em .12em #281333;
+}
+
+#legende-arsenal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45em .9em;
+  list-style: none;
+  margin: .25em auto;
+  padding: 0;
+  font-size: .78em;
+  color: #e4defc;
+}
+
+#legende-arsenal li {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  padding: .14em .52em;
+  background: #181335b8;
+  border: 1px solid #4d458a;
+}
+
+.pastille-rarete {
+  width: .65em;
+  height: .65em;
+  background: var(--couleur);
+  box-shadow: 0 0 0 1px #100d2b;
+}
+
+#arsenal:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16em, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: 1.5dvh 1em;
+}
+#titre-arsenal, #familles-arsenal, #navigation-arsenal, #legende-arsenal { grid-column: 1 / -1; }
+#familles-arsenal { display: flex; gap: .85em; justify-content: center; padding: .25em 0; }
+#familles-arsenal button { width: min(27vw, 9em); margin: 0; font-size: 1.12em; }
+#familles-arsenal [aria-pressed=true] {
+  --haut: #fff1ba;
+  --bas: #e58337;
+  background: #ffcd56;
+  color: #281333;
+}
+#legende-arsenal { grid-row: 4; }
+#arbres-armes {
+  overflow: auto;
+  scrollbar-color: #9687db #181335;
+  padding: .45em;
+}
+.role-famille { margin: 0 0 .65em; color: #dad3ff; }
+.arbre-arme, .arbre-arme ul {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+}
+.arbre-arme { --lien: clamp(12px, 1.95dvh, 30px); }
+.arbre-arme li { position: relative; flex: 1; min-width: 0; }
+.arbre-arme ul { position: relative; padding-top: var(--lien); }
+.arbre-arme ul li { padding-top: var(--lien); }
+/* La branche horizontale relie les centres des enfants, même si leurs suites diffèrent. */
+.arbre-arme ul::before, .arbre-arme ul li::before, .arbre-arme ul li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: var(--lien);
+  border-left: 3px solid var(--famille-couleur);
+}
+.arbre-arme ul li::after {
+  left: 0;
+  width: 100%;
+  height: 0;
+  border: none;
+  border-top: 3px solid var(--famille-couleur);
+}
+.arbre-arme ul li:first-child::after { left: 50%; width: 50%; }
+.arbre-arme ul li:last-child::after { width: 50%; }
+.arbre-arme ul li:only-child::after { display: none; }
+.carte-arsenal {
+  margin: auto;
+  box-sizing: border-box;
+  width: min(94%, 16.8em);
+  text-align: left;
+  display: grid;
+  grid-template-columns: 4.1em minmax(0, 1fr);
+  gap: .6em;
+  align-items: center;
+  padding: .22em .4em;
+  background: #211d51;
+  border: 2px solid #5d56a3;
+  border-left: 5px solid var(--couleur);
+  box-shadow: 0 3px #100d2b;
+  transition: transform 120ms ease-out, border-color 120ms ease-out, opacity 140ms ease-out, background-color 120ms ease-out;
+}
+
+body:not(.au-clavier) .carte-arsenal:hover {
+  cursor: url("../assets/images/curseur-main.svg") 11 1, pointer;
+  border-color: var(--couleur);
+  background: #2b2566;
+  transform: translateY(-1px);
+}
+
+.carte-arsenal:focus {
+  outline: 2px solid #ffcd56;
+  outline-offset: 2px;
+  background: #2b2566;
+}
+
+.carte-arsenal.sur-chemin {
+  border-color: var(--couleur);
+  background: #282361;
+  box-shadow: 0 0 0 1px var(--couleur), 0 4px #100d2b;
+}
+
+.carte-arsenal.selectionnee {
+  border-color: #ffcd56;
+  background: #332c75;
+  box-shadow: 0 0 0 2px #ffcd56, 0 5px #100d2b;
+}
+
+.carte-arsenal.hors-chemin {
+  opacity: .65;
+  border-style: dashed;
+}
+
+.cadre-icone {
+  display: grid;
+  place-items: center;
+  width: 4.1em;
+  height: 2.25em;
+  background: radial-gradient(circle, #2a2461, #130f2c 82%);
+  border: 2px solid #3f387c;
+  box-sizing: border-box;
+  padding: .2em;
+}
+
+.icone-arme {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  opacity: 0;
+  image-rendering: pixelated;
+}
+
+.icone-arme.chargee {
+  opacity: 1;
+}
+
+.entete-carte-arsenal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4em;
+}
+
+.infos-arme strong {
+  color: #fff1ba;
+  font-size: 1.1em;
+  font-weight: normal;
+  line-height: 1.05;
+}
+
+.meta-arme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35em;
+  margin: .08em 0;
+}
+
+.rarete-arme {
+  padding: .05em .45em;
+  color: #161635;
+  background: var(--couleur);
+  font-size: .74em;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.stats-arme {
+  color: #8ff0d6;
+  font-size: .8em;
+}
+
+#detail-arsenal {
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  max-width: 1040px;
+  margin: .3em auto;
+  width: 95%;
+  max-height: 95%;
+  align-self: center;
+  flex-direction: column;
+  overflow: auto;
+  padding: .48em .8em;
+  background: #181335;
+  border: 3px solid var(--couleur, #9687db);
+  box-shadow: 0 0 0 3px #100d2b, 0 6px #100d2b;
+  text-align: left;
+}
+
+.detail-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  height: 5em;
+  background: radial-gradient(circle, #2a2461, #130f2c 82%);
+  border: 2px solid var(--couleur, #9687db);
+  padding: .35em;
+  box-sizing: border-box;
+}
+
+.detail-corps {
+  min-width: 0;
+  flex: 1;
+}
+
+.detail-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45em .65em;
+}
+
+.detail-entete h3 {
+  margin: 0;
+  color: #fff1ba;
+  font-size: 1.3em;
+  font-weight: normal;
+}
+
+.detail-famille {
+  color: #a9a1d4;
+  font-size: .85em;
+}
+
+.detail-effet {
+  margin: .3em 0 .45em;
+  color: #fff6db;
+  font-size: .92em;
+}
+
+.detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35em;
+  margin-bottom: 0;
+}
+
+.detail-stats span {
+  padding: .12em .48em;
+  background: #241f57;
+  border: 1px solid #5d56a3;
+  color: #8ff0d6;
+  font-size: .78em;
+}
+
+.detail-relations p {
+  margin: .15em 0 0;
+  color: #d6cff2;
+  font-size: .82em;
+}
+
+#navigation-arsenal {
+  margin: .35em auto 0;
+  color: #b5addf;
+  font-size: .8em;
+}
+
+#arsenal #retour-arsenal {
+  position: absolute;
+  top: 2dvh;
+  left: 3vw;
+  width: auto;
+  margin: 0 auto;
+  padding: .42em 1.1em;
+  font-size: 1.15em;
+}
+
+
+
+.detail-icone canvas { width: 9em; object-fit: contain; }
+.detail-corps { width: 100%; }
+.detail-effet { margin: .65em 0; }
+.detail-relations { border-top: 2px solid #494281; padding-top: .5em; }
+.carte-arsenal.selectionnee { background: #ffcd56; border-color: #fff1ba; }
+.carte-arsenal.selectionnee :is(strong, .stats-arme) { color: #281333; }
+@media (max-width: 840px) and (orientation: portrait), (max-width: 670px) {
+  #arsenal:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding-inline: 1vw;
+  }
+  #legende-arsenal, #navigation-arsenal, .detail-icone { display: none; }
+  #detail-arsenal { margin: .25em auto; max-height: 27dvh; }
+  #arbres-armes { padding-inline: 0; }
+  .carte-arsenal { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: .12em; padding: .18em; }
+  .meta-arme, .entete-carte-arsenal { justify-content: center; }
+  .cadre-icone { height: 1.45em; border: 0; background: none; }
+  .cadre-icone canvas { max-height: 1.2em; }
+  .meta-arme .rarete-arme { display: none; }
+  .detail-effet { margin: .25em 0; }
+  .arbre-arme { --lien: 9px; }
+  .infos-arme strong { font-size: .96em; }
+}
+@media (max-width: 670px) and (max-height: 720px) {
+  .meta-arme { display: none; }
+  .arbre-arme { --lien: 7px; }
+  .role-famille { margin-bottom: .35em; }
+}
+@media (max-width: 840px), (max-height: 540px) {
+  #titre-arsenal { font-size: 2em; }
+  #arsenal #retour-arsenal { padding: .3em .45em; font-size: .92em; }
+  #familles-arsenal button { font-size: .96em; }
+}
+@media (max-height: 540px) {
+  #navigation-arsenal, #legende-arsenal { display: none; }
+  .detail-icone { display: none; }
+  .carte-arsenal { grid-template-columns: 3em 1fr; }
+  .cadre-icone { width: 3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carte-arsenal { transition: none; }
+}

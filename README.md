@@ -24,6 +24,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 | Ouvrir ou fermer l’inventaire | I |
 | Sélectionner une case et réattribuer une capacité | Flèches ou clic, puis A, E ou R au clavier ou à l’écran |
 | Mettre en pause, reprendre ou remonter d’un écran | Échap |
+| Choisir une récompense d’arme | Clic sur une carte |
 | Ouvrir la console de test en Normal ou dans la démo du boss | C, puis `/help` et Entrée |
 
 Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perdre les cartes proposées. Il faut valider un choix pour repartir. À la fin de la partie, le bilan indique le temps hors pauses, les éliminations et les compétences. Entrée valide le bouton sélectionné. Échap revient à l’accueil.
@@ -36,6 +37,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
+| Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes et rappel des commandes. Le navigateur conserve les volumes si son stockage local est disponible. Réinitialiser revient au mode fenêtré avec 35 % pour la musique et 45 % pour les bruitages. |
 | Crédits | La molette ou ↑ et ↓ permettent de prendre la main sur le défilement. |
 
@@ -50,11 +52,12 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
 | Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
-| Où sont les armes et leurs délais ? | [progression.js](js/armes/progression.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
+| Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
+| Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
 | Comment sont dessinées les armes ? | Les [images PNG](assets/images/) sont chargées par `preload` dans [jeu.js](js/jeu.js). [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
 | Comment passe-t-on d’un cristal aux trois cartes ? | [experience.js](js/experience.js) → `gagnerExperience`, [competences.js](js/competences.js) → `tirerCompetences`, [gacha.js](js/gacha.js) pour les probabilités et [tirage.js](js/tirage.js) pour les rouleaux |
 | Où tester et régler un sort ? | [terminal.js](js/terminal.js) → `donnerObjet`, [actives.js](js/actives.js) pour les règles et [animations.js](js/animations.js) pour le dessin |
-| Où modifier la présentation ? | [style.css](css/style.css) pour les menus et les indicateurs, [histoire.css](css/histoire.css) pour la carte des époques |
+| Où modifier la présentation ? | [style.css](css/style.css) pour les menus et les indicateurs, [histoire.css](css/histoire.css) pour la carte des époques, [arsenal.css](css/arsenal.css) pour les arbres d’armes |
 
 ## Comprendre le code du jeu
 
@@ -62,7 +65,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 
 Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phaser gère deux scènes, `menu` et `infini`. Normal, Enfer et la démo partagent la seconde. Les boutons, l’inventaire et les fenêtres de pause sont des éléments HTML superposés au dessin du jeu.
 
-1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les chances utilisées dans `armes/progression.js`.
+1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer` et `bossDemo` à la scène de jeu.
 3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
@@ -110,7 +113,7 @@ Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-d
 
 ### Où modifier le dessin d’une arme ?
 
-Le champ `id` dans [le catalogue](js/armes/progression.js) correspond au nom du PNG sans son extension. Avec `id: "katana"`, Phaser charge [katana.png](assets/images/katana.png). Le tirage, l’inventaire et le combat partagent cette image. Pour modifier un dessin, gardez sa taille et son fond transparent, puis rechargez la page.
+Le champ `id` dans [le catalogue](js/armes/catalogue.js) correspond généralement au nom du PNG sans son extension. Avec `id: "katana"`, Phaser charge [katana.png](assets/images/katana.png). Le tirage, l’inventaire et le combat partagent cette image. Pour modifier un dessin, gardez sa taille et son fond transparent, puis rechargez la page.
 
 Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L’inventaire montre les deux gants. Dans [projectile.js](js/armes/projectile.js), `poings.add("gant", 0, 31, 0, 20, 19)` nomme une zone de 20 × 19 pixels à partir de la colonne 31 et de la ligne 0. Les deux mains utilisent cette même zone et bougent séparément.
 
@@ -224,6 +227,58 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
+### Armes et récompenses spéciales
+
+Chaque partie commence avec l’épée. En Normal, le Colosse et le Chronophage alternent toutes les cinq vagues. La démo propose aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+
+Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
+
+Chaque flèche coûte une récompense d’amélioration. L’arme obtenue remplace la précédente jusqu’à la fin de la partie. Les attaques restent automatiques.
+
+| Famille | Chemins possibles |
+| --- | --- |
+| Épée | Épée → Épée aiguisée → Katana → Katana double → Épée laser double ou Épée → Lame de givre |
+| Batte | Batte → Hache → Poings divins ou Batte → Marteau sismique |
+| Pistolet | Pistolet → Mitraillette ou Pistolet → RPG |
+
+Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. La mitraillette garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+
+#### Repères d’équilibrage
+
+Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces valeurs supposent qu’une cible reçoit chaque attaque une seule fois, sans compétence. Elles ne mesurent pas la durée réelle des combats.
+
+| Famille | Dégâts théoriques par seconde, arrondis |
+| --- | --- |
+| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. Le givre atteint 120 dès le premier choix et ralentit les groupes. |
+| Batte | 47 au départ, puis 93 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
+| Pistolet | 100 au départ, puis 140 pour la mitraillette ou 131 par cible pour le RPG. |
+
+La mitraillette et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
+
+#### Tester une récompense
+
+En Normal ou en démo, ouvrez la console avec **C**. Entrez une commande puis fermez avec Échap.
+
+| Commande | Effet |
+| --- | --- |
+| `/roll` | Simule le tirage spécial d’un boss |
+| `/nouvelle` ou `/evolution` | Force la catégorie si elle reste possible |
+| `/arme batte` ou `/arme pistolet` | Équipe la racine indiquée |
+| `/arme laser` ou `/give katana` | Force une évolution, même sur une branche abandonnée |
+| `/resetarmes` | Revient à l’épée et vide les récompenses, en conservant les compétences |
+| `/help` | Affiche les identifiants et les commandes |
+
+Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme katana`, `/arme double` puis `/arme laser`, ou utilisez `/roll` en choisissant l’épée à chaque tirage. Pour tester une vraie victoire, rejoignez la vague 5 dans la console puis terminez-la.
+
+#### Ajouter une branche
+
+1. Dans [catalogue.js](js/armes/catalogue.js), copiez une définition proche et donnez-lui un `id` unique. Conservez sa `famille`. Réglez le nom, les dégâts, le délai en millisecondes, le rang visuel de 0 à 5 et la description `effet`. Indiquez `suites: []` pour une forme finale.
+2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple de la mitraillette.
+3. Ajoutez le PNG correspondant dans `assets/images`. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
+4. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
+
+Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)` une fois. [progression.js](js/armes/progression.js) détermine les options proposées. La fonction `creerVague` de [ennemis.js](js/ennemis.js) fixe les vagues de boss. La scène ouvre le tirage au prochain moment disponible.
+
 ### Ramasser de l’expérience et monter de niveau
 
 L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
@@ -244,7 +299,7 @@ Chaque prise ajoute le même bonus. Grande lame et Dash prolongé sont limités 
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
-| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par balle de pistolet ou de mitraillette) |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par projectile de la famille pistolet) |
 | Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
 | Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
@@ -267,7 +322,7 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ajoute les armes et compétences manquantes sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
+En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
 Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
 
@@ -296,10 +351,9 @@ Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’
 | Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
 | Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
 
-Le jeu suit deux compteurs distincts dans [gacha.js](js/gacha.js).
+Le jeu suit un compteur de rareté dans [gacha.js](js/gacha.js).
 
 - **Offres sans épique ou mieux.** Après cinq offres, le poids des trois rangs supérieurs est multiplié par 1,5. Il atteint ×3 après huit offres. Après douze, `tirerRang` ne tire plus que ces trois rangs pour les compétences. Si les cartes du rang sont épuisées, la recherche descend toujours vers un rang disponible. Une carte épique ou meilleure affichée suffit à remettre ce compteur à zéro.
-- **Niveaux sans arme choisie.** La chance de proposer une arme commence à 8 % et augmente de 3 points par niveau. Après dix niveaux, la troisième carte est remplacée par une arme s’il en reste. Seul le choix d’une arme remet ce compteur à zéro.
 
 À rareté égale, chaque carte reçoit un **poids**, c’est-à-dire une part du tirage. Avec des poids de 2 et 3, la première carte occupe deux chances sur cinq et la seconde trois. La carte retenue est retirée de la liste de ce tirage pour éviter un doublon. Les rouleaux révèlent des résultats déjà calculés. Passer l’animation ne relance aucun tirage.
 

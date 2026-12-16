@@ -38,14 +38,15 @@ function distancePoignee(angle) {
   return 15 + 11 * Math.abs(Math.cos(angle));
 }
 
-function longueurLame(scene) {
+function longueurLame(scene, arme = scene.lameEquipee) {
   // Utilise la même portée pour le dessin et les collisions.
-  return portee * (1 + 0.3 * (scene.competences?.["Grande lame"] || 0));
+  return (arme?.onde || arme?.portee || portee) * (1 + 0.3 * (scene.competences?.["Grande lame"] || 0));
 }
 
-function degatsLame(scene) {
+function degatsLame(scene, arme = scene.lameEquipee) {
   // Les lames, les ondes et les renvois partagent les mêmes bonus de dégâts.
-  return 30 + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
+  const base = (arme?.degats || 30) + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
+  return arme?.double && scene.competences?.["Lame jumelle"] ? Math.round(base * 1.2) : base;
 }
 
 function zoneTouchee(cible) {
@@ -77,26 +78,33 @@ function trajectoireEpee(scene, debut, fin) {
 }
 
 function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scene.joueur, puissance = 1, positions, jumelle = false) {
-  // La lame tenue suit le bras. Les autres armes et les fantômes ont leur propre axe.
+  // La lame tenue suit le bras. Les autres armes, les lames doubles et les fantômes ont leur propre axe.
+  const profil = arme || scene.lameEquipee;
+  const double = profil?.double && (!fantome || arme);
   const lame = new Phaser.Geom.Line();
-  const longueur = longueurLame(scene);
-  const etapes = positions ? positions.length - 1 : Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
+  const longueur = longueurLame(scene, profil);
+  const etapes = positions && !double ? positions.length - 1 : Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
   function touche(cible) {
     // Le corps dessiné peut bouger indépendamment du carré qui bloque les déplacements.
+    if (profil?.onde) return Math.hypot(cible.x - origine.x, cible.y - origine.y) <= longueur;
     const zone = zoneTouchee(cible);
     Phaser.Geom.Rectangle.Inflate(zone, 4, 4);
     for (let j = 0; j <= etapes; j++) {
-      if (positions) {
+      if (positions && !double) {
         const pose = positions[j];
         const x = jumelle ? 2 * origine.x - pose.x : pose.x;
         const y = jumelle ? 2 * origine.y - pose.y : pose.y;
         Phaser.Geom.Line.SetToAngle(lame, x, y, pose.angle + (jumelle ? Math.PI : 0), longueur);
       } else {
         const angle = debut + (fin - debut) * j / etapes;
-        const main = fantome ? 32 : distancePoignee(angle - scene.visee);
+        const main = double ? 0 : fantome ? 32 : distancePoignee(angle - scene.visee);
         const x = origine.x + main * Math.cos(angle);
         const y = origine.y + main * Math.sin(angle);
         Phaser.Geom.Line.SetToAngle(lame, x, y, angle, longueur);
+        if (double) {
+          lame.x1 = x - longueur * Math.cos(angle);
+          lame.y1 = y - longueur * Math.sin(angle);
+        }
       }
       if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) return true;
     }
@@ -107,21 +115,19 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (!ennemi.sousTerre && touche(ennemi)) {
-      // Un balayage peut toucher la même élite sur plusieurs images. Les autres armes restent indépendantes.
-      if ((ennemi.estBoss || ennemi.espece?.elite) && !arme) {
-        if (fantome) {
-          const maintenant = scene.time?.now || 0;
-          if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
-          ennemi.prochainCoupFantome = maintenant + 400;
-        } else {
-          const coup = scene.coupLame || 0;
-          if (ennemi.coupLameRecu === coup) continue;
-          ennemi.coupLameRecu = coup;
-        }
+      // Les deux extrémités, le boss et les images successives partagent le même numéro de coup.
+      if (!fantome && !arme) {
+        const coup = scene.coupLame || 0;
+        if (ennemi.coupLameRecu === coup) continue;
+        ennemi.coupLameRecu = coup;
+      } else if (fantome && !arme && (ennemi.estBoss || ennemi.espece?.elite)) {
+        const maintenant = scene.time?.now || 0;
+        if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
+        ennemi.prochainCoupFantome = maintenant + 400;
       }
       if (scene.impacts) {
         const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
-        noterImpact(scene, ennemi, direction, arme?.id || "epee");
+        noterImpact(scene, ennemi, direction, profil?.id || "epee");
       }
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
       const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene);
@@ -131,7 +137,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         const distance = Math.hypot(dx, dy);
         if (distance > 0) {
           const niveau = scene.competences?.Knockback || 0;
-          const vitesseRecul = 240 + 120 * niveau;
+          const vitesseRecul = (240 + 120 * niveau) * (profil?.recul || 1);
+          if (profil?.givre) ennemi.givreRestant = profil.givre;
           ennemi.reculX = (dx / distance) * vitesseRecul;
           ennemi.reculY = (dy / distance) * vitesseRecul;
           ennemi.reculRestant = scene.competences?.Bourrasque ? 360 : 180;
@@ -174,6 +181,7 @@ function animerEpee(scene, delta) {
   if (scene.competences?.Agilité) {
     delta *= 1 + 0.2 * scene.competences.Agilité;
   }
+  if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;
   scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
   if (scene.competences?.["Lames fantômes"]) {
     tournerFantomes(scene, delta);
@@ -194,9 +202,9 @@ function avancerCombo(scene, delta, tourComplet) {
       const fin = angleDuCoup(Math.min(apres, finActive), tourComplet);
       const angleDebut = scene.visee + scene.sensCoup * debut;
       const angleFin = scene.visee + scene.sensCoup * fin;
-      const positions = scene.corpsJoueur ? trajectoireEpee(scene, Math.max(avant, debutActif), Math.min(apres, finActive)) : null;
+      const positions = !scene.lameEquipee?.double && scene.corpsJoueur ? trajectoireEpee(scene, Math.max(avant, debutActif), Math.min(apres, finActive)) : null;
       toucherEnnemis(scene, angleDebut, angleFin, false, null, scene.joueur, 1, positions);
-      if (scene.competences?.["Lame jumelle"]) {
+      if (!scene.lameEquipee?.double && scene.competences?.["Lame jumelle"]) {
         toucherEnnemis(scene, angleDebut + Math.PI, angleFin + Math.PI, false, null, scene.joueur, 1, positions, true);
       }
     }
@@ -219,16 +227,18 @@ function placerEpees(scene, tourComplet) {
   const joueur = scene.joueur;
   const angle = angleDuCoup(scene.tempsCoup, tourComplet);
   const rotation = scene.visee + scene.sensCoup * angle;
-  const main = distancePoignee(angle);
-  scene.epee.scaleX = 2 * longueurLame(scene) / portee;
+  const main = scene.lameEquipee?.double ? 0 : distancePoignee(angle);
+  const poignee = scene.lameEquipee?.id === "epee" || scene.lameEquipee?.modele === "epee" ? 13.5 : 6.5;
+  const demiLargeur = scene.lameEquipee?.double ? scene.epee.width / 2 : (scene.epee.width || 58) - poignee;
+  scene.epee.scaleX = longueurLame(scene) / demiLargeur;
   scene.epee.x = joueur.x + main * Math.cos(rotation);
   scene.epee.y = joueur.y + main * Math.sin(rotation);
   scene.epee.rotation = rotation;
   const derriere = Math.sin(rotation) < -0.5;
   scene.epee.setDepth(derriere ? -1 : 2);
-  if (scene.competences?.["Lame jumelle"]) {
+  if (!scene.lameEquipee?.double && scene.competences?.["Lame jumelle"]) {
     if (!scene.lameJumelle) {
-      scene.lameJumelle = scene.add.image(0, 0, "epee").setOrigin(scene.epee.originX, 0.5);
+      scene.lameJumelle = scene.add.image(0, 0, scene.lameEquipee?.id || "epee").setOrigin(scene.epee.originX, 0.5);
     }
     scene.lameJumelle.setScale(scene.epee.scaleX, 2).setRotation(rotation + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
@@ -305,7 +315,7 @@ function tournerFantomes(scene, delta) {
   for (let i = 0; i < 2; i++) {
     if (!scene.fantomes[i]) {
       const lame = scene.add.image(0, 0, "epee").setScale(2).setAlpha(0.65);
-      lame.setOrigin(scene.epee.originX, 0.5).setTint(0x80eaff);
+      lame.setOrigin(13.5 / (lame.width || 58), 0.5).setTint(0x80eaff);
       scene.fantomes.push(lame);
     }
     const lame = scene.fantomes[i];
@@ -411,7 +421,12 @@ function verifierTrajet(scene, tir, trajet) {
 
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
-      else explosionRpg(scene, ennemi, tir.puissance);
+      else {
+        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene));
+        if (tir.singularite) attirerEnnemis(scene, ennemi);
+        if (tir.lourde && !ennemi.estBoss) ennemi.arretRestant = 400;
+        if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
+      }
       return true;
     }
     appliquerImpact(scene, tir, ennemi);

@@ -3,17 +3,17 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const fichiers = ["gacha", "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/progression",
+const fichiers = ["gacha", "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression",
   "armes/animations", "armes/projectile"];
 let source = "";
 for (const fichier of fichiers) source += readFileSync("js/" + fichier + ".js", "utf8") + "\n";
 const jeu = runInNewContext(source + "({ catalogueArmes, gesteMelee, noterImpact, animerImpacts })");
 
 test("chaque mêlée secondaire atteint l’axe à 120 ms et disparaît à 240 ms", () => {
-  // Contrôle chaque milliseconde des sept gestes, sans imposer leur forme entre les bornes.
+  // Contrôle chaque milliseconde des quatre gestes, sans imposer leur forme entre les bornes.
   const gestes = new Set();
   for (const arme of jeu.catalogueArmes) {
-    if (arme.balle || arme.id === "epee") continue;
+    if (arme.famille !== "batte") continue;
     const poses = [];
     for (let age = 0; age <= 240; age++) {
       const pose = jeu.gesteMelee(arme.id, age);
@@ -30,13 +30,20 @@ test("chaque mêlée secondaire atteint l’axe à 120 ms et disparaît à 240 m
     }
     gestes.add(JSON.stringify(poses));
   }
-  assert.equal(gestes.size, 7);
+  assert.equal(gestes.size, 4);
 });
 
 test("l’animation ne répète pas la frappe quand la cible disparaît", () => {
   // Simule deux passages à mi-course et une fin de geste sans cible pour chaque arme.
-  const scene = { coups: [], cible: 0 };
+  const scene = { joueur: {}, coups: [], cible: 0 };
   const animer = runInNewContext(source + `
+    function animerCercle() {
+      // Ignore le cercle dessiné par Phaser.
+    }
+    function longueurLame(scene, arme) {
+      // Utilise le rayon de base.
+      return arme.onde;
+    }
     function directionEnnemiProche(scene) {
       // Vise la droite tant que la cible existe.
       return scene.cible;
@@ -50,7 +57,7 @@ test("l’animation ne répète pas la frappe quand la cible disparaît", () => 
     };
     animerArmes`);
   for (const arme of jeu.catalogueArmes) {
-    if (arme.balle || arme.id === "epee") continue;
+    if (arme.famille !== "batte") continue;
     const objet = { arme, attente: 0 };
     scene.armesActives = [objet];
     scene.coups = [];
@@ -58,14 +65,15 @@ test("l’animation ne répète pas la frappe quand la cible disparaît", () => 
     animer(scene, 119);
     assert.deepEqual(scene.coups, []);
     animer(scene, 1);
-    assert.deepEqual(scene.coups, [-.9, .9]);
+    const arc = arme.id === "poings" ? .2 : arme.id === "hache" ? 1.07 : .96;
+    assert.deepEqual(scene.coups, [-arc, arc]);
     animer(scene, arme.delai - 120);
     assert.equal(objet.sens, -1);
     animer(scene, 133);
     scene.cible = undefined;
     animer(scene, 110);
     animer(scene, 1000);
-    assert.deepEqual(scene.coups, [-.9, .9, -.9, .9]);
+    assert.deepEqual(scene.coups, [-arc, arc, -arc, arc]);
     assert.ok(objet.age > 240);
   }
 });

@@ -49,6 +49,13 @@ function tenirLame(scene, posture) {
   // Pose le bras et la lame sur la trajectoire utilisée pour les collisions.
   const joueur = scene.joueur;
   const epee = scene.epee;
+  if (scene.lameEquipee?.double) {
+    // Le centre commun est déjà positionné par placerEpees, comme pour les collisions.
+    scene.bras.setVisible?.(false);
+    scene.secondBras?.setVisible?.(false);
+    return;
+  }
+  scene.bras.setVisible?.(true);
   const position = positionLame(scene, posture);
   scene.bras.setFrame(Phaser.Math.Wrap(position.numero, 0, 24));
   scene.bras.setPosition(position.brasX, position.brasY);
@@ -74,7 +81,8 @@ function placerSecondBras(scene, posture) {
   const epee = scene.epee;
   const epaule = vuesCorps[posture.vue].second;
   const depart = positionEpaule(scene, posture, epaule);
-  const recul = ecartMains * epee.scaleX;
+  const deuxMains = !scene.lameEquipee || scene.lameEquipee.id === "epee" || scene.lameEquipee.modele === "epee";
+  const recul = (deuxMains ? ecartMains : 3) * epee.scaleX;
   const mainX = epee.x - recul * Math.cos(posture.angleLame);
   const mainY = epee.y - recul * Math.sin(posture.angleLame);
   const dx = mainX - depart.x;
@@ -101,7 +109,7 @@ function animerEntailles(scene) {
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
     const jumelle = i === 1;
-    if (numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
+    if (scene.lameEquipee?.double || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
       continue;
