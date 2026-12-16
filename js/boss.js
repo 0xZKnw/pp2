@@ -433,6 +433,7 @@ function demarrerBoss(scene) {
     for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
     retirerEnnemisSansXp(scene);
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
+    if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo !== "ouvrir-colosse-demo") return demarrerForeuse(scene);
   }
   // La Foreuse occupe aussi les vagues 15, 35, 55… et laisse les autres mini-boss au Colosse.

@@ -269,6 +269,26 @@ kbd {
   }
 }
 
+/* En portrait, deux colonnes serrées laissent Paramètres et Crédits accessibles. */
+@media (max-aspect-ratio: 5/4) {
+  #demos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 62vw;
+    max-width: none;
+  }
+
+  #accueil #demos button {
+    font-size: .72em;
+    padding: .6em .2em;
+    white-space: nowrap;
+  }
+
+  #accueil #demos button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 #credits {
   padding-top: 5dvh;
   text-shadow: 0 3px #181335;
