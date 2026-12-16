@@ -6,7 +6,7 @@ const rpg = {
   degats: 85,
   balle: "roquette",
   rayon: 5,
-  zone: 90,
+  zone: 90, // Rayon de l’effet en pixels, distinct de la taille du dessin.
 };
 
 function explosionRpg(scene, cible, puissance = 1) {

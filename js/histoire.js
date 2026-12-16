@@ -4,6 +4,7 @@ let niveau = 0;
 function choisirEpoque(index) {
   // Passe de la dernière époque à la première et inversement.
   epoques[niveau].removeAttribute("aria-current");
+  // Pour six étapes, le déplacement à gauche depuis zéro donne (−1 + 6) % 6, donc 5.
   niveau = (index + epoques.length) % epoques.length;
   const epoque = epoques[niveau];
   epoque.setAttribute("aria-current", "step");

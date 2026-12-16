@@ -341,7 +341,12 @@ function animerImpacts(scene, delta) {
     const { x, y, angle, id } = choc;
     const lourd = id === "marteau" || id === "poings";
     const tir = id === "balle" || id === "balleRapide";
-    const t = choc.age / (id === "rpg" ? 670 : lourd ? 325 : tir ? 110 : 172);
+    // Ramène la durée de chaque impact à la même échelle, de 0 à 1.
+    let duree = 172;
+    if (id === "rpg") duree = 670;
+    else if (lourd) duree = 325;
+    else if (tir) duree = 110;
+    const t = choc.age / duree;
     if (t >= 1) {
       scene.impacts.splice(i, 1);
       continue;

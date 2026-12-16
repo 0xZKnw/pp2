@@ -287,7 +287,11 @@ document.addEventListener("keydown", (event) => {
   if (!pause.open && menu.hidden) {
     return;
   }
-  // Boss et Crédits partagent la dernière ligne de l’accueil.
+  naviguerBoutons(event);
+});
+
+function naviguerBoutons(event) {
+  // Les flèches horizontales relient les deux boutons d’une même ligne.
   if (event.key === "ArrowLeft" && document.activeElement === ouvrirCredits) {
     event.preventDefault();
     bossDemo.focus();
@@ -297,22 +301,26 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
-    // Les flèches gauche et droite restent disponibles pour le volume.
-    let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
-    let ligne = document.activeElement;
-    if (ligne === bossDemo) ligne = ouvrirCredits;
-    if (!parametres.hidden) {
-      choix = lignesParametres;
-      if (ligne === retourParametres) ligne = reinitialiser;
-    } else if (pause.open) {
-      choix = boutonsPause;
-    }
-    const index = choix.indexOf(ligne);
-    const sens = event.key === "ArrowDown" ? 1 : -1;
-    const nombre = choix.length;
-    choix[(index + sens + nombre) % nombre].focus();
+    changerLigne(event.key === "ArrowDown" ? 1 : -1);
   }
-});
+}
+
+function changerLigne(sens) {
+  // Chaque ligne a un bouton de référence. Depuis Boss, monter revient à monter depuis Crédits.
+  let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
+  let ligne = document.activeElement;
+  if (ligne === bossDemo) ligne = ouvrirCredits;
+  if (!parametres.hidden) {
+    choix = lignesParametres;
+    if (ligne === retourParametres) ligne = reinitialiser;
+  } else if (pause.open) {
+    choix = boutonsPause;
+  }
+  const index = choix.indexOf(ligne);
+  // Ajouter la longueur avant le reste de la division permet de remonter de la première ligne à la dernière.
+  const nombre = choix.length;
+  choix[(index + sens + nombre) % nombre].focus();
+}
 
 function afficherFinPartie(scene) {
   // Convertit les millisecondes de jeu en minutes et secondes.

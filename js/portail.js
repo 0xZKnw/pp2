@@ -9,6 +9,7 @@ function ouvrirPortail(scene) {
 
   // Garde le portail devant le chargement, puis découvre la première image du jeu.
   scene.scene.get("infini").events.once("create", () => {
+    // La scène est prête. Retirer la toile après le fondu évite une image vide.
     toile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 })
       .finished.then(() => toile.remove());
   });
@@ -18,6 +19,7 @@ function ouvrirPortail(scene) {
     scene.tweens.addCounter({
       from: 0, to: 1, duration: 1750,
       onUpdate: animation => {
+        // Le menu disparaît pendant le premier septième de la traversée.
         const progression = animation.getValue();
         accueil.style.opacity = Math.max(0, 1 - progression * 7);
         dessinerPortail(dessin, progression);

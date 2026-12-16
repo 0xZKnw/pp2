@@ -1,5 +1,6 @@
 function placerIcone(dessin, index) {
   // Repère la case de 24 pixels dans la planche commune au tirage et aux raccourcis.
+  // Le pourcentage va de la première à la dernière case, soit 9 intervalles pour 10 colonnes.
   dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
   dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 6 + "%";
 }

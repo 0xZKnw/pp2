@@ -6,6 +6,7 @@
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/histoire.css">
+  <!-- defer conserve cet ordre après la lecture du HTML. jeu.js démarre Phaser en dernier. -->
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
@@ -268,6 +269,7 @@
         </form>
       </dialog>
     </section>
+    <!-- Phaser insère ici sa surface de dessin. Les menus et les fenêtres restent en HTML. -->
     <div id="jeu"></div>
   </main>
 </body>

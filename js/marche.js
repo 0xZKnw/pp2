@@ -4,18 +4,16 @@ function creerMarche(scene) {
   const vues = ["bas", "bas-cote", "cote", "haut-cote", "haut"];
   for (let i = 0; i < vues.length; i++) {
     const premiere = i * 16;
-    joueur.anims.create({
-      key: "marche-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-marche-sans-bras", { start: premiere, end: premiere + 15 }),
-      duration: 640, // En millisecondes, pour deux pas.
-      repeat: -1,
-    });
-    joueur.anims.create({
-      key: "course-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-course-sans-bras", { start: premiere, end: premiere + 15 }),
-      duration: 480, // En millisecondes, pour deux foulées.
-      repeat: -1,
-    });
+    // Les deux planches ont la même disposition. La course lit les 16 images plus vite.
+    for (const action of ["marche", "course"]) {
+      const planche = "joueur-" + action + "-sans-bras";
+      joueur.anims.create({
+        key: action + "-" + vues[i],
+        frames: joueur.anims.generateFrameNumbers(planche, { start: premiere, end: premiere + 15 }),
+        duration: action === "marche" ? 640 : 480,
+        repeat: -1,
+      });
+    }
     // De côté, l’arrêt utilise déjà l’animation « attente ».
     if (vues[i] !== "cote") {
       joueur.anims.create({
@@ -31,7 +29,7 @@ function creerMarche(scene) {
   joueur.regardY = 0;
 
   function apresDeplacement() {
-    // Passe après l’arme, qui tourne le joueur vers la souris.
+    // Choisit les pas après la visée automatique pour garder la direction du déplacement.
     if (!scene.estMort) {
       animerMarche(joueur);
     }

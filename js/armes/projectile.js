@@ -59,6 +59,7 @@ function animerArmes(scene, delta) {
     if (angle === undefined) {
       objet.attente = Math.max(0, objet.attente);
     }
+    // Une image lente peut couvrir plusieurs tirs. Ajouter le délai conserve le retard restant.
     while (objet.attente <= 0 && angle !== undefined) {
       objet.attente += delai;
       objet.direction = angle;

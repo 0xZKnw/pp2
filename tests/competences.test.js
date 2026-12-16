@@ -533,3 +533,24 @@ test("les cartes décrivent chaque gain et le cumul exact des boosts", () => {
     if (carte.recharge) assert.ok(description.includes(carte.recharge + " s"));
   }
 });
+
+test("les huit touches de direction se combinent sans doubler la vitesse", () => {
+  // Un bit par touche donne les 256 claviers possibles, y compris les oppositions.
+  const noms = ["Z", "UP", "S", "DOWN", "Q", "LEFT", "D", "RIGHT"];
+  const scene = creerScene();
+  scene.competences = {};
+  for (let masque = 0; masque < 256; masque++) {
+    for (let i = 0; i < noms.length; i++) {
+      scene.touches[noms[i]].isDown = Boolean(masque & (1 << i));
+    }
+    const x = Number(Boolean(masque & 192)) - Number(Boolean(masque & 48));
+    const y = Number(Boolean(masque & 12)) - Number(Boolean(masque & 3));
+    scene.joueur.x = 0;
+    scene.joueur.y = 0;
+    scene.update(100 * masque, 100);
+    assert.equal(Math.sign(scene.joueur.x), x);
+    assert.equal(Math.sign(scene.joueur.y), y);
+    const distance = Math.hypot(scene.joueur.x, scene.joueur.y);
+    assert.ok(Math.abs(distance - (x || y ? 24 : 0)) < 1e-9);
+  }
+});

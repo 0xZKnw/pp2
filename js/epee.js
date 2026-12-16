@@ -72,6 +72,7 @@ function degatsLame(scene) {
 function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scene.joueur, puissance = 1) {
   // Vérifie tout le passage de la lame entre deux images, par intervalles de 5 degrés au plus.
   const lame = new Phaser.Geom.Line();
+  // Un balayage de 12° donne trois intervalles de 4°. On teste aussi les deux extrémités.
   const etapes = Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
   function touche(cible) {
     // Compare la zone de la cible à chaque position de la lame.
@@ -263,6 +264,7 @@ function tournerFantomes(scene, delta) {
 
 function directionEnnemiProche(scene, origine, ignorer) {
   // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
+  // La première cible admissible gagne forcément. Chaque suivante doit être strictement plus proche.
   let distance = Infinity;
   let direction;
   for (const ennemi of scene.ennemis) {

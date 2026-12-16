@@ -9,6 +9,7 @@ function donnerObjet(scene, commande) {
   const nom = demande ? nomCommande(demande[1]) : "";
   if (!nom) return "Utilise /give suivi du nom d’une arme ou d’une compétence.";
 
+  // Une correspondance exacte gagne même si des noms plus longs ont déjà été trouvés.
   const resultats = [];
   for (const carte of [...catalogue, ...catalogueArmes]) {
     const cle = nomCommande(carte.nom);

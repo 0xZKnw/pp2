@@ -114,19 +114,21 @@ function distanceSort(a, b) {
 
 function cibleActive(scene, centre, exclus, rayon = Infinity, angle) {
   // Cherche le prochain ennemi sans revenir sur une cible déjà frappée.
+  // On garde deux distances. Un ennemi à 10 px derrière ne doit pas masquer celui à 20 px devant.
   let cible;
   let devant;
-  let minimum = rayon;
+  let distanceDevant = rayon;
+  let distanceProche = rayon;
   for (const ennemi of scene.ennemis) {
     if (exclus.has(ennemi)) continue;
     const distance = distanceSort(centre, ennemi);
-    if (angle !== undefined && distance < minimum && devantLeJoueur(centre, angle, ennemi)) {
+    if (angle !== undefined && distance < distanceDevant && devantLeJoueur(centre, angle, ennemi)) {
       devant = ennemi;
-      minimum = distance;
+      distanceDevant = distance;
     }
-    if (distance < rayon) {
+    if (distance < distanceProche) {
       cible = ennemi;
-      rayon = distance;
+      distanceProche = distance;
     }
   }
   return devant || cible;
@@ -331,6 +333,7 @@ function trajetPasse(passe, progression) {
   while (i + 1 < passe.length && passe[i + 1].date <= date) i++;
   const avant = passe[i];
   const apres = passe[i + 1] || avant;
+  // À mi-chemin entre deux dates, part vaut 0,5. Deux dates identiques ne doivent pas diviser par zéro.
   const part = (date - avant.date) / Math.max(1, apres.date - avant.date);
   return {
     x: avant.x + (apres.x - avant.x) * part,
@@ -509,6 +512,7 @@ function avancerActives(scene, delta) {
   }
   if (!scene.sorts.length) return;
   scene.rage = scene.invincible = scene.tempsFige = false;
+  // Déterminer le bonus avant de calculer les dégâts évite que l’ordre des sorts change le résultat.
   for (const sort of scene.sorts) {
     if (sort.nom === "Berserker" && sort.age + delta < 5000) scene.rage = true;
   }

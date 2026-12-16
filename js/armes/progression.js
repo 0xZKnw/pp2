@@ -30,6 +30,7 @@ function proposerArme(etat, inventaire, hasard = Math.random) {
   if (rang === null) {
     return null;
   }
+  // Le rang est déjà choisi. Chaque objet encore libre de ce rang a la même chance.
   const possibles = [];
   for (const arme of catalogueArmes) {
     if (arme.rang === rang && !inventaire.includes(arme)) {
@@ -43,7 +44,7 @@ function proposerArme(etat, inventaire, hasard = Math.random) {
 }
 
 function degatsMelee(scene, arme = epeeMetal) {
-  // L’épée de départ suit les boosts de develop ; les autres mêlées ajoutent seulement Puissance.
+  // L’épée de départ bénéficie aussi de Tranchant ; les autres mêlées ajoutent seulement Puissance.
   if (arme === epeeMetal) {
     return degatsLame(scene);
   }
