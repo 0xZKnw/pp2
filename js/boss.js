@@ -8,7 +8,6 @@ const BOSS_HAUTEUR = 238;
 const BOSS_ECHELLE = 2;
 const BOSS_VITESSE = 88;
 const BOSS_VITESSE_PHASE2 = 140;
-const BOSS_SEUIL_PHASE_2 = BOSS_PV_MAX / 2;
 const BOSS_DUREE_ENRAGE = 2400;
 const BOSS_DUREE_CHARGE = 1000;
 const BOSS_DISTANCE_RECUL_ENRAGE = 300;
@@ -180,7 +179,7 @@ function afficherBanniereVictoire(scene) {
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  const titre = scene.add.text(0, 0, "COLOSSE VAINCU !", {
+  const titre = scene.add.text(0, 0, scene.boss?.chronophage ? "CHRONOPHAGE VAINCU !" : "COLOSSE VAINCU !", {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -271,7 +270,8 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  const nom = scene.add.text(0, -16, "COLOSSE DE CUIVRE", {
+  const titre = boss.chronophage ? "Chronophage" : "Colosse de cuivre";
+  const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -280,9 +280,9 @@ function creerHudBoss(scene, boss) {
   const barre = scene.add.graphics();
   barre.setPosition(0, 11);
   hud.add([fond, nom, barre]);
-  hud.setVisible(false);
-  hud.setAlpha(0);
+  hud.setVisible(false).setAlpha(0);
   boss.hud = hud;
+  boss.hudNom = nom;
   boss.hudFond = fond;
   boss.hudBarre = barre;
   adapterHudBoss(scene);
@@ -375,22 +375,21 @@ function encaisserCoupBoss(scene, boss, degats) {
     boss.prochaineSecousse = maintenant + 130;
     scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
   }
-  if (!boss.phase2 && boss.pv <= BOSS_SEUIL_PHASE_2) {
+  if (!boss.chronophage && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
 
 function demarrerBoss(scene) {
-  // Fait arriver le boss, vide les ennemis ordinaires et verrouille le joueur.
+  // Lance le duel de fin de monde ou fait arriver le Colosse parmi les survivants.
   if (scene.boss) return;
-  // Après le boss, seuls les ennemis encore en vie reviennent dans la vague.
-  if (scene.vague) {
-    for (const ennemi of scene.ennemis) scene.vague.restants[ennemi.typeNom]++;
+  if (scene.vague?.boss) return demarrerChronophage(scene);
+  // La démo interrompt la première vague et la reprend après la victoire.
+  if (scene.vague && !scene.vague.miniBoss) {
+    for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
   }
-  viderCombat(scene.ennemis);
-  viderCombat(scene.projectiles);
+  if (!scene.vague?.miniBoss) retirerEnnemisSansXp(scene);
   scene.prochainSpawnEnnemi = Infinity;
-  scene.telegraphes?.clear();
 
   const joueur = scene.joueur;
   const { width: largeur, height: hauteur } = scene.scale;
@@ -402,9 +401,10 @@ function demarrerBoss(scene) {
   const boss = scene.add.rectangle(cibleX, cibleY, BOSS_LARGEUR, BOSS_HAUTEUR).setVisible(false);
   boss.estBoss = true;
   boss.solide = true;
-  boss.pvMax = BOSS_PV_MAX;
-  boss.pv = BOSS_PV_MAX;
-  boss.pvAffiche = BOSS_PV_MAX;
+  const rang = scene.vague?.miniBoss ? Math.floor(scene.vague.numero / 10) + 1 : 1;
+  boss.pvMax = BOSS_PV_MAX + (rang - 1) * 900;
+  boss.pv = boss.pvMax;
+  boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";
   boss.etape = "aeronef";
   boss.tempsEtape = 0;
@@ -1184,7 +1184,7 @@ function surchaufferBoss(scene, boss) {
   const vibration = 2 + 5 * progression;
   boss.jitterX = Math.sin(boss.vaincuTemps * 0.09) * vibration;
   boss.jitterY = Math.cos(boss.vaincuTemps * 0.13) * vibration * 0.6;
-  boss.sprite.setFrame(80 + Math.floor(boss.vaincuTemps / 70) % 8);
+  boss.sprite.setFrame((boss.chronophage ? 16 : 80) + Math.floor(boss.vaincuTemps / 70) % 8);
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.03 * Math.sin(boss.vaincuTemps * 0.05)));
   boss.sprite.setTint(Math.floor(boss.vaincuTemps / 80) % 2 === 0 ? 0xffb15c : 0xff5a44);
@@ -1242,7 +1242,7 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
   }
   if (boss.active) boss.destroy();
   scene.boss = null;
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + 2500;
+  scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
 
 function mettreAJourBoss(scene, delta, temps) {
@@ -1253,6 +1253,7 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.chronophage && boss.etat !== "vaincu") return avancerChronophage(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);
     return false;

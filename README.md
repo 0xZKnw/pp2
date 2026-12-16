@@ -9,7 +9,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 1. Si vous n’avez pas encore le projet, ouvrez la branche `develop` sur GitHub, choisissez **Code → Download ZIP** et décompressez l’archive.
 2. Double-cliquez sur [index.html](index.html). Gardez les dossiers `assets`, `css` et `js` à côté du fichier. Aucun serveur ni compilation à lancer.
 3. Cliquez ou appuyez sur une touche pour démarrer la vidéo. Après une demi-seconde, un clic, Entrée, Espace ou Échap permet de la passer.
-4. Choisissez **Infini → Normal**. Ramassez six cristaux turquoise de 5 points pour obtenir votre premier choix de compétence. Une annonce « Niveau supérieur » précède les trois cartes.
+4. Choisissez **Infini → Normal**. Ramassez quinze cristaux turquoise ordinaires de 2 points pour obtenir votre premier choix de compétence. Une annonce « Niveau supérieur » précède les trois cartes.
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
@@ -32,7 +32,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 40 points de danger pour la première vague, puis 20 de plus à chaque vague. Le Colosse de cuivre arrive une fois après 60 secondes de survie. |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Le Colosse de cuivre rejoint les survivants aux vagues 5, 15, 25… Le Chronophage occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
@@ -71,7 +71,7 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 [cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
 
-Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour essayer les six cartes, ouvrez la console avec **C** et passez aux vagues 1 à 6. Le mode Enfer et la démo du boss gardent la prairie.
+Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer et la démo du boss gardent la prairie.
 
 ### Une image de jeu, étape par étape
 
@@ -137,7 +137,7 @@ Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant 
 
 ### Pourquoi les personnages restent séparés
 
-En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les snipers et les tanks avancent jusqu’à être visibles et à portée avant de viser.
+En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les ennemis du rôle Rapide peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
 
 En Enfer, `ajouterEnnemiEnfer` cherche une place libre à 450–700 pixels du joueur et abandonne après 50 essais.
 
@@ -155,7 +155,7 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
 
-Les 14 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». Ils gardent 15 PV en Normal et 20 en Enfer, donc un seul coup de l’épée de départ suffit. Les nombres du tableau donnent leur vitesse en pixels par seconde.
+Les 14 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, douze gardent 15 PV. L’automate et le mineur sont plus résistants. Les nombres du tableau donnent leur vitesse en pixels par seconde.
 
 | Époque | Lents | Rapides | Attaques particulières |
 |---|---|---|---|
@@ -174,31 +174,59 @@ Le lanceur de pierres vise à 320 pixels pendant 900 ms. Son caillou continue su
 
 ### Vagues et boss
 
-En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne 20 points par vague, sans plafond. Un ennemi du rôle Rapide coûte 1 point, un tireur 5 et un tank 10. Le jeu tire une part du budget pour les ennemis forts, choisit le nombre de tanks en favorisant les petits groupes, puis achète autant de tireurs que possible avec cette part. Les points restants financent les ennemis du rôle Rapide, y compris les marcheurs lents.
+En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Chronophage, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-| Exemples pour la vague 1 | Rapides | Tireurs | Tanks | Danger |
-|---|---:|---:|---:|---:|
-| 40 ennemis | 40 | 0 | 0 | 40 |
-| 31 ennemis | 30 | 0 | 1 | 40 |
-| 15 ennemis | 10 | 4 | 1 | 40 |
+Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, le Colosse rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
-Le jeu répartit les types d’ennemis au hasard autour du joueur. Si le boss interrompt la vague, seuls les ennemis encore en vie reviennent après le combat, tous ensemble hors champ. La vague suivante commence trois secondes après la dernière élimination. Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
+En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
-Dans chaque rôle, les espèces ont la même chance de sortir. Les 14 ennemis simples gardent leurs statistiques de départ. Pour les autres, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 10, un tank passe ainsi de 360 à 619 PV et de 25 à 28 dégâts.
+Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur et 10 pour un tank. Le jeu déduit le coût exact de chaque espèce tirée. Chaque époque conserve au moins une espèce à 1 point pour dépenser le reste.
+
+| Époque | Espèces avec un coût particulier |
+|---|---|
+| Industrie | Mineur 3, automate 4 |
+| Antiquité | Scarabée 2, scorpion 2, Anubis 7 |
+| Préhistoire | Cro-Magnon au corps à corps 2, smilodon 3, mammouth 11 |
+
+En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs et 12 ennemis à 1 point. Ces 17 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
+
+Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
+
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Chronophage, la couleur passe au violet.
+
+Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À la vague 5, par exemple, les ennemis encore en vie et leurs tirs restent en jeu avec le mini-boss. Dès la fin de son animation de défaite, la vague 6 rejoint les survivants.
+
+Le Chronophage combat seul. À son arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
+
+Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
+
+Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même chance de sortir. Les 12 ennemis simples à statistiques fixes gardent leurs valeurs de départ. Pour les autres, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 11, un tank ordinaire passe ainsi de 360 à 648 PV et de 25 à 29 dégâts. En Normal, le sniper vise à 520 pixels, le tank à 470 et l’archer à 430.
+
+**Élites** — Le jeu choisit au hasard de 1 à 4 ennemis de la vague, avec un maximum d’une élite par tranche de 15 ennemis. Chaque balayage d’épée compte une seule fois par élite, même si la lame la touche sur plusieurs images. Une élite garde au moins 1 PV pendant les quatre premiers impacts qui infligent des dégâts, même avec Exécution. Dès le cinquième, les dégâts et Exécution peuvent l’éliminer. Les élites se déplacent 10 % plus vite. Leurs sprites et leurs projectiles sont 35 % plus grands. Leur zone de collision augmente de 20 % et celle des projectiles reste inchangée. Leurs dégâts de départ augmentent de 5 avec un minimum de 10, puis progressent de 2 % de cette valeur par vague terminée.
+
+| Rôle de l’élite | PV de départ | PV ajoutés par vague |
+|---|---:|---:|
+| Rapide | 180 | 22 |
+| Tireur | 270 | 30 |
+| Standard | 600 | 50 |
+
+**Mini-boss** — Le Colosse de cuivre rejoint les survivants dans les six époques. Il a 1 200 PV à la vague 5 et gagne 900 PV à chaque retour. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+
+**Boss de fin de monde** — Le [Chronophage](js/chronophage.js) a 3 600 PV à la vague 10 et gagne 1 800 PV à chaque retour. Aux deux tiers de vie puis au dernier tiers, il change de couleur et accélère. Les attaques infligent 22, 26 puis 30 dégâts avant réduction. Sortez des lignes des aiguilles, passez entre les cercles du cadran et traversez la bande de l’anneau avant l’impact. Chaque attaque vise la position du joueur au début de l’annonce.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
-Le boss suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
+Le Colosse suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
 
 Le dirigeable transporte le Colosse avant de le lâcher. Une fois au sol, chaque pas avance selon la distance parcourue. Le jeu change de pose tous les 4 pixels et boucle après 16 poses. À l’arrêt, le moteur continue de tourner et les pieds restent au sol.
 
 Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois projectiles suivent les lignes et le saut se termine dans le cercle annoncé. Le poing vérifie la position du centre du joueur une seule fois à pleine extension, le saut à la réception. Revenir dans le cercle après le choc ne coûte aucun point de vie. Pour les projectiles, seul le noyau lumineux peut toucher le joueur ou être renvoyé avec l’épée. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
 
-À 600 points de vie sur 1 200, le boss entre en phase 2. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
+Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, les rapides et les tireurs laissent un cristal turquoise de 5 points d’expérience (XP). Chaque tank (colosse, CRS, chevalier, mammouth ou tricératops) laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 

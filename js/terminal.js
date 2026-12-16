@@ -120,9 +120,7 @@ function preparerTerminal(scene) {
     // Change de vague sans offrir d’XP pour les ennemis retirés.
     event.preventDefault();
     if (scene.boss || !numero.checkValidity()) return;
-    viderCombat(scene.ennemis);
-    viderCombat(scene.projectiles);
-    scene.telegraphes.clear();
+    retirerEnnemisSansXp(scene);
     const annonce = scene.children.getByName("annonce-vague");
     if (annonce) {
       scene.tweens.killTweensOf(annonce);

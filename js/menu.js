@@ -27,7 +27,7 @@ const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
 const boutonsAccueil = [...lignesAccueil, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
-const quitter = document.getElementById("quitter");
+let ouvrirPause;
 const pause = document.getElementById("pause");
 const contenuPause = document.getElementById("contenu-pause");
 const parametresPause = document.getElementById("parametres-pause");
@@ -270,7 +270,7 @@ document.addEventListener("keydown", (event) => {
       retourDifficulte.click();
     } else if (!partie.hidden) {
       event.preventDefault();
-      quitter.click();
+      ouvrirPause?.();
     }
   }
 
@@ -342,7 +342,7 @@ function preparerPause(scene) {
   // Les deux modes utilisent le même menu de pause.
   scene.dureePauses = 0;
   let debutPause;
-  quitter.onclick = () => {
+  ouvrirPause = () => {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
     debutPause = performance.now();
     scene.scene.pause();

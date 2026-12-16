@@ -5,11 +5,25 @@ const { runInNewContext } = require("node:vm");
 
 const sourceBoss = readFileSync("js/boss.js", "utf8");
 const boss = runInNewContext(sourceBoss +
-  "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR, BOSS_SEUIL_PHASE_2 })");
+  "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR })");
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {
-  // Vérifie le seuil : 600 PV restants sur les 1200 PV de départ.
-  assert.equal(boss.BOSS_SEUIL_PHASE_2, 600);
+  // Isole le changement de phase des effets de son et de caméra.
+  const toucher = runInNewContext(sourceBoss + `
+    eclatImpactBoss = Object;
+    demarrerEnrageBoss = (scene, cible) => {
+      // Note l'entrée en phase 2 sans lancer l'animation.
+      cible.phase2 = true;
+    };
+    encaisserCoupBoss`);
+  for (const pvMax of [1200, 2100]) {
+    const cible = { pvMax, pv: pvMax / 2 + 1, phase2: false };
+    toucher({}, cible, 1);
+    assert.equal(cible.phase2, false);
+    cible.pv--;
+    toucher({}, cible, 1);
+    assert.equal(cible.phase2, true);
+  }
 });
 
 test("la phase 2 raccourcit les attaques et le temps de repos", () => {
@@ -191,5 +205,23 @@ test("le cadrage de la transformation montre le colosse puis rend la caméra au 
     scene.boss = null;
     cadrer(scene, 16);
     assert.equal(camera.followOffset.x, 0);
+  }
+});
+
+test("Les trois attaques du Chronophage se verrouillent avant l’impact et restent esquivables", () => {
+  // Compare une cible immobile et une esquive à la vitesse de marche dans chaque phase.
+  const source = readFileSync("js/boss.js", "utf8") + "\n" + readFileSync("js/chronophage.js", "utf8");
+  const jeu = runInNewContext(source + "\n({ preparerChronophage, zonesChronophage })");
+  const dessin = { lineStyle: Object, lineBetween: Object, strokeCircle: Object, fillStyle: Object, fillCircle: Object };
+  for (const phase of [1, 2, 3]) {
+    const boss = { phase, cycle: 0, dessin, x: 0, y: 0 };
+    for (const [type, x, y] of [["aiguilles", 200, 55], ["cadran", 200, 95], ["anneau", 270, 0]]) {
+      const joueur = { x: 200, y: 0 };
+      jeu.preparerChronophage(boss, joueur);
+      assert.equal(boss.attaque.type, type);
+      assert.ok(Math.hypot(x - 200, y) < 240 * boss.attaque.duree / 1000);
+      assert.ok(jeu.zonesChronophage(boss, joueur, true));
+      assert.ok(!jeu.zonesChronophage(boss, { x, y }, true));
+    }
   }
 });

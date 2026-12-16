@@ -107,8 +107,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const ennemi = scene.ennemis[i];
     if (!ennemi.sousTerre && touche(ennemi)) {
-      // Le boss ne prend qu’un coup de mêlée par coup d’épée, même si la lame reste dans sa zone plusieurs images.
-      if (ennemi.estBoss && !arme) {
+      // Un balayage peut toucher la même élite sur plusieurs images. Les autres armes restent indépendantes.
+      if ((ennemi.estBoss || ennemi.espece?.elite) && !arme) {
         if (fantome) {
           const maintenant = scene.time?.now || 0;
           if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;

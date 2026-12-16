@@ -45,6 +45,7 @@ function preload() {
   this.load.spritesheet("orbe", "assets/images/orbe.png", { frameWidth: 14, frameHeight: 14 });
   this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
+  this.load.spritesheet("chronophage", "assets/images/chronophage.png", { frameWidth: 160, frameHeight: 160 });
   for (const type of bestiaire) {
     if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
@@ -83,7 +84,6 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
-  this.bossDeclenche = false;
   this.bossDemo = Boolean(options.bossDemo);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
@@ -181,6 +181,10 @@ function preparerEnnemis(scene, enfer) {
   scene.enfer = enfer;
   scene.tempsEnfer = 0;
   scene.indicateurVague = document.getElementById("vague");
+  scene.chronoVague = document.getElementById("chrono-vague");
+  scene.alerteVague = document.getElementById("alerte-vague");
+  scene.chronoVague.hidden = true;
+  scene.alerteVague.hidden = true;
   if (scene.enfer) {
     scene.vague = null;
     scene.indicateurVague.textContent = "Mode Enfer";
@@ -189,11 +193,10 @@ function preparerEnnemis(scene, enfer) {
     }
     scene.prochainSpawnEnnemi = 1000;
   } else {
+    scene.mondes = [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
     if (scene.bossDemo) {
-      // Le bouton « Boss (démo) » lance le combat immédiatement, sans attendre 60 secondes.
-      scene.bossDeclenche = true;
       demarrerBoss(scene);
     }
   }
@@ -343,6 +346,7 @@ function poussiereImpact(scene, x, y) {
 
 function annoncerVague(scene, numero) {
   // Réserve la grande annonce dorée aux multiples de dix.
+  scene.children.getByName("annonce-vague")?.destroy();
   const palier = numero % 10 === 0;
   if (!scene.cartes || carteDeVague(scene.vague) === scene.cartes.epoque) {
     sonVague(scene.sound.context, palier);
@@ -455,20 +459,49 @@ function actualiserDash(scene, temps, x, y, bossBloque) {
   dessinerRecharge(scene.indicateurDash, progression);
 }
 
+function afficherChronoVague(scene) {
+  // Utilise le temps de jeu pour suspendre le décompte pendant les menus et les pauses.
+  const vague = scene.vague;
+  const chrono = scene.chronoVague;
+  const alerte = scene.alerteVague;
+  const reste = scene.prochainSpawnEnnemi - scene.tempsSurvie;
+  if (vague.boss || vague.miniBoss || scene.boss || !Number.isFinite(reste)) {
+    if (!chrono.hidden) chrono.hidden = true;
+    if (!alerte.hidden) alerte.hidden = true;
+    return;
+  }
+
+  const secondes = Math.ceil(reste / 1000);
+  if (!chrono.hidden && vague.secondesAffichees === secondes) return;
+  vague.secondesAffichees = secondes;
+  chrono.hidden = false;
+  chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
+
+  const prochaine = (vague.numero + 1) % 10;
+  let danger = "";
+  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
+  if (secondes <= 10 && prochaine === 0) danger = "boss";
+  chrono.className = danger;
+  alerte.className = danger;
+
+  // Si la carte se vide tôt, le délai peut passer directement de 15 à 3 secondes.
+  if (danger && !vague.debutAlerte) vague.debutAlerte = secondes;
+  alerte.hidden = !danger || vague.debutAlerte - secondes >= 2;
+  if (!alerte.hidden) {
+    alerte.textContent = "Il reste " + secondes + " secondes avant le " + danger;
+  }
+}
+
 function avancerApparitions(scene, delta) {
   // En Enfer les renforts dépendent du temps. En Normal ils dépendent de la vague en cours.
   if (scene.enfer) {
     avancerEnfer(scene, delta);
-  } else if (!scene.boss && !scene.bossDeclenche && scene.tempsSurvie >= 60000) {
-    // En Normal, le boss arrive une fois après une minute de survie.
-    scene.bossDeclenche = true;
-    demarrerBoss(scene);
-  } else if (scene.tempsSurvie >= scene.prochainSpawnEnnemi) {
-    if (scene.vague.elimines === scene.vague.total) {
-      commencerVague(scene, scene.vague.numero + 1);
-    } else {
-      // Le boss a interrompu la vague. Seuls les ennemis encore en vie reviennent.
+  } else if (!scene.boss && scene.tempsSurvie >= scene.prochainSpawnEnnemi) {
+    if (scene.vague.restants.length) {
+      // La démo du Colosse reprend sa première vague après le combat.
       faireEntrerVague(scene);
+    } else {
+      commencerVague(scene, scene.vague.numero + 1);
     }
   }
 }
@@ -485,6 +518,7 @@ function update(temps, delta) {
   const { x, y } = lireDirection(this.touches);
   actualiserDash(this, temps, x, y, bossBloque);
   avancerApparitions(this, delta);
+  if (this.vague) afficherChronoVague(this);
 
   if (this.equipees) {
     avancerActives(this, delta);
@@ -497,6 +531,8 @@ function update(temps, delta) {
   }
   // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
   const personnages = this.tempsFige ? [] : this.ennemis.concat(this.joueur);
+  // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
+  if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;
   if (!this.tempsFige) deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 

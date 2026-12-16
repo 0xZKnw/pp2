@@ -152,8 +152,7 @@ button + button {
   }
 }
 
-#menu button:focus, #pause button:focus, #fin-partie button:focus,
-header button:focus, header button:hover {
+#menu button:focus, #pause button:focus, #fin-partie button:focus {
   --haut: #fff3a7;
   --bas: #e6853b;
   outline: none;
@@ -490,15 +489,33 @@ header {
 header h2 {
   grid-column: 2;
   margin: 0;
+}
+
+header h2, #chrono-vague, #alerte-vague {
   text-shadow: -2px 0 #181335, 2px 0 #181335, 0 -2px #181335, 0 3px #181335;
 }
 
-header button {
-  justify-self: end;
-  margin: 0;
-  width: auto;
-  padding: .25em .6em;
+#chrono-vague {
+  grid-column: 1;
+  justify-self: start;
+  white-space: nowrap;
+  font-size: clamp(26px, 5dvh, 52px);
+  color: #ff9a38;
 }
+
+#alerte-vague {
+  position: fixed;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 94vw;
+  font-size: clamp(26px, min(5vw, 7dvh), 60px);
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+#chrono-vague.mini-boss, #alerte-vague.mini-boss { color: #ff5353; }
+#chrono-vague.boss, #alerte-vague.boss { color: #d592ff; }
 
 @media (max-width: 700px) {
   header h2 {
@@ -823,11 +840,6 @@ dialog footer button:hover, dialog footer button:focus-visible {
   header {
     gap: 6px;
     font-size: 14px;
-  }
-
-  header button {
-    font-size: 15px;
-    padding: .5em .2em;
   }
 
   #progression {

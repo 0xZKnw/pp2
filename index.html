@@ -16,6 +16,7 @@
   <script defer src="js/actives.js"></script>
   <script defer src="js/animations.js"></script>
   <script defer src="js/ennemis.js"></script>
+  <script defer src="js/chronophage.js"></script>
   <script defer src="js/boss.js"></script>
   <script defer src="js/experience.js"></script>
   <script defer src="js/marche.js"></script>
@@ -210,8 +211,9 @@
 
     <section id="partie" hidden>
       <header>
+        <span id="chrono-vague" role="timer" aria-label="Prochaine vague" hidden></span>
         <h2 id="vague">Mode Infini</h2>
-        <button id="quitter">Pause <kbd>Échap</kbd></button>
+        <span id="alerte-vague" role="status" hidden></span>
       </header>
       <div id="actives"></div>
       <div id="progression">

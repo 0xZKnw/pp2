@@ -7,11 +7,16 @@ function preparerExperience(scene) {
   afficherExperience(scene);
 }
 
-function deposerCristal(scene, x, y, jaune = false) {
+function deposerCristal(scene, x, y, jaune = false, elite = false) {
   // Laisse un cristal bleu, ou un jaune qui vaut le double, à la place de l’ennemi éliminé.
   const image = jaune ? "cristal-jaune" : "cristal";
   const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
-  const valeur = scene.vague ? 5 : 10;
+  let valeur = 10;
+  if (scene.vague) {
+    // Toutes les cinq vagues, un boss ou un mini-boss remplace les renforts ordinaires.
+    valeur = scene.vague.numero < 25 ? 2 : 1;
+    if (elite) valeur = 5;
+  }
   cristal.points = jaune ? valeur * 2 : valeur;
   cristal.attire = false;
   cristal.flottement = scene.tweens.add({
@@ -27,11 +32,11 @@ function deposerCristal(scene, x, y, jaune = false) {
 
 function gagnerExperience(scene, points) {
   // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
-  scene.xp += points;
+  scene.xp = Math.round((scene.xp + points) * 10) / 10;
   let gains = 0;
   // Avec 80 XP au niveau 1, on paie 30 puis 40. Il reste 10 XP et deux choix à proposer.
   while (scene.xp >= scene.seuil) {
-    scene.xp -= scene.seuil;
+    scene.xp = Math.round((scene.xp - scene.seuil) * 10) / 10;
     scene.niveau++;
     scene.seuil += 10;
     gains++;

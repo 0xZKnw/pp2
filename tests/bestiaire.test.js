@@ -144,7 +144,7 @@ test("une vitesse nulle immobilise aussi les espèces qui accélèrent ou contou
   }
 });
 
-test("les 14 ennemis simples poursuivent sans tir et tombent en un coup dans les deux modes", () => {
+test("les 14 ennemis simples poursuivent sans tir et seuls deux résistent en Infini normal", () => {
   // Teste chaque espèce après 100 vagues ou 10 minutes, y compris au passage d’un palier.
   const simples = bestiaire.filter(type => type.allure);
   assert.equal(simples.length, 14);
@@ -164,6 +164,13 @@ test("les 14 ennemis simples poursuivent sans tir et tombent en un coup dans les
       assert.equal(ennemi.x, type.vitesse);
       assert.equal(ennemi.y, 0);
       assert.equal(scene.projectiles.length, 0);
+      if (!enfer && type.infini) {
+        assert.ok(ennemi.pv > type.infini.pvMax);
+        assert.ok(ennemi.degats > type.infini.degats);
+        blesserEnnemi(ennemi, 30, scene);
+        assert.ok(ennemi.pv > 0);
+        continue;
+      }
       assert.equal(ennemi.pv, enfer ? 20 : 15);
       assert.equal(blesserEnnemi(ennemi, 30, scene), true);
       assert.equal(scene.ennemis.length, 0);
@@ -484,6 +491,36 @@ test("en Normal, chaque tireur entre dans le champ avant de viser", () => {
     scene.joueur.x = ennemi.x + 179;
     avancer(16);
     assert.ok(ennemi.viseeRestante > 0, type.image);
+  }
+});
+
+test("L’automate encaisse trois coups et le mineur deux à la première vague", () => {
+  // Compare les deux renforts industriels à leur version en Enfer.
+  for (const [image, pv, degats] of [["automate", 90, 8], ["mineur", 45, 12]]) {
+    const { ennemi } = rencontre(image, 300, { vague: { numero: 1 } });
+    assert.deepEqual([ennemi.pv, ennemi.degats], [pv, degats]);
+    const enfer = rencontre(image, 300, { enfer: true, tempsEnfer: 0 });
+    assert.deepEqual([enfer.ennemi.pv, enfer.ennemi.degats], [20, 4]);
+  }
+});
+
+test("Seuls le sniper, le tank et l’archer gagnent de la portée en Infini normal", () => {
+  // Vérifie chaque limite et la distance réellement parcourue par les flèches.
+  const portees = { tireur: 520, colosse: 470, archer: 430 };
+  for (const type of bestiaire) {
+    const portee = portees[type.image] || type.porteeTir || 0;
+    const { scene, ennemi, avancer } = rencontre(type.image, portee + 1, { vague: { numero: 1 } });
+    assert.equal(ennemi.porteeTir, portee);
+    assert.equal(rencontre(type.image, 600, { enfer: true }).ennemi.porteeTir, type.porteeTir || 0);
+    if (!portees[type.image]) continue;
+    avancer(1);
+    assert.equal(ennemi.viseeRestante, 0);
+    scene.joueur.x = ennemi.x + portee;
+    avancer(1);
+    assert.ok(ennemi.viseeRestante > 0);
+    avancer(ennemi.viseeRestante);
+    assert.equal(scene.projectiles.length, 1);
+    if (type.image === "archer") assert.equal(scene.projectiles[0].portee, 575);
   }
 });
 

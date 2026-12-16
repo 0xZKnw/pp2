@@ -161,7 +161,7 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   assert.equal(scene.ennemis.length, 0);
 });
 
-test("les cristaux donnent deux fois moins d’XP en Normal qu’en Enfer", () => {
+test("XP des vagues, des élites et du mode Enfer", () => {
   // Élimine un ennemi de chaque type et relève le dessin et la valeur du cristal.
   const ennemis = readFileSync("js/ennemis.js", "utf8");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
@@ -187,17 +187,25 @@ test("les cristaux donnent deux fois moins d’XP en Normal qu’en Enfer", () =
       };
     },
   };
-  for (const normal of [false, true]) {
-    scene.vague = normal ? { elimines: 0, total: 10 } : null;
+  for (const [numero, elite, valeur] of [[0, false, 10], [24, false, 2], [25, false, 1], [26, true, 5]]) {
+    scene.vague = numero ? { numero, elimines: 0, total: 10 } : null;
     const bilan = [];
     for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
-      const cible = { x: 0, y: 0, pv: 10, typeNom };
+      const cible = { x: 0, y: 0, pv: 10, typeNom, espece: { elite } };
       scene.ennemis = [cible];
-      blesser(cible, 10, scene);
+      if (elite) {
+        scene.competences = { Exécution: 1 };
+        blesser(cible, 0, scene);
+        for (let coup = 1; coup <= 4; coup++) {
+          assert.equal(blesser(cible, 1000, scene), false);
+          assert.equal(cible.pv, 1);
+          assert.equal(scene.cristaux.length, 0);
+        }
+      }
+      assert.equal(blesser(cible, 10, scene), true);
       const cristal = scene.cristaux.pop();
       bilan.push([cristal.texture, cristal.points]);
     }
-    const valeur = normal ? 5 : 10;
     assert.deepEqual(bilan, [["cristal-jaune", 2 * valeur], ["cristal", valeur], ["cristal", valeur]]);
   }
 });
