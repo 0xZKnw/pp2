@@ -22,7 +22,7 @@ function positionnerPrairie(scene) {
   const prairie = scene.prairie;
   const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
   prairie.tilePositionX = Math.round(scene.joueur.x - decalage - prairie.width / 2);
-  prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
+  prairie.tilePositionY = Math.round(scene.joueur.y - (scene.boss ? scene.cameras.main.followOffset.y : 0) - prairie.height / 2);
 }
 
 function preload() {
@@ -47,12 +47,17 @@ function preload() {
   this.load.spritesheet("orbe", "assets/images/orbe.png", { frameWidth: 14, frameHeight: 14 });
   this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
-  this.load.spritesheet("chronophage", "assets/images/chronophage.png", { frameWidth: 160, frameHeight: 160 });
   for (const suffixe of ["", "-surchauffe"]) {
     this.load.spritesheet("foreuse" + suffixe, "assets/images/foreuse" + suffixe + ".png", { frameWidth: 176, frameHeight: 176 });
     this.load.spritesheet("foret" + suffixe, "assets/images/foret" + suffixe + ".png", { frameWidth: 48, frameHeight: 48 });
   }
   this.load.spritesheet("meche-foreuse-surchauffe", "assets/images/meche-foreuse-surchauffe.png", { frameWidth: 96, frameHeight: 96 });
+  this.load.spritesheet("mammouth-alpha-defaite", "assets/images/mammouth-alpha-defaite.png", { frameWidth: 112, frameHeight: 96 });
+  this.load.spritesheet("mammouth-alpha-angles", "assets/images/mammouth-alpha-angles.png", { frameWidth: 112, frameHeight: 96 });
+  this.load.spritesheet("mammouth-alpha-face", "assets/images/mammouth-alpha-face.png", { frameWidth: 112, frameHeight: 96 });
+  this.load.spritesheet("onde-alpha", "assets/images/onde-alpha.png", { frameWidth: 48, frameHeight: 48 });
+  this.load.spritesheet("brume-alpha", "assets/images/brume-alpha.png", { frameWidth: 48, frameHeight: 48 });
+  this.load.spritesheet("mammouth-alpha", "assets/images/mammouth-alpha.png", { frameWidth: 112, frameHeight: 96 });
   this.load.spritesheet("chevalier-ecarlate", "assets/images/chevalier-ecarlate.png", { frameWidth: 272, frameHeight: 240 });
   this.load.spritesheet("chevalier-ecarlate-rage", "assets/images/chevalier-ecarlate-rage.png", { frameWidth: 272, frameHeight: 240 });
   this.load.spritesheet("croissant-ecarlate", "assets/images/croissant-ecarlate.png", { frameWidth: 36, frameHeight: 48 });
@@ -96,8 +101,8 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
-  this.bossDemo = Boolean(options.bossDemo);
-  this.chevalierDemo = Boolean(options.chevalierDemo);
+  this.bossDemo = options.bossDemo;
+  this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.estMort = false;

@@ -120,6 +120,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   const cibles = scene.grilleHorde?.autour(origine.x, origine.y, longueur + 180) || scene.ennemis;
   for (let i = cibles.length - 1; i >= 0; i--) {
     const ennemi = cibles[i];
+    // Un coup bloqué par le cri ne produit ni bruit d’impact ni étincelles.
+    if (ennemi.estBoss && ennemi.etat === "enrage") continue;
     if (!ennemi.sousTerre && touche(ennemi)) {
       // Les deux extrémités, le boss et les images successives partagent le même numéro de coup.
       if (!fantome && !arme) {
@@ -435,6 +437,7 @@ function verifierTrajet(scene, tir, trajet) {
   const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon, limites) || scene.ennemis;
   for (let j = cibles.length - 1; j >= 0; j--) {
     const ennemi = cibles[j];
+    if (ennemi.estBoss && ennemi.etat === "enrage") continue;
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
     if (!scene.grilleHorde && loinDuTir(ennemi, limites)) continue;
     const zone = zoneTouchee(ennemi);

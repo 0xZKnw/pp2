@@ -33,9 +33,11 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss rejoint les survivants toutes les dix vagues : le Colosse de cuivre aux vagues 5, 25, 45… et la Foreuse titan aux vagues 15, 35, 55… Le Chronophage occupe les vagues 10, 20, 30… |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss rejoint les survivants toutes les dix vagues : le Colosse de cuivre aux vagues 5, 25, 45… et la Foreuse titan aux vagues 15, 35, 55… Le Mammouth alpha occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
-| Boss (démo) | Accès direct au combat contre la Foreuse titan. Le joueur peut bouger après l’arrivée de la machine. |
+| Colosse (démo) | Duel contre le Colosse de cuivre. |
+| Mammouth alpha (démo) | Duel contre le boss de fin de monde. |
+| Foreuse (démo) | Accès direct au combat contre la Foreuse titan. Le joueur peut bouger après l’arrivée de la machine. |
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. Il n’apparaît pas encore dans les vagues. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
@@ -178,7 +180,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 ### Vagues et boss
 
-En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Chronophage, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
+En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Mammouth alpha, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
 Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
@@ -196,11 +198,11 @@ En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineur
 
 Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
 
-Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Chronophage, la couleur passe au violet.
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Mammouth alpha, la couleur passe au violet.
 
 Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À la vague 5, par exemple, les ennemis encore en vie et leurs tirs restent en jeu avec le mini-boss. Dès la fin de son animation de défaite, la vague 6 rejoint les survivants.
 
-Le Chronophage combat seul. À son arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
+Le Mammouth alpha combat seul. À son arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
 
 Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
 
@@ -216,9 +218,9 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 
 **Mini-boss** — Le Colosse de cuivre et la Foreuse titan se relaient dans les six époques. Le premier a 1 200 PV à la vague 5, la seconde 2 100 à la vague 15. Le total augmente de 900 PV à chaque nouveau mini-boss. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
 
-**Boss de fin de monde** — Le [Chronophage](js/chronophage.js) a 3 600 PV à la vague 10 et gagne 1 800 PV à chaque retour. Aux deux tiers de vie puis au dernier tiers, il change de couleur et accélère. À la vague 10, les attaques infligent 22, 26 puis 30 dégâts avant réduction. Sortez des lignes des aiguilles, passez entre les cercles du cadran et traversez la bande de l’anneau avant l’impact. Chaque attaque vise la position du joueur au début de l’annonce.
+**Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 10 et gagne 1 350 PV à chaque retour. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
-Toutes les dix vagues, les attaques des mini-boss et du Chronophage gagnent 20 % de leurs dégâts de départ. Par exemple, la dernière phase du Chronophage inflige 30 dégâts à la vague 10, 36 à la vague 20 et 618 à la vague 990. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+Toutes les dix vagues, les attaques des mini-boss et du Mammouth alpha gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -250,7 +252,7 @@ Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit im
 
 #### La Foreuse titan
 
-[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Boss (démo)**. Elle a alors 1 200 PV. Pour sa version de la vague 15, ouvrez la console avec **C** en mode Normal, entrez **15** dans **Vague**, puis cliquez sur **Aller à la vague**. Pour revoir le Colosse, choisissez la vague **5**.
+[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. Pour sa version de la vague 15, ouvrez la console avec **C** en mode Normal, entrez **15** dans **Vague**, puis cliquez sur **Aller à la vague**. Pour revoir le Colosse, choisissez la vague **5**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
@@ -278,7 +280,7 @@ Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger,
 
 ### Armes et récompenses spéciales
 
-Chaque partie commence avec l’épée. En Normal, un mini-boss et le Chronophage alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Chaque partie commence avec l’épée. En Normal, un mini-boss et le Mammouth alpha alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
 Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
 
@@ -434,7 +436,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
-- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
+- **Boss.** Lancez Foreuse (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
 
 ### Avec les outils déjà disponibles

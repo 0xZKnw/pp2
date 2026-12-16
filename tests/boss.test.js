@@ -208,47 +208,16 @@ test("le cadrage de la transformation montre le colosse puis rend la caméra au 
   }
 });
 
-test("Les trois attaques du Chronophage se verrouillent avant l’impact et restent esquivables", () => {
-  // Compare une cible immobile et une esquive à la vitesse de marche dans chaque phase.
-  const source = readFileSync("js/boss.js", "utf8") + "\n" + readFileSync("js/chronophage.js", "utf8");
-  const jeu = runInNewContext(source + "\n({ preparerChronophage, zonesChronophage })");
-  const dessin = { lineStyle: Object, lineBetween: Object, strokeCircle: Object, fillStyle: Object, fillCircle: Object };
-  for (const phase of [1, 2, 3]) {
-    const boss = { phase, cycle: 0, dessin, x: 0, y: 0 };
-    for (const [type, x, y] of [["aiguilles", 200, 55], ["cadran", 200, 95], ["anneau", 270, 0]]) {
-      const joueur = { x: 200, y: 0 };
-      jeu.preparerChronophage(boss, joueur);
-      assert.equal(boss.attaque.type, type);
-      assert.ok(Math.hypot(x - 200, y) < 240 * boss.attaque.duree / 1000);
-      assert.ok(jeu.zonesChronophage(boss, joueur, true));
-      assert.ok(!jeu.zonesChronophage(boss, { x, y }, true));
-    }
+test("L’Alpha charge au-delà de 500 pixels et n’appelle aucun renfort dans son cycle", () => {
+  // Contrôle la priorité de distance pour chaque position du cycle.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const choisir = runInNewContext(source + "\nchoisirCoupAlpha");
+  for (let cycle = 0; cycle < 6; cycle++) {
+    assert.equal(choisir({ cycle }, 501), "charge");
+    assert.notEqual(choisir({ cycle }, 300), "appel");
   }
-});
-
-test("les trois phases du Chronophage gagnent des dégâts jusqu’à la vague 990", () => {
-  // Fait tomber une attaque sur un joueur immobile avec et sans Bastion.
-  const source = ["ennemis", "boss", "chronophage"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
-  const jeu = runInNewContext(source + `
-    dessinerBarreBoss = dessinerOmbreBoss = noteBoss = Object;
-    ({ preparerChronophage, avancerChronophage })`);
-  for (const [numero, impacts] of [[10, [22, 26, 30]], [20, [26, 31, 36]], [990, [453, 536, 618]]]) {
-    for (const phase of [1, 2, 3]) {
-      for (const bastion of [0, 1]) {
-        const joueur = { x: 200, y: 0, pv: 1000, prochainDegat: 0 };
-        const scene = { joueur, vague: { numero, boss: true }, competences: { Bastion: bastion } };
-        const cible = {
-          x: 0, y: 0, phase, cycle: 0, age: 0, pvMax: 3, pv: 4 - phase,
-          sprite: { setFrame: Object, clearTint: Object, setPosition: Object },
-          dessin: { lineStyle: Object, lineBetween: Object },
-        };
-        jeu.preparerChronophage(cible, joueur);
-        assert.ok(jeu.avancerChronophage(scene, cible, cible.attaque.duree, 1000));
-        const brut = impacts[phase - 1];
-        assert.equal(1000 - joueur.pv, bastion ? Math.ceil(brut / 2) : brut);
-      }
-    }
-  }
+  assert.equal(choisir({ cycle: 0 }, 500), "saut");
+  assert.equal(choisir({ cycle: 0 }, 150), "defenses");
 });
 
 test("le Colosse frappe plus fort à chaque retour, dès la vague 15", () => {
@@ -260,4 +229,132 @@ test("le Colosse frappe plus fort à chaque retour, dès la vague 15", () => {
     avancer(scene, { attaque }, boss.dureesAttaqueBoss({}, "punch").actif / 4, 1000);
     assert.equal(1000 - joueur.pv, degats);
   }
+});
+
+test("Le souffle de glace reste dans le cône annoncé et progresse depuis la trompe", () => {
+  // Vérifie la portée, les flancs et une visée verticale.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const dedans = runInNewContext(source + "\ndansSouffleAlpha");
+  const a = { x: 10, y: 20, angle: 0 };
+  assert.equal(dedans({ x: 210, y: 20 }, a, 100), false);
+  assert.equal(dedans({ x: 210, y: 20 }, a, 540), true);
+  assert.equal(dedans({ x: 210, y: 115 }, a, 540), false);
+  assert.equal(dedans({ x: 210, y: -75 }, a, 540), false);
+  assert.equal(dedans({ x: -10, y: 20 }, a, 540), false);
+  a.angle = Math.PI / 2;
+  assert.equal(dedans({ x: 10, y: 300 }, a, 540), true);
+});
+
+test("Le saut et le souffle de l’Alpha ont une durée bornée", () => {
+  // Prépare chaque coup avec les mêmes durées que dans le jeu.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const viser = runInNewContext(source + "\nviserAlpha", { RUEE_DISTANCE: 640, noteBoss() {} });
+  const scene = { joueur: { x: 300, y: 0 }, ennemis: [{}] };
+  const boss = { x: 0, y: 0, cycle: 0, sprite: { setFlipX() {} } };
+  viser(scene, boss);
+  assert.equal(boss.attaque.type, "saut");
+  assert.equal(boss.attaque.duree, 1080);
+  viser(scene, boss);
+  assert.equal(boss.attaque.type, "glace");
+  assert.equal(boss.attaque.duree, 2270);
+});
+
+test("La trompe conserve sa longueur quand elle se déroule et frémit", () => {
+  // Mesure la longueur le long de la courbe pendant les deux phases.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const courbe = runInNewContext(source + "\ncourbeTrompeAlpha");
+  for (const levee of [0, 0.25, 0.5, 0.75, 1]) {
+    const points = courbe({ x: 0, y: 0, age: 1300 }, { inclinaison: -1.5 }, levee, levee === 1 ? 0.14 : 0);
+    let longueur = 0;
+    for (let i = 1; i < points.length; i++) {
+      longueur += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    assert.ok(Math.abs(longueur - 29 * 2.5) < 0.001);
+  }
+});
+
+test("La caméra cadre les charges de l’Alpha comme celles de la Foreuse", () => {
+  // Compare les décalages au cours de la même traversée diagonale.
+  const cadrer = runInNewContext(sourceBoss + "\ncadrerBoss");
+  function trajet(mammouthAlpha) {
+    // Reproduit les positions successives des deux boss sur un écran étroit.
+    const camera = { followOffset: { x: 0, y: 0 }, setFollowOffset(x, y) {
+      // Mémorise le cadrage pour l’image suivante.
+      this.followOffset = { x, y };
+    } };
+    const scene = { cameras: { main: camera }, scale: { width: 720, height: 480 },
+      joueur: { x: 0, y: 0 }, boss: { mammouthAlpha, etat: "attaque" } };
+    return [-500, -250, 0, 250, 500].map(position => {
+      // Déplace le boss en diagonale.
+      scene.boss.x = position;
+      scene.boss.y = position;
+      cadrer(scene, 16);
+      return camera.followOffset;
+    });
+  }
+  assert.deepEqual(trajet(true), trajet(false));
+});
+
+test("Le givre peut toucher à nouveau après 800 ms uniquement dans le cône", () => {
+  // Contrôle une sortie et un retour dans le souffle.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const toucher = runInNewContext(source + "\ndegatsSouffleAlpha", {
+    degatsBoss: (_, base) => base, infligerDegatsJoueur: (joueur, degats) => joueur.pv -= degats
+  });
+  const scene = { joueur: { x: 200, y: 0, pv: 100, prochainDegat: 0 } };
+  const jet = { x: 0, y: 0, angle: 0 };
+  assert.ok(toucher(scene, jet, 400, 1000));
+  assert.ok(!toucher(scene, jet, 400, 1799));
+  scene.joueur.y = 140;
+  assert.ok(!toucher(scene, jet, 400, 1800));
+  scene.joueur.y = 0;
+  assert.ok(toucher(scene, jet, 400, 1850));
+  assert.equal(scene.joueur.pv, 52);
+});
+
+test("Les cinq ondes touchent sur chaque axe et laissent cinq passages", () => {
+  // Simule une grande avancée en une seule image pour contrôler les collisions.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const jeu = runInNewContext(source + "\n({ directionsAlpha, avancerOndesAlpha })", {
+    blesserParForeuse: () => true
+  });
+  const crete = { setPosition() { return this; }, setRotation() {}, setFrame() {}, setAlpha() {} };
+  const cretes = { list: Array(5).fill(crete), setVisible() {} };
+  for (let i = 0; i < 10; i++) {
+    const cap = i * Math.PI / 5;
+    const joueur = { x: 240 * Math.cos(cap), y: 240 * Math.sin(cap) };
+    const ondes = { x: 0, y: 0, distance: 180, directions: jeu.directionsAlpha(0) };
+    assert.equal(ondes.directions.length, 5);
+    assert.equal(jeu.avancerOndesAlpha({ joueur }, { cretes, ondes }, 320, 1000), i % 2 === 0);
+  }
+});
+
+test("L’Alpha tourne par le trajet le plus court entre les huit orientations", () => {
+  // Un demi-tour prend quatre poses et le passage par la face ne fait pas de détour.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const pas = runInNewContext(source + "\npasDirectionAlpha");
+  for (let depart = 0; depart < 8; depart++) {
+    for (let cible = 0; cible < 8; cible++) {
+      let direction = depart;
+      const ecart = Math.abs(depart - cible);
+      for (let i = 0; i < Math.min(ecart, 8 - ecart); i++) {
+        const suivant = pas(direction, cible);
+        assert.ok([1, 7].includes(Math.abs(suivant - direction)));
+        direction = suivant;
+      }
+      assert.equal(direction, cible);
+    }
+  }
+});
+
+test("La charge du mammouth touche sur les flancs sans élargir la ruée de la Foreuse", () => {
+  // Contrôle le cas observé en jeu à 87 pixels du centre et les deux bords du couloir.
+  const source = ["foreuse", "mammouth-alpha"].map(n => readFileSync("js/" + n + ".js", "utf8")).join("\n");
+  const jeu = runInNewContext(source + "\n({ viserAlpha, joueurDansRuee })", { noteBoss() {} });
+  const boss = { x: 0, y: 0, cycle: 2 };
+  jeu.viserAlpha({ joueur: { x: 340, y: 0 } }, boss);
+  for (const y of [-105, -87, 0, 87, 105, 106]) {
+    assert.equal(jeu.joueurDansRuee({ x: 340, y }, boss.attaque, 200, 400), Math.abs(y) <= 105);
+  }
+  assert.equal(jeu.joueurDansRuee({ x: 340, y: 87 }, { angle: 0, departX: 0, departY: 0 }, 200, 400), false);
 });

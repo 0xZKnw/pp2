@@ -504,7 +504,7 @@ function joueurDansRuee(joueur, attaque, debut, fin) {
   const dy = joueur.y - attaque.departY;
   const avance = dx * Math.cos(attaque.angle) + dy * Math.sin(attaque.angle);
   const ecart = Math.abs(dy * Math.cos(attaque.angle) - dx * Math.sin(attaque.angle));
-  return ecart <= RUEE_DEMI_LARGEUR && avance >= Math.max(0, debut) && avance <= fin;
+  return ecart <= (attaque.demiLargeur ?? RUEE_DEMI_LARGEUR) && avance >= Math.max(0, debut) && avance <= fin;
 }
 
 function avancerRueeForeuse(scene, boss, avant, temps) {
@@ -671,16 +671,17 @@ function dessinerCouloirRuee(boss, progression) {
   const { attaque, dessin } = boss;
   const dx = Math.cos(attaque.angle);
   const dy = Math.sin(attaque.angle);
-  const longueur = RUEE_DISTANCE + RUEE_POINTE;
+  const largeur = attaque.demiLargeur ?? RUEE_DEMI_LARGEUR;
+  const longueur = (attaque.distanceCharge ?? RUEE_DISTANCE) + RUEE_POINTE;
   const x = attaque.departX;
   const y = attaque.departY;
   const finX = x + dx * longueur;
   const finY = y + dy * longueur;
-  const bordX = dy * RUEE_DEMI_LARGEUR;
-  const bordY = dx * RUEE_DEMI_LARGEUR;
-  dessin.lineStyle(2 * RUEE_DEMI_LARGEUR, 0xff8a3c, 0.13);
+  const bordX = dy * largeur;
+  const bordY = dx * largeur;
+  dessin.lineStyle(2 * largeur, 0xff8a3c, 0.13);
   dessin.lineBetween(x, y, finX, finY);
-  dessin.lineStyle(2 * RUEE_DEMI_LARGEUR, 0xff5a2a, 0.22);
+  dessin.lineStyle(2 * largeur, 0xff5a2a, 0.22);
   dessin.lineBetween(x, y, x + dx * longueur * progression, y + dy * longueur * progression);
   dessin.lineStyle(3, 0xffc568, 0.95);
   dessin.lineBetween(x - bordX, y + bordY, finX - bordX, finY + bordY);
