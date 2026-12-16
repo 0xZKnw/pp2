@@ -186,8 +186,11 @@ function afficherBanniereVictoire(scene) {
   // Affiche un court bandeau de victoire au centre de l’écran.
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
+  let message = "COLOSSE VAINCU !";
+  if (scene.boss?.chronophage) message = "CHRONOPHAGE VAINCU !";
+  if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  const titre = scene.add.text(0, 0, scene.boss?.chronophage ? "CHRONOPHAGE VAINCU !" : "COLOSSE VAINCU !", {
+  const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -278,7 +281,9 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  const titre = boss.chronophage ? "Chronophage" : "Colosse de cuivre";
+  let titre = "Colosse de cuivre";
+  if (boss.chronophage) titre = "Chronophage";
+  if (boss.foreuse) titre = "Foreuse titan";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -389,9 +394,11 @@ function encaisserCoupBoss(scene, boss, degats) {
 }
 
 function demarrerBoss(scene) {
-  // Lance le duel de fin de monde ou fait arriver le Colosse parmi les survivants.
+  // Lance le duel de fin de monde ou fait arriver un mini-boss parmi les survivants.
   if (scene.boss) return;
   if (scene.vague?.boss) return demarrerChronophage(scene);
+  // La Foreuse occupe les vagues 15, 35, 55… et laisse les autres mini-boss au Colosse.
+  if (scene.vague?.miniBoss && scene.vague.numero % 20 === 15) return demarrerForeuse(scene);
   // La démo interrompt la première vague et la reprend après la victoire.
   if (scene.vague && !scene.vague.miniBoss) {
     for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
@@ -1240,8 +1247,11 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
     if (boss.vaincuTemps >= BOSS_DUREE_EMBALLEMENT) faireExploserBoss(scene, boss);
     return;
   }
-  if (boss.vaincuTemps < BOSS_FIN_SEQUENCE) return;
-  // Fin de la séquence : libère les dessins et rend la main aux apparitions normales.
+  if (boss.vaincuTemps >= BOSS_FIN_SEQUENCE) terminerBoss(scene, boss);
+}
+
+function terminerBoss(scene, boss) {
+  // Libère les dessins, offre la récompense et rend la main aux apparitions normales.
   for (const nom of ["sprite", "dessin", "bras", "poing", "ombre", "hud"]) {
     if (boss[nom]) {
       boss[nom].destroy();
@@ -1262,6 +1272,7 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
   if (boss.chronophage && boss.etat !== "vaincu") return avancerChronophage(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);

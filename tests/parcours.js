@@ -524,6 +524,27 @@ async function prendreRecompenseBoss() {
   await verifier("partieTest.scene.isActive() && !partieTest.lots.length");
 }
 
+async function verifierForeuse() {
+  // Suit l’entrée de la Foreuse, sa plongée, sa surchauffe et sa mort dans la vraie page.
+  await lire("retirerEnnemisSansXp(partieTest); partieTest.invincible = true; commencerVague(partieTest, 15); true");
+  await verifier('partieTest.boss?.foreuse && partieTest.boss.etape === "approche" && partieTest.boss.sousTerre');
+  await verifier('partieTest.boss.etape === "dressee" && partieTest.boss.sprite.visible && partieTest.boss.sprite.isCropped');
+  assert.ok(await lire('sonsCombat.foreuseJaillit.currentTime > 0 && !sonsCombat.foreuseJaillit.error'));
+  await verifier('partieTest.boss.etat === "attaque" && partieTest.boss.attaque.type === "ruee"');
+  assert.deepEqual(await lire("[partieTest.boss.pvMax, partieTest.boss.hudNom.text, partieTest.boss.sprite.isCropped]"), [2100, "FOREUSE TITAN", false]);
+  await verifier('partieTest.boss.attaque?.phase === "poursuite"');
+  assert.equal(await lire("const pvForeuse = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 500, partieTest); pvForeuse - partieTest.boss.pv"), 0);
+  await verifier("!partieTest.boss.sousTerre");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 1050, partieTest)");
+  await verifier('partieTest.boss.phase2 && partieTest.boss.etat === "attaque" && partieTest.boss.sprite.texture.key === "foreuse-surchauffe"');
+  await verifier("!partieTest.boss.sousTerre");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  await verifier("partieTest.boss.mechePlantee");
+  await prendreRecompenseBoss();
+  await verifier("partieTest.vague.numero === 16 && partieTest.ennemis.length > 0");
+  await lire("partieTest.invincible = false");
+}
+
 async function verifierDemoBoss() {
   // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
   await clic("ouvrir-boss-demo");
@@ -597,6 +618,7 @@ async function verifierDemoBoss() {
   await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
   assert.notEqual(await lire("partieTest.vague.epoque"), epoque20);
   assert.ok(await lire("partieTest.ennemis.every(e => e.espece.epoque === partieTest.vague.epoque)"));
+  await verifierForeuse();
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open && partieTest.scene.isPaused()");
   await clic("retour-menu");
@@ -1632,7 +1654,7 @@ const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--complet") ? 150000 : 90000);
+}, process.argv.includes("--complet") ? 150000 : 120000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

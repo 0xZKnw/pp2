@@ -48,6 +48,11 @@ function preload() {
   this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
   this.load.spritesheet("chronophage", "assets/images/chronophage.png", { frameWidth: 160, frameHeight: 160 });
+  for (const suffixe of ["", "-surchauffe"]) {
+    this.load.spritesheet("foreuse" + suffixe, "assets/images/foreuse" + suffixe + ".png", { frameWidth: 176, frameHeight: 176 });
+    this.load.spritesheet("foret" + suffixe, "assets/images/foret" + suffixe + ".png", { frameWidth: 48, frameHeight: 48 });
+  }
+  this.load.spritesheet("meche-foreuse-surchauffe", "assets/images/meche-foreuse-surchauffe.png", { frameWidth: 96, frameHeight: 96 });
   for (const type of bestiaire) {
     if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);

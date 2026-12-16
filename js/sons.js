@@ -17,6 +17,16 @@ const sonsCombat = {
   acier: document.getElementById("combat-acier"),
   lame: document.getElementById("combat-lame"),
   boss: document.getElementById("combat-boss"),
+  foreuseApproche: document.getElementById("foreuse-approche"),
+  foreuseJaillit: document.getElementById("foreuse-jaillit"),
+  foreuseCorne: document.getElementById("foreuse-corne"),
+  foreuseChoc: document.getElementById("foreuse-choc"),
+  foreuseRegime: document.getElementById("foreuse-regime"),
+  foreuseRuee: document.getElementById("foreuse-ruee"),
+  foreusePlonge: document.getElementById("foreuse-plonge"),
+  foreuseTir: document.getElementById("foreuse-tir"),
+  foreusePanne: document.getElementById("foreuse-panne"),
+  foreusePlantee: document.getElementById("foreuse-plantee"),
 };
 
 function preparerParadoxe(scene) {
@@ -50,7 +60,7 @@ function preparerSonsCombat(scene) {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
     if (!son.volume || scene.time.now < (prochain[nom] ?? 0)) return;
-    prochain[nom] = scene.time.now + delais[nom];
+    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour tous les sons de la Foreuse.
     jouerSon(son);
   };
   scene.events.once("shutdown", () => {
