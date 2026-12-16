@@ -59,7 +59,9 @@ function preload() {
     this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
   }
   this.load.spritesheet("joueur-bras", "assets/images/joueur-bras.png", { frameWidth: 44, frameHeight: 44 });
-  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 76, frameHeight: 13 });
+  this.load.spritesheet("joueur-second-bras", "assets/images/joueur-second-bras.png", { frameWidth: 44, frameHeight: 44 });
+  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 65, frameHeight: 116 });
+  this.load.spritesheet("grande-entaille", "assets/images/grande-entaille.png", { frameWidth: 76, frameHeight: 152 });
 }
 
 function retirerToilesIllisibles() {
@@ -282,6 +284,7 @@ function declencherMort(scene) {
   }
   scene.epee.setVisible(false);
   scene.bras.setVisible(false);
+  scene.secondBras.setVisible(false);
   scene.corpsJoueur.setVisible(false);
   if (scene.lameJumelle) scene.lameJumelle.setVisible(false);
   const voile = scene.add.rectangle(joueur.x, joueur.y, camera.width * 2, camera.height * 2, 0x100b32)
