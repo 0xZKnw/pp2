@@ -1,10 +1,11 @@
-// Ligne de chaque vue dans les planches et position de l’épaule à l’écran, depuis le centre du personnage.
+// Ligne de chaque vue dans les planches et position des épaules à l’écran, depuis le centre du personnage.
+// La première épaule porte le bras mécanique, « second » porte le bras en tissu.
 const vuesCorps = {
-  "bas": { ligne: 0, x: 11, y: -4, derriere: false },
-  "bas-cote": { ligne: 1, x: 9, y: -5, derriere: false },
-  "cote": { ligne: 2, x: 5, y: -5, derriere: true },
-  "haut-cote": { ligne: 3, x: -6, y: -5, derriere: true },
-  "haut": { ligne: 4, x: -12, y: -4, derriere: true },
+  "bas": { ligne: 0, x: 11, y: -4, second: { x: -11, y: -4, derriere: false } },
+  "bas-cote": { ligne: 1, x: 9, y: -5, second: { x: -7, y: -4, derriere: false } },
+  "cote": { ligne: 2, x: 5, y: -5, second: { x: 3, y: -4, derriere: false } },
+  "haut-cote": { ligne: 3, x: -6, y: -5, second: { x: 7, y: -5, derriere: false } },
+  "haut": { ligne: 4, x: -12, y: -4, second: { x: 12, y: -4, derriere: true } },
 };
 
 // Les huit directions, dans le sens des aiguilles d’une montre à partir de la droite.

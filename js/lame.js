@@ -1,40 +1,42 @@
 const dureeMoulinet = 240; // En millisecondes, au début du troisième coup.
-const dureeImageEntaille = 30; // En millisecondes. Une entaille compte 8 images.
+const dureeImageEntaille = 35; // En millisecondes. Une entaille compte 8 images.
 const longueurBras = 28;
-const pasBras = Math.PI / 12; // La planche du bras contient 24 angles.
+const pasBras = Math.PI / 12; // Les planches des bras contiennent 24 angles.
+const ecartMains = 7.5; // Distance entre les deux mains, en pixels du dessin de l’épée.
 
-// Départ en millisecondes, distances en pixels et angle en degrés par rapport à la visée.
-const entaillesSimples = [
-  { depart: 120, distance: 56, decalage: -8, angle: 72, taille: 1.8 },
-  { depart: 175, distance: 86, decalage: 0, angle: 78, taille: 2.3 },
-  { depart: 230, distance: 114, decalage: 8, angle: 84, taille: 1.8 },
-];
-const entaillesFinales = [
-  { depart: 190, distance: 52, decalage: -10, angle: 72, taille: 2.3 },
-  { depart: 220, distance: 84, decalage: 0, angle: 78, taille: 3 },
-  { depart: 250, distance: 114, decalage: 10, angle: 84, taille: 2.3 },
-];
-const combo = [entaillesSimples, entaillesSimples, entaillesFinales];
+// Le départ est en millisecondes depuis le début du coup. Le dernier attend la fin du moulinet.
+const petiteEntaille = { image: "entaille", depart: 140 };
+const grandeEntaille = { image: "grande-entaille", depart: 200 };
+const combo = [petiteEntaille, petiteEntaille, grandeEntaille];
 
 function creerLame(scene) {
   // Prépare les images que terminerImage positionne après la marche et le calcul de la posture.
   creerCorps(scene);
   scene.bras = scene.add.image(0, 0, "joueur-bras", 0).setScale(2);
+  scene.secondBras = scene.add.image(0, 0, "joueur-second-bras", 0).setScale(2);
   scene.entailles = [];
-  for (let i = 0; i < 6; i++) {
-    // Les trois dernières accompagnent la Lame jumelle, derrière le joueur.
-    scene.entailles.push(scene.add.image(0, 0, "entaille", 0).setDepth(3).setVisible(false));
+  for (let i = 0; i < 2; i++) {
+    // La seconde accompagne la Lame jumelle, derrière le joueur.
+    const entaille = scene.add.image(0, 0, "entaille", 0).setDepth(3).setVisible(false);
+    // Le milieu du bord gauche est le centre de l’arc. Il se pose sur le joueur.
+    scene.entailles.push(entaille.setOrigin(0, 0.5));
   }
+}
+
+function positionEpaule(scene, posture, epaule) {
+  // Suit l’épaule quand le corps se penche, avance ou se retourne.
+  const cote = posture.retourne ? -1 : 1;
+  return {
+    x: scene.joueur.x + posture.elanX + cote * epaule.x + 2 * decalageLigne(posture, 22),
+    y: scene.joueur.y + posture.elanY + epaule.y + 2 * posture.teteY,
+  };
 }
 
 function positionLame(scene, posture) {
   // Calcule la même épaule et la même poignée pour le dessin et la détection des coups.
-  const epaule = vuesCorps[posture.vue];
-  const cote = posture.retourne ? -1 : 1;
+  const { x: brasX, y: brasY } = positionEpaule(scene, posture, vuesCorps[posture.vue]);
   const numero = Math.round(posture.angleBras / pasBras);
   const angleBras = numero * pasBras;
-  const brasX = scene.joueur.x + posture.elanX + cote * epaule.x + 2 * decalageLigne(posture, 22);
-  const brasY = scene.joueur.y + posture.elanY + epaule.y + 2 * posture.teteY;
   return {
     numero, brasX, brasY,
     x: brasX + longueurBras * Math.cos(angleBras),
@@ -50,31 +52,55 @@ function tenirLame(scene, posture) {
   const position = positionLame(scene, posture);
   scene.bras.setFrame(Phaser.Math.Wrap(position.numero, 0, 24));
   scene.bras.setPosition(position.brasX, position.brasY);
-  const epaule = vuesCorps[posture.vue];
 
   // Le tranchant blanc passe toujours en premier, dans les deux sens de frappe.
   epee.setFlipY(scene.sensCoup < 0).setRotation(posture.angleLame);
   epee.setPosition(position.x, position.y);
   const hauteur = Math.sin(posture.angleLame);
   epee.setDepth(hauteur < -0.5 ? -1 : 2);
-  // De profil et de dos, le corps cache le haut du bras, mais la lame reste devant les ennemis.
-  scene.bras.setDepth(epaule.derriere || hauteur < -0.5 ? -1 : 2);
+  scene.bras.setDepth(epee.depth + 0.1);
+  // De dos, le personnage tient l’épée devant lui. Son corps cache donc la poignée et les mains.
+  const deDos = posture.vue === "haut" || posture.vue === "haut-cote";
+  scene.corpsJoueur.setDepth(deDos && epee.depth === 2 ? 2.2 : 0);
+  placerSecondBras(scene, posture);
   if (scene.lameJumelle) {
     scene.lameJumelle.setFlipY(epee.flipY).setRotation(posture.angleLame + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - epee.x, 2 * joueur.y - epee.y).setDepth(hauteur > 0.5 ? -1 : 2);
   }
 }
 
+function placerSecondBras(scene, posture) {
+  // Relie la seconde épaule au bout de la poignée, derrière la main mécanique.
+  const epee = scene.epee;
+  const epaule = vuesCorps[posture.vue].second;
+  const depart = positionEpaule(scene, posture, epaule);
+  const recul = ecartMains * epee.scaleX;
+  const mainX = epee.x - recul * Math.cos(posture.angleLame);
+  const mainY = epee.y - recul * Math.sin(posture.angleLame);
+  const dx = mainX - depart.x;
+  const dy = mainY - depart.y;
+
+  // Chaque ligne de la planche contient 24 angles. Le bras s’y allonge de 3 à 17 pixels, de 2 en 2.
+  const numero = Math.round(Math.atan2(dy, dx) / pasBras);
+  const ligne = Phaser.Math.Clamp(Math.round((Math.hypot(dx, dy) / 2 - 3) / 2), 0, 7);
+  const longueur = 2 * (3 + 2 * ligne);
+  scene.secondBras.setFrame(24 * ligne + Phaser.Math.Wrap(numero, 0, 24));
+  // Part de la main pour que le gant reste sur la poignée. L’arrondi se perd dans la veste.
+  scene.secondBras.setPosition(mainX - longueur * Math.cos(numero * pasBras), mainY - longueur * Math.sin(numero * pasBras));
+  scene.secondBras.setDepth(epaule.derriere ? scene.bras.depth : 2.3);
+  // La planche de dash contient déjà ce bras, tendu vers l’avant.
+  scene.secondBras.setVisible(!scene.joueur.enDash);
+}
+
 function animerEntailles(scene) {
   // Choisit l’image de chaque entaille selon le temps écoulé depuis le début du coup.
-  const joueur = scene.joueur;
-  const grandeur = longueurLame(scene) / portee;
-  const sens = scene.sensCoup;
+  const reglage = combo[scene.coupCombo];
+  const numero = Math.floor((scene.tempsCoup - reglage.depart) / dureeImageEntaille);
+  // Grande lame allonge la lame mais pas le bras. L’arc reste ainsi près de la pointe.
+  const grandeur = (longueurBras + longueurLame(scene)) / (longueurBras + portee);
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
-    const reglage = combo[scene.coupCombo][i % 3];
-    const jumelle = i >= 3;
-    const numero = Math.floor((scene.tempsCoup - reglage.depart) / dureeImageEntaille);
+    const jumelle = i === 1;
     if (numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
@@ -84,14 +110,11 @@ function animerEntailles(scene) {
       // Une entaille ouverte garde sa direction, même si l’ennemi le plus proche change.
       entaille.direction = scene.visee + (jumelle ? Math.PI : 0);
     }
-    const dx = Math.cos(entaille.direction);
-    const dy = Math.sin(entaille.direction);
-    const distance = reglage.distance * grandeur;
-    const decalage = sens * reglage.decalage * grandeur;
-    entaille.setPosition(joueur.x + distance * dx - decalage * dy, joueur.y + distance * dy + decalage * dx);
-    entaille.setRotation(entaille.direction + sens * reglage.angle * Math.PI / 180);
-    entaille.setScale(reglage.taille * grandeur);
+    entaille.setPosition(scene.joueur.x, scene.joueur.y).setRotation(entaille.direction);
+    // L’arc est dessiné de haut en bas. Il se retourne quand la lame frappe dans l’autre sens.
+    entaille.setFlipY(scene.sensCoup < 0);
+    entaille.setScale(2 * grandeur);
     // La deuxième ligne de la planche contient les entailles rouges de la rage.
-    entaille.setFrame(numero + (scene.rage ? 8 : 0)).setVisible(true);
+    entaille.setTexture(reglage.image, numero + (scene.rage ? 8 : 0)).setVisible(true);
   }
 }

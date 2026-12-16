@@ -148,3 +148,68 @@ test("le dragon se déploie derrière la tête sans décaler le point d’impact
     }
   }
 });
+
+test("chaque contact choisit son bruitage et le RPG laisse sonner son explosion seule", () => {
+  // Compare les contacts du catalogue et les textures de projectiles au son attendu.
+  const sons = [];
+  const scene = { impacts: [], sonCombat(nom) {
+    // Conserve l’ordre des appels sans démarrer le navigateur.
+    sons.push(nom);
+  } };
+  for (const id of ["epee", "givre", "marteau", "hache", "katana", "batte", "poings", "laser", "balle", "balleRapide", "rpg"]) {
+    jeu.noterImpact(scene, { x: 0, y: 0 }, 0, id);
+  }
+  assert.deepEqual(sons, ["lame", "lame", "acier", "lame", "lame", "impact", "impact", "lame"]);
+});
+
+test("les sons de combat regroupent les contacts simultanés et respectent le silence", () => {
+  // Vérifie chaque milliseconde jusqu’au délai le plus long, y compris les huit limites.
+  const sourceSons = readFileSync("js/sons.js", "utf8");
+  const code = sourceSons.slice(sourceSons.indexOf("function preparerSonsCombat"), sourceSons.indexOf("const volumeMusique"));
+  const sonsCombat = {};
+  const lectures = [];
+  const preparer = runInNewContext(code + "\npreparerSonsCombat", { sonsCombat, jouerSon(son) {
+    // Compte les départs de lecture pour chaque effet.
+    lectures.push(son);
+  } });
+  for (const [nom, limite] of Object.entries({ impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300 })) {
+    sonsCombat[nom] = { volume: 0 };
+    for (let delai = 0; delai <= 300; delai++) {
+      const scene = { time: { now: 0 }, events: { once: Object } };
+      preparer(scene);
+      lectures.length = 0;
+      sonsCombat[nom].volume = 0;
+      scene.sonCombat(nom);
+      assert.equal(lectures.length, 0);
+      sonsCombat[nom].volume = 0.45;
+      scene.sonCombat(nom);
+      scene.time.now = delai;
+      scene.sonCombat(nom);
+      assert.equal(lectures.length, delai < limite ? 1 : 2);
+    }
+  }
+});
+
+test("une salve sonne au départ même sans cible et sans doubler les tirs bonus", () => {
+  // Essaie toutes les combinaisons de projectiles supplémentaires des deux armes.
+  const armes = runInNewContext(source + readFileSync("js/epee.js", "utf8") +
+    "\n({ tirerSalve, pistolet, mitraillette })");
+  for (const arme of [armes.pistolet, armes.mitraillette]) {
+    const pistolet = arme === armes.pistolet;
+    const bonus = pistolet ? ["Double détente", "Tir arrière", "Rosace"] : ["Tir croisé", "Saturation"];
+    for (let masque = 0; masque < 2 ** bonus.length; masque++) {
+      const sons = [];
+      const scene = {
+        joueur: { x: 0, y: 0 }, tirsAllies: [], competences: {}, salvesSaturation: 9,
+        add: { image: () => ({ setRotation: () => ({}) }) },
+        sonCombat(nom) {
+          // Relève le nombre de balles déjà parties au moment du son.
+          sons.push([nom, scene.tirsAllies.length]);
+        },
+      };
+      for (let i = 0; i < bonus.length; i++) scene.competences[bonus[i]] = masque & (1 << i);
+      armes.tirerSalve(scene, arme, 1);
+      assert.deepEqual(sons, [[pistolet ? "balle" : "rafale", 1]]);
+    }
+  }
+});

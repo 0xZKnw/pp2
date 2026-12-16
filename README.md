@@ -65,7 +65,13 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les chances utilisées dans `armes/progression.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer` et `bossDemo` à la scène de jeu.
 3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
-4. La caméra suit le joueur. La prairie est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
+4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
+
+### Cartes du mode Normal
+
+[cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
+
+Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour essayer les six cartes, ouvrez la console avec **C** et passez aux vagues 1 à 6. Le mode Enfer et la démo du boss gardent la prairie.
 
 ### Une image de jeu, étape par étape
 
@@ -98,6 +104,8 @@ Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du d
 
 À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
+Les sons de départ du pistolet et de la mitraillette utilisent deux extraits de [Gunshots de kurt](https://opengameart.org/content/gunshots), sous licence CC0, recoupés et mixés pour le jeu.
+
 Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-dash-sans-bras.png), rangée comme les deux autres. `postureDash` dans [js/corps.js](js/corps.js) tourne le corps dans le sens du dash, alors que le bras et l’épée continuent leur coup. Un dash de base dure seulement 120 millisecondes. Pour le rendre visible, `laisserSilhouette` dépose tous les 30 pixels environ une copie du corps qui s’efface en 250 millisecondes. `actualiserDash` lance [le bruitage](assets/audio/dash.wav) au départ, au volume du curseur Bruitages.
 
 ### Où modifier le dessin d’une arme ?
@@ -108,19 +116,22 @@ Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L
 
 ### Comment fonctionne l’épée
 
-Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin, sous la main mécanique. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
 `animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, le jeu recalcule la position de la poignée et de la pointe toutes les 3 ms au maximum, et toutes les 1 ms au troisième coup. Phaser vérifie si chaque segment traverse la zone de la cible.
 
-[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et son bras mécanique ont des images séparées.
+[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et ses deux bras ont des images séparées.
 
 1. `choisirPosture` lit le temps écoulé dans le coup et choisit la pose : la direction du corps, l’image des jambes, la position de la tête et l’élan vers l’ennemi.
 2. `dessinerCorps` recopie le personnage ligne par ligne. La tête se décale de quelques pixels, les pieds restent au sol et les lignes du milieu suivent. Le personnage penche ainsi sans devenir flou.
 3. `tenirLame` place [le bras](assets/images/joueur-bras.png) sur l’épaule, choisit parmi ses 24 angles celui qui vise l’ennemi, puis pose l’épée dans la main.
+4. `placerSecondBras` tend [le bras en tissu](assets/images/joueur-second-bras.png) vers le bout de la poignée. Chaque colonne de la planche correspond à un angle et chaque ligne à une longueur. Par exemple, si la main est à 22 pixels de l’épaule à l’écran, le jeu prend la ligne du bras de 11 pixels, car les dessins sont agrandis deux fois.
 
-Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Chaque coup ouvre [trois entailles](assets/images/entaille.png), plus grandes au troisième.
+Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Les deux premiers coups ouvrent [une entaille en croissant](assets/images/entaille.png). Le troisième en ouvre [une plus grande](assets/images/grande-entaille.png).
 
-`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur départ, leur distance, leur angle ou leur taille dans `entaillesSimples` et `entaillesFinales`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
+Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche de dash contient déjà le bras en tissu, tendu vers l’avant, et `placerSecondBras` cache alors l’autre. Pour rapprocher ou écarter les mains, change `ecartMains` dans [js/lame.js](js/lame.js).
+
+`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur image ou leur départ dans `petiteEntaille` et `grandeEntaille`, ou leur vitesse avec `dureeImageEntaille`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
 
 Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
 

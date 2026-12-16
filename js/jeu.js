@@ -31,6 +31,7 @@ function preload() {
     "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
   ];
+  for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const arme of catalogueArmes) images.push(arme.id);
   for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
 
@@ -58,7 +59,9 @@ function preload() {
     this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
   }
   this.load.spritesheet("joueur-bras", "assets/images/joueur-bras.png", { frameWidth: 44, frameHeight: 44 });
-  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 76, frameHeight: 13 });
+  this.load.spritesheet("joueur-second-bras", "assets/images/joueur-second-bras.png", { frameWidth: 44, frameHeight: 44 });
+  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 65, frameHeight: 116 });
+  this.load.spritesheet("grande-entaille", "assets/images/grande-entaille.png", { frameWidth: 76, frameHeight: 152 });
 }
 
 function retirerToilesIllisibles() {
@@ -87,6 +90,8 @@ function create(options) {
   this.estMort = false;
   this.tempsSurvie = 0;
   this.totalEliminations = 0;
+  preparerSonsCombat(this);
+  preparerParadoxe(this);
   preparerJoueur(this);
   preparerCompetences(this);
   preparerActives(this);
@@ -94,6 +99,7 @@ function create(options) {
   creerMarche(this);
   creerLame(this);
   preparerEnnemis(this, options.enfer);
+  preparerCartes(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -195,6 +201,7 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.cartes && !this.estMort) avancerCartes(this, delta);
   this.etincelles.clear();
   if (!this.estMort && !this.rembobinage) {
     this.trace.clear();
@@ -238,6 +245,7 @@ function declencherMort(scene) {
   // Arrête le combat et le chronomètre, mais laisse Phaser animer la chute.
   if (scene.estMort) return;
   scene.estMort = true;
+  sonParadoxe.pause();
   const joueur = scene.joueur;
   joueur.anims.stop();
   // Le zoom sur la chute ne doit pas figer une frappe ou un tir devant le personnage.
@@ -276,6 +284,7 @@ function declencherMort(scene) {
   }
   scene.epee.setVisible(false);
   scene.bras.setVisible(false);
+  scene.secondBras.setVisible(false);
   scene.corpsJoueur.setVisible(false);
   if (scene.lameJumelle) scene.lameJumelle.setVisible(false);
   const voile = scene.add.rectangle(joueur.x, joueur.y, camera.width * 2, camera.height * 2, 0x100b32)
@@ -335,7 +344,9 @@ function poussiereImpact(scene, x, y) {
 function annoncerVague(scene, numero) {
   // Réserve la grande annonce dorée aux multiples de dix.
   const palier = numero % 10 === 0;
-  sonVague(scene.sound.context, palier);
+  if (!scene.cartes || carteDeVague(scene.vague) === scene.cartes.epoque) {
+    sonVague(scene.sound.context, palier);
+  }
   const largeur = scene.scale.width;
   const taille = palier ? Math.min(96, Math.floor(largeur / 6)) : Math.min(56, Math.floor(largeur / 9));
   const titre = scene.add.text(largeur / 2, scene.scale.height * 0.3, "VAGUE " + numero, {

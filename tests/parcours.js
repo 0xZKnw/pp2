@@ -77,7 +77,7 @@ async function clic(id) {
 
 async function verifierEpee() {
   // Immobilise deux ennemis hors de portée et change la cible sans toucher à la souris.
-  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 51');
+  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 58');
   await lire(`partieTest.prochainSpawnEnnemi = Infinity;
     for (const ennemi of partieTest.ennemis.splice(2)) {
       ennemi.destroy();
@@ -96,7 +96,7 @@ async function verifierEpee() {
   await verifier('partieTest.epee.visible && partieTest.lameJumelle.visible');
   await lire('delete partieTest.competences["Lame jumelle"]; partieTest.lameJumelle.destroy(); partieTest.lameJumelle = null');
   // La main tient la lame à 28 pixels de l’épaule et les trois coups ouvrent leurs entailles.
-  await verifier('partieTest.corpsJoueur.visible && !partieTest.joueur.visible && partieTest.bras.visible && Math.abs(Math.hypot(partieTest.epee.x - partieTest.bras.x, partieTest.epee.y - partieTest.bras.y) - 28) < 0.001');
+  await verifier('partieTest.corpsJoueur.visible && !partieTest.joueur.visible && partieTest.bras.visible && partieTest.secondBras.visible && partieTest.secondBras.texture.key === "joueur-second-bras" && Math.abs(Math.hypot(partieTest.epee.x - partieTest.bras.x, partieTest.epee.y - partieTest.bras.y) - 28) < 0.001');
   for (const coup of [0, 1, 2]) {
     await verifier(`partieTest.coupCombo === ${coup} && partieTest.entailles.some(entaille => entaille.visible)`);
   }
@@ -143,7 +143,7 @@ async function verifierEpee() {
     // Mesure la pointe sur le dessin Phaser puis place une cible juste au bord de chaque lame.
     const jeu = partieTest;
     const scene = {
-      joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras,
+      joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras, secondBras: jeu.secondBras,
       visee: 0, faceCorps: 0, tempsCoup: 250, sensCoup: 1, coupCombo: 0, competences: {},
     };
     const cible = jeu.add.rectangle(0, 0, 16, 16);
@@ -441,9 +441,11 @@ async function verifierParametres() {
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier("document.activeElement === volumeSons");
   await appuyer("Home", "Home", 36);
-  assert.ok(await lire("sonClic.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0)"));
+  assert.ok(await lire("sonClic.volume === 0 && sonParadoxe.volume === 0 && sonPassageEpoque.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
   await appuyer("ArrowRight", "ArrowRight", 39);
-  assert.ok(await lire("sonClic.volume === 0.05 && sonSurvol.volume > 0"));
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0.05)"));
+  assert.ok(await lire("sonClic.volume === 0.05 && sonPassageEpoque.volume === 0.05 && sonSurvol.volume > 0"));
   if (await lire("document.fullscreenEnabled")) {
     await appuyer("ArrowDown", "ArrowDown", 40);
     await verifier("document.activeElement === pleinEcranMenu");
@@ -458,7 +460,7 @@ async function verifierParametres() {
   await verifierNavigationParametres();
   await appuyer("Enter", "Enter", 13);
   await verifier('!document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "false"');
-  assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonSurvol.volume === 0.35"));
+  assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonPassageEpoque.volume === 0.45 && sonSurvol.volume === 0.35"));
   await appuyer("Escape", "Escape", 27);
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
@@ -467,6 +469,7 @@ async function verifierDemoBoss() {
   // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
   await clic("ouvrir-boss-demo");
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
   assert.ok(await lire('Object.values(partieTest.vague.restants).reduce((a, b) => a + b) === partieTest.vague.total'));
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
@@ -531,6 +534,7 @@ async function verifierEnfer() {
   await verifier("sonSurvol.currentTime > 0");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   await appuyer("c", "KeyC", 67);
   assert.ok(await lire('!document.querySelector("#terminal").open'));
   await verifier("sonClic.currentTime > 0");
@@ -776,7 +780,8 @@ async function partie(nombre) {
   assert.ok(await lire("partieTest.ennemis.length === partieTest.vague.total"));
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
-  assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
+  assert.equal(await lire("partieTest.prairie.texture.key"), "sol-moderne");
+  assert.ok(await lire('epoquesCartes.every(nom => partieTest.textures.exists("sol-" + nom) && partieTest.textures.get("sol-" + nom).getSourceImage().naturalWidth === 2048)'));
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
@@ -1117,6 +1122,10 @@ async function verifierVagues() {
     assert.deepEqual(fin, ["Vague " + numero, 0, true, true, true, true, annonce]);
     assert.equal(await lire("partieTest.vague.danger"), 40 + 20 * (numero - 1));
     await verifier('!partieTest.children.getByName("annonce-vague")');
+    if (numero === 2) {
+      await verifier("sonPassageEpoque.currentTime > 0 && !sonPassageEpoque.error");
+      await verifier('partieTest.prairie.texture.key === "sol-industrie" && !partieTest.cartes.image.visible');
+    }
     assert.ok(await lire(`{
       const scene = partieTest;
       scene.tempsSurvie = scene.prochainSpawnEnnemi;
@@ -1128,6 +1137,10 @@ async function verifierVagues() {
       complete && scene.indicateurVague.textContent === "Vague ${numero + 1}" &&
         scene.children.getByName("annonce-vague")?.text === "VAGUE ${numero + 1}";
     }`));
+    if (numero === 1) {
+      await verifier('partieTest.cartes.destination === "industrie" && partieTest.cartes.image.visible');
+      assert.ok(await lire('partieTest.cartes.image.depth < partieTest.trace.depth && partieTest.cartes.toile.width === innerWidth'));
+    }
   }
 }
 
@@ -1183,16 +1196,21 @@ async function verifierProgressionArmes() {
       cibles.push(cible);
     }
     const scene = { add, ennemis: cibles, impacts: [], tweens: partieTest.tweens };
+    const sons = [];
+    scene.sonCombat = (nom) => {
+      // Vérifie que le RPG déclenche un seul son pour toute la zone.
+      sons.push(nom);
+    };
     explosionRpg(scene, cibles[0]);
     window.explosionTest = partieTest.children.list.find(o => o.texture?.key === "explosion-tank");
-    const resultat = [explosionTest.displayWidth, scene.impacts.length];
+    const resultat = [explosionTest.displayWidth, scene.impacts.length, sons];
     for (const cible of cibles) {
       resultat.push(cible.pv);
       cible.destroy();
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, 115, 115, 200]);
+  assert.deepEqual(explosion, [180, 1, ["roquette"], 115, 115, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
@@ -1237,6 +1255,7 @@ async function verifierProgressionArmes() {
     cibleFigee.pv = cibleFigee.pvMax = 100000;`);
   await appuyer("a", "KeyA", 65);
   await verifier('partieTest.tempsFige && partieTest.etatActives.text.includes("Temps figé")');
+  await verifier("!sonParadoxe.paused && sonParadoxe.currentTime > 0 && !sonParadoxe.error");
   // Place la cible après l’activation pour exclure le déplacement entre deux commandes Chrome.
   await lire("cibleFigee.setPosition(100, 0); true");
   const droite = { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 };

@@ -631,8 +631,7 @@ function verifierCoupPoingBoss(scene, attaque, temps) {
 function effetImpactSautBoss(scene, attaque) {
   // Secoue l’écran et projette poussière et vapeur quand le boss retombe.
   scene.cameras?.main?.shake(340, 0.02);
-  noteBoss(scene, 85, 0.5, 0.45, 0, "sine", 32);
-  noteBoss(scene, 55, 0.4, 0.26, 0, "square", 28);
+  scene.sonCombat?.("boss");
   animerCercle(scene, attaque.x, attaque.y, 40, attaque.rayon * 1.2, 0xffc568);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
@@ -743,7 +742,7 @@ function mettreAJourReposBoss(scene, boss, delta) {
 function impactPoingBoss(scene, attaque, temps) {
   // Synchronise le son, la poussière et le test de dégâts avec la fin de l’extension.
   scene.cameras?.main?.shake(140, 0.009);
-  noteBoss(scene, 95, 0.3, 0.4, 0, "square", 52);
+  scene.sonCombat?.("boss");
   if (typeof animerCercle === "function") {
     animerCercle(scene, attaque.x, attaque.y, 26, attaque.rayon, 0xffe6a8);
   }
@@ -1214,8 +1213,7 @@ function faireExploserBoss(scene, boss) {
     scene.cameras.main.shake(520, 0.03);
     scene.cameras.main.flash(240, 255, 224, 160);
   }
-  noteBoss(scene, 75, 0.7, 0.5, 0, "sine", 28);
-  noteBoss(scene, 150, 0.6, 0.28, 0, "sawtooth", 36);
+  scene.sonCombat?.("roquette");
   afficherBanniereVictoire(scene);
   if (boss.hud) {
     const hud = boss.hud;

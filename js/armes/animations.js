@@ -330,6 +330,11 @@ function dessinerTirs(scene) {
 
 function noterImpact(scene, cible, angle, id) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
+  if (["epee", "katana", "givre", "hache", "laser"].includes(id)) {
+    scene.sonCombat?.("lame");
+  } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
+    scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
+  }
   if (scene.impacts.length >= 32) scene.impacts.shift();
   scene.impacts.push({ x: cible.x, y: cible.y, angle, id, age: 0 });
 }
