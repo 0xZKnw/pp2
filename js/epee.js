@@ -286,7 +286,7 @@ function lancerVagues(scene) {
   // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
   const onde = scene.competences?.["Onde de choc"];
   const tempete = scene.competences?.Tempête;
-  if (!onde && !tempete) return;
+  if (scene.boss?.etat === "enrage" || (!onde && !tempete)) return;
   scene.coupsOnde++;
   if (scene.coupsOnde < 3) return;
   scene.coupsOnde = 0;
@@ -331,7 +331,8 @@ function tournerFantomes(scene, delta) {
 
 function directionEnnemiProche(scene, origine, ignorer) {
   // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
-  // La première cible admissible gagne forcément. Chaque suivante doit être strictement plus proche.
+  // Sans cible pendant le cri, les armes et les ombres attendent sans accumuler de tirs.
+  if (scene.boss?.etat === "enrage") return undefined;
   let distance = Infinity;
   let direction;
   const proches = scene.grilleHorde?.autour(origine.x, origine.y, 160);

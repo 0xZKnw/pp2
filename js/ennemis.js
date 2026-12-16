@@ -495,6 +495,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
+  if (ennemi.estBoss && ennemi.etat === "enrage") return false;
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
