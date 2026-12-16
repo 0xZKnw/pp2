@@ -872,7 +872,14 @@ async function verifierTerminal() {
   await appuyer("Enter", "Enter", 13);
   const aide = await lire('document.querySelector("#terminal output").innerText');
   assert.match(aide, /\/help/);
-  assert.match(aide, /\/give tornade/);
+  const noms = await lire('[...catalogueArmes, ...catalogue].map(carte => carte.nom.toLowerCase())');
+  const commandes = aide.split("\n").filter(ligne => ligne.startsWith("/give ") && !ligne.startsWith("/give <"));
+  assert.deepEqual(commandes.map(ligne => ligne.split("·")[0].trim().slice(6)).sort(), noms.sort());
+  assert.ok(await lire(`{
+    const sortie = document.querySelector("#terminal output");
+    sortie.scrollTop = sortie.scrollHeight;
+    sortie.scrollTop > 0 && sortie.getBoundingClientRect().bottom <= innerHeight;
+  }`));
   assert.equal(await lire('partieTest.competences.Tornade'), undefined);
   for (const nom of ["mammouths", "katana", "katana", "vitalite", "grande lame", "grande lame", "grande lame", "grande lame"]) {
     await envoyer("Input.insertText", { text: "/give " + nom });

@@ -544,7 +544,14 @@ dialog {
   font: 16px monospace;
 }
 
-#terminal output { display: block; white-space: pre-line; font-size: 18px; line-height: 1.2; }
+#terminal output {
+  display: block;
+  max-height: 50dvh;
+  overflow-y: auto;
+  white-space: pre-line;
+  font-size: 18px;
+  line-height: 1.2;
+}
 
 dialog::backdrop {
   background: #100d2bc9;
