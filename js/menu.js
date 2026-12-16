@@ -12,6 +12,7 @@ const commandes = document.getElementById("commandes");
 const retourCommandes = document.getElementById("retour-commandes");
 const pleinEcranMenu = document.getElementById("plein-ecran-menu");
 const etatEcran = pleinEcranMenu.querySelector("span");
+const degatsMenu = document.getElementById("degats-menu");
 const reinitialiser = document.getElementById("reinitialiser");
 const infini = document.getElementById("infini");
 const difficulte = document.getElementById("difficulte");
@@ -63,9 +64,34 @@ if (document.fullscreenEnabled) {
   etatEcran.textContent = "Indisponible";
 }
 
+function reglerDegats(actif) {
+  // Applique le choix aux prochains coups, l’indique sur le bouton et le mémorise.
+  affichageDegats = actif;
+  degatsMenu.setAttribute("aria-pressed", actif);
+  degatsMenu.querySelector("span").textContent = actif ? "Activé" : "Désactivé";
+  try {
+    localStorage.setItem("time-travel-degats", actif);
+  } catch {
+    // Sans stockage, le réglage reste actif jusqu’à la fermeture de la page.
+  }
+}
+
+degatsMenu.onclick = () => {
+  // Inverse le réglage, depuis le menu ou pendant une pause.
+  reglerDegats(!affichageDegats);
+};
+
+try {
+  // Le stockage contient du texte. Sans choix enregistré, les dégâts sont affichés.
+  reglerDegats(localStorage.getItem("time-travel-degats") !== "false");
+} catch {
+  // Si le navigateur refuse le stockage en local, garder l’affichage par défaut.
+}
+
 reinitialiser.onclick = () => {
-  // Restaure les volumes et le mode fenêtré.
+  // Restaure les volumes, l’affichage des dégâts et le mode fenêtré.
   reinitialiserVolumes();
+  reglerDegats(true);
   if (document.fullscreenElement) {
     basculerPleinEcran();
   }

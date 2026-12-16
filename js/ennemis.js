@@ -377,6 +377,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
+  if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {

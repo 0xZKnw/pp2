@@ -137,6 +137,7 @@ function preparerEnnemis(scene, enfer) {
   // Crée les listes de combat et lance la première vague ou la horde selon le mode.
   scene.ennemis = [];
   scene.projectiles = [];
+  scene.nombresDegats = [];
   for (const type of bestiaire) {
     const cle = "mort-" + type.image;
     if (scene.anims.exists(cle)) continue;
@@ -208,6 +209,8 @@ function terminerImage(temps, delta) {
     this.effetsActifs.setVisible(this.sorts.length > 0);
     dessinerActives(this);
   }
+  // Même après la mort du joueur, les derniers nombres finissent de s’effacer.
+  animerDegats(this, delta);
   if (this.estMort) return;
 
   ramasserCristaux(this, delta);

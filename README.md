@@ -36,7 +36,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
-| Paramètres | Plein écran, volumes et rappel des commandes. Le navigateur conserve les volumes si son stockage local est disponible. Réinitialiser revient au mode fenêtré avec 35 % pour la musique et 45 % pour les bruitages. |
+| Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
 | Crédits | La molette ou ↑ et ↓ permettent de prendre la main sur le défilement. |
 
 ## Où lire et modifier le code ?
@@ -50,6 +50,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
 | Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
+| Où régler les nombres de dégâts ? | [degats.js](js/degats.js) → `afficherDegats` et `animerDegats` |
 | Où sont les armes et leurs délais ? | [progression.js](js/armes/progression.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Comment sont dessinées les armes ? | Les [images PNG](assets/images/) sont chargées par `preload` dans [jeu.js](js/jeu.js). [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
 | Comment passe-t-on d’un cristal aux trois cartes ? | [experience.js](js/experience.js) → `gagnerExperience`, [competences.js](js/competences.js) → `tirerCompetences`, [gacha.js](js/gacha.js) pour les probabilités et [tirage.js](js/tirage.js) pour les rouleaux |
@@ -123,6 +124,14 @@ Les coups forment un combo de trois qui se répète. Le corps s’étire quand l
 `coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur départ, leur distance, leur angle ou leur taille dans `entaillesSimples` et `entaillesFinales`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
 
 Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
+
+### Comment s’affichent les dégâts
+
+Toutes les attaques passent par `blesserEnnemi`, qui prévient `afficherDegats` dans [js/degats.js](js/degats.js). Un seul nombre rouge réunit les dégâts infligés à tous les ennemis pendant 400 millisecondes, soit environ un coup d’épée. Par exemple, 90 points sur un rat et 60 sur une momie affichent 150. Les bonus du joueur sont compris et le résultat est arrondi.
+
+Le nombre se place au milieu des ennemis touchés, monte de 22 pixels et disparaît au bout de 800 millisecondes. Il n’y en a donc jamais plus de deux à l’écran. Si l’attaque entoure le joueur, le nombre passe au-dessus de sa tête.
+
+Le bouton « Afficher les dégâts » des paramètres appelle `reglerDegats` dans [js/menu.js](js/menu.js). La fonction change `affichageDegats`, que `afficherDegats` consulte avant de créer un nombre. Les ennemis perdent les mêmes points de vie dans les deux cas.
 
 ### Pourquoi les personnages restent séparés
 
@@ -271,6 +280,7 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 ### À la main
 
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
+- **Dégâts.** Frappez plusieurs ennemis en même temps. Un seul nombre rouge doit apparaître près d’eux, avec la somme, puis s’effacer. Mettez en pause, ouvrez Paramètres, désactivez « Afficher les dégâts » et reprenez. Les nombres ne doivent plus apparaître.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 
