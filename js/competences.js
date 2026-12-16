@@ -194,6 +194,11 @@ function preparerCompetences(scene) {
   const acquises = document.querySelector("#acquises");
   const basculer = document.querySelector("#basculer");
   const fermer = document.querySelector("#fermer");
+  const annonceNiveau = document.querySelector("#montee-niveau");
+  let minuterieNiveau = null;
+  let minuterieSortieNiveau = null;
+  let annonceNiveauEnCours = false;
+  annonceNiveau.hidden = true;
   choix.replaceChildren();
 
   function afficherInventaire(conteneur = acquises) {
@@ -268,12 +273,50 @@ function preparerCompetences(scene) {
     }
   }
 
+  function annoncerMonteeNiveau() {
+    // Affiche « Niveau supérieur » puis s’efface vers les cartes en rotation.
+    if (minuterieNiveau !== null) {
+      window.clearTimeout(minuterieNiveau);
+    }
+    if (minuterieSortieNiveau !== null) {
+      window.clearTimeout(minuterieSortieNiveau);
+    }
+    annonceNiveauEnCours = true;
+    annonceNiveau.classList.remove("sortie");
+    // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
+    annonceNiveau.textContent = "";
+    annonceNiveau.hidden = false;
+    annonceNiveau.textContent = "Niveau supérieur";
+    choix.replaceChildren();
+    choix.hidden = true;
+    acquises.hidden = true;
+    basculer.hidden = true;
+    fermer.hidden = true;
+    if (!menu.open) {
+      scene.scene.pause();
+      menu.showModal();
+    }
+    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    minuterieNiveau = window.setTimeout(() => {
+      // Lance les cartes pendant que l’annonce s’efface.
+      minuterieNiveau = null;
+      annonceNiveau.classList.add("sortie");
+      annonceNiveauEnCours = false;
+      afficher(false);
+      minuterieSortieNiveau = window.setTimeout(() => {
+        minuterieSortieNiveau = null;
+        annonceNiveau.hidden = true;
+        annonceNiveau.classList.remove("sortie");
+      }, reduit ? 120 : 220);
+    }, reduit ? 400 : 900);
+  }
+
   scene.proposerCompetences = (gains) => {
     // Chaque niveau gagné donne un choix, même après avoir appris toutes les capacités.
     choixRestants = gains;
     if (choixRestants > 0) {
       afficherIndicateurs(false);
-      afficher(false);
+      annoncerMonteeNiveau();
     }
   };
 
@@ -333,21 +376,28 @@ function preparerCompetences(scene) {
 
   menu.oncancel = (event) => {
     // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
+    if (annonceNiveauEnCours) {
+      event.preventDefault();
+      return;
+    }
     if (choixRestants > 0) {
       event.preventDefault();
       afficher(false);
     }
   };
   inventaire.onclick = () => {
-    // Consulte les bonus de la partie en cours.
+    // Consulte les bonus de la partie en cours, sauf pendant l’annonce de niveau.
+    if (annonceNiveauEnCours) return;
     afficher(true);
   };
   basculer.onclick = () => {
-    // Affiche l’autre vue du menu.
+    // Affiche l’autre vue du menu, une fois l’annonce terminée.
+    if (annonceNiveauEnCours) return;
     afficher(acquises.hidden);
   };
   fermer.onclick = () => {
     // Ferme l’inventaire ouvert pendant la partie.
+    if (annonceNiveauEnCours) return;
     menu.close();
   };
   menu.onclose = () => {
@@ -358,6 +408,10 @@ function preparerCompetences(scene) {
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
+    if (annonceNiveauEnCours) {
+      event.preventDefault();
+      return;
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.repeat && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -390,4 +444,18 @@ function preparerCompetences(scene) {
       }
     }
   };
+  scene.events.once("shutdown", () => {
+    // Annule l’annonce si la partie se termine pendant son affichage.
+    if (minuterieNiveau !== null) {
+      window.clearTimeout(minuterieNiveau);
+      minuterieNiveau = null;
+    }
+    if (minuterieSortieNiveau !== null) {
+      window.clearTimeout(minuterieSortieNiveau);
+      minuterieSortieNiveau = null;
+    }
+    annonceNiveauEnCours = false;
+    annonceNiveau.classList.remove("sortie");
+    annonceNiveau.hidden = true;
+  });
 }
