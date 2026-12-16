@@ -64,6 +64,8 @@ function ramasserCristaux(scene, delta) {
     const cristal = scene.cristaux[i];
     const dx = scene.joueur.x - cristal.x;
     const dy = scene.joueur.y - cristal.y;
+    // La plupart des cristaux sont encore hors de portée.
+    if (!cristal.attire && (Math.abs(dx) > attraction || Math.abs(dy) > attraction)) continue;
     const distance = Math.hypot(dx, dy);
     if (!cristal.attire && distance <= attraction) {
       cristal.attire = true;
