@@ -6,42 +6,42 @@ const rayonExplosion = 72;
 const dureeVague = 22000; // En millisecondes de jeu, hors pause.
 
 const typesEnnemis = [
-  { nom: "Standard", danger: 10, image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 400 },
+  { nom: "Standard", danger: 10, image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 540 },
   { nom: "Rapide", danger: 1, image: "rat", echelle: 1.5, dureeImage: 26, taille: 16, vitesse: 170, pvMax: 15, pvEnfer: 20, degats: 6 },
-  { nom: "Tireur", danger: 5, image: "tireur", echelle: 1.5, dureeImage: 45, taille: 22, vitesse: 60, pvMax: 70, pvEnfer: 40, degats: 15, porteeTir: 320 },
+  { nom: "Tireur", danger: 5, image: "tireur", echelle: 1.5, dureeImage: 45, taille: 22, vitesse: 60, pvMax: 70, pvEnfer: 40, degats: 15, porteeTir: 600 },
 ];
 
 const [colosse, rat, tireur] = typesEnnemis;
 const rapide = { ...rat, allure: "rapide", degats: 5 };
 const lent = { ...rat, allure: "lente", dureeImage: 55, degats: 4 };
 const bestiaire = [
-  { ...tireur, epoque: "moderne", porteeInfini: 520 },
-  { ...tireur, epoque: "moderne", image: "drone", volant: true, attaque: "rafale", vitesse: 130, porteeTir: 380, charge: 650, degats: 5, couleur: 0xff6945 },
+  { ...tireur, epoque: "moderne", porteeInfini: 800 },
+  { ...tireur, epoque: "moderne", image: "drone", volant: true, attaque: "rafale", vitesse: 130, porteeTir: 560, charge: 650, degats: 5, couleur: 0xff6945 },
   { ...rapide, epoque: "moderne", image: "pigeon", volant: true, vitesse: 152 },
   { ...colosse, epoque: "moderne", image: "policier", vitesse: 72, taille: 26, porteeTir: 0, melee: { debut: 16, dureePose: 65 } },
-  { ...colosse, epoque: "moderne", porteeInfini: 470 },
+  { ...colosse, epoque: "moderne", porteeInfini: 660 },
   { ...rapide, epoque: "industrie", degats: 6 },
   { ...lent, epoque: "industrie", image: "automate", danger: 4, infini: { pvMax: 90, degats: 8 }, vitesse: 82 },
   { ...rapide, epoque: "industrie", image: "araignee", vitesse: 160 },
   { ...rapide, epoque: "industrie", image: "vesper", volant: true, vitesse: 178 },
   { ...lent, epoque: "industrie", image: "mineur", danger: 3, infini: { pvMax: 45, degats: 12 }, tunnel: true, vitesse: 92, melee: { debut: 16, dureePose: 55 } },
   { ...rat, epoque: "moyen-age", image: "mimique", attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
-  { ...tireur, epoque: "moyen-age", image: "spectre", volant: true, attaque: "eventail", salve: 3, orbe: 0, couleur: 0x54ffdf, charge: 850, degats: 10 },
+  { ...tireur, epoque: "moyen-age", image: "spectre", porteeTir: 480, volant: true, attaque: "eventail", salve: 3, orbe: 0, couleur: 0x54ffdf, charge: 850, degats: 10 },
   { ...lent, epoque: "moyen-age", image: "gobelin", attaque: "couteau", vitesse: 118 },
   { ...colosse, epoque: "moyen-age", image: "chevalier", attaque: "taille", echelle: 1.75, vitesse: 83, porteeTir: 82, charge: 620, degats: 18 },
-  { ...tireur, epoque: "moyen-age", image: "archer", porteeInfini: 430, attaque: "fleche", vitesse: 82, porteeTir: 340, charge: 800, salve: 1, couleur: 0xffda73 },
+  { ...tireur, epoque: "moyen-age", image: "archer", porteeInfini: 640, attaque: "fleche", vitesse: 82, porteeTir: 510, charge: 800, salve: 1, couleur: 0xffda73 },
   { ...rat, epoque: "antiquite", image: "scarabee", danger: 2, attaque: "sprint", vitesse: 145 },
-  { ...tireur, epoque: "antiquite", image: "anubis", danger: 7, attaque: "couronne", salve: 8, orbe: 1, couleur: 0xffc33e, charge: 1100, porteeTir: 210, degats: 12 },
+  { ...tireur, epoque: "antiquite", image: "anubis", danger: 7, attaque: "couronne", salve: 8, orbe: 1, couleur: 0xffc33e, charge: 1100, porteeTir: 320, degats: 12 },
   { ...lent, epoque: "antiquite", image: "momie", vitesse: 58 },
   { ...rapide, epoque: "antiquite", image: "scorpion", danger: 2, vitesse: 146 },
   { ...lent, epoque: "antiquite", image: "cobra", vitesse: 101 },
   { ...rat, epoque: "prehistoire", image: "smilodon", danger: 3, attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
   { ...colosse, epoque: "prehistoire", image: "mammouth", danger: 11, attaque: "seisme", porteeTir: 280, rayonSeisme: 110, charge: 950, vol: 600 },
   { ...lent, epoque: "prehistoire", image: "dodo", vitesse: 88 },
-  { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 320, charge: 900, salve: 1, couleur: 0xffc882 },
+  { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 480, charge: 900, salve: 1, couleur: 0xffc882 },
   { ...lent, epoque: "prehistoire", image: "cromagnon", danger: 2, vitesse: 125, melee: { debut: 16, dureePose: 50 } },
   { ...rat, epoque: "jurassique", image: "raptor", attaque: "flanc", vitesse: 190 },
-  { ...tireur, epoque: "jurassique", image: "dilopho", attaque: "eventail", salve: 5, orbe: 2, couleur: 0xd5ff47, charge: 1000, porteeTir: 245, degats: 9 },
+  { ...tireur, epoque: "jurassique", image: "dilopho", attaque: "eventail", salve: 5, orbe: 2, couleur: 0xd5ff47, charge: 1000, porteeTir: 370, degats: 9 },
   { ...colosse, epoque: "jurassique", image: "triceratops", attaque: "charge", taille: 30, vitesse: 72, porteeTir: 280, charge: 900, dureeRuee: 420, melee: { debut: 32, dureePose: 60 } },
   { ...rapide, epoque: "jurassique", image: "ptero", volant: true, vitesse: 168 },
   { ...rapide, epoque: "jurassique", image: "compso", vitesse: 198 },

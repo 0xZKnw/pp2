@@ -91,7 +91,10 @@ test("les salves visent la position annoncée et expirent même en cas d’esqui
     }
     assert.equal(directions.size, nombre);
     assert.ok(directions.has(0));
-    mettreAJourProjectiles(scene, 2500, 4000);
+    const duree = Math.floor((ennemi.porteeTir + 145) * 1000 / 205);
+    mettreAJourProjectiles(scene, duree, delai + duree);
+    assert.equal(scene.projectiles.length, nombre);
+    mettreAJourProjectiles(scene, 1, delai + duree + 1);
     assert.equal(scene.projectiles.length, 0);
     assert.equal(scene.joueur.pv, 100);
   }
@@ -179,10 +182,10 @@ test("les 14 ennemis simples poursuivent sans tir et seuls deux résistent en In
   }
 });
 
-test("le drone verrouille à 380 pixels et tire cinq balles espacées de 125 ms", () => {
+test("le drone verrouille à 560 pixels et tire cinq balles espacées de 125 ms", () => {
   // Sort de la ligne de tir après le verrouillage et vérifie aussi le rattrapage d’une image lente.
   for (const delais of [[650, 124, 1, 125, 125, 125], [1150]]) {
-    const { scene, ennemi, avancer } = rencontre("drone", 380);
+    const { scene, ennemi, avancer } = rencontre("drone", 560);
     let temps = 0;
     for (const delta of delais) {
       avancer(delta);
@@ -202,7 +205,7 @@ test("le drone verrouille à 380 pixels et tire cinq balles espacées de 125 ms"
     avancer(100);
     assert.equal(scene.projectiles.length, 5);
   }
-  const { scene, ennemi, avancer } = rencontre("drone", 393);
+  const { scene, ennemi, avancer } = rencontre("drone", 573);
   avancer(100);
   assert.equal(ennemi.x, 13);
   avancer(649);
@@ -412,26 +415,26 @@ test("le tunnel tourne avec le joueur et disparaît si le mineur tombe à la sor
   assert.equal(ennemi.galerie, null);
 });
 
-test("le lanceur de pierres arme son bras à 320 pixels et touche avec un seul caillou", () => {
+test("le lanceur de pierres arme son bras à 480 pixels et touche avec un seul caillou", () => {
   // Contrôle la limite de portée, la libération de la pierre et sa disparition à l’impact.
-  const { scene, ennemi, avancer } = rencontre("lanceur", 321);
+  const { scene, ennemi, avancer } = rencontre("lanceur", 481);
   avancer(10);
   assert.equal(ennemi.viseeRestante, 0);
-  scene.joueur.x = ennemi.x + 320;
+  scene.joueur.x = ennemi.x + 480;
   avancer(899);
   assert.equal(ennemi.sprite.frame.name, 23);
   assert.equal(scene.projectiles.length, 0);
   avancer(1);
   assert.equal(ennemi.sprite.frame.name, 24);
   assert.equal(scene.projectiles.length, 1);
-  for (let i = 0; i < 15; i++) mettreAJourProjectiles(scene, 100, 910 + i * 100);
+  for (let i = 0; i < 25; i++) mettreAJourProjectiles(scene, 100, 910 + i * 100);
   assert.equal(scene.joueur.pv, 85);
   assert.equal(scene.projectiles.length, 0);
 });
 
 test("la flèche et le caillou partent des mains sans dépasser la cible à bout portant", () => {
   // Parcourt toutes les distances entières de zéro à la portée de visée dans les deux sens.
-  for (const [image, depart, portee] of [["archer", 34, 340], ["lanceur", 29, 320]]) {
+  for (const [image, depart, portee] of [["archer", 34, 510], ["lanceur", 29, 480]]) {
     for (let x = -portee; x <= portee; x++) {
       const { scene, ennemi, avancer } = rencontre(image, x);
       avancer(ennemi.espece.charge);
@@ -506,7 +509,7 @@ test("L’automate encaisse trois coups et le mineur deux à la première vague"
 
 test("Seuls le sniper, le tank et l’archer gagnent de la portée en Infini normal", () => {
   // Vérifie chaque limite et la distance réellement parcourue par les flèches.
-  const portees = { tireur: 520, colosse: 470, archer: 430 };
+  const portees = { tireur: 800, colosse: 660, archer: 640 };
   for (const type of bestiaire) {
     const portee = portees[type.image] || type.porteeTir || 0;
     const { scene, ennemi, avancer } = rencontre(type.image, portee + 1, { vague: { numero: 1 } });
@@ -520,7 +523,7 @@ test("Seuls le sniper, le tank et l’archer gagnent de la portée en Infini nor
     assert.ok(ennemi.viseeRestante > 0);
     avancer(ennemi.viseeRestante);
     assert.equal(scene.projectiles.length, 1);
-    if (type.image === "archer") assert.equal(scene.projectiles[0].portee, 575);
+    if (type.image === "archer") assert.equal(scene.projectiles[0].portee, 785);
   }
 });
 

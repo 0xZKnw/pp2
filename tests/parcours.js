@@ -114,11 +114,13 @@ async function verifierEpee() {
     };
     toucherEnnemis(test, -1, 1);
     const bilan = [cible.pv, test.projectiles.length, cible.reculX];
+    test.coupLame = 1;
     test.competences = { Tranchant: 1, Knockback: 1 };
     toucherEnnemis(test, -1, 1);
     bilan.push(cible.pv, test.projectiles.length, test.projectiles[1].x, cible.reculX, cible.reculY, cible.reculRestant);
     for (let niveau = 2; niveau <= 3; niveau++) {
       cible.pv = 100;
+      test.coupLame++;
       test.competences.Knockback = niveau;
       toucherEnnemis(test, -1, 1);
       bilan.push(cible.reculX);
@@ -144,7 +146,7 @@ async function verifierEpee() {
     const jeu = partieTest;
     const scene = {
       joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras, secondBras: jeu.secondBras,
-      visee: 0, faceCorps: 0, tempsCoup: 250, sensCoup: 1, coupCombo: 0, competences: {},
+      visee: 0, faceCorps: 0, coupLame: 0, tempsCoup: 250, sensCoup: 1, coupCombo: 0, competences: {},
     };
     const cible = jeu.add.rectangle(0, 0, 16, 16);
     cible.sprite = jeu.add.image(0, 0, "rat", 0).setScale(1.5);
@@ -157,6 +159,7 @@ async function verifierEpee() {
       const pointeX = scene.epee.x + (scene.epee.width - scene.epee.displayOriginX) * scene.epee.scaleX;
       for (const ecart of [10, 48]) {
         cible.pv = 100;
+        scene.coupLame++;
         cible.setPosition(pointeX + ecart, scene.epee.y);
         cible.sprite.setPosition(cible.x, cible.y);
         avancerCombo(scene, 1, false);
@@ -205,6 +208,7 @@ async function verifierEpee() {
   const bonus = await lire(`(() => {
     // Isole les effets de l’épée de la vague aléatoire.
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add: partieTest.add, tweens: partieTest.tweens, barreVie: partieTest.add.graphics(),
       joueur: { x: 0, y: 0, pv: 95, pvMax: 100 }, competences: {},
       scale: { width: 200, height: 200 }, input: { activePointer: { x: 200, y: 100 } },
@@ -317,6 +321,7 @@ async function verifierCapacites() {
     const cible = add.rectangle(100, 0, 10, 10);
     cible.pv = cible.pvMax = 500;
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       joueur: { x: 0, y: 0, arme: "pistolet" }, ennemis: [cible],
       armeTir: add.image(0, 0, "pistolet"), etincelles: add.graphics(), add, tirsAllies: [], attenteTir: 0,
       competences: { "Tir arrière": 1, "Double détente": 1, Jugement: 1, Rosace: 1,
@@ -329,6 +334,7 @@ async function verifierCapacites() {
     objet.arme = mitraillette;
     avancerTirs(scene, 1200);
     valeurs.push(cible.pv, scene.tirsAllies.length);
+    scene.competences = { "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 5 };
     scene.salvesMinigun = 4;
     animerArmes(scene, 150);
     valeurs.push(scene.tirsAllies.length, objet.attente, scene.tirsAllies[0].rayon);
@@ -346,7 +352,7 @@ async function verifierCapacites() {
     scene.etincelles.destroy();
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [11, 150, 399, 0, 3, 50, 4, 333, 434, 0]);
+  assert.deepEqual(bilan, [11, 150, 399, 0, 3, 50, 4, 321, 422, 0]);
 }
 
 async function verifierCombinaisons() {
@@ -358,16 +364,40 @@ async function verifierCombinaisons() {
     const b = add.rectangle(-70, 0, 10, 10);
     a.pv = a.pvMax = b.pv = b.pvMax = 500;
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add, tweens: partieTest.tweens, events: new Phaser.Events.EventEmitter(),
       joueur: { x: 0, y: 0, pv: 30, pvMax: 100, displayWidth: 64, displayHeight: 96 }, ennemis: [a, b],
       competences: { "Brise-garde": 1, Bourrasque: 1, "Lame jumelle": 1, Tempête: 1, "Onde de choc": 1 },
     };
     creerDansLeJeu(scene);
-    scene.coupsOnde = 2;
+    lancerVagues(scene);
+    lancerVagues(scene);
+    const avant = scene.tirsAllies.length;
     animerEpee(scene, 250);
     const mesures = { epee: [a.pv, b.pv, b.reculRestant, scene.tirsAllies.length] };
-    for (const arc of scene.tirsAllies) arc.destroy();
-    scene.tirsAllies = [];
+    const onde = scene.tirsAllies[0];
+    mesures.onde = [avant, onde.imageOnde, onde.rotation, onde.rayon];
+    scene.ennemis = [];
+    avancerTirs(scene, 48);
+    mesures.onde.push(onde.imageOnde, onde.x);
+    const vue = scene.cameras.main.worldView;
+    vue.setTo(-960, -540, 1920, 1080);
+    scene.competences = {};
+    tirerSalve(scene, pistolet, 0);
+    tirerSalve(scene, mitraillette, Math.PI);
+    tirerSalve(scene, rpg, 0);
+    avancerTirs(scene, 1400);
+    mesures.portee = [onde.x, scene.tirsAllies.length];
+    vue.setTo(-760, -540, 1920, 1080);
+    avancerTirs(scene, 600);
+    // Deux vagues obliques de Tempête restent à droite avec l’onde et les deux tirs.
+    mesures.portee.push(onde.x, scene.tirsAllies.length);
+    avancerTirs(scene, 650);
+    mesures.portee.push(scene.tirsAllies.length, scene.tirsAllies[0]?.roquette);
+    avancerTirs(scene, 56);
+    vue.setTo(-320, -240, 640, 480);
+    mesures.onde.push(scene.tirsAllies.length);
+    scene.ennemis = [a, b];
 
     scene.competences = { "Tir lointain": 1, "Balle lourde": 1, Ricochet: 1, Singularité: 1 };
     a.setPosition(350, 0);
@@ -403,11 +433,13 @@ async function verifierCombinaisons() {
   })()`);
   assert.deepEqual(bilan, {
     epee: [464, 464, 360, 9],
+    onde: [0, 0, 0, 36, 1, 24, 0],
+    portee: [724, 8, 1024, 5, 1, true],
     impact: [425, 400, 80, Math.PI / 2],
     ricochet: [434, 0],
-    minigun: [2000, 150, 415, 424],
+    minigun: [2000, 150, 411, 420],
     saturation: [13, 0],
-    supernova: [215, 424],
+    supernova: [211, 420],
   });
 }
 
@@ -485,6 +517,13 @@ async function verifierParametres() {
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
 
+async function prendreRecompenseBoss() {
+  // Termine les rouleaux puis sélectionne la première carte.
+  await verifier('partieTest.boss === null && document.querySelector("#arbre[open] #lots button")');
+  await lire('document.querySelector("#lots button").click(); document.querySelector("#lots button")?.click()');
+  await verifier("partieTest.scene.isActive() && !partieTest.lots.length");
+}
+
 async function verifierDemoBoss() {
   // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
   await clic("ouvrir-boss-demo");
@@ -533,7 +572,8 @@ async function verifierDemoBoss() {
   assert.deepEqual(tirs, [8, 36, 36, true, true]);
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await verifier('partieTest.boss?.etat === "vaincu"');
-  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
+  await prendreRecompenseBoss();
+  await verifier("partieTest.ennemis.length > 0");
   // Le deuxième Chronophage remplace toute la vague 20 et sa mort lance la vague 21.
   assert.ok(await lire(`{
     const scene = partieTest;
@@ -553,6 +593,7 @@ async function verifierDemoBoss() {
     await verifier("partieTest.boss.phase === " + phase);
   }
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  await prendreRecompenseBoss();
   await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
   assert.notEqual(await lire("partieTest.vague.epoque"), epoque20);
   assert.ok(await lire("partieTest.ennemis.every(e => e.espece.epoque === partieTest.vague.epoque)"));
@@ -565,6 +606,8 @@ async function verifierDemoBoss() {
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement === ouvrirArsenal');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "infini"');
   await appuyer("Enter", "Enter", 13);
@@ -600,7 +643,7 @@ async function verifierEnfer() {
       // La texture de remplacement de Phaser ne doit pas masquer une image manquante.
       if (!partieTest.textures.exists(nom)) return null;
       const image = partieTest.textures.get(nom).getSourceImage();
-      return [nom, image.naturalWidth, image.naturalHeight];
+      return [nom, image.naturalWidth || image.width, image.naturalHeight || image.height];
     })`);
   for (const [nom, largeur, hauteur] of tailles) {
     assert.ok(largeur > 0 && hauteur > 0, nom);
@@ -651,6 +694,7 @@ async function verifierEnfer() {
     const tank = { ...type, typeNom: type.nom, x: 0, y: 0, prochainTir: 0, viseeRestante: 0 };
     const joueur = { x: 390, y: 0, pv: 100, prochainDegat: 0 };
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add: partieTest.add, tweens: partieTest.tweens, telegraphes: partieTest.telegraphes,
       joueur, projectiles: [], ennemis: [], tirsAllies: [], competences: {},
     };
@@ -751,10 +795,6 @@ async function verifierEnfer() {
 async function verifierActives() {
   // Gagne quatre cartes au tirage, vérifie la réserve et échange deux touches en pause.
   await lire(`window.numeroActive = 0;
-    proposerArme = function () {
-      // Vérifie aussi une texture de mêlée issue d’un PNG local à chaque offre.
-      return catalogueArmes.find(arme => arme.id === "katana");
-    };
     tirerCompetences = function () {
       // Propose trois choix déterministes dont une active différente à chaque palier.
       return [actives[numeroActive++], boosts[0], boosts[1]];
@@ -762,11 +802,11 @@ async function verifierActives() {
     partieTest.proposerCompetences(4);`);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#choix button")');
   for (let i = 0; i < 4; i++) {
-    assert.ok(await lire('document.querySelector(".carte-arme canvas")?.width > 0'));
+    assert.ok(await lire('!document.querySelector("#choix .carte-arme")'));
     await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
       document.querySelector("#choix button").click();`);
   }
-  await lire("tirerCompetences = tirageInitial; proposerArme = offreInitiale; true");
+  await lire("tirerCompetences = tirageInitial; true");
   await verifier("partieTest.scene.isActive()");
   assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Boule de feu", "Nova de glace", "Éclair en chaîne"]);
   await appuyer("e", "KeyE", 69);
@@ -902,11 +942,6 @@ async function partie(nombre) {
   await verifier('partieTest.scene.isActive()');
 
   await lire(`window.tirageInitial = tirerCompetences;
-    window.offreInitiale = proposerArme;
-    proposerArme = function () {
-      // Isole les trois compétences dont on vérifie l’animation et le cumul.
-      return null;
-    };
     tirerCompetences = function (arme, niveaux) {
       // Vérifie soit les prises cumulées, soit trois raretés aux durées distinctes.
       if (${nombre} === 26) return tirageInitial(arme, niveaux, () => 0);
@@ -927,6 +962,7 @@ async function partie(nombre) {
     scene.visee = 0;
     const bilan = [];
     for (let i = 0; i < 12; i++) {
+      scene.coupLame++;
       toucherEnnemis(scene, -Math.PI / 3, Math.PI / 3);
       bilan.push([cibles[0].pv, cibles[1].pv, cibles[2].pv]);
     }
@@ -972,7 +1008,7 @@ async function partie(nombre) {
     assert.equal(await lire('document.querySelectorAll("#choix button")[0].dataset.categorie'), "boostStat");
     assert.equal(await lire('document.querySelectorAll("#choix .bande").length'), 3);
   }
-  if (nombre === 1) await lire('tirerCompetences = tirageInitial; proposerArme = offreInitiale; true');
+  if (nombre === 1) await lire('tirerCompetences = tirageInitial; true');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("dialog").open && !document.querySelector("#choix").hidden');
   for (const [touche, numero, carte] of [["ArrowLeft", 37, 3], ["ArrowDown", 40, 1], ["ArrowRight", 39, 2], ["ArrowUp", 38, 1], ["ArrowRight", 39, 2]]) {
@@ -1045,7 +1081,7 @@ async function partie(nombre) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix button")?.offsetWidth');
-    await lire("tirerCompetences = tirageInitial; proposerArme = offreInitiale; true");
+    await lire("tirerCompetences = tirageInitial; true");
     await appuyer("ArrowRight", "ArrowRight", 39);
     await appuyer("Enter", "Enter", 13);
     await verifier('partieTest.scene.isActive()');
@@ -1109,6 +1145,10 @@ async function verifierTerminal() {
     sortie.scrollTop > 0 && sortie.getBoundingClientRect().bottom <= innerHeight;
   }`));
   assert.equal(await lire('partieTest.competences.Tornade'), undefined);
+  // Le mini-boss précédent peut avoir donné une deuxième famille.
+  await envoyer("Input.insertText", { text: "/resetarmes" });
+  await appuyer("Enter", "Enter", 13);
+  assert.deepEqual(await lire("partieTest.armesPossedees.map(arme => arme.id)"), ["epee"]);
   for (const nom of ["mammouths", "katana", "katana", "vitalite", "grande lame", "grande lame", "grande lame", "grande lame"]) {
     await envoyer("Input.insertText", { text: "/give " + nom });
     await appuyer("Enter", "Enter", 13);
@@ -1117,7 +1157,7 @@ async function verifierTerminal() {
   assert.equal(await lire("partieTest.tempsSurvie"), temps);
   // Le test précédent a déjà placé Arrêt du temps sur A.
   assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Arrêt du temps", "Vague de mammouths"]);
-  assert.deepEqual(await lire('partieTest.armesPossedees.map(arme => arme.id)'), ["epee", "katana"]);
+  assert.deepEqual(await lire('partieTest.armesPossedees.map(arme => arme.id)'), ["katana"]);
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.joueur.pvMax, partieTest.competences["Grande lame"]]'), [1, 110, 3]);
   // Un numéro invalide conserve la pause et la vague en cours.
   await lire('document.getElementById("numero-vague").value = "0"');
@@ -1138,9 +1178,9 @@ async function verifierTerminal() {
   for (let i = 0; i < 2; i++) {
     await envoyer("Input.insertText", { text: "/give all" });
     await appuyer("Enter", "Enter", 13);
-    assert.ok(await lire("catalogueArmes.every(arme => partieTest.armesPossedees.includes(arme))"));
+    assert.ok(await lire("famillesArmes.every(id => partieTest.emplacements[id])"));
     assert.ok(await lire("catalogue.every(carte => partieTest.competences[carte.nom] > 0)"));
-    assert.ok(await lire("partieTest.armesPossedees.length === catalogueArmes.length"));
+    assert.ok(await lire("partieTest.armesPossedees.length === 3"));
     assert.deepEqual(await lire('[partieTest.joueur.pvMax, partieTest.competences["Grande lame"], partieTest.competences.Sprint]'), [110, 3, 1]);
   }
   await appuyer("Escape", "Escape", 27);
@@ -1248,6 +1288,7 @@ async function verifierVagues() {
     scene.vague.numero === 6 && scene.ennemis.length === scene.vague.total + survivants.length &&
       survivants.every(e => scene.ennemis.includes(e));
   }`));
+  await prendreRecompenseBoss();
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {
     if (numero === 101) {
@@ -1299,48 +1340,52 @@ async function verifierVagues() {
 }
 
 async function verifierProgressionArmes() {
-  // Force deux offres dans cet onglet pour tester le choix sans dépendre de la chance.
-  await lire(`window.tirageNormal = proposerArme;
-    window.offresTest = 0;
-    proposerArme = function (etat, inventaire) {
-      // Propose le pistolet puis la mitraillette, sans dépendre de la pitié ni du hasard.
-      const premiere = offresTest === 0;
-      offresTest++;
-      const valeurs = [0, premiere ? 0.51 : 0.99, 0];
-      return tirageNormal(etat, inventaire, () => valeurs.shift());
-    };
-    partieTest.prochainSpawnEnnemi = Infinity;
-    window.ciblesTest = partieTest.ennemis;
-    for (const cible of ciblesTest) {
-      cible.setPosition(650, 0);
-      cible.vitesse = 0;
-    }
-    partieTest.niveau = 3;
-    partieTest.proposerCompetences(2);`);
-  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Pistolet")');
-  await lire('if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click(); document.querySelector("#choix .carte-arme").click()');
-  assert.ok(await lire("partieTest.armesPossedees.includes(pistolet)"));
-  assert.equal(await lire("partieTest.etatGacha.niveauxSansArme"), 0);
-  await appuyer("i", "KeyI", 73);
-  await verifier('!document.querySelector("#acquises").hidden');
-  await appuyer("i", "KeyI", 73);
-  await verifier('document.querySelector("#choix .carte-arme")?.textContent.includes("Mitraillette")');
-  await lire('if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click(); document.querySelector("#choix .carte-arme").click(); proposerArme = tirageNormal; true');
-  await verifier('partieTest.scene.isActive() && partieTest.epee.visible');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 30 && tir.direction === 0)');
-  await verifier('partieTest.tirsAllies.some(tir => tir.degats === 10)');
-  await lire('window.sensInitial = partieTest.sensCoup; ciblesTest[0].setPosition(0, -630); true');
-  await verifier('partieTest.sensCoup !== sensInitial && partieTest.tirsAllies.some(tir => tir.direction === -Math.PI / 2)');
-  await lire('partieTest.ennemis = []; true');
-  await verifier('partieTest.tirsAllies.length === 0');
-  await verifier('partieTest.armesActives.every(o => !o.image.visible) && partieTest.armesActives.length === 2');
-  await lire(`partieTest.ennemis = ciblesTest;
-    for (const arme of catalogueArmes) {
-      partieTest.obtenirArme(arme);
-    }`);
-  await verifier('partieTest.tirsAllies.some(tir => tir.roquette && tir.alpha === 1 && tir.displayWidth === 60 && tir.rayon === 5)');
-  assert.ok(await lire('partieTest.armesPossedees.length === catalogueArmes.length'));
-  await verifier('partieTest.armesActives.some(o => o.garde?.visible && o.image.visible && o.garde.x !== o.image.x)');
+  // Parcourt le chemin principal avec une récompense par étape.
+  await lire("partieTest.prochainSpawnEnnemi = Infinity; window.ciblesTest = partieTest.ennemis; partieTest.ennemis = []; true");
+  for (const id of ["aiguisee", "katana", "double", "laser"]) {
+    await lire("offrirArme(partieTest); choixArmes(partieTest, () => .9999); true");
+    await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && document.querySelector("#lots .rarete").textContent.length > 0 && getComputedStyle(document.querySelector("#arbre")).backgroundColor === "rgba(0, 0, 0, 0)" && !document.querySelector("#arbre > button")');
+    // Échap et T ne ferment pas une récompense en attente.
+    await appuyer("Escape", "Escape", 27);
+    await appuyer("t", "KeyT", 84);
+    await verifier('document.querySelector("#arbre[open]") && partieTest.scene.isPaused()');
+    await lire(`document.querySelector('#lots button[data-arme-id="${id}"]').click(); document.querySelector('#lots button[data-arme-id="${id}"]')?.click()`);
+    await verifier('partieTest.scene.isActive() && partieTest.lameEquipee.id === "' + id + '"');
+  }
+  for (const id of ["double", "laser"]) {
+    const pv = await lire(`(() => {
+      // Deux cibles opposées et un passage répété du même coup sur les deux.
+      const scene = partieTest;
+      scene.obtenirArme(armesParId.get("${id}"));
+      scene.competences.Tranchant = 1;
+      const cibles = [-70, 70].map(x => scene.add.rectangle(scene.joueur.x + x, scene.joueur.y, 6, 6));
+      for (const cible of cibles) cible.pv = 200;
+      scene.ennemis = cibles;
+      toucherEnnemis(scene, 0, 0);
+      toucherEnnemis(scene, 0, 0);
+      scene.ennemis = [];
+      const resultat = cibles.map(cible => cible.pv);
+      for (const cible of cibles) cible.destroy();
+      return resultat;
+    })()`);
+    assert.deepEqual(pv, id === "double" ? [133, 133] : [123, 123]);
+  }
+  // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
+  await appuyer("t", "KeyT", 84);
+  await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]") && !partieTest.inventaireArmes.list.some(objet => objet.type === "Zone")');
+  await lire('partieTest.obtenirArme(armesParId.get("katana")); partieTest.obtenirArme(armesParId.get("batte")); partieTest.obtenirArme(pistolet); partieTest.obtenirArme(rpg); partieTest.ennemis = ciblesTest; true');
+  assert.equal(await lire("partieTest.armesActives.length"), 2);
+  assert.ok(await lire(`(() => {
+    // Une évolution supprime les tirs de la version précédente et conserve l’ordre des familles.
+    const scene = partieTest;
+    scene.obtenirArme(pistolet);
+    tirerSalve(scene, pistolet, 0);
+    const ancien = scene.tirsAllies.at(-1);
+    scene.obtenirArme(rpg);
+    scene.obtenirArme(armesParId.get("marteau"));
+    return !ancien.active && !scene.tirsAllies.includes(ancien) &&
+      scene.armesActives.length === 2 && scene.armesActives.at(-1).arme === rpg;
+  })()`));
   const explosion = await lire(`(() => {
     // Mesure la zone réelle du RPG et le diamètre de l’animation au bord de la zone.
     const add = partieTest.add;
@@ -1365,11 +1410,11 @@ async function verifierProgressionArmes() {
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, ["roquette"], 115, 115, 200]);
+  assert.deepEqual(explosion, [180, 1, ["roquette"], 95, 95, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
-  await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === catalogueArmes.at(-1)");
+  await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === rpg");
   assert.ok(await lire(`(() => {
     // Mesure les deux barres dans le même repère que le navigateur.
     const barre = partieTest.inventaireArmes;
@@ -1381,7 +1426,7 @@ async function verifierProgressionArmes() {
   await lire('Object.assign(partieTest.competences, { "Grande lame": 1, Tranchant: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#armes").textContent.includes("Katana")');
-  assert.ok(await lire('document.querySelectorAll("#armes button").length === catalogueArmes.length'));
+  assert.ok(await lire('document.querySelectorAll("#armes button").length === 3'));
   assert.ok(await lire(`[...document.querySelectorAll("#armes button")].every((bouton, index) => {
     // Vérifie chaque aperçu dans l’ordre d’acquisition, sans modifier l’équipement.
     bouton.click();
@@ -1454,6 +1499,10 @@ async function tester() {
   assert.ok(await lire('getComputedStyle(ouvrirHistoire).cursor.includes("curseur-main.svg")'));
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier('document.activeElement === infini');
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement === ouvrirArsenal');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement === infini');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement === ouvrirHistoire');
   await appuyer("ArrowUp", "ArrowUp", 38);
@@ -1491,6 +1540,38 @@ async function tester() {
   await verifier('!decor.paused && decor.playbackRate === 1');
   await clic("ouvrir-histoire");
   await clic("retour");
+  // Les trois arbres sont chargés, un seul est visible à la fois.
+  await clic("ouvrir-arsenal");
+  await verifier('!arsenal.hidden && accueil.hidden && decor.paused && document.activeElement === retourArsenal');
+  assert.equal(await lire('document.querySelectorAll("#arbres-armes .famille-arme").length'), 3);
+  assert.equal(await lire('document.querySelectorAll("#arbres-armes .carte-arsenal").length'), await lire("catalogueArmes.length"));
+  await verifier('document.querySelectorAll("#arbres-armes .icone-arme.chargee").length === catalogueArmes.length');
+  assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=epee] .carte-arsenal")].map(carte => carte.dataset.arme)'),
+    ["epee", "aiguisee", "katana", "double", "laser", "givre"]);
+  assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=batte] .carte-arsenal")].map(carte => carte.dataset.arme)'),
+    ["batte", "hache", "poings", "marteau"]);
+  assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=pistolet] .carte-arsenal")].map(carte => carte.dataset.arme)'),
+    ["pistolet", "minigun", "rpg"]);
+  assert.ok(await lire(`[...document.querySelectorAll("#arbres-armes .carte-arsenal")].every(carte => {
+    const arme = armesParId.get(carte.dataset.arme);
+    const icone = carte.querySelector("canvas");
+    return carte.querySelector("strong").textContent === arme.nom
+      && carte.querySelector(".rarete-arme").textContent === raretes[arme.rang].nom
+      && carte.getAttribute("aria-description") === arme.effet
+      && icone.width > 1 && icone.height > 1;
+  })`));
+  for (const famille of ["batte", "pistolet", "epee"]) {
+    await appuyer("ArrowRight", "ArrowRight", 39);
+    assert.deepEqual(await lire('[...document.querySelectorAll(".famille-arme:not([hidden])")].map(a => a.dataset.famille)'), [famille]);
+    assert.equal(await lire('document.querySelector(".carte-arsenal.selectionnee").dataset.arme'), famille);
+  }
+  await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").click()');
+  assert.ok(await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").classList.contains("selectionnee") && document.querySelector("#arbres-armes .carte-arsenal[data-arme=givre]").classList.contains("hors-chemin") && document.querySelector("#detail-arsenal").textContent.includes("Épée aiguisée")'));
+  await appuyer("Escape", "Escape", 27);
+  await verifier('arsenal.hidden && !accueil.hidden && document.activeElement === ouvrirArsenal && !decor.paused');
+  await clic("ouvrir-arsenal");
+  await appuyer("Enter", "Enter", 13);
+  await verifier('arsenal.hidden && document.activeElement === ouvrirArsenal');
   const complet = process.argv.includes("--complet");
   const ecrans = complet ? [[360, 640], [844, 390], [1920, 1080]] : [[1200, 720]];
   for (const [width, height] of ecrans) {

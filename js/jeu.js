@@ -32,8 +32,10 @@ function preload() {
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
-  for (const arme of catalogueArmes) images.push(arme.id);
   for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
+  const modeles = new Map();
+  for (const arme of catalogueArmes) modeles.set(arme.modele || arme.id, fichierImageArme(arme));
+  for (const [cle, fichier] of modeles) this.load.image(cle, fichier);
 
   this.load.spritesheet("boule-vapeur", "assets/images/boule-vapeur.png", { frameWidth: 64, frameHeight: 32 });
   this.load.spritesheet("colosse-surchauffe", "assets/images/colosse-surchauffe.png", { frameWidth: 128, frameHeight: 128 });
@@ -92,6 +94,7 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerParadoxe(this);
+  creerTexturesArmes(this);
   preparerJoueur(this);
   preparerCompetences(this);
   preparerActives(this);
@@ -220,6 +223,10 @@ function terminerImage(temps, delta) {
     dessinerActives(this);
   }
   if (this.estMort) return;
+  if (this.revelerLot && !document.querySelector("dialog[open]")) {
+    ouvrirRecompenseArme(this);
+    return;
+  }
 
   ramasserCristaux(this, delta);
   animerMarche(this.joueur);
@@ -495,9 +502,10 @@ function afficherChronoVague(scene) {
 
 function avancerApparitions(scene, delta) {
   // En Enfer les renforts dépendent du temps. En Normal ils dépendent de la vague en cours.
+  if (scene.boss) return;
   if (scene.enfer) {
     avancerEnfer(scene, delta);
-  } else if (!scene.boss && scene.tempsSurvie >= scene.prochainSpawnEnnemi) {
+  } else if (scene.tempsSurvie >= scene.prochainSpawnEnnemi) {
     if (scene.vague.restants.length) {
       // La démo du Colosse reprend sa première vague après le combat.
       faireEntrerVague(scene);
