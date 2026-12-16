@@ -25,7 +25,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 | Sélectionner une case et réattribuer une capacité | Flèches ou clic, puis A, E ou R au clavier ou à l’écran |
 | Mettre en pause, reprendre ou remonter d’un écran | Échap |
 | Choisir une récompense d’arme | Clic sur une carte |
-| Ouvrir la console de test en Normal ou dans la démo du boss | C, puis `/help` et Entrée |
+| Ouvrir la console de test en Normal ou dans les démos | C, puis `/help` et Entrée |
 
 Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perdre les cartes proposées. Il faut valider un choix pour repartir. À la fin de la partie, le bilan indique le temps hors pauses, les éliminations et les compétences. Entrée valide le bouton sélectionné. Échap revient à l’accueil.
 
@@ -36,6 +36,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Le Colosse de cuivre rejoint les survivants aux vagues 5, 15, 25… Le Chronophage occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
+| Chevalier (démo) | Combat difficile contre le Chevalier écarlate. Il n’apparaît pas encore dans les vagues. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes et rappel des commandes. Le navigateur conserve les volumes si son stockage local est disponible. Réinitialiser revient au mode fenêtré avec 35 % pour la musique et 45 % pour les bruitages. |
@@ -50,7 +51,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Comment passe-t-on du menu au terrain ? | [intro.js](js/intro.js), [menu.js](js/menu.js) → `creerMenu`, [portail.js](js/portail.js), [histoire.js](js/histoire.js) |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss` |
+| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
@@ -66,7 +67,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phaser gère deux scènes, `menu` et `infini`. Normal, Enfer et la démo partagent la seconde. Les boutons, l’inventaire et les fenêtres de pause sont des éléments HTML superposés au dessin du jeu.
 
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
-2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer` et `bossDemo` à la scène de jeu.
+2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer`, `bossDemo` et `chevalierDemo` à la scène de jeu.
 3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
 
@@ -229,9 +230,27 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
+**Chevalier écarlate** — Ce boss de 2 400 PV se combat seulement dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
+
+| Coup | Dégâts | Comment l’éviter |
+|---|---:|---|
+| Estocade éclair | 22 | Sortir de la bande sur le côté, avant ou juste après son verrouillage |
+| Triple taillade | 16 par coup | Reculer sans s’arrêter, car il avance d’un pas à chaque coup |
+| Lames écarlates | 14 par lame | Se placer entre deux trajectoires |
+| Chute du ciel | 26, puis 14 pour l’onde | Quitter le cercle, puis traverser l’onde avec un dash ou la distancer |
+| Cyclone | 12 toutes les 0,5 s | S’éloigner pendant trois secondes, puis frapper quand il est étourdi |
+| Lame titanesque, à la moitié de sa vie | 26 | Tourner près de lui dans le sens de la lame, qui repart ensuite à l’envers |
+| Jugement écarlate, au cinquième de sa vie | 20 par épée, puis 55 | Esquiver les épées, puis rejoindre le cercle clair avant l’explosion |
+
+Après sa rage, il enchaîne deux estocades, deux salves ou deux chutes et prépare ses coups 20 % plus vite. Pendant les deux grandes attaques, un cercle de 520 pixels retient le joueur près du boss. Les dégâts du tableau sont donnés avant réduction. Les [tests du chevalier](tests/chevalier-ecarlate.test.js) vérifient que l’estocade, la chute et le jugement restent évitables en marchant.
+
+Ses 17 bruitages sont les fichiers `chevalier-….wav` de [assets/audio/](assets/audio/). Ils ont été calculés pour le jeu, sans enregistrement extérieur. `scene.sonChevalier("cri")`, préparé dans [sons.js](js/sons.js), joue `chevalier-cri.wav`. Pour changer un son, remplacez son fichier en gardant son nom. Chaque son existe en deux copies, car l’écho d’un coup peut durer plus longtemps que l’attente avant le suivant. Un tour de cyclone commence toutes les 0,32 s, donc son fichier doit durer moins de 0,64 s. Pendant le combat, une pause les suspend et ils reprennent au même endroit. Après sa défaite, le dernier écho se termine pendant le choix de l’arme.
+
+Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit images. `CHEVALIER_GESTES` donne la ligne de chaque geste. La [planche de rage](assets/images/chevalier-ecarlate-rage.png) reprend les mêmes dessins avec d’autres couleurs.
+
 ### Armes et récompenses spéciales
 
-Chaque partie commence avec l’épée. En Normal, le Colosse et le Chronophage alternent toutes les cinq vagues. La démo propose aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Chaque partie commence avec l’épée. En Normal, le Colosse et le Chronophage alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
 Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
 
@@ -324,7 +343,7 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
+En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
 Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
 
@@ -379,6 +398,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
+- **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
 
 ### Avec les outils déjà disponibles
 
@@ -391,7 +411,7 @@ node tests/parcours.js
 node tests/parcours.js --complet
 ```
 
-La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi la démo du boss. Après la première attaque, le test inflige au boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
+La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les deux démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
 
 Si le navigateur ne s’appelle pas `google-chrome`, définissez la variable `CHROME` avec le chemin de son exécutable dans le terminal de test. Par exemple, sous macOS avec Brave déjà présent, utilisez `export CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`.
 
