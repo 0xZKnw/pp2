@@ -656,13 +656,29 @@ async function verifierActives() {
   await appuyer("e", "KeyE", 69);
   await verifier('partieTest.recharges["Nova de glace"] > 0 && partieTest.sorts.length === 1');
   await appuyer("i", "KeyI", 73);
-  await verifier('partieTest.scene.isPaused() && document.querySelectorAll(".affectation").length === 4');
+  await verifier('partieTest.scene.isPaused() && document.querySelectorAll("#capacites button").length === 4');
   const recharge = await lire('partieTest.recharges["Nova de glace"]');
-  await lire(`document.querySelector('[aria-label="Tornade sur A"]').click();
+  await lire('document.querySelector("#capacites button").click()');
+  assert.equal(await lire('document.querySelector("#capacites small").textContent'), "228 dégâts");
+  assert.match(await lire('document.querySelector("#fiche p").textContent'), /120 dégâts.*6 brûlures de 18/);
+  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 6 s · Total 228 dégâts");
+  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "240 dégâts par cible · Recharge 15 s");
+  await lire('document.querySelectorAll("#capacites button")[3].click()');
+  await appuyer("a", "KeyA", 65);
+  assert.equal(await lire('partieTest.equipees[0].nom'), "Tornade");
+  await lire(`document.querySelectorAll("#capacites button")[1].click();
     document.querySelector('[aria-label="Nova de glace sur A"]').click();`);
   assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Nova de glace", "Tornade", "Éclair en chaîne"]);
   assert.equal(await lire('partieTest.recharges["Nova de glace"]'), recharge);
-  assert.equal(await lire('document.querySelectorAll(".affectation [aria-pressed=true]").length'), 3);
+  assert.equal(await lire('document.querySelector(".affectation [aria-pressed=true]").textContent'), "A");
+  assert.equal(await lire('document.querySelectorAll("#capacites b:not(:empty)").length'), 3);
+  await lire(`partieTest.competences.Amplification = 2;
+    partieTest.competences.Concentration = 10;
+    document.querySelector("#capacites button").click();`);
+  assert.match(await lire('document.querySelector("#fiche p").textContent'), /156 dégâts.*6 brûlures de 23,4/);
+  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 3 s · Total 296,4 dégâts");
+  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "312 dégâts par cible · Recharge 7,5 s");
+  await lire('delete partieTest.competences.Amplification; delete partieTest.competences.Concentration');
   await appuyer("i", "KeyI", 73);
   await verifier("partieTest.scene.isActive()");
   await appuyer("a", "KeyA", 65);
@@ -681,14 +697,14 @@ async function verifierActives() {
 
 async function partie(nombre) {
   // Vérifie l’inventaire initial, la conservation du tirage et les améliorations.
-  await lire('window.anciennePartie = document.querySelector("#inventaire").onclick; true');
+  await lire('window.anciennePartie = window.partieTest?.competences; true');
   await clic("infini");
   await verifier('!difficulte.hidden && !infini.offsetWidth && !musiqueMenu.paused');
   await clic("retour-difficulte");
   await verifier('difficulte.hidden && document.activeElement === infini');
   await clic("infini");
   await clic("normal");
-  await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
+  await verifier('window.partieTest?.competences !== window.anciennePartie && partieTest.cristaux');
   assert.equal(await lire("partieTest.enfer"), false);
   assert.ok(await lire("partieTest.ennemis.length === partieTest.vague.total"));
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
@@ -708,7 +724,18 @@ async function partie(nombre) {
     await verifierCombinaisons();
   }
   await appuyer("i", "KeyI", 73);
-  await verifier('document.querySelector("dialog").open && !document.querySelector("#acquises strong")');
+  await verifier('document.querySelector("dialog").open && document.querySelector("#armes canvas")?.width > 0');
+  assert.equal(await lire('document.querySelector("#armes small").textContent'), "30 dégâts");
+  assert.doesNotMatch(await lire('document.querySelector("#personnage").textContent'), /Vitesse|Expérience|Dégâts/);
+  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Cadence 2 / s · Portée 89 px");
+  assert.ok(await lire('!document.querySelector("#passifs button, #capacites button")'));
+  assert.ok(await lire(`{
+    const panneau = document.querySelector("dialog");
+    const portrait = document.querySelector(".portrait");
+    panneau.offsetWidth === innerWidth && panneau.offsetHeight === innerHeight &&
+      panneau.scrollWidth === innerWidth && panneau.scrollHeight === innerHeight &&
+      portrait.offsetWidth > 0 && portrait.offsetHeight > 0;
+  }`));
   assert.ok(await lire('document.querySelector("#basculer").hidden'));
   await verifier('partieTest.scene.isPaused()');
   const tempsPause = await lire("partieTest.tempsCoup");
@@ -833,20 +860,22 @@ async function partie(nombre) {
   }
   await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
   assert.ok(await lire('partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "visible"'));
-  await clic("inventaire");
-  await verifier('document.querySelector("#acquises strong")?.offsetWidth');
+  await appuyer("i", "KeyI", 73);
+  await verifier('document.querySelector("#passifs button")?.offsetWidth');
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.querySelector("#fiche h3").textContent === "Sprint"');
   if (nombre === 26) {
-    assert.equal(await lire('document.querySelectorAll("#acquises strong").length'), 1);
+    assert.equal(await lire('document.querySelectorAll("#passifs button").length'), 1);
     assert.equal(await lire('partieTest.competences.Sprint'), 26);
     assert.match(await lire('document.querySelector("#acquises").innerText'), /×26.*\+390 % de vitesse/s);
     assert.equal(await lire("partieTest.xp"), 0);
   }
-  const bilan = await lire('document.querySelector("#acquises").textContent');
+  const effet = await lire('document.querySelector("#fiche p").textContent');
   await clic("fermer");
   await verifier('partieTest.scene.isActive()');
   await appuyer("Escape", "Escape", 27);
   await verifier('document.querySelector("#pause").open && partieTest.scene.isPaused()');
-  assert.equal(await lire('document.querySelector("#recap").textContent'), bilan);
+  assert.ok((await lire('document.querySelector("#recap").textContent')).includes(effet));
   await appuyer("Escape", "Escape", 27);
   await verifier('partieTest.scene.isActive()');
   if (nombre === 26) {
@@ -954,7 +983,9 @@ async function verifierTerminal() {
   await appuyer("Escape", "Escape", 27);
   await verifier("partieTest.scene.isActive()");
   await appuyer("i", "KeyI", 73);
-  await verifier('partieTest.scene.isPaused() && document.querySelector("dialog").open && document.querySelectorAll(".affectation").length === actives.length');
+  await verifier('partieTest.scene.isPaused() && document.querySelector("dialog").open && document.querySelectorAll("#capacites button").length === actives.length');
+  await lire('document.querySelector("#capacites button").click()');
+  assert.ok(await lire('document.querySelectorAll(".affectation button").length === touchesActives.length'));
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
 }
@@ -979,10 +1010,9 @@ async function verifierVagues() {
   await lire("partieTest.bossDeclenche = true; true");
   assert.ok(await lire("partieTest.barreVie.depth > partieTest.ennemis[0].sprite.depth"));
   assert.ok(await lire(`{
-    const gauche = document.querySelector("#inventaire").getBoundingClientRect();
     const titre = document.querySelector("#vague").getBoundingClientRect();
     const droite = document.querySelector("#quitter").getBoundingClientRect();
-    gauche.right <= titre.left && titre.right <= droite.left &&
+    !document.querySelector("#inventaire") && titre.right <= droite.left &&
       Math.abs(titre.left + titre.width / 2 - innerWidth / 2) < 1;
   }`));
   await verifier('!partieTest.children.getByName("annonce-vague")');
@@ -1103,8 +1133,22 @@ async function verifierProgressionArmes() {
     return barre.x >= demiLargeur && cases.right <= innerWidth &&
       (cases.right <= barre.x - demiLargeur || cases.left >= barre.x + demiLargeur || cases.bottom <= barre.y - 14);
   })()`));
+  await lire('Object.assign(partieTest.competences, { "Grande lame": 1, Tranchant: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);
-  await verifier('partieTest.scene.isPaused() && document.querySelector("#acquises").textContent.includes("Katana")');
+  await verifier('partieTest.scene.isPaused() && document.querySelector("#armes").textContent.includes("Katana")');
+  assert.ok(await lire('document.querySelectorAll("#armes button").length === catalogueArmes.length'));
+  assert.ok(await lire(`[...document.querySelectorAll("#armes button")].every((bouton, index) => {
+    // Vérifie chaque aperçu dans l’ordre d’acquisition, sans modifier l’équipement.
+    bouton.click();
+    const dessin = document.querySelector(".silhouette canvas");
+    const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return dessin.offsetWidth > 0 && dessin.classList.contains(partieTest.armesPossedees[index].id)
+      && dessin.width === 16 * 60 && getComputedStyle(dessin).animationName === (reduit ? "none" : "respiration-equipee");
+  })`));
+  assert.match(await lire('document.querySelector("#passifs").textContent'), /Grande lame.*Tranchant.*Onde de choc/);
+  await lire('document.querySelector("#passifs button").click()');
+  assert.ok(await lire('document.querySelector(".silhouette canvas.repos")'));
+  assert.match(await lire('document.querySelector("#fiche").textContent'), /Grande lame.*Épée.*30 %/s);
   const attente = await lire("partieTest.armesActives[0].attente");
   await attendre(150);
   assert.equal(await lire("partieTest.armesActives[0].attente"), attente);
@@ -1206,7 +1250,7 @@ async function tester() {
   for (const [width, height] of ecrans) {
     console.log("Vérification", width, height);
     await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-    await verifier('document.querySelector("canvas").width === innerWidth && document.querySelector("canvas").height === innerHeight');
+    await verifier('document.querySelector("#jeu canvas").width === innerWidth && document.querySelector("#jeu canvas").height === innerHeight');
     await verifierEnfer();
     if (complet && width === 360) {
       await envoyer("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });

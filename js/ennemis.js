@@ -362,13 +362,19 @@ function blesserDansRayon(scene, centre, rayon, degats) {
   }
 }
 
+function multiplicateurJoueur(scene) {
+  // Ces bonus dépendent du joueur et s’appliquent quelle que soit la cible.
+  let multiplicateur = scene.rage ? 2 : 1;
+  if (scene.competences?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) multiplicateur *= 2;
+  return multiplicateur;
+}
+
 function blesserEnnemi(ennemi, degats, scene) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
   const bonus = scene.competences;
-  if (scene.rage) degats *= 2;
-  if (bonus?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) degats *= 2;
+  degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   if (ennemi.estBoss) {

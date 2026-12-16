@@ -21,7 +21,8 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 | Se déplacer | Z, Q, S, D ou flèches |
 | Faire un dash, un déplacement rapide en ligne droite | Maj avec une direction |
 | Utiliser une capacité active équipée | A, E ou R |
-| Consulter l’inventaire et réattribuer les capacités | I, puis clic sur une lettre |
+| Ouvrir ou fermer l’inventaire | I |
+| Sélectionner une case et réattribuer une capacité | Flèches ou clic, puis A, E ou R au clavier ou à l’écran |
 | Mettre en pause, reprendre ou remonter d’un écran | Échap |
 | Ouvrir la console de test en Normal ou dans la démo du boss | C, puis `/help` et Entrée |
 
@@ -225,7 +226,13 @@ Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jug
 
 En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ajoute les armes et compétences manquantes sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
-Une capacité active se déclenche avec une touche. Une passive agit automatiquement. Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
+Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
+
+Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
+
+Les trois premières capacités actives occupent **A, E et R**. Les suivantes restent en réserve. Pour modifier une attribution, sélectionnez une capacité dans l’inventaire puis appuyez sur la lettre voulue ou cliquez dessus. Les échanges conservent le temps de recharge, même en réserve.
+
+Les trois ombres copient la dernière arme obtenue. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
 
 **Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
 

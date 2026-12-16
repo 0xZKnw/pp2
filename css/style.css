@@ -487,15 +487,14 @@ header {
   font-size: clamp(14px, 2.5dvh, 26px);
 }
 
-header button:first-child { justify-self: start; }
-header button:last-child { justify-self: end; }
-
 header h2 {
+  grid-column: 2;
   margin: 0;
   text-shadow: -2px 0 #181335, 2px 0 #181335, 0 -2px #181335, 0 3px #181335;
 }
 
 header button {
+  justify-self: end;
   margin: 0;
   width: auto;
   padding: .25em .6em;
@@ -771,17 +770,17 @@ dialog h2 {
   #bilan div { padding: .25em 0; }
 }
 
-#acquises, #recap, #competences-fin {
+#recap, #competences-fin {
   text-align: left;
   line-height: 1.15;
 }
 
-#acquises div, #recap div + div, #competences-fin div + div {
+#recap div + div, #competences-fin div + div {
   padding: .5em 0;
   border-top: 2px solid #494288;
 }
 
-#acquises strong, #recap strong, #competences-fin strong {
+#recap strong, #competences-fin strong {
   display: block;
   font-size: 1.15em;
   font-weight: normal;
@@ -1259,7 +1258,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   color: #b6ace2;
 }
 
-#actives i {
+#actives i, .icone-competence {
   width: 38px;
   height: 38px;
   background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
@@ -1274,24 +1273,6 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   place-items: center;
   font-weight: normal;
   font-size: 27px;
-}
-
-.affectation {
-  display: block;
-  margin-top: .3em;
-}
-
-.affectation button {
-  display: inline-block;
-  width: 2em;
-  margin: 0 .15em;
-  padding: .12em;
-  font-size: 1em;
-}
-
-.affectation [aria-pressed="true"] {
-  background: #ffda71;
-  color: #211d51;
 }
 
 @media (max-width: 700px) {
