@@ -43,6 +43,7 @@ function croissant(scene, angle, balayage, rayon, largeur, couleurs, alpha) {
       const interieur = r - epaisseur * (1 - t);
       const dx = Math.cos(a);
       const dy = Math.sin(a);
+      // Le contour suit le bord extérieur à l’aller et le bord intérieur au retour pour fermer la forme.
       points.push({ x: x + dx * r, y: y + dy * r });
       points.unshift({ x: x + dx * interieur, y: y + dy * interieur });
     }
@@ -81,26 +82,13 @@ function sillageExcalibur(scene, rotation, rayon, decalage) {
   }
 }
 
-function dessinerTrace(scene, angle, longueur) {
-  // Suit le fil de chaque lame, y compris lors de l’inversion et des tours complets.
-  const rotation = scene.epee.rotation;
-  const sens = scene.sensCoup;
-  const rayon = distancePoignee(angle) + longueurLame(scene);
+function dessinerTrace(scene, angle) {
+  // Suit les tours d’Excalibur et des Lames fantômes. Les entailles des coups simples sont dans lame.js.
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
-  const alpha = Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
-  for (const decalage of scene.lameJumelle ? [0, Math.PI] : [0]) {
-    const a = rotation + decalage;
-    if (scene.competences?.Excalibur) {
-      sillageExcalibur(scene, a, rayon, decalage);
-      continue;
-    }
-    croissant(scene, a, sens * longueur, rayon, 37, couleurs, alpha);
-    for (let i = 1; i <= 7; i++) {
-      const b = a - sens * longueur * i / 7;
-      const r = rayon - 6 - (i * 13) % 38;
-      const x = scene.joueur.x + r * Math.cos(b);
-      const y = scene.joueur.y + r * Math.sin(b);
-      pointe(scene.trace, x, y, b - sens * 1.77, 18 - i * 2, 2, 0xe7fbff, alpha);
+  if (scene.competences?.Excalibur) {
+    const rayon = distancePoignee(angle) + longueurLame(scene);
+    for (const decalage of scene.lameJumelle ? [0, Math.PI] : [0]) {
+      sillageExcalibur(scene, scene.epee.rotation + decalage, rayon, decalage);
     }
   }
   for (const lame of scene.fantomes || []) {
@@ -354,7 +342,12 @@ function animerImpacts(scene, delta) {
     const { x, y, angle, id } = choc;
     const lourd = id === "marteau" || id === "poings";
     const tir = id === "balle" || id === "balleRapide";
-    const t = choc.age / (id === "rpg" ? 670 : lourd ? 325 : tir ? 110 : 172);
+    // Ramène la durée de chaque impact à la même échelle, de 0 à 1.
+    let duree = 172;
+    if (id === "rpg") duree = 670;
+    else if (lourd) duree = 325;
+    else if (tir) duree = 110;
+    const t = choc.age / duree;
     if (t >= 1) {
       scene.impacts.splice(i, 1);
       continue;

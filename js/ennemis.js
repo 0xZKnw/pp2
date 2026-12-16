@@ -43,23 +43,17 @@ function tirerEnnemi(chanceTank, chanceSniper, hasard = Math.random()) {
   // Les deux premières plages du tirage donnent un tank ou un sniper, le reste un rat.
   const [tank, rat, sniper] = typesEnnemis;
   const tirage = hasard * 100;
-  if (tirage < chanceTank) {
-    return tank;
-  }
-  if (tirage < chanceTank + chanceSniper) {
-    return sniper;
-  }
+  if (tirage < chanceTank) return tank;
+  if (tirage < chanceTank + chanceSniper) return sniper;
   return rat;
 }
 
-// Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
 function positionLibre(x, y, taille, ennemis) {
+  // Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
   const rayon = taille / 2 + espace;
   const zone = new Phaser.Geom.Rectangle(x - rayon, y - rayon, rayon * 2, rayon * 2);
   for (const ennemi of ennemis) {
-    if (Phaser.Geom.Intersects.RectangleToRectangle(zone, ennemi.getBounds())) {
-      return false;
-    }
+    if (Phaser.Geom.Intersects.RectangleToRectangle(zone, ennemi.getBounds())) return false;
   }
   return true;
 }
@@ -132,6 +126,7 @@ function renforcerInfini(scene) {
   scene.prochainSpawnEnnemi += arrivees * scene.delaiSpawnEnnemis;
   const nombre = scene.ennemis.length < 5 ? arrivees * 2 : arrivees;
   const restants = scene.vague.total - scene.vague.elimines - scene.ennemis.length;
+  // Ne jamais dépasser le quota de la vague ni le nombre de places simultanées.
   const places = Math.min(nombre, restants, maxEnnemisInfini - scene.ennemis.length);
   for (let i = 0; i < places; i++) {
     ajouterEnnemi(scene);
@@ -140,13 +135,9 @@ function renforcerInfini(scene) {
 
 function ajouterEnnemi(scene) {
   // Cherche une place libre entre 450 et 700 pixels du joueur.
-  if (scene.ennemis.length >= (scene.enfer ? 180 : maxEnnemisInfini)) {
-    return;
-  }
+  if (scene.ennemis.length >= (scene.enfer ? 180 : maxEnnemisInfini)) return;
 
-  if (scene.vague && scene.vague.elimines + scene.ennemis.length >= scene.vague.total) {
-    return;
-  }
+  if (scene.vague && scene.vague.elimines + scene.ennemis.length >= scene.vague.total) return;
 
   const type = scene.enfer
     ? tirerEnnemiEnfer(scene.tempsSurvie)
@@ -191,9 +182,7 @@ function animerEnnemis(ennemis, joueur) {
   // Les pattes et les chenilles suivent la distance parcourue entre deux images.
   for (const ennemi of ennemis) {
     const sprite = ennemi.sprite;
-    if (!sprite || ennemi.estBoss) {
-      continue;
-    }
+    if (!sprite || ennemi.estBoss) continue;
     const distance = Math.hypot(ennemi.x - sprite.x, ennemi.y - sprite.y);
     if (joueur.scene?.tempsFige && distance === 0) continue;
     const pixelsParPose = ennemi.vitesse * ennemi.dureeImage / 1000;
@@ -216,12 +205,19 @@ function animerEnnemis(ennemis, joueur) {
   }
 }
 
+function blesserDansRayon(scene, centre, rayon, degats) {
+  // En partant de la fin, on peut retirer une cible éliminée sans sauter la suivante.
+  for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+    const cible = scene.ennemis[i];
+    const distance = Math.hypot(cible.x - centre.x, cible.y - centre.y);
+    if (distance <= rayon) blesserEnnemi(cible, degats, scene);
+  }
+}
+
 function blesserEnnemi(ennemi, degats, scene) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
-  if (index === -1) {
-    return false;
-  }
+  if (index === -1) return false;
   const bonus = scene.competences;
   if (scene.rage) degats *= 2;
   if (bonus?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) degats *= 2;
@@ -239,9 +235,7 @@ function blesserEnnemi(ennemi, degats, scene) {
     return true;
   }
   if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
-  if (ennemi.pv > 0) {
-    return false;
-  }
+  if (ennemi.pv > 0) return false;
 
   scene.ennemis.splice(index, 1);
   scene.totalEliminations++;
@@ -279,16 +273,14 @@ function blesserEnnemi(ennemi, degats, scene) {
   return true;
 }
 
-// Utilise la hauteur pour les contacts verticaux et la largeur pour les autres.
 function ecartMinimum(a, b, axe) {
-  if (axe === "y") {
-    return (a.displayHeight + b.displayHeight) / 2 + espace;
-  }
+  // Utilise la hauteur pour les contacts verticaux et la largeur pour les autres.
+  if (axe === "y") return (a.displayHeight + b.displayHeight) / 2 + espace;
   return (a.displayWidth + b.displayWidth) / 2 + espace;
 }
 
-// Avance par petits pas pour que même un dash en diagonale rencontre les obstacles.
 function deplacerCarre(carre, dx, dy, personnages, pousse = false) {
+  // Avance par petits pas pour que même un dash en diagonale rencontre les obstacles.
   let etapes = 1;
   if (dx !== 0 && dy !== 0) {
     etapes = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8);
@@ -299,21 +291,15 @@ function deplacerCarre(carre, dx, dy, personnages, pousse = false) {
   }
 }
 
-// Sur un seul axe, arrête un ennemi au contact ou dégage la place pour le joueur.
 function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
-  if (pas === 0) {
-    return;
-  }
+  // Sur un seul axe, arrête un ennemi au contact ou dégage la place pour le joueur.
+  if (pas === 0) return;
   const sens = Math.sign(pas);
   let position = carre[axe] + pas;
   for (const voisin of personnages) {
-    if (voisin === carre) {
-      continue;
-    }
+    if (voisin === carre) continue;
     // Un boss en plein saut passe au-dessus du joueur sans le bloquer.
-    if (voisin.estBoss && !voisin.solide) {
-      continue;
-    }
+    if (voisin.estBoss && !voisin.solide) continue;
 
     const ecart = ecartMinimum(carre, voisin, axe);
     // Une erreur d’arrondi au contact ne doit pas bloquer le glissement.
@@ -321,15 +307,12 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
       continue;
     }
 
+    // Multiplier par le sens ramène gauche et droite au même calcul. Une valeur positive indique un voisin devant nous.
     const devant = (voisin[axe] - carre[axe]) * sens;
-    if (devant <= 0) {
-      continue;
-    }
+    if (devant <= 0) continue;
 
     const placeLibre = devant - ecart;
-    if (Math.abs(pas) <= placeLibre) {
-      continue;
-    }
+    if (Math.abs(pas) <= placeLibre) continue;
     if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
       const manque = Math.abs(pas) - placeLibre;
@@ -348,9 +331,7 @@ function tirerProjectile(scene, ennemi) {
   const dx = ennemi.cibleX - ennemi.x;
   const dy = ennemi.cibleY - ennemi.y;
   const distance = Math.hypot(dx, dy);
-  if (distance === 0) {
-    return;
-  }
+  if (distance === 0) return;
 
   let projectile;
   if (ennemi.typeNom === "Standard") {
@@ -412,8 +393,44 @@ function avancerMissile(scene, tir, delta) {
   return false;
 }
 
-// Chaque ennemi avance vers le joueur ou télégraphe son tir s’il est à distance.
+function dessinerVisee(dessin, ennemi, tank) {
+  // La ligne pointe vers la position mémorisée, même si le joueur s’est déplacé depuis.
+  if (!dessin) return;
+  const { cibleX, cibleY } = ennemi;
+  dessin.lineStyle(2, tank ? 0xffb52e : 0xff5555, 0.8);
+  dessin.lineBetween(ennemi.x, ennemi.y, cibleX, cibleY);
+  if (!tank) {
+    dessin.strokeCircle(cibleX, cibleY, 10);
+    return;
+  }
+  const charge = 1 - Math.max(0, ennemi.viseeRestante) / chargeTank;
+  montrerImpact(dessin, cibleX, cibleY);
+  dessin.fillStyle(0xffb52e, 0.25 + 0.55 * charge);
+  dessin.fillCircle(ennemi.x, ennemi.y, 5 + 16 * charge);
+  dessin.strokeCircle(cibleX, cibleY, rayonExplosion * charge);
+}
+
+function viserJoueur(scene, ennemi, joueur, distance, delta, temps = 0) {
+  // Vrai signifie que le tireur reste sur place. Une visée commencée finit même si la cible sort de portée.
+  const tank = ennemi.typeNom === "Standard";
+  if (ennemi.viseeRestante > 0) {
+    ennemi.viseeRestante -= delta;
+    dessinerVisee(scene.telegraphes, ennemi, tank);
+    if (ennemi.viseeRestante <= 0) tirerProjectile(scene, ennemi);
+    return true;
+  }
+  if (distance > ennemi.porteeTir) return false;
+  if (temps >= ennemi.prochainTir) {
+    ennemi.viseeRestante = tank ? chargeTank : 700;
+    ennemi.cibleX = joueur.x;
+    ennemi.cibleY = joueur.y;
+    ennemi.prochainTir = temps + (tank ? 4200 : 2800);
+  }
+  return true;
+}
+
 function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
+  // Chaque ennemi avance vers le joueur ou annonce son tir s’il est à distance.
   if (scene && scene.telegraphes) {
     scene.telegraphes.clear();
   }
@@ -438,39 +455,7 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
     const dy = joueur.y - ennemi.y;
     const distance = Math.hypot(dx, dy);
 
-    if (ennemi.porteeTir > 0 && scene && scene.projectiles) {
-      const tank = ennemi.typeNom === "Standard";
-      if (ennemi.viseeRestante > 0) {
-        ennemi.viseeRestante -= delta;
-        if (scene.telegraphes) {
-          scene.telegraphes.lineStyle(2, tank ? 0xffb52e : 0xff5555, 0.8);
-          scene.telegraphes.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
-          if (tank) {
-            const charge = 1 - Math.max(0, ennemi.viseeRestante) / chargeTank;
-            montrerImpact(scene.telegraphes, ennemi.cibleX, ennemi.cibleY);
-            scene.telegraphes.fillStyle(0xffb52e, 0.25 + 0.55 * charge);
-            scene.telegraphes.fillCircle(ennemi.x, ennemi.y, 5 + 16 * charge);
-            scene.telegraphes.strokeCircle(ennemi.cibleX, ennemi.cibleY, rayonExplosion * charge);
-          } else {
-            scene.telegraphes.strokeCircle(ennemi.cibleX, ennemi.cibleY, 10);
-          }
-        }
-        if (ennemi.viseeRestante <= 0) {
-          tirerProjectile(scene, ennemi);
-        }
-        continue;
-      }
-
-      if (distance <= ennemi.porteeTir) {
-        if ((temps || 0) >= ennemi.prochainTir) {
-          ennemi.viseeRestante = tank ? chargeTank : 700;
-          ennemi.cibleX = joueur.x;
-          ennemi.cibleY = joueur.y;
-          ennemi.prochainTir = (temps || 0) + (tank ? 4200 : 2800);
-        }
-        continue;
-      }
-    }
+    if (ennemi.porteeTir > 0 && scene?.projectiles && viserJoueur(scene, ennemi, joueur, distance, delta, temps)) continue;
 
     if (distance > 0) {
       let vitesse = ennemi.vitesse || 75;
@@ -482,8 +467,8 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 }
 
-// À l’arrêt, additionne les pressions opposées et limite le recul à 18 pixels par seconde.
 function repousserJoueur(joueur, ennemis, delta, personnages) {
+  // À l’arrêt, additionne les pressions opposées et limite le recul à 18 pixels par seconde.
   let x = 0;
   let y = 0;
   for (const ennemi of ennemis) {
@@ -509,8 +494,8 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   }
 }
 
-// Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
+  // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
   if (scene.invincible) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.min(8, degats);
@@ -524,6 +509,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   if (typeof joueur.setTint === "function" && scene.time && scene.time.delayedCall) {
     joueur.setTint(0xff4444);
     scene.time.delayedCall(180, () => {
+      // Retire la teinte seulement si le joueur existe encore à la fin du délai.
       if (joueur.active) {
         joueur.clearTint();
       }
@@ -549,11 +535,9 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   }
 }
 
-// Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
 function verifierContactEnnemis(joueur, ennemis, temps, scene) {
-  if (scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) {
-    return false;
-  }
+  // Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
+  if (scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) return false;
 
   for (const ennemi of ennemis) {
     // Le boss ne blesse pas au simple contact : seules ses attaques annoncées comptent.
@@ -568,11 +552,9 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
   return false;
 }
 
-// Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
 function mettreAJourProjectiles(scene, delta, temps) {
-  if (scene.tempsFige || !scene.projectiles) {
-    return false;
-  }
+  // Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
+  if (scene.tempsFige || !scene.projectiles) return false;
 
   if (scene.competences?.Chronos) delta /= 2;
   let touche = false;
@@ -580,9 +562,7 @@ function mettreAJourProjectiles(scene, delta, temps) {
     const p = scene.projectiles[i];
     let impact;
     if (p.missile) {
-      if (!avancerMissile(scene, p, delta)) {
-        continue;
-      }
+      if (!avancerMissile(scene, p, delta)) continue;
       impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= rayonExplosion;
     } else {
       const dx = (p.vx * delta) / 1000;

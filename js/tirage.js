@@ -1,5 +1,6 @@
 function placerIcone(dessin, index) {
   // Repère la case de 24 pixels dans la planche commune au tirage et aux raccourcis.
+  // Le pourcentage va de la première à la dernière case, soit 9 intervalles pour 10 colonnes.
   dessin.style.backgroundPositionX = 100 * (index % 10) / 9 + "%";
   dessin.style.backgroundPositionY = 100 * Math.floor(index / 10) / 6 + "%";
 }
@@ -42,8 +43,7 @@ function creerCarte(carte, scene) {
   for (let i = -1; i <= nombre + 1; i++) {
     const dessin = document.createElement("span");
     if (carte.id && i === 0) {
-      const cle = carte.balle ? carte.id : textureMelee(scene, carte);
-      const image = scene.textures.get(cle).getSourceImage();
+      const image = scene.textures.get(carte.id).getSourceImage();
       // En file://, le navigateur peut bloquer l’export de l’image, mais autorise son dessin.
       const imageDessin = document.createElement("canvas");
       imageDessin.width = image.width;
@@ -80,6 +80,7 @@ function pluieJetons(bouton, mythique) {
 
 function positionRouleau(nombre, progression) {
   // Freine sur le dernier tiers du trajet et immobilise exactement le symbole gagné.
+  // À deux tiers du temps, les deux formules donnent 20 % du trajet restant, sans saut visible.
   const reste = 1 - progression;
   if (reste < 1 / 3) return nombre * 1.8 * reste * reste;
   return nombre * (1 - 1.2 * progression);

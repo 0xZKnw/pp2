@@ -95,6 +95,11 @@ async function verifierEpee() {
   await verifier('partieTest.lameJumelle?.visible');
   await verifier('partieTest.epee.visible && partieTest.lameJumelle.visible');
   await lire('delete partieTest.competences["Lame jumelle"]; partieTest.lameJumelle.destroy(); partieTest.lameJumelle = null');
+  // La main tient la lame à 28 pixels de l’épaule et les trois coups ouvrent leurs entailles.
+  await verifier('partieTest.corpsJoueur.visible && !partieTest.joueur.visible && partieTest.bras.visible && Math.abs(Math.hypot(partieTest.epee.x - partieTest.bras.x, partieTest.epee.y - partieTest.bras.y) - 28) < 0.001');
+  for (const coup of [0, 1, 2]) {
+    await verifier(`partieTest.coupCombo === ${coup} && partieTest.entailles.some(entaille => entaille.visible)`);
+  }
   await lire('window.sensInitial = partieTest.sensCoup');
   await verifier('partieTest.sensCoup !== window.sensInitial');
 
@@ -421,6 +426,26 @@ async function verifierParametres() {
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
 
+async function verifierDemoBoss() {
+  // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
+  await clic("ouvrir-boss-demo");
+  await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  await verifier('partieTest.boss.etat === "attaque"');
+  assert.equal(await lire("partieTest.ennemis.length"), 1);
+  await verifier("Number.isFinite(partieTest.boss.attaque.directionX) && Number.isFinite(partieTest.boss.attaque.directionY)");
+  // À mi-vie, le cri interrompt le coup de poing avant la reprise du combat.
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
+  await verifier('partieTest.boss?.etat === "enrage" && partieTest.boss.phase2');
+  await verifier('partieTest.boss?.etat === "attaque" && partieTest.boss.phase2');
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  await verifier('partieTest.boss?.etat === "vaincu"');
+  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
+  await clic("quitter");
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
@@ -451,6 +476,21 @@ async function verifierEnfer() {
   for (const [image, fin] of [["rat", 47], ["colosse", 15], ["tireur", 15], ["explosion-tank", 9]]) {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
   }
+  // Contrôle le décodage des PNG locaux et la découpe du gant, y compris après une relance.
+  const tailles = await lire(`[...catalogueArmes.map(arme => arme.id),
+    "balle", "balleRapide", "balleSniper", "missile", "roquette"].map(nom => {
+      // La texture de remplacement de Phaser ne doit pas masquer une image manquante.
+      if (!partieTest.textures.exists(nom)) return null;
+      const image = partieTest.textures.get(nom).getSourceImage();
+      return [nom, image.naturalWidth, image.naturalHeight];
+    })`);
+  for (const [nom, largeur, hauteur] of tailles) {
+    assert.ok(largeur > 0 && hauteur > 0, nom);
+  }
+  assert.deepEqual(await lire(`{
+    const gant = partieTest.textures.getFrame("poings", "gant");
+    [gant.cutX, gant.cutY, gant.cutWidth, gant.cutHeight];
+  }`), [31, 0, 20, 19]);
   const vuesRat = await lire(`(() => {
     // Change la direction sans déplacer le rat pour comparer les lignes à pose égale.
     const sprite = partieTest.add.image(0, 0, "rat", 0);
@@ -852,7 +892,14 @@ async function verifierTerminal() {
   await appuyer("Enter", "Enter", 13);
   const aide = await lire('document.querySelector("#terminal output").innerText');
   assert.match(aide, /\/help/);
-  assert.match(aide, /\/give tornade/);
+  const noms = await lire('[...catalogueArmes, ...catalogue].map(carte => carte.nom.toLowerCase())');
+  const commandes = aide.split("\n").filter(ligne => ligne.startsWith("/give ") && !ligne.startsWith("/give <"));
+  assert.deepEqual(commandes.map(ligne => ligne.split("·")[0].trim().slice(6)).sort(), noms.sort());
+  assert.ok(await lire(`{
+    const sortie = document.querySelector("#terminal output");
+    sortie.scrollTop = sortie.scrollHeight;
+    sortie.scrollTop > 0 && sortie.getBoundingClientRect().bottom <= innerHeight;
+  }`));
   assert.equal(await lire('partieTest.competences.Tornade'), undefined);
   for (const nom of ["mammouths", "katana", "katana", "vitalite", "grande lame", "grande lame", "grande lame", "grande lame"]) {
     await envoyer("Input.insertText", { text: "/give " + nom });
@@ -1062,8 +1109,16 @@ async function tester() {
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
   assert.ok(await lire('getComputedStyle(ouvrirHistoire).cursor.includes("curseur-main.svg")'));
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement === infini');
+  await appuyer("ArrowUp", "ArrowUp", 38);
+  await verifier('document.activeElement === ouvrirHistoire');
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === ouvrirCredits');
   assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 17, y: 80 });
   await verifier('getComputedStyle(ouvrirCredits).cursor.includes("curseur-main.svg")');
@@ -1076,6 +1131,21 @@ async function tester() {
   await clic("ouvrir-credits");
   assert.equal(await lire("generique.scrollTop"), 0);
   await clic("retour-credits");
+  // Le passage de l’usine garde la même vitesse que le reste du décor.
+  await lire("decor.currentTime = 73");
+  await verifier('!decor.seeking && decor.currentTime > 73 && decor.playbackRate === 1');
+  await clic("ouvrir-histoire");
+  await verifier('decor.paused && document.activeElement === epoques[0]');
+  assert.equal(await lire("epoques.length"), 6);
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === epoques[1]');
+  assert.equal(await lire('document.querySelector("#epoques [aria-current]").textContent'), "Révolution industrielle");
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === epoques[5]');
+  await appuyer("Escape", "Escape", 27);
+  await verifier('histoire.hidden && document.activeElement === ouvrirHistoire');
+  await verifier('!decor.paused && decor.playbackRate === 1');
   await clic("ouvrir-histoire");
   await clic("retour");
   const complet = process.argv.includes("--complet");
@@ -1094,6 +1164,7 @@ async function tester() {
     }
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
+  if (!complet) await verifierDemoBoss();
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
   assert.deepEqual(erreurs, []);

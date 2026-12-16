@@ -16,10 +16,9 @@ function reglerVolume(curseur) {
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
   } else {
-    sonClic.volume = volume;
-    sonPortail.volume = volume;
-    sonChute.volume = volume;
-    sonImpactSol.volume = volume;
+    for (const son of [sonClic, sonPortail, sonChute, sonImpactSol]) {
+      son.volume = volume;
+    }
     // Conserve le survol un peu plus discret que le clic.
     sonSurvol.volume = volume * 35 / 45;
   }
@@ -115,13 +114,21 @@ document.addEventListener("click", (event) => {
 function noteTirage(audio, frequence, duree, volume, retard, forme) {
   // Produit une note courte dans le contexte audio de Phaser, au volume des bruitages.
   if (!audio || audio.state !== "running" || sonClic.volume === 0) return;
+  jouerNote(audio, frequence, duree, volume, retard, forme, frequence, 0.005);
+}
+
+function jouerNote(audio, frequence, duree, volume, retard, forme, frequenceFin, montee) {
+  // La fréquence règle la hauteur du son. Le volume monte puis redescend pour éviter un clic brutal.
   const debut = audio.currentTime + retard;
   const onde = audio.createOscillator();
   const gain = audio.createGain();
   onde.type = forme;
-  onde.frequency.value = frequence;
+  onde.frequency.setValueAtTime(frequence, debut);
+  if (frequenceFin !== frequence) {
+    onde.frequency.exponentialRampToValueAtTime(Math.max(1, frequenceFin), debut + duree);
+  }
   gain.gain.setValueAtTime(0, debut);
-  gain.gain.linearRampToValueAtTime(volume * sonClic.volume, debut + 0.005);
+  gain.gain.linearRampToValueAtTime(volume * sonClic.volume, debut + montee);
   gain.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
   onde.connect(gain);
   gain.connect(audio.destination);

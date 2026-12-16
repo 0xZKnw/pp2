@@ -3,7 +3,7 @@ const videoIntro = intro.querySelector("video");
 const invitation = intro.querySelector("p");
 
 // Le menu se prépare derrière l’intro, mais il ignore les touches et les clics.
-menu.inert = true;
+menu.inert = true; // inert bloque aussi la sélection des boutons au clavier.
 
 function lancerIntro() {
   // Démarre la vidéo. Les navigateurs exigent une action du joueur pour autoriser le son.
@@ -37,9 +37,7 @@ function fermerIntro() {
 
 function toucheIntro(event) {
   // N’importe quelle touche lance l’intro. Entrée, Espace et Échap la passent.
-  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) {
-    return;
-  }
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.key === "Enter") {
     // Évite que la même pression active aussi le bouton sélectionné dans le menu.
     event.preventDefault();

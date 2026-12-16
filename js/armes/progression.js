@@ -15,38 +15,27 @@ const catalogueArmes = [
   { id: "laser", nom: "Épée laser", rang: 5, degats: 100, delai: 320 },
 ];
 
-// Les chances par rang vivent dans js/gacha.js (chancesRaretesArme), base commune des tirages.
-const chancesArmes = chancesRaretesArme;
-
 function proposerArme(etat, inventaire, hasard = Math.random) {
   // Tire d'abord si une arme est proposée : la chance vient du compteur de pitié de l'état.
   // Le compteur grimpe à chaque niveau sans arme choisie et retombe à zéro quand une arme est choisie.
   const chance = chanceArmePourcentage(etat);
-  if (hasard() * 100 >= chance) {
-    return null;
-  }
+  if (hasard() * 100 >= chance) return null;
 
   const rang = tirerRangArmeDisponible(etat, inventaire, hasard);
-  if (rang === null) {
-    return null;
-  }
+  if (rang === null) return null;
+  // Le rang est déjà choisi. Chaque objet encore libre de ce rang a la même chance.
   const possibles = [];
   for (const arme of catalogueArmes) {
     if (arme.rang === rang && !inventaire.includes(arme)) {
       possibles.push(arme);
     }
   }
-  if (possibles.length === 0) {
-    return null;
-  }
   return possibles[Math.floor(hasard() * possibles.length)];
 }
 
 function degatsMelee(scene, arme = epeeMetal) {
-  // L’épée de départ suit les boosts de develop ; les autres mêlées ajoutent seulement Puissance.
-  if (arme === epeeMetal) {
-    return degatsLame(scene);
-  }
+  // L’épée de départ bénéficie aussi de Tranchant ; les autres mêlées ajoutent seulement Puissance.
+  if (arme === epeeMetal) return degatsLame(scene);
   return arme.degats + 3 * (scene.competences?.Puissance || 0);
 }
 

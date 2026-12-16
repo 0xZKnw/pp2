@@ -4,24 +4,22 @@ function creerMarche(scene) {
   const vues = ["bas", "bas-cote", "cote", "haut-cote", "haut"];
   for (let i = 0; i < vues.length; i++) {
     const premiere = i * 16;
-    joueur.anims.create({
-      key: "marche-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-marche", { start: premiere, end: premiere + 15 }),
-      duration: 640, // En millisecondes, pour deux pas.
-      repeat: -1,
-    });
-    joueur.anims.create({
-      key: "course-" + vues[i],
-      frames: joueur.anims.generateFrameNumbers("joueur-course", { start: premiere, end: premiere + 15 }),
-      duration: 480, // En millisecondes, pour deux foulées.
-      repeat: -1,
-    });
+    // Les deux planches ont la même disposition. La course lit les 16 images plus vite.
+    for (const action of ["marche", "course"]) {
+      const planche = "joueur-" + action + "-sans-bras";
+      joueur.anims.create({
+        key: action + "-" + vues[i],
+        frames: joueur.anims.generateFrameNumbers(planche, { start: premiere, end: premiere + 15 }),
+        duration: action === "marche" ? 640 : 480,
+        repeat: -1,
+      });
+    }
     // De côté, l’arrêt utilise déjà l’animation « attente ».
     if (vues[i] !== "cote") {
       joueur.anims.create({
         key: "arret-" + vues[i],
         // Sur la septième image, le personnage se tient droit.
-        frames: joueur.anims.generateFrameNumbers("joueur-marche", { frames: [premiere + 6] }),
+        frames: joueur.anims.generateFrameNumbers("joueur-marche-sans-bras", { frames: [premiere + 6] }),
       });
     }
   }
@@ -29,29 +27,13 @@ function creerMarche(scene) {
   joueur.marcheY = 0;
   joueur.regardX = 0;
   joueur.regardY = 0;
-
-  function apresDeplacement() {
-    // Passe après l’arme, qui tourne le joueur vers la souris.
-    if (!scene.estMort) {
-      animerMarche(joueur);
-    }
-  }
-  scene.events.on("postupdate", apresDeplacement);
-  scene.events.once("shutdown", () => {
-    // Évite de garder l’animation de la partie quittée.
-    scene.events.off("postupdate", apresDeplacement);
-  });
 }
 
 function choisirAnimation(x, y, action) {
   // Associe l’action et la direction du regard à un dessin. La gauche et la droite utilisent le même.
-  if (y === 0) {
-    return action === "arret" ? "attente" : action + "-cote";
-  }
+  if (y === 0) return action === "arret" ? "attente" : action + "-cote";
   const vertical = y < 0 ? "haut" : "bas";
-  if (x === 0) {
-    return action + "-" + vertical;
-  }
+  if (x === 0) return action + "-" + vertical;
   return action + "-" + vertical + "-cote";
 }
 
@@ -64,15 +46,10 @@ function animerMarche(joueur) {
     joueur.regardY = joueur.marcheY;
   }
   const animation = choisirAnimation(joueur.regardX, joueur.regardY, action);
-  if (animation !== "attente") {
-    joueur.flipX = joueur.regardX < 0;
-  }
-  if (joueur.anims.getName() !== animation) {
-    let image = 0;
-    if (!animation.startsWith("arret-")) {
-      // Reprend au même numéro d’image pour que le pas continue dans un virage.
-      image = joueur.anims.currentFrame.index - 1;
-    }
-    joueur.play({ key: animation, startFrame: image });
-  }
+  if (animation !== "attente") joueur.flipX = joueur.regardX < 0;
+  if (joueur.anims.getName() === animation) return;
+
+  // Continuer le même pas dans un virage. Les poses d’arrêt n’ont qu’une seule image.
+  const image = animation.startsWith("arret-") ? 0 : joueur.anims.currentFrame.index - 1;
+  joueur.play({ key: animation, startFrame: image });
 }

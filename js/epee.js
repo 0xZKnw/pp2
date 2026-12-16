@@ -22,33 +22,13 @@ function creerEpee(scene) {
   scene.tempsCoup = 0;
   scene.ageExcalibur = null;
   scene.sensCoup = 1;
+  scene.coupCombo = 0;
   scene.coupLame = 0;
-  function apresDeplacement(temps, delta) {
-    // Attend la fin des déplacements pour que la poignée suive le joueur pendant le dash.
-    scene.etincelles.clear();
-    if (scene.estMort || scene.rembobinage) {
-      return;
-    }
-    scene.trace.clear();
-    animerEpee(scene, delta);
-    if (scene.armesActives) {
-      animerArmes(scene, delta);
-      dessinerTirs(scene);
-      animerImpacts(scene, delta);
-    }
-  }
-  scene.events.on("postupdate", apresDeplacement);
-  scene.events.once("shutdown", () => {
-    // Évite de cumuler les attaques quand on relance une partie.
-    scene.events.off("postupdate", apresDeplacement);
-  });
 }
 
 function angleDuCoup(temps, tourComplet) {
   // Un tour complet garde une vitesse constante pendant le coup.
-  if (tourComplet) {
-    return Math.PI * (2 * temps / dureeCoup - 1);
-  }
+  if (tourComplet) return Math.PI * (2 * temps / dureeCoup - 1);
   // Le coup suivant repart du même angle, avec une vitesse nulle aux deux extrémités.
   return -amplitude * Math.cos(Math.PI * temps / dureeCoup);
 }
@@ -71,6 +51,7 @@ function degatsLame(scene) {
 function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scene.joueur, puissance = 1) {
   // Vérifie tout le passage de la lame entre deux images, par intervalles de 5 degrés au plus.
   const lame = new Phaser.Geom.Line();
+  // Un balayage de 12° donne trois intervalles de 4°. On teste aussi les deux extrémités.
   const etapes = Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
   function touche(cible) {
     // Compare la zone de la cible à chaque position de la lame.
@@ -82,9 +63,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
       const x = origine.x + main * Math.cos(angle);
       const y = origine.y + main * Math.sin(angle);
       Phaser.Geom.Line.SetToAngle(lame, x, y, angle, longueurLame(scene));
-      if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) {
-        return true;
-      }
+      if (Phaser.Geom.Intersects.LineToRectangle(lame, zone)) return true;
     }
     return false;
   }
@@ -163,6 +142,11 @@ function animerEpee(scene, delta) {
   if (scene.competences?.["Lames fantômes"]) {
     tournerFantomes(scene, delta);
   }
+  avancerCombo(scene, delta, tourComplet);
+  placerEpees(scene, tourComplet);
+}
+
+function avancerCombo(scene, delta, tourComplet) {
   // Une image lente peut contenir la fin d’un coup et le début du suivant.
   const debutActif = tourComplet ? 0 : debutFrappe;
   const finActive = tourComplet ? dureeCoup : finFrappe;
@@ -183,14 +167,19 @@ function animerEpee(scene, delta) {
       lancerVagues(scene);
     }
     scene.tempsCoup = apres;
-    if (apres < dureeCoup) {
-      break;
-    }
+    if (apres < dureeCoup) break;
     delta -= dureeCoup - avant;
     scene.sensCoup *= -1;
+    // Les coups 0, 1 et 2 forment un combo qui recommence.
+    scene.coupCombo = (scene.coupCombo + 1) % 3;
     scene.coupLame = (scene.coupLame || 0) + 1;
     scene.tempsCoup = 0;
   }
+}
+
+function placerEpees(scene, tourComplet) {
+  // La seconde épée occupe la position symétrique de la première autour du joueur.
+  const joueur = scene.joueur;
   const angle = angleDuCoup(scene.tempsCoup, tourComplet);
   const rotation = scene.visee + scene.sensCoup * angle;
   const main = distancePoignee(angle);
@@ -208,12 +197,7 @@ function animerEpee(scene, delta) {
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
     scene.lameJumelle.setDepth(Math.sin(rotation) > 0.5 ? -1 : 2);
   }
-
-  // Excalibur conserve la fin du tour précédent lors du changement de sens.
-  const precedent = angleDuCoup(Math.max(0, scene.tempsCoup - 140), tourComplet);
-  if (scene.tempsCoup > 0 || tourComplet) {
-    dessinerTrace(scene, angle, angle - precedent);
-  }
+  dessinerTrace(scene, angle);
 }
 
 function lancerVagues(scene) {
@@ -265,6 +249,7 @@ function tournerFantomes(scene, delta) {
 
 function directionEnnemiProche(scene, origine, ignorer) {
   // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
+  // La première cible admissible gagne forcément. Chaque suivante doit être strictement plus proche.
   let distance = Infinity;
   let direction;
   for (const ennemi of scene.ennemis) {
@@ -328,66 +313,72 @@ function avancerTirs(scene, delta) {
     Phaser.Geom.Line.SetToAngle(trajet, tir.x, tir.y, tir.direction, pas);
     tir.setPosition(trajet.x2, trajet.y2);
     tir.restant -= pas;
-    for (let j = scene.ennemis.length - 1; j >= 0; j--) {
-      const ennemi = scene.ennemis[j];
-      if (ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
-      const zone = ennemi.getBounds();
-      Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
-      if (Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) {
-        if (tir.missile) {
-          // Un missile renvoyé ne touche que les ennemis autour de l’impact.
-          tir.setPosition(ennemi.x, ennemi.y);
-          exploserMissile(scene, tir);
-          for (let k = scene.ennemis.length - 1; k >= 0; k--) {
-            const cible = scene.ennemis[k];
-            if (Math.hypot(cible.x - tir.x, cible.y - tir.y) <= rayonExplosion) {
-              blesserEnnemi(cible, tir.degats, scene);
-            }
-          }
-          tir.restant = 0;
-          break;
-        }
-        if (tir.roquette) {
-          explosionRpg(scene, ennemi, tir.puissance);
-          tir.restant = 0;
-          break;
-        }
-        if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
-        const degats = degatsImpact(tir, ennemi, scene);
-        const elimine = blesserEnnemi(ennemi, degats, scene);
-        if (!elimine && !ennemi.estBoss) {
-          if (tir.lourde) ennemi.arretRestant = 400;
-          if (tir.givre) ennemi.givreRestant = 2000;
-          if (tir.recul) {
-            ennemi.reculX = Math.cos(tir.direction) * 150;
-            ennemi.reculY = Math.sin(tir.direction) * 150;
-            ennemi.reculRestant = 80;
-          }
-        }
-        if (tir.singularite && !ennemi.estBoss) attirerEnnemis(scene, ennemi);
-        if (tir.ricochet && !tir.rebondSur) {
-          const angle = directionEnnemiProche(scene, ennemi, ennemi);
-          if (angle !== undefined) {
-            tir.rebondSur = ennemi;
-            tir.direction = angle;
-            tir.setPosition(ennemi.x, ennemi.y).setRotation(angle);
-            tir.departX = ennemi.x;
-            tir.departY = ennemi.y;
-            tir.restant = 600;
-            break;
-          }
-        }
-        if (tir.traverses) {
-          tir.traverses.add(ennemi);
-          continue;
-        }
-        tir.restant = 0;
-        break;
-      }
-    }
+    verifierTrajet(scene, tir, trajet);
     if (tir.restant <= 0) {
       tir.destroy();
       scene.tirsAllies.splice(i, 1);
     }
   }
+}
+
+function verifierTrajet(scene, tir, trajet) {
+  // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
+  for (let j = scene.ennemis.length - 1; j >= 0; j--) {
+    const ennemi = scene.ennemis[j];
+    if (ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
+    const zone = ennemi.getBounds();
+    Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
+    if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;
+
+    if (tir.missile || tir.roquette) {
+      if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
+      else explosionRpg(scene, ennemi, tir.puissance);
+      tir.restant = 0;
+      return;
+    }
+    appliquerImpact(scene, tir, ennemi);
+    if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return;
+    if (!tir.traverses) {
+      tir.restant = 0;
+      return;
+    }
+    tir.traverses.add(ennemi);
+  }
+}
+
+function impactMissileRenvoye(scene, tir, ennemi) {
+  // L’explosion part du centre de la cible, pas de la fin du trajet calculé pour cette image.
+  tir.setPosition(ennemi.x, ennemi.y);
+  exploserMissile(scene, tir);
+  blesserDansRayon(scene, tir, rayonExplosion, tir.degats);
+}
+
+function appliquerImpact(scene, tir, ennemi) {
+  // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
+  if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
+  const degats = degatsImpact(tir, ennemi, scene);
+  const elimine = blesserEnnemi(ennemi, degats, scene);
+  if (!elimine && !ennemi.estBoss) {
+    if (tir.lourde) ennemi.arretRestant = 400;
+    if (tir.givre) ennemi.givreRestant = 2000;
+    if (tir.recul) {
+      ennemi.reculX = Math.cos(tir.direction) * 150;
+      ennemi.reculY = Math.sin(tir.direction) * 150;
+      ennemi.reculRestant = 80;
+    }
+  }
+  if (tir.singularite && !ennemi.estBoss) attirerEnnemis(scene, ennemi);
+}
+
+function rebondir(scene, tir, ennemi) {
+  // Un rebond réussi finit le trajet actuel. Le suivant repart de l’impact avec 600 pixels de portée.
+  const angle = directionEnnemiProche(scene, ennemi, ennemi);
+  if (angle === undefined) return false;
+  tir.rebondSur = ennemi;
+  tir.direction = angle;
+  tir.setPosition(ennemi.x, ennemi.y).setRotation(angle);
+  tir.departX = ennemi.x;
+  tir.departY = ennemi.y;
+  tir.restant = 600;
+  return true;
 }

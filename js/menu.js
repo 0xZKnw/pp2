@@ -23,7 +23,8 @@ const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
-const boutonsAccueil = [ouvrirHistoire, bossDemo, infini, ouvrirParametres, ouvrirCredits];
+const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
+const boutonsAccueil = [...lignesAccueil, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
 const quitter = document.getElementById("quitter");
@@ -92,20 +93,6 @@ retourDifficulte.onclick = () => {
   infini.focus();
 };
 
-ouvrirHistoire.onclick = () => {
-  // Affiche les époques disponibles sans lancer de niveau.
-  accueil.hidden = true;
-  histoire.hidden = false;
-  retour.focus();
-};
-
-retour.onclick = () => {
-  // Revient à l’accueil et replace la sélection sur Histoire.
-  histoire.hidden = true;
-  accueil.hidden = false;
-  ouvrirHistoire.focus();
-};
-
 function afficherParametres() {
   // Réutilise les mêmes réglages dans la fenêtre de pause sans la fermer.
   if (pause.open) {
@@ -165,9 +152,7 @@ ouvrirCredits.onclick = () => {
   credits.hidden = false;
   retourCredits.focus();
   generique.scrollTop = 0;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return;
-  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const debut = performance.now() + 3000;
   function defiler(temps) {
     // Parcourt la hauteur disponible en vingt secondes, quelle que soit la taille de l’écran.
@@ -233,8 +218,12 @@ document.addEventListener("keydown", (event) => {
 }, true);
 
 document.addEventListener("keydown", (event) => {
-  // Traite la navigation de l’écran ouvert.
+  // Le premier écran visible traite la touche. Les retours empêchent Échap de fermer plusieurs écrans.
   if (menu.inert || partie.inert) return;
+  if (!histoire.hidden) {
+    naviguerHistoire(event);
+    return;
+  }
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {
@@ -255,9 +244,7 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (document.querySelector("dialog").open || event.target.id === "recap") {
-    return;
-  }
+  if (document.querySelector("dialog").open || event.target.id === "recap") return;
   if (!commandes.hidden || !parametres.hidden) {
     // Échap remonte d’un seul écran, sans fermer la pause ni transmettre la touche à Phaser.
     event.stopPropagation();
@@ -286,8 +273,6 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !pause.open && !event.repeat) {
     if (!difficulte.hidden) {
       retourDifficulte.click();
-    } else if (!histoire.hidden) {
-      retour.click();
     } else if (!partie.hidden) {
       event.preventDefault();
       quitter.click();
@@ -295,26 +280,41 @@ document.addEventListener("keydown", (event) => {
   }
 
   // En partie, on laisse Phaser gérer les flèches pour déplacer le joueur.
-  if (!pause.open && (menu.hidden || !histoire.hidden)) {
-    return;
+  if (!pause.open && menu.hidden) return;
+  naviguerBoutons(event);
+});
+
+function naviguerBoutons(event) {
+  // Les flèches horizontales relient les deux boutons d’une même ligne.
+  if (event.key === "ArrowLeft" && document.activeElement === ouvrirCredits) {
+    event.preventDefault();
+    bossDemo.focus();
+  } else if (event.key === "ArrowRight" && document.activeElement === bossDemo) {
+    event.preventDefault();
+    ouvrirCredits.focus();
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
-    // Les flèches gauche et droite restent disponibles pour le volume.
-    let choix = difficulte.hidden ? boutonsAccueil : boutonsDifficulte;
-    let ligne = document.activeElement;
-    if (!parametres.hidden) {
-      choix = lignesParametres;
-      if (ligne === retourParametres) ligne = reinitialiser;
-    } else if (pause.open) {
-      choix = boutonsPause;
-    }
-    const index = choix.indexOf(ligne);
-    const sens = event.key === "ArrowDown" ? 1 : -1;
-    const nombre = choix.length;
-    choix[(index + sens + nombre) % nombre].focus();
+    changerLigne(event.key === "ArrowDown" ? 1 : -1);
   }
-});
+}
+
+function changerLigne(sens) {
+  // Chaque ligne a un bouton de référence. Depuis Boss, monter revient à monter depuis Crédits.
+  let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
+  let ligne = document.activeElement;
+  if (ligne === bossDemo) ligne = ouvrirCredits;
+  if (!parametres.hidden) {
+    choix = lignesParametres;
+    if (ligne === retourParametres) ligne = reinitialiser;
+  } else if (pause.open) {
+    choix = boutonsPause;
+  }
+  const index = choix.indexOf(ligne);
+  // Ajouter la longueur avant le reste de la division permet de remonter de la première ligne à la dernière.
+  const nombre = choix.length;
+  choix[(index + sens + nombre) % nombre].focus();
+}
 
 function afficherFinPartie(scene) {
   // Convertit les millisecondes de jeu en minutes et secondes.
