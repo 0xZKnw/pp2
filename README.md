@@ -65,7 +65,13 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les chances utilisées dans `armes/progression.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer` et `bossDemo` à la scène de jeu.
 3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
-4. La caméra suit le joueur. La prairie est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
+4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
+
+### Cartes du mode Normal
+
+[cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
+
+Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour essayer les six cartes, ouvrez la console avec **C** et passez aux vagues 1 à 6. Le mode Enfer et la démo du boss gardent la prairie.
 
 ### Une image de jeu, étape par étape
 

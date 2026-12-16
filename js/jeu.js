@@ -31,6 +31,7 @@ function preload() {
     "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
   ];
+  for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const arme of catalogueArmes) images.push(arme.id);
   for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
 
@@ -94,6 +95,7 @@ function create(options) {
   creerMarche(this);
   creerLame(this);
   preparerEnnemis(this, options.enfer);
+  preparerCartes(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -195,6 +197,7 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.cartes && !this.estMort) avancerCartes(this, delta);
   this.etincelles.clear();
   if (!this.estMort && !this.rembobinage) {
     this.trace.clear();
@@ -335,7 +338,9 @@ function poussiereImpact(scene, x, y) {
 function annoncerVague(scene, numero) {
   // Réserve la grande annonce dorée aux multiples de dix.
   const palier = numero % 10 === 0;
-  sonVague(scene.sound.context, palier);
+  if (!scene.cartes || carteDeVague(scene.vague) === scene.cartes.epoque) {
+    sonVague(scene.sound.context, palier);
+  }
   const largeur = scene.scale.width;
   const taille = palier ? Math.min(96, Math.floor(largeur / 6)) : Math.min(56, Math.floor(largeur / 9));
   const titre = scene.add.text(largeur / 2, scene.scale.height * 0.3, "VAGUE " + numero, {
