@@ -63,8 +63,15 @@ function preload() {
   this.load.spritesheet("croissant-ecarlate", "assets/images/croissant-ecarlate.png", { frameWidth: 36, frameHeight: 48 });
   this.load.spritesheet("entaille-ecarlate", "assets/images/entaille-ecarlate.png", { frameWidth: 124, frameHeight: 214 });
   this.load.spritesheet("lame-titanesque", "assets/images/lame-titanesque.png", { frameWidth: 264, frameHeight: 60 });
+  for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
+    this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 128, frameHeight: 117 });
+  }
+  this.load.spritesheet("stanley-armes", "assets/images/stanley-armes.png", { frameWidth: 70, frameHeight: 32 });
+  this.load.spritesheet("stanley-balle", "assets/images/stanley-balle.png", { frameWidth: 20, frameHeight: 10 });
+  this.load.spritesheet("stanley-roquette", "assets/images/stanley-roquette.png", { frameWidth: 32, frameHeight: 16 });
+  this.load.spritesheet("parachute", "assets/images/parachute.png", { frameWidth: 72, frameHeight: 80 });
   for (const type of bestiaire) {
-    if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
+    if (!["rat", "colosse", "tireur", "fantassin"].includes(type.image)) {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
       const largeur = grandFormat || type.image === "gobelin" ? 80 : 48;
       this.load.spritesheet(type.image, "assets/images/" + type.image + ".png", { frameWidth: largeur, frameHeight: grandFormat ? 72 : 44 });
@@ -73,6 +80,7 @@ function preload() {
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
+  this.load.spritesheet("fantassin", "assets/images/fantassin.png", { frameWidth: 64, frameHeight: 36 });
   for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
     this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
   }
@@ -101,6 +109,7 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
+  this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");

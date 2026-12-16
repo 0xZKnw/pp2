@@ -63,6 +63,11 @@ function zoneTouchee(cible) {
       largeur = 64 * cible.sprite.scaleX;
       hauteur = 104 * cible.sprite.scaleY;
     }
+    if (cible.stanley) {
+      // Son corps, puis la carapace entière une fois l’armure refermée.
+      largeur = (cible.phase2 ? 97 : 43) * cible.sprite.scaleX;
+      hauteur = (cible.phase2 ? 83 : 72) * cible.sprite.scaleY;
+    }
     const x = cible.estBoss ? cible.sprite.x : cible.x;
     const y = cible.estBoss ? cible.sprite.y : cible.y - (cible.hauteur || 0);
     zone.setTo(x - largeur / 2, y - hauteur / 2, largeur, hauteur);
@@ -138,7 +143,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         noterImpact(scene, ennemi, direction, profil?.id || "epee");
       }
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene);
+      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true);
       if (!elimine && !ennemi.estBoss && scene.joueur) {
         const dx = ennemi.x - origine.x;
         const dy = ennemi.y - origine.y;

@@ -565,10 +565,12 @@ async function verifierDemoForeuse() {
 }
 
 async function verifierBossVagues() {
-  // Suit le Colosse à la vague 5 en Normal, puis le Mammouth alpha à la vague 20.
+  // Suit le Colosse à la vague 5 en Normal, Stanley à la vague 15, puis le Mammouth alpha à la vague 20.
   await clic("infini");
   await clic("normal");
   await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
+  // Le parcours impose le mini-boss qu’il veut regarder, car le jeu le tire au sort.
+  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 5); true");
   await verifier('partieTest.boss?.etat === "arrivee" && !partieTest.boss.foreuse');
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
@@ -614,6 +616,21 @@ async function verifierBossVagues() {
   await verifier('partieTest.boss?.etat === "vaincu"');
   await prendreRecompenseBoss();
   await verifier("partieTest.ennemis.length > 0");
+  // Stanley arrive parmi les survivants. Sa mort emporte ses soldats mais pas les autres ennemis.
+  await lire("partieTest.invincible = true; partieTest.ennemis.splice(3).forEach(ennemi => ennemi.destroy())");
+  // L’épée automatique ne doit pas éliminer ces trois témoins pendant le combat.
+  await lire("window.temoins = partieTest.ennemis.slice(); temoins.forEach(ennemi => { ennemi.pv = 1000000; })");
+  await lire('partieTest.grilleHorde = null; tirerMiniBoss = () => "stanley"; commencerVague(partieTest, 15); tirerMiniBoss = tirage; true');
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 2100, 3]);
+  await lire("partieTest.boss.age = 7500");
+  await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 4');
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
+  await verifier("partieTest.ennemis.some(ennemi => ennemi.soldatStanley)");
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest, true)");
+  await verifier('partieTest.boss?.etat === "vaincu" && !partieTest.ennemis.some(ennemi => ennemi.soldatStanley)');
+  assert.ok(await lire("partieTest.ennemis.length === 3 && temoins.every(ennemi => partieTest.ennemis.includes(ennemi))"));
+  await prendreRecompenseBoss();
+  await verifier("partieTest.vague.numero === 16");
   // Le deuxième Mammouth alpha remplace toute la vague 20 et sa mort lance la vague 21.
   assert.ok(await lire(`{
     const scene = partieTest;
@@ -683,6 +700,47 @@ async function verifierDemoChevalier() {
   await verifier('!document.querySelector("#menu").hidden');
 }
 
+async function verifierDemoStanley() {
+  // Suit le colonnel de sa pose en V à sa chute, avec sa roquette, son armure et ses parachutistes.
+  await clic("ouvrir-stanley-demo");
+  await verifier('partieTest.boss?.stanley && partieTest.boss.etat === "arrivee"');
+  await lire("partieTest.joueur.pv = partieTest.joueur.pvMax = 100000");
+  for (const [image, fin] of [["stanley", 127], ["stanley-combat", 79], ["stanley-mitrailleuse", 51], ["stanley-rpg", 25],
+    ["stanley-tube", 25], ["stanley-carapace", 19], ["stanley-armes", 1], ["stanley-balle", 7], ["stanley-roquette", 7], ["parachute", 15], ["fantassin", 47]]) {
+    assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`), image);
+  }
+  // Passe les premières poses, déjà réglées par STANLEY_INTRO.
+  await lire("partieTest.boss.age = Math.max(partieTest.boss.age, 7500)");
+  await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
+  await verifier('partieTest.projectiles.some(tir => tir.texture.key === "stanley-balle")');
+  await lire("partieTest.boss.attenteVerrou = 0; partieTest.prochainDash = 0");
+  await verifier("partieTest.boss.verrou");
+  await verifier("partieTest.projectiles.some(tir => tir.teleguide && tir.verrouillee)");
+  await verifier("!partieTest.projectiles.some(tir => tir.teleguide)");
+  // Un coup énorme s’arrête à mi-vie. L’armure arrive sans immobiliser le joueur.
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
+  await verifier('partieTest.boss.etat === "blindage" && partieTest.boss.pv === 1000');
+  await lire("window.departStanley = partieTest.joueur.x; partieTest.touches.LEFT.isDown = true");
+  await verifier("partieTest.joueur.x < departStanley - 40");
+  await lire("partieTest.touches.LEFT.isDown = false; blesserEnnemi(partieTest.boss, 100, partieTest, true)");
+  assert.equal(await lire("partieTest.boss.pv"), 1000);
+  await verifier('partieTest.boss.etat === "carapace"');
+  // Sous la carapace, un tir ricoche alors qu’un coup de mêlée blesse.
+  assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 50, partieTest); partieTest.boss.pv === pv; }"));
+  assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 50, partieTest, true); partieTest.boss.pv < pv; }"));
+  await verifier("partieTest.ennemis.length > 1");
+  assert.ok(await lire('Object.keys(sonsCombat).filter(nom => nom.startsWith("stanley")).every(nom => !sonsCombat[nom].error)'));
+  // Sa mort emporte aussitôt tous les soldats, même encore en l’air.
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest, true)");
+  await verifier('partieTest.boss.etat === "vaincu" && partieTest.ennemis.length === 0 && partieTest.boss.parachutistes.length === 0');
+  await prendreRecompenseBoss();
+  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
@@ -737,7 +795,7 @@ async function verifierEnfer() {
     const texture = partieTest.textures.get(type.image);
     const mort = partieTest.anims.get("mort-" + type.image);
     let debutMort = 16;
-    if (type.charge || type.melee || type.image === "gobelin") debutMort = 32;
+    if (type.charge || type.melee || type.attaque === "couteau") debutMort = 32;
     if (type.image === "rat" || type.melee?.debut === 32) debutMort = 48;
     if (type.tunnel) debutMort = 56;
     return texture.key === type.image && texture.has(debutMort - 1)
@@ -1338,7 +1396,8 @@ async function verifierVagues() {
   }`));
   await verifier('!partieTest.children.getByName("annonce-vague")');
   await verifierChronoVague();
-  // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5.
+  // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5, ici le Colosse.
+  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   assert.ok(await lire(`{
     const scene = partieTest;
     retirerEnnemisSansXp(scene);
@@ -1402,6 +1461,7 @@ async function verifierVagues() {
     scene.vague.numero === 6 && scene.ennemis.length === scene.vague.total + survivants.length &&
       survivants.every(e => scene.ennemis.includes(e));
   }`));
+  await lire("tirerMiniBoss = tirage; true");
   await prendreRecompenseBoss();
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {
@@ -1798,6 +1858,10 @@ async function tester() {
   await verifier('document.activeElement === bossDemo');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement === chevalierDemo');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement.id === "ouvrir-stanley-demo"');
+  await appuyer("ArrowRight", "ArrowRight", 39);
+  await verifier('document.activeElement === chevalierDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === bossDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
@@ -1938,6 +2002,7 @@ async function tester() {
     await verifierDemoForeuse();
     await verifierBossVagues();
     await verifierDemoChevalier();
+    await verifierDemoStanley();
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
@@ -1949,7 +2014,7 @@ const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--mesure-longue") ? 900000 : process.argv.includes("--complet") ? 150000 : 120000);
+}, process.argv.includes("--mesure-longue") ? 900000 : 240000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

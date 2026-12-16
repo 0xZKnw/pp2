@@ -40,20 +40,36 @@ function rencontre(type, joueurX, joueurY, options = {}) {
   return { scene, joueur, foreuse };
 }
 
-test("la Foreuse prend les vagues 15, 35, 55… et le Colosse garde les autres", () => {
-  // Relève le boss lancé à chaque vague de boss ou de mini-boss.
+test("les trois mini-boss sortent au hasard sans revenir deux fois de suite", () => {
+  // Relève le boss lancé à chaque vague de boss ou de mini-boss d’une longue partie.
   const lancer = runInNewContext(source + `
     demarrerForeuse = () => "foreuse";
+    var demarrerStanley = () => "stanley";
     demarrerAlpha = () => "alpha";
     retirerEnnemisSansXp = () => { throw Error("Les survivants doivent rester"); };
     demarrerBoss`);
-  for (let numero = 5; numero <= 200; numero += 5) {
-    const scene = { vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 }, ennemis: [] };
-    if (numero % 10 === 0) assert.equal(lancer(scene), "alpha");
-    else if (numero % 20 === 15) assert.equal(lancer(scene), "foreuse");
-    // Le Colosse lit ensuite la position du joueur, absente de cette scène réduite.
-    else assert.throws(() => lancer(scene), { name: "TypeError" });
+  const scene = { ennemis: [], dernierMiniBoss: null };
+  const passages = { colosse: 0, foreuse: 0, stanley: 0 };
+  for (let numero = 5; numero <= 6000; numero += 5) {
+    scene.vague = { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 };
+    if (scene.vague.boss) {
+      assert.equal(lancer(scene), "alpha");
+      continue;
+    }
+    const precedent = scene.dernierMiniBoss;
+    let nom = "colosse";
+    try {
+      nom = lancer(scene);
+    } catch (erreur) {
+      // Le Colosse lit la position du joueur, absente de cette scène réduite.
+      assert.equal(erreur.name, "TypeError");
+    }
+    assert.equal(scene.dernierMiniBoss, nom);
+    assert.notEqual(nom, precedent);
+    passages[nom]++;
   }
+  // Chacun prend environ 200 des 600 passages.
+  for (const nombre of Object.values(passages)) assert.ok(nombre > 140 && nombre < 260, JSON.stringify(passages));
 });
 
 test("la démo met la première vague de côté puis lance la Foreuse", () => {

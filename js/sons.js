@@ -27,6 +27,33 @@ const sonsCombat = {
   foreuseTir: document.getElementById("foreuse-tir"),
   foreusePanne: document.getElementById("foreuse-panne"),
   foreusePlantee: document.getElementById("foreuse-plantee"),
+  stanleyReception: document.getElementById("stanley-reception"),
+  stanleyMuscle: document.getElementById("stanley-muscle"),
+  stanleyBisou: document.getElementById("stanley-bisou"),
+  stanleyReflet: document.getElementById("stanley-reflet"),
+  stanleyFanfare: document.getElementById("stanley-fanfare"),
+  stanleyTir: document.getElementById("stanley-tir"),
+  stanleyVerrou: document.getElementById("stanley-verrou"),
+  stanleyRoquette: document.getElementById("stanley-roquette"),
+  stanleyPlaque: document.getElementById("stanley-plaque"),
+  stanleyScelle: document.getElementById("stanley-scelle"),
+  stanleyRicochet: document.getElementById("stanley-ricochet"),
+  stanleyArmure: document.getElementById("stanley-armure"),
+  stanleyRupture: document.getElementById("stanley-rupture"),
+  stanleyParachute: document.getElementById("stanley-parachute"),
+  stanleyVoix1: document.getElementById("stanley-voix-1"),
+  stanleyVoix2: document.getElementById("stanley-voix-2"),
+  stanleyVoix3: document.getElementById("stanley-voix-3"),
+  stanleyVoix4: document.getElementById("stanley-voix-4"),
+  stanleyOrdre: document.getElementById("stanley-ordre"),
+  stanleyOrdre2: document.getElementById("stanley-ordre-2"),
+  stanleyEffort: document.getElementById("stanley-effort"),
+  stanleyEffort2: document.getElementById("stanley-effort-2"),
+  stanleyTendre: document.getElementById("stanley-tendre"),
+  stanleyRire: document.getElementById("stanley-rire"),
+  stanleyCri: document.getElementById("stanley-cri"),
+  stanleyAie: document.getElementById("stanley-aie"),
+  stanleyMort: document.getElementById("stanley-mort"),
 };
 const sonsChevalier = {};
 for (const nom of [
@@ -64,12 +91,13 @@ function preparerParadoxe(scene) {
 function preparerSonsCombat(scene) {
   // Plusieurs cibles touchées ensemble partagent le même choc.
   const prochain = {};
-  const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300 };
+  const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300,
+    stanleyTir: 60, stanleyVerrou: 60, stanleyRicochet: 130, stanleyArmure: 90 };
   scene.sonCombat = (nom) => {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
     if (!son.volume || scene.time.now < (prochain[nom] ?? 0)) return;
-    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour tous les sons de la Foreuse.
+    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse et de Stanley.
     jouerSon(son);
   };
   scene.events.once("shutdown", () => {

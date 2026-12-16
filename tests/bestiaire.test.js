@@ -46,9 +46,9 @@ function rencontre(image, distance, options = {}) {
   return { scene, ennemi, avancer };
 }
 
-test("les 30 espèces couvrent six époques et sont toutes accessibles par tirage", () => {
+test("les 31 espèces couvrent six époques et sont toutes accessibles par tirage", () => {
   // Parcourt toutes les cases de chaque rôle et les seize poses de déplacement.
-  assert.equal(new Set(bestiaire.map(type => type.image)).size, 30);
+  assert.equal(new Set(bestiaire.map(type => type.image)).size, 31);
   assert.equal(bestiaire.find(type => type.image === "colosse").epoque, "moderne");
   assert.equal(bestiaire.find(type => type.image === "mineur").epoque, "industrie");
   const policier = bestiaire.find(type => type.image === "policier");
@@ -59,7 +59,7 @@ test("les 30 espèces couvrent six époques et sont toutes accessibles par tirag
   assert.equal(bestiaire.find(type => type.image === "lanceur").epoque, "prehistoire");
   assert.ok(!bestiaire.some(type => ["loup", "raton", "toxique", "squelette", "chauvesouris"].includes(type.image)));
   for (const epoque of ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"]) {
-    assert.equal(bestiaire.filter(type => type.epoque === epoque).length, 5);
+    assert.equal(bestiaire.filter(type => type.epoque === epoque).length, epoque === "moderne" ? 6 : 5);
   }
   for (const type of bestiaire) {
     const groupe = bestiaire.filter(candidat => candidat.nom === type.nom);
@@ -147,13 +147,13 @@ test("une vitesse nulle immobilise aussi les espèces qui accélèrent ou contou
   }
 });
 
-test("les 14 ennemis simples poursuivent sans tir et progressent tous en Infini normal", () => {
+test("les 15 ennemis simples poursuivent sans tir et progressent tous en Infini normal", () => {
   // Teste chaque espèce après 100 vagues ou 10 minutes, y compris au passage d’un palier.
   const simples = bestiaire.filter(type => type.allure);
-  assert.equal(simples.length, 14);
-  assert.equal(simples.filter(type => type.allure === "lente").length, 7);
+  assert.equal(simples.length, 15);
+  assert.equal(simples.filter(type => type.allure === "lente").length, 8);
   for (const type of simples) {
-    assert.equal(type.attaque, type.image === "gobelin" ? "couteau" : undefined);
+    assert.equal(type.attaque, ["gobelin", "fantassin"].includes(type.image) ? "couteau" : undefined);
     assert.equal(type.porteeTir, undefined);
     assert.equal(type.vitesse < 130, type.allure === "lente");
     for (const enfer of [false, true]) {
@@ -500,9 +500,9 @@ test("en Normal, chaque tireur entre dans le champ avant de viser", () => {
   }
 });
 
-test("L’automate encaisse trois coups et le mineur deux à la première vague", () => {
-  // Compare les deux renforts industriels à leur version en Enfer.
-  for (const [image, pv, degats] of [["automate", 90, 8], ["mineur", 45, 12]]) {
+test("L’automate et le fantassin encaissent trois coups et le mineur deux à la première vague", () => {
+  // Compare les trois renforts à leur version en Enfer.
+  for (const [image, pv, degats] of [["automate", 90, 8], ["mineur", 45, 12], ["fantassin", 80, 12]]) {
     const { ennemi } = rencontre(image, 300, { vague: { numero: 1 } });
     assert.deepEqual([ennemi.pv, ennemi.degats], [pv, degats]);
     const enfer = rencontre(image, 300, { enfer: true, tempsEnfer: 0 });
@@ -585,7 +585,7 @@ test("le mammouth franchit la horde et ne bloque pas le joueur pendant le saut",
 });
 
 test("à la vague 998, aucune espèce ne tombe en un coup de base", () => {
-  // Compare les 30 espèces à leur première vague, puis applique les 30 dégâts de l’épée.
+  // Compare les 31 espèces à leur première vague, puis applique les 30 dégâts de l’épée.
   for (const type of bestiaire) {
     const { scene, ennemi } = rencontre(type.image, 100, { vague: { numero: 998 } });
     const base = type.infini || type;

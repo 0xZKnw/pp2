@@ -169,7 +169,7 @@ test("Infini dépense tout le budget, avec +5, +10 puis +15 sans plafond", () =>
 test("Les espèces renforcées coûtent leur propre score en Infini", () => {
   // Contrôle les coûts qui remplacent ceux des trois rôles.
   const especes = runInNewContext(source + "\nbestiaire");
-  const couts = { automate: 4, mineur: 3, scarabee: 2, scorpion: 2, anubis: 7, smilodon: 3, cromagnon: 2, mammouth: 11 };
+  const couts = { fantassin: 4, automate: 4, mineur: 3, scarabee: 2, scorpion: 2, anubis: 7, smilodon: 3, cromagnon: 2, mammouth: 11 };
   for (const [image, cout] of Object.entries(couts)) {
     assert.equal(especes.find(type => type.image === image).danger, cout);
   }
@@ -220,7 +220,7 @@ test("Les élites restent dans le budget et les combats de boss remplacent la va
 });
 
 test("Chaque élite résiste à au moins six coups de départ et progresse avec la vague", () => {
-  // Compare les trente espèces avec leur version normale sans modifier le bestiaire.
+  // Compare toutes les espèces avec leur version normale sans modifier le bestiaire.
   const { bestiaire, creerElite } = runInNewContext(source + "\n({ bestiaire, creerElite })");
   for (const type of bestiaire) {
     const elite = creerElite(type);

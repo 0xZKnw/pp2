@@ -18,6 +18,7 @@ const bestiaire = [
   { ...tireur, epoque: "moderne", porteeInfini: 800 },
   { ...tireur, epoque: "moderne", image: "drone", volant: true, attaque: "rafale", vitesse: 130, porteeTir: 560, charge: 650, degats: 5, couleur: 0xff6945 },
   { ...rapide, epoque: "moderne", image: "pigeon", volant: true, vitesse: 152 },
+  { ...lent, epoque: "moderne", image: "fantassin", danger: 4, infini: { pvMax: 80, degats: 12 }, attaque: "couteau", taille: 22, dureeImage: 45, vitesse: 88 },
   { ...colosse, epoque: "moderne", image: "policier", vitesse: 72, taille: 26, porteeTir: 0, melee: { debut: 16, dureePose: 65 } },
   { ...colosse, epoque: "moderne", porteeInfini: 660 },
   { ...rapide, epoque: "industrie", degats: 6 },
@@ -490,15 +491,21 @@ function multiplicateurJoueur(scene) {
   return multiplicateur;
 }
 
-function blesserEnnemi(ennemi, degats, scene) {
+function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
   if (ennemi.estBoss && ennemi.etat === "enrage") return false;
+  if (ennemi.stanley && !stanleyVulnerable(ennemi, corpsACorps)) {
+    ricocherSurStanley(scene, ennemi);
+    return false;
+  }
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
   ennemi.pv = Math.max(0, ennemi.pv - degats);
+  // Même un coup énorme ne saute pas la seconde phase du colonnel.
+  if (ennemi.stanley && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {
@@ -1200,7 +1207,8 @@ function mettreAJourProjectiles(scene, delta, temps) {
     const p = scene.projectiles[i];
     let impact;
     if (p.missile) {
-      if (!avancerMissile(scene, p, delta)) continue;
+      const arrive = p.teleguide ? avancerRoquetteStanley(scene, p, delta) : avancerMissile(scene, p, delta);
+      if (!arrive) continue;
       impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= rayonExplosion;
     } else {
       const dx = (p.vx * delta) / 1000;

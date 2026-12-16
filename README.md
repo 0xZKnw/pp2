@@ -33,12 +33,13 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss rejoint les survivants toutes les dix vagues : le Colosse de cuivre aux vagues 5, 25, 45… et la Foreuse titan aux vagues 15, 35, 55… Le Mammouth alpha occupe les vagues 10, 20, 30… |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Aux vagues 5, 15, 25…, un mini-boss tiré au sort rejoint les survivants : le Colosse de cuivre, la Foreuse titan ou le Colonnel Stanley. Le Mammouth alpha occupe les vagues 10, 20, 30… |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Colosse (démo) | Duel contre le Colosse de cuivre. |
 | Mammouth alpha (démo) | Duel contre le boss de fin de monde. |
 | Foreuse (démo) | Accès direct au combat contre la Foreuse titan. Le joueur peut bouger après l’arrivée de la machine. |
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. Il n’apparaît pas encore dans les vagues. |
+| Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes et rappel des commandes. Le navigateur conserve les volumes si son stockage local est disponible. Réinitialiser revient au mode fenêtré avec 35 % pour la musique et 45 % pour les bruitages. |
@@ -53,7 +54,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Comment passe-t-on du menu au terrain ? | [intro.js](js/intro.js), [menu.js](js/menu.js) → `creerMenu`, [portail.js](js/portail.js), [histoire.js](js/histoire.js) |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS` |
+| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/stanley.js) → les constantes `STANLEY_…` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
@@ -69,7 +70,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phaser gère deux scènes, `menu` et `infini`. Normal, Enfer et la démo partagent la seconde. Les boutons, l’inventaire et les fenêtres de pause sont des éléments HTML superposés au dessin du jeu.
 
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
-2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet les options `enfer`, `bossDemo` et `chevalierDemo` à la scène de jeu.
+2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet à la scène de jeu `enfer` et `bossDemo`, l’identifiant du bouton de démo choisi.
 3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
 
@@ -161,20 +162,20 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
 
-Les 14 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, douze commencent à 15 PV puis progressent à chaque vague. L’automate et le mineur sont plus résistants. Les nombres du tableau donnent leur vitesse en pixels par seconde.
+Les 15 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, douze commencent à 15 PV puis progressent à chaque vague. L’automate, le mineur et le fantassin sont plus résistants. Les nombres du tableau donnent leur vitesse en pixels par seconde.
 
 | Époque | Lents | Rapides | Attaques particulières |
 |---|---|---|---|
-| moderne | — | Pigeon (152) | CRS au bouclier, colosse lance-missiles, drone à rafales, tireur de précision |
+| moderne | Fantassin à baïonnette (88) | Pigeon (152) | CRS au bouclier, colosse lance-missiles, drone à rafales, tireur de précision |
 | industrie | Automate (82), mineur (92) | Rat mécanique (170), araignée (160), Vesper (178) | — |
 | moyen-age | Gobelin au couteau (118) | — | Mimique qui bondit, spectre aux trois flammes, chevalier et archer |
 | antiquite | Momie (58), cobra (101) | Scorpion (146) | Scarabée qui accélère, Anubis aux huit orbes |
 | prehistoire | Dodo (88), homme de Cro-Magnon (125) | — | Cro-Magnon lanceur de pierres, smilodon qui charge, mammouth qui saute et provoque un séisme |
 | jurassique | — | Ptérosaure (168), compsognathus (198) | Tricératops lourd qui charge, raptor qui contourne, dilophosaure aux cinq crachats |
 
-Chacune des six époques compte cinq espèces. Les 30 espèces ont chacune 16 images de déplacement. Sur les nouvelles planches, une pose mesure 48 × 44 pixels, ou 80 × 44 pour laisser au gobelin la place de tendre le bras. Le CRS, le mineur, le chevalier, l’archer, les deux Cro-Magnon et le tricératops ont des poses de 80 × 72 pixels. Chaque attaque animée ajoute deux lignes de huit images. Les 16 dernières poses de chaque planche montrent la mort en 480 ms. Dès le coup fatal, la cible quitte le combat et laisse un seul cristal.
+L’époque moderne compte six espèces et les cinq autres époques en comptent cinq. Les 31 espèces ont chacune 16 images de déplacement. Sur les nouvelles planches, une pose mesure 48 × 44 pixels, ou 80 × 44 pour laisser au gobelin la place de tendre le bras. Le CRS, le mineur, le chevalier, l’archer, les deux Cro-Magnon et le tricératops ont des poses de 80 × 72 pixels. Chaque attaque animée ajoute deux lignes de huit images. Les 16 dernières poses de chaque planche montrent la mort en 480 ms. Dès le coup fatal, la cible quitte le combat et laisse un seul cristal.
 
-Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pixels de côté, ou 42 pour une élite. La zone de contact suit cette taille. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [ennemis.js](js/ennemis.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
+Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pixels de côté, ou 42 pour une élite. La zone de contact suit cette taille. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le fantassin suit les mêmes règles avec sa baïonnette. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [ennemis.js](js/ennemis.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
 
 À 280 pixels ou moins, le mammouth marque la position du joueur. Il se tasse pendant 350 ms puis bondit vers cette position en 600 ms. Sortez du cercle de 110 pixels de rayon avant sa réception. Le tricératops baisse ses cornes pendant 900 ms puis charge pendant 420 ms. Écartez-vous de la ligne dès qu’elle apparaît. Au contact, il donne un coup de tête après 540 ms. Cro-Magnon abat sa massue après 450 ms. Entre 85 et 280 pixels, le mineur plonge pendant 320 ms. Sous terre, il traverse les personnages et reste intouchable durant 820 ms. Les mottes marquent son trajet. Il cesse de suivre le joueur 200 ms avant de remonter. Sa sortie prend 320 ms, puis il donne un coup de pioche après 495 ms si le joueur est à portée. Le CRS avance à 72 pixels par seconde et frappe avec son bouclier après 585 ms. Pour les quatre coups, la dixième pose déclenche les dégâts si le joueur est encore devant et à portée. Le drone s’arrête à 380 pixels, vise pendant 650 ms puis tire cinq balles à 125 ms d’intervalle. Sortez de la ligne annoncée pour éviter la rafale entière.
 
@@ -182,7 +183,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Mammouth alpha, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-Le jeu choisit ses ennemis parmi les cinq espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
+Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
 En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
@@ -190,6 +191,7 @@ Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur 
 
 | Époque | Espèces avec un coût particulier |
 |---|---|
+| Moderne | Fantassin 4 |
 | Industrie | Mineur 3, automate 4 |
 | Antiquité | Scarabée 2, scorpion 2, Anubis 7 |
 | Préhistoire | Cro-Magnon au corps à corps 2, smilodon 3, mammouth 11 |
@@ -216,13 +218,13 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
-**Mini-boss** — Le Colosse de cuivre et la Foreuse titan se relaient dans les six époques. Le premier a 1 200 PV à la vague 5, la seconde 2 100 à la vague 15. Le total augmente de 900 PV à chaque nouveau mini-boss. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+**Mini-boss** — `tirerMiniBoss` choisit au hasard entre le Colosse de cuivre, la Foreuse titan et le Colonnel Stanley, sans reprendre celui du passage précédent. Tous ont 1 200 PV à la vague 5 et 2 100 à la vague 15. Le total augmente de 900 PV à chaque nouveau mini-boss. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
 
 **Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 10 et gagne 1 350 PV à chaque retour. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
 Toutes les dix vagues, les attaques des mini-boss et du Mammouth alpha gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
-En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 14 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
+En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
 Le Colosse suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
 
@@ -250,9 +252,24 @@ Ses 17 bruitages sont les fichiers `chevalier-….wav` de [assets/audio/](assets
 
 Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit images. `CHEVALIER_GESTES` donne la ligne de chaque geste. La [planche de rage](assets/images/chevalier-ecarlate-rage.png) reprend les mêmes dessins avec d’autres couleurs.
 
+**Colonnel Stanley** — Ce mini-boss a 2 000 PV dans sa démo. [stanley.js](js/stanley.js) décide de ses actions et reprend de `boss.js` la barre de vie et la défaite. Il tombe du ciel, enchaîne cinq poses de musculation, puis lance le combat avec son grand V. `boss.etat` passe par `arrivee`, `combat`, `blindage`, `carapace` puis `vaincu`.
+
+| Étape | Ce qu’il fait | Comment répondre |
+|---|---|---|
+| Phase 1 | Tourne autour du joueur, sprinte, tire à genou et s’enfuit si on reste trop longtemps à moins de 200 pixels | Bouger sans arrêt : chaque balle (6 dégâts) vise la position où se trouvait le joueur |
+| Roquette | Verrouille le joueur avec un marqueur, puis tire une roquette téléguidée (30 dégâts) | Dasher quand le marqueur clignote en blanc. Un dash trop tôt ne coupe pas le guidage |
+| Armure, à la moitié de sa vie | Reprend sa pose en V pendant que quatre plaques se referment sur lui. Il est intouchable | Le joueur reste libre de bouger et de se placer |
+| Phase 2 | Immobile dans sa carapace, il tire des roquettes plus souvent. Trois ou quatre soldats, fantassins à baïonnette ou snipers, sautent en parachute toutes les cinq secondes | Frapper au corps à corps : les autres dégâts ricochent. Sa mort élimine tous ses soldats |
+
+Le verrouillage attend que le dash soit rechargé à l’arrivée de la roquette (`dashPossible`). Le dash reste donc toujours possible, sauf si le joueur l’utilise après l’apparition du marqueur. `STANLEY_SOLDATS_MAX` limite ses soldats présents à dix, sans compter les survivants de la vague précédente. Ils ont peu de vie au départ : 80 PV pour un fantassin et 50 pour un sniper. Les [tests de Stanley](tests/stanley.test.js) vérifient l’esquive, l’immunité et la composition des pelotons.
+
+Ses images sont les planches `stanley….png`, `fantassin.png` et `parachute.png` de [assets/images/](assets/images/). `STANLEY_GESTES` et `STANLEY_ALLURES` donnent la première image de chaque animation. Les bras armés sont dessinés à part, avec 13 inclinaisons, pour suivre le joueur pendant que les jambes marchent. Ses 27 sons `stanley-….wav` ont été calculés pour le jeu, sans enregistrement extérieur.
+
+Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phrase précise et `bavarderStanley` en tire une au hasard pendant les pauses de la mitrailleuse. Si vous remplacez un fichier de voix, mettez aussi à jour sa durée dans `STANLEY_VOIX` : elle évite que deux phrases se chevauchent. `STANLEY_RAFALE` et `STANLEY_PAUSE_RAFALE` règlent la durée des tirs et du silence qui suit.
+
 #### La Foreuse titan
 
-[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. Pour sa version de la vague 15, ouvrez la console avec **C** en mode Normal, entrez **15** dans **Vague**, puis cliquez sur **Aller à la vague**. Pour revoir le Colosse, choisissez la vague **5**.
+[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle peut sortir à chaque vague de mini-boss. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
@@ -438,6 +455,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Foreuse (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
+- **Colonnel Stanley.** Lancez Stanley (démo). Après le V, marchez sans vous arrêter pour éviter les balles. Quand le marqueur clignote, dashez et vérifiez que la roquette explose derrière vous. À mi-vie, vérifiez que vous pouvez encore bouger pendant l’arrivée de l’armure. Tirez ensuite sur la carapace : sa vie ne baisse pas. Frappez-la à l’épée. À sa mort, tous les soldats disparaissent.
 
 ### Avec les outils déjà disponibles
 
@@ -450,7 +468,7 @@ node tests/parcours.js
 node tests/parcours.js --complet
 ```
 
-La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les deux démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
+La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les trois démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
 
 Si le navigateur ne s’appelle pas `google-chrome`, définissez la variable `CHROME` avec le chemin de son exécutable dans le terminal de test. Par exemple, sous macOS avec Brave déjà présent, utilisez `export CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`.
 
