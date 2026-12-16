@@ -258,13 +258,23 @@ Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit im
 | --- | --- | --- |
 | Ruée | Couloir de 140 pixels de large pendant 900 ms | 26 dégâts sur 760 pixels. Écartez-vous sur le côté. |
 | Plongée | Mottes qui suivent le joueur, puis cercle de 120 pixels de rayon pendant 760 ms | 28 dégâts à la sortie. Sous terre, la machine est intouchable. |
-| Mèches | Trois lignes pendant 850 ms | 14 dégâts par mèche, jusqu’à 1 000 pixels. L’épée peut les arrêter. |
+| Mèches | Lignes de tir pendant 850 ms | 14 dégâts par mèche, jusqu’à 1 000 pixels. L’épée peut les arrêter. |
+| Éboulement | Cercles de 76 pixels de rayon pendant 900 ms chacun | 18 dégâts. Un rocher sur deux vise le joueur, les autres tombent autour de lui. |
 
-À la vague 15, ces dégâts deviennent 31, 34 et 17. À la moitié de sa vie, la mèche chauffe à blanc. La machine enchaîne alors deux ruées, tire cinq mèches et raccourcit ses annonces d’un quart. À sa mort, la carrosserie tourne sur elle-même, explose, et la mèche retombe se planter dans le sol.
+À la vague 15, ces dégâts deviennent 31, 34, 17 et 22.
 
-La [planche de la machine](assets/images/foreuse.png) contient des poses de 176 × 176 pixels, huit par ligne. Les neuf premières lignes montrent les directions du haut vers le bas, tournées vers la droite. Le jeu retourne l’image pour la gauche. Viennent ensuite la pose dressée, la bascule et la plongée. Par exemple, un cap de 0 donne la ligne 4, donc les images 32 à 39. [foreuse-surchauffe.png](assets/images/foreuse-surchauffe.png) suit le même découpage pour la seconde phase. Les dix bruitages `foreuse-*.wav` ont été synthétisés pour le jeu.
+**Hasard** — `choisirAttaqueForeuse` tire chaque attaque au sort. Chaque attaque a un **poids** : plus il est grand, plus elle a de chances de sortir. La dernière attaque a un poids nul, donc elle ne sort jamais deux fois de suite. De loin, les mèches deviennent plus probables. De près, c’est la plongée. Le hasard décide aussi :
 
-Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger, l’invulnérabilité sous terre et le temps laissé pour esquiver.
+- du nombre de répétitions : une ruée ou une plongée peut recommencer en visant la nouvelle position du joueur ;
+- de la forme du tir : un éventail, une couronne tout autour ou une rafale de mèches une par une ;
+- de la durée de la poursuite sous terre et du repos ;
+- du chemin suivi pendant le repos : tout droit ou en contournant le joueur.
+
+À la moitié de sa vie, la mèche chauffe à blanc. Les répétitions, les mèches et les rochers sont alors plus nombreux, et les annonces raccourcissent d’un quart, sauf celle des rochers. À sa mort, la carrosserie tourne sur elle-même, explose, et la mèche retombe se planter dans le sol.
+
+La [planche de la machine](assets/images/foreuse.png) contient des poses de 176 × 176 pixels, huit par ligne. La machine est dessinée de profil avec les couleurs du Colosse. Les neuf premières lignes inclinent sa mèche du haut vers le bas, tournée vers la droite. Le jeu retourne l’image pour la gauche. Viennent ensuite la pose dressée de face, la bascule et la plongée. Par exemple, un cap de 0 donne la ligne 4, donc les images 32 à 39. [foreuse-surchauffe.png](assets/images/foreuse-surchauffe.png) suit le même découpage pour la seconde phase. Les dix bruitages `foreuse-*.wav` ont été synthétisés pour le jeu.
+
+Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger, l’invulnérabilité sous terre, le temps laissé pour esquiver et le tirage au sort des attaques.
 
 ### Armes et récompenses spéciales
 

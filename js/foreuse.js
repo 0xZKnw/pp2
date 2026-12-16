@@ -8,17 +8,21 @@ const FOREUSE_SOL = 50; // Écart entre le centre de la machine et la terre sous
 const FOREUSE_VITESSE = 105;
 const FOREUSE_VITESSE_PHASE2 = 160;
 const FOREUSE_DISTANCE_ARRET = 190;
-const FOREUSE_REPOS = 800;
-const FOREUSE_REPOS_PHASE2 = 420;
+// Le repos est tiré au sort entre ces deux durées après chaque attaque.
+const FOREUSE_REPOS = [450, 1150];
+const FOREUSE_REPOS_PHASE2 = [200, 650];
 
 const FOREUSE_ENTREE = { approche: 2150, silence: 420, jaillit: 360, dressee: 1150, bascule: 480, regime: 900 };
 const FOREUSE_PHASES = {
   ruee: { annonce: 900, actif: 560, retour: 500 },
   plongee: { annonce: 620, poursuite: 1500, verrou: 760, sortie: 360, retour: 650 },
   forets: { annonce: 850, actif: 260, retour: 420 },
+  eboulement: { annonce: 600, actif: 2000, retour: 450 },
 };
-const FOREUSE_ORDRE = ["ruee", "plongee", "forets"];
-const FOREUSE_ORDRE_PHASE2 = ["ruee", "ruee", "plongee", "forets"];
+// Une attaque qui se répète prévient moins longtemps, mais laisse encore le temps de s’écarter.
+const FOREUSE_REPRISES = { ruee: 700, plongee: 460, forets: 480 };
+// La poursuite dure plus ou moins longtemps : le joueur ne peut pas compter les secondes.
+const PLONGEE_POURSUITE = [800, 2100];
 
 const RUEE_DISTANCE = 640;
 const RUEE_POINTE = 120; // La mèche dépasse du centre de la machine.
@@ -32,6 +36,10 @@ const FORET_PORTEE = 1000;
 const FORET_DEPART = 90;
 const FORET_ECART = 0.24;
 const FORET_DEGATS = 14;
+const ROCHER_RAYON = 76;
+const ROCHER_MECHE = 900; // Temps entre l’apparition du cercle et l’impact.
+const ROCHER_CHUTE = 340;
+const ROCHER_DEGATS = 18;
 
 const FOREUSE_PANNE = 2200;
 const FOREUSE_VOL_MECHE = 900;
@@ -55,7 +63,7 @@ function demarrerForeuse(scene) {
   boss.etape = "approche";
   boss.tempsEtape = 0;
   boss.phase2 = false;
-  boss.cycleAttaques = -1;
+  boss.dernieresAttaques = [];
   boss.reposTemps = 0;
   boss.attaque = null;
   boss.cap = Math.PI; // Vers la gauche, où se trouve le joueur.
@@ -117,7 +125,9 @@ function placerSurChenilles(boss, tremblement = 0) {
   const vue = imageCap(boss.cap);
   boss.sprite.setFlipX(vue.retournee);
   placerForeuse(boss, vue.ligne * 8 + Math.floor(boss.imageMeche), 0, tremblement);
-  dessinerOmbreBoss(boss, 0.32, 230, 76);
+  // L’ombre reste sous les chenilles, à l’arrière de la mèche.
+  boss.ombre.fillStyle(0x101020, 0.32);
+  boss.ombre.fillEllipse(boss.x + (vue.retournee ? 36 : -36), boss.y + FOREUSE_SOL, 210, 48);
 }
 
 function dessinerTrou(boss, ouverture) {
@@ -280,7 +290,7 @@ function changerEtapeEntree(scene, boss) {
     boss.hud.setVisible(true);
     scene.tweens.add({ targets: boss.hud, alpha: 1, duration: 260 });
   } else {
-    boss.etat = "repos";
+    reposerForeuse(boss);
     boss.etape = "";
     scene.ennemis.push(boss);
   }
@@ -348,36 +358,108 @@ function avancerCriForeuse(scene, boss, delta, progression) {
 
 function dureePhaseForeuse(boss, attaque) {
   // En surchauffe, le joueur dispose encore de 570 ms pour quitter la zone de sortie.
-  const duree = FOREUSE_PHASES[attaque.type][attaque.phase];
+  let duree = FOREUSE_PHASES[attaque.type][attaque.phase];
+  if (attaque.phase === "poursuite") duree = attaque.poursuite;
+  if (attaque.phase === "annonce" && attaque.reprise) duree = FOREUSE_REPRISES[attaque.type];
   if (!boss.phase2 || attaque.phase === "actif" || attaque.phase === "sortie") return duree;
   return Math.round(duree * 0.75);
 }
 
-function preparerAttaqueForeuse(scene, boss) {
-  // Choisit l’attaque suivante et fixe sa direction dès le début de l’annonce.
-  const ordre = boss.phase2 ? FOREUSE_ORDRE_PHASE2 : FOREUSE_ORDRE;
-  boss.cycleAttaques = (boss.cycleAttaques + 1) % ordre.length;
-  const type = ordre[boss.cycleAttaques];
-  const angle = Math.atan2(scene.joueur.y - boss.y, scene.joueur.x - boss.x);
-  boss.attaque = {
-    type, angle, phase: "annonce", temps: 0, touche: false,
-    departX: boss.x, departY: boss.y, directions: [],
-  };
-  if (type === "forets") {
-    // Trois mèches au départ, cinq en surchauffe. Celle du milieu vise le joueur.
-    const cotes = boss.phase2 ? 2 : 1;
-    for (let i = -cotes; i <= cotes; i++) {
-      const direction = angle + i * FORET_ECART;
-      boss.attaque.directions.push({ x: Math.cos(direction), y: Math.sin(direction) });
-    }
-  }
-  boss.etat = "attaque";
+function tirerEntre(bornes) {
+  // Renvoie une durée au hasard entre un minimum et un maximum.
+  return bornes[0] + Math.random() * (bornes[1] - bornes[0]);
+}
+
+function reposerForeuse(boss) {
+  // Change à chaque fois la durée du repos et le côté par lequel la machine contourne le joueur.
+  boss.etat = "repos";
   boss.reposTemps = 0;
+  boss.dureeRepos = tirerEntre(boss.phase2 ? FOREUSE_REPOS_PHASE2 : FOREUSE_REPOS);
+  boss.detour = Math.floor(Math.random() * 3) - 1;
+}
+
+function choisirAttaqueForeuse(boss, distance) {
+  // Tire une attaque au sort. Un grand poids donne plus de chances, la dernière attaque n’en a aucune.
+  const poids = { ruee: 3, plongee: 3, forets: 3, eboulement: 2 };
+  if (distance > 420) poids.forets += 2;
+  else poids.plongee += 1;
+  const [derniere, avantDerniere] = boss.dernieresAttaques;
+  if (avantDerniere) poids[avantDerniere] /= 2;
+  if (derniere) poids[derniere] = 0;
+  let tirage = Math.random() * (poids.ruee + poids.plongee + poids.forets + poids.eboulement);
+  for (const type in poids) {
+    tirage -= poids[type];
+    if (tirage < 0) return type;
+  }
+  return derniere === "ruee" ? "plongee" : "ruee";
+}
+
+function choisirReprises(type, motif, phase2) {
+  // Décide combien de fois l’attaque recommence avant que la machine se repose.
+  if (motif === "rafale") return phase2 ? 4 : 2;
+  if (type === "ruee") return Math.floor(Math.random() * (phase2 ? 3 : 2));
+  if (type === "plongee") return Math.random() < (phase2 ? 0.6 : 0.3) ? 1 : 0;
+  return 0;
+}
+
+function viserForeuse(scene, boss) {
+  // Fixe la direction de l’attaque au début de son annonce et prépare les lignes de tir.
+  const attaque = boss.attaque;
+  attaque.angle = Math.atan2(scene.joueur.y - boss.y, scene.joueur.x - boss.x);
+  attaque.departX = boss.x;
+  attaque.departY = boss.y;
+  attaque.touche = false;
+  attaque.poursuite = tirerEntre(PLONGEE_POURSUITE);
+  attaque.directions = [];
+  if (attaque.type === "eboulement") {
+    // Lève la mèche vers le ciel, du côté du joueur.
+    attaque.angle = -Math.PI / 2 + (scene.joueur.x < boss.x ? -0.01 : 0.01);
+  }
+  if (attaque.type !== "forets") return;
+  // La rafale tire une mèche, l’éventail trois puis cinq, la couronne huit puis dix tout autour.
+  let nombre = boss.phase2 ? 5 : 3;
+  let ecart = FORET_ECART;
+  let depart = attaque.angle - (nombre - 1) / 2 * ecart;
+  if (attaque.motif === "rafale") {
+    nombre = 1;
+    depart = attaque.angle;
+  } else if (attaque.motif === "couronne") {
+    nombre = boss.phase2 ? 10 : 8;
+    ecart = 2 * Math.PI / nombre;
+    depart = Math.random() * ecart;
+  }
+  for (let i = 0; i < nombre; i++) {
+    attaque.directions.push({ x: Math.cos(depart + i * ecart), y: Math.sin(depart + i * ecart) });
+  }
+}
+
+function preparerAttaqueForeuse(scene, boss, type, motif) {
+  // Tire au sort l’attaque, sa forme et ses répétitions. Les tests peuvent imposer le type et le motif.
+  const distance = Math.hypot(scene.joueur.x - boss.x, scene.joueur.y - boss.y);
+  type ||= choisirAttaqueForeuse(boss, distance);
+  if (type === "forets") motif ||= ["eventail", "couronne", "rafale"][Math.floor(Math.random() * 3)];
+  boss.dernieresAttaques = [type, boss.dernieresAttaques[0]];
+  boss.attaque = { type, motif, phase: "annonce", temps: 0, reprise: false, rochers: [] };
+  boss.attaque.reprises = choisirReprises(type, motif, boss.phase2);
+  viserForeuse(scene, boss);
+  boss.etat = "attaque";
   scene.sonCombat(type === "plongee" ? "foreusePlonge" : "foreuseRegime");
 }
 
+function reprendreAttaqueForeuse(scene, boss) {
+  // Recommence la même attaque en visant la nouvelle position du joueur.
+  const attaque = boss.attaque;
+  attaque.reprises--;
+  attaque.reprise = true;
+  attaque.phase = "annonce";
+  boss.sousTerre = false;
+  boss.solide = true;
+  viserForeuse(scene, boss);
+  scene.sonCombat(attaque.type === "plongee" ? "foreusePlonge" : "foreuseRegime");
+}
+
 function avancerReposForeuse(scene, boss, delta) {
-  // Tourne sur ses chenilles puis avance vers le joueur avant l’attaque suivante.
+  // Vise le joueur et s’en approche, tout droit ou en le contournant, avant l’attaque suivante.
   const dx = scene.joueur.x - boss.x;
   const dy = scene.joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
@@ -387,11 +469,12 @@ function avancerReposForeuse(scene, boss, delta) {
     let vitesse = boss.phase2 ? FOREUSE_VITESSE_PHASE2 : FOREUSE_VITESSE;
     if (scene.competences.Chronos) vitesse /= 2;
     const pas = Math.min(vitesse * delta / 1000, distance - FOREUSE_DISTANCE_ARRET);
-    deplacerCarre(boss, Math.cos(boss.cap) * pas, Math.sin(boss.cap) * pas, scene.ennemis.concat(scene.joueur));
+    const direction = boss.cap + boss.detour * 0.9;
+    deplacerCarre(boss, Math.cos(direction) * pas, Math.sin(direction) * pas, scene.ennemis.concat(scene.joueur));
   }
   placerSurChenilles(boss, 1);
   boss.reposTemps += delta;
-  if (boss.reposTemps >= (boss.phase2 ? FOREUSE_REPOS_PHASE2 : FOREUSE_REPOS)) preparerAttaqueForeuse(scene, boss);
+  if (boss.reposTemps >= boss.dureeRepos) preparerAttaqueForeuse(scene, boss);
 }
 
 function degagerJoueurForeuse(scene, boss, delta) {
@@ -475,6 +558,61 @@ function tirerForets(scene, boss) {
   }
 }
 
+function lacherRocher(scene, x, y) {
+  // Fait tomber un rocher du ciel jusqu’au centre de son cercle.
+  const rocher = scene.add.image(x, y - 460, "caillou").setScale(5).setDepth(5);
+  scene.tweens.add({
+    targets: rocher, y, angle: 200, duration: ROCHER_CHUTE, ease: "Quad.easeIn",
+    onComplete() {
+      // Les éclats remplacent le rocher dès qu’il touche le sol.
+      rocher.destroy();
+    },
+  });
+}
+
+function avancerEboulement(scene, boss, temps) {
+  // Ajoute des cercles au fil de l’attaque, lâche les rochers puis blesse le joueur resté dessous.
+  const attaque = boss.attaque;
+  const nombre = boss.phase2 ? 9 : 6;
+  const intervalle = (FOREUSE_PHASES.eboulement.actif - ROCHER_MECHE) / (nombre - 1);
+  while (attaque.rochers.length < nombre && attaque.temps >= attaque.rochers.length * intervalle) {
+    // Un rocher sur deux vise le joueur. Les autres lui coupent la route au hasard.
+    const vise = attaque.rochers.length % 2 === 0;
+    const angle = Math.random() * 2 * Math.PI;
+    const ecart = vise ? Math.random() * 40 : 130 + Math.random() * 200;
+    attaque.rochers.push({
+      x: scene.joueur.x + Math.cos(angle) * ecart,
+      y: scene.joueur.y + Math.sin(angle) * ecart,
+      impact: attaque.rochers.length * intervalle + ROCHER_MECHE,
+    });
+  }
+  let degats = false;
+  for (const rocher of attaque.rochers) {
+    if (!rocher.lache && attaque.temps >= rocher.impact - ROCHER_CHUTE) {
+      rocher.lache = true;
+      lacherRocher(scene, rocher.x, rocher.y);
+    }
+    if (rocher.tombe || attaque.temps < rocher.impact - 0.000001) continue;
+    rocher.tombe = true;
+    scene.sonCombat("foreuseChoc");
+    scene.cameras.main.shake(120, 0.007, true);
+    gerbeTerre(scene, rocher.x, rocher.y, 7, 0.5);
+    animerCercle(scene, rocher.x, rocher.y, 20, ROCHER_RAYON * 1.2, 0xffc568);
+    if (!joueurDansCercle(scene.joueur, rocher.x, rocher.y, ROCHER_RAYON)) continue;
+    if (blesserParForeuse(scene, attaque, ROCHER_DEGATS, rocher.x, rocher.y, temps)) degats = true;
+  }
+  return degats;
+}
+
+function dessinerRochers(boss) {
+  // Remplit chaque cercle jusqu’à l’impact de son rocher.
+  for (const rocher of boss.attaque.rochers) {
+    if (rocher.tombe) continue;
+    const progression = 1 - (rocher.impact - boss.attaque.temps) / ROCHER_MECHE;
+    dessinerCercleDanger(boss.dessin, rocher.x, rocher.y, ROCHER_RAYON, progression, false);
+  }
+}
+
 function jaillirSousJoueur(scene, boss, temps) {
   // Perce le sol au centre du cercle et blesse le joueur encore à l’intérieur.
   const sol = boss.y + FOREUSE_SOL;
@@ -495,7 +633,11 @@ function changerPhaseForeuse(scene, boss, temps) {
   attaque.temps = 0;
   if (!suivante) {
     boss.attaque = null;
-    boss.etat = "repos";
+    reposerForeuse(boss);
+    return false;
+  }
+  if (suivante === "retour" && attaque.reprises > 0) {
+    reprendreAttaqueForeuse(scene, boss);
     return false;
   }
   attaque.phase = suivante;
@@ -504,7 +646,7 @@ function changerPhaseForeuse(scene, boss, temps) {
     boss.solide = false;
     scene.sonCombat("foreuseRuee");
     scene.cameras.main.shake(260, 0.01, true);
-  } else if (suivante === "actif") {
+  } else if (suivante === "actif" && attaque.type === "forets") {
     tirerForets(scene, boss);
     scene.sonCombat("foreuseTir");
   } else if (suivante === "poursuite") {
@@ -578,6 +720,8 @@ function dessinerAttaqueForeuse(scene, boss, delta) {
     tournerMeche(boss, delta, phase === "retour" ? 70 : 45 - 25 * progression);
     if (phase === "annonce" && type === "ruee") dessinerCouloirRuee(boss, progression);
     if (phase === "annonce" && type === "forets") dessinerLignesForets(boss, progression);
+    if (type === "eboulement" && phase !== "retour") faireTrembler(scene, boss, delta, 0.003);
+    if (type === "eboulement" && phase === "actif") dessinerRochers(boss);
     placerSurChenilles(boss, phase === "annonce" ? 1 + 4 * progression : 1);
     return;
   }
@@ -618,6 +762,8 @@ function avancerAttaqueForeuse(scene, boss, delta, temps) {
     reste -= pas;
     if (attaque.type === "ruee" && attaque.phase === "actif") {
       if (avancerRuee(scene, boss, avant, temps)) degats = true;
+    } else if (attaque.type === "eboulement" && attaque.phase === "actif") {
+      if (avancerEboulement(scene, boss, temps)) degats = true;
     } else if (attaque.phase === "poursuite") {
       poursuivreSousTerre(scene, boss, pas);
     }
@@ -635,8 +781,8 @@ function avancerSurchauffeForeuse(scene, boss, delta) {
   boss.enrageTemps += delta;
   const charge = Math.min(1, boss.enrageTemps / BOSS_DUREE_CHARGE);
   tournerMeche(boss, delta, 70 - 50 * charge);
-  // Se tourne vers l’écran pour montrer sa mèche incandescente.
-  boss.cap = tournerVers(boss.cap, Math.PI / 2, 6 * delta / 1000);
+  // Dresse sa mèche incandescente vers le ciel pendant le cri.
+  boss.cap = tournerVers(boss.cap, -Math.PI / 2, 6 * delta / 1000);
   if (avant === 0) scene.sonCombat("foreuseRegime");
   if (avant < BOSS_DUREE_CHARGE && charge >= 1) {
     boss.sprite.setTexture("foreuse-surchauffe");
@@ -655,9 +801,7 @@ function avancerSurchauffeForeuse(scene, boss, delta) {
   repousserJoueurEnrage(scene, boss, delta);
   placerSurChenilles(boss, 5 * charge);
   if (boss.enrageTemps < BOSS_DUREE_ENRAGE) return;
-  boss.etat = "repos";
-  boss.reposTemps = 0;
-  boss.cycleAttaques = -1;
+  reposerForeuse(boss);
 }
 
 function lancerMeche(scene, boss) {
@@ -740,8 +884,11 @@ function fumerForeuse(scene, boss, delta) {
   boss.prochaineFumee -= delta;
   if (boss.prochaineFumee > 0) return;
   boss.prochaineFumee = boss.phase2 ? 90 : 220;
-  souffleBoss(scene, boss.x - Math.cos(boss.cap) * 92, boss.y - 100 - Math.sin(boss.cap) * 34,
-    boss.phase2 ? 13 : 9, boss.phase2 ? 0xff9a5c : 0x7a7790, -Math.cos(boss.cap) * 30, -62, 480);
+  // Les deux cheminées sont à l’arrière, donc du côté opposé à la mèche.
+  const arriere = boss.sprite.flipX ? 1 : -1;
+  const cheminee = Math.random() < 0.5 ? 106 : 142;
+  souffleBoss(scene, boss.x + arriere * cheminee, boss.y - 156,
+    boss.phase2 ? 13 : 9, boss.phase2 ? 0xff9a5c : 0x7a7790, arriere * 30, -62, 480);
 }
 
 function avancerForeuse(scene, boss, delta, temps) {
