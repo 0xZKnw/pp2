@@ -98,6 +98,8 @@ Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du d
 
 À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
+Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-dash-sans-bras.png), rangée comme les deux autres. `postureDash` dans [js/corps.js](js/corps.js) tourne le corps dans le sens du dash, alors que le bras et l’épée continuent leur coup. Un dash de base dure seulement 120 millisecondes. Pour le rendre visible, `laisserSilhouette` dépose tous les 30 pixels environ une copie du corps qui s’efface en 250 millisecondes. `actualiserDash` lance [le bruitage](assets/audio/dash.wav) au départ, au volume du curseur Bruitages.
+
 ### Où modifier le dessin d’une arme ?
 
 Le champ `id` dans [le catalogue](js/armes/progression.js) correspond au nom du PNG sans son extension. Avec `id: "katana"`, Phaser charge [katana.png](assets/images/katana.png). Le tirage, l’inventaire et le combat partagent cette image. Pour modifier un dessin, gardez sa taille et son fond transparent, puis rechargez la page.
@@ -266,7 +268,7 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 
 ### À la main
 
-- **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet.
+- **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 

@@ -50,7 +50,7 @@ function preload() {
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
-  for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras"]) {
+  for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
     this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
   }
   this.load.spritesheet("joueur-bras", "assets/images/joueur-bras.png", { frameWidth: 44, frameHeight: 44 });
@@ -208,7 +208,11 @@ function terminerImage(temps, delta) {
 
   ramasserCristaux(this, delta);
   animerMarche(this.joueur);
-  const posture = choisirPosture(this, delta);
+  let posture = choisirPosture(this, delta);
+  if (this.joueur.enDash) {
+    posture = postureDash(this.joueur, posture);
+    laisserSilhouette(this, posture);
+  }
   dessinerCorps(this, posture);
   tenirLame(this, posture);
   animerEntailles(this);
@@ -429,7 +433,10 @@ function actualiserDash(scene, temps, x, y, bossBloque) {
     scene.rechargeDash = 4000 / (1 + 0.25 * (scene.competences["Recharge rapide"] || 0));
     scene.prochainDash = temps + scene.rechargeDash;
     effetsDash(scene);
+    jouerSon(sonDash);
   }
+  // Retenu avant le déplacement, qui peut terminer le dash dès cette image.
+  scene.joueur.enDash = scene.dashRestant > 0 && !scene.rembobinage;
 
   const progression = 1 - (scene.prochainDash - temps) / scene.rechargeDash;
   dessinerRecharge(scene.indicateurDash, progression);
