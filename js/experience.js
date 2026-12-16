@@ -11,7 +11,8 @@ function deposerCristal(scene, x, y, jaune = false) {
   // Laisse un cristal bleu, ou un jaune qui vaut le double, à la place de l’ennemi éliminé.
   const image = jaune ? "cristal-jaune" : "cristal";
   const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
-  cristal.points = jaune ? 20 : 10;
+  const valeur = scene.vague ? 5 : 10;
+  cristal.points = jaune ? valeur * 2 : valeur;
   cristal.attire = false;
   cristal.flottement = scene.tweens.add({
     targets: cristal,

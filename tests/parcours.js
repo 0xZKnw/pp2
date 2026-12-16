@@ -430,6 +430,8 @@ async function verifierDemoBoss() {
   // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
   await clic("ouvrir-boss-demo");
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
+  assert.ok(await lire('Object.values(partieTest.vague.restants).reduce((a, b) => a + b) === partieTest.vague.total'));
   await verifier('partieTest.boss.etat === "attaque"');
   assert.equal(await lire("partieTest.ennemis.length"), 1);
   await verifier("Number.isFinite(partieTest.boss.attaque.directionX) && Number.isFinite(partieTest.boss.attaque.directionY)");
@@ -656,7 +658,6 @@ async function verifierActives() {
   assert.equal(await lire("partieTest.sorts.length"), 1);
 
   // Lance la tornade à l’arrêt après avoir tourné le regard vers le haut.
-  await lire("ajouterEnnemi(partieTest)");
   const haut = { key: "ArrowUp", code: "ArrowUp", windowsVirtualKeyCode: 38 };
   await envoyer("Input.dispatchKeyEvent", { type: "keyDown", ...haut });
   await verifier("partieTest.joueur.regardY === -1");
@@ -677,7 +678,7 @@ async function partie(nombre) {
   await clic("normal");
   await verifier('document.querySelector("#inventaire").onclick !== window.anciennePartie && partieTest.cristaux');
   assert.equal(await lire("partieTest.enfer"), false);
-  assert.equal(await lire("partieTest.ennemis.length"), 4);
+  assert.ok(await lire("partieTest.ennemis.length === partieTest.vague.total"));
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
   assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
@@ -685,10 +686,11 @@ async function partie(nombre) {
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
 
-    await lire(`for (let i = 0; i < 30; i++) {
-      ajouterEnnemi(partieTest);
-    }`);
-    assert.equal(await lire("partieTest.ennemis.length"), 26);
+    // Force 40 rats simultanés.
+    await lire(`viderCombat(partieTest.ennemis);
+      partieTest.vague = creerVague(1, () => 0);
+      faireEntrerVague(partieTest);`);
+    assert.equal(await lire("partieTest.ennemis.length"), 40);
     await verifierEpee();
     await verifierCapacites();
     await verifierCombinaisons();
@@ -741,7 +743,9 @@ async function partie(nombre) {
     [90, 0, 0], [60, 0, 0], [30, 0, 0], [0, 0, 0],
   ]);
   await verifier('partieTest.cristaux.length === 3 && partieTest.xp === 0');
-  await lire('partieTest.joueur.x = 45');
+  assert.ok(await lire("partieTest.cristaux.every(c => c.points === 5)"));
+  await lire(`for (let i = 0; i < 3; i++) deposerCristal(partieTest, 85, 0);
+    partieTest.joueur.x = 45;`);
   await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
   assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
   await verifier('partieTest.scene.isPaused()');
@@ -810,7 +814,7 @@ async function partie(nombre) {
       await verifier('partieTest.scene.isActive()');
       // Regroupe les 25 paliers suivants pour vérifier les choix en attente.
       await lire(`for (let i = 0; i < 400; i++) {
-        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
+        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y, true);
       }`);
       await verifier('partieTest.niveau === 27 && partieTest.scene.isPaused()');
     }
@@ -834,7 +838,7 @@ async function partie(nombre) {
   await appuyer("Escape", "Escape", 27);
   await verifier('partieTest.scene.isActive()');
   if (nombre === 26) {
-    await lire(`for (let i = 0; i < 29; i++) {
+    await lire(`for (let i = 0; i < 58; i++) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix button")?.offsetWidth');
@@ -893,7 +897,8 @@ async function verifierTerminal() {
   const aide = await lire('document.querySelector("#terminal output").innerText');
   assert.match(aide, /\/help/);
   const noms = await lire('[...catalogueArmes, ...catalogue].map(carte => carte.nom.toLowerCase())');
-  const commandes = aide.split("\n").filter(ligne => ligne.startsWith("/give ") && !ligne.startsWith("/give <"));
+  assert.ok(aide.includes("/give all —"));
+  const commandes = aide.split("\n").filter(ligne => ligne.startsWith("/give ") && !ligne.startsWith("/give <") && !ligne.startsWith("/give all —"));
   assert.deepEqual(commandes.map(ligne => ligne.split("·")[0].trim().slice(6)).sort(), noms.sort());
   assert.ok(await lire(`{
     const sortie = document.querySelector("#terminal output");
@@ -911,10 +916,35 @@ async function verifierTerminal() {
   assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Arrêt du temps", "Vague de mammouths"]);
   assert.deepEqual(await lire('partieTest.armesPossedees.map(arme => arme.id)'), ["epee", "katana"]);
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.joueur.pvMax, partieTest.competences["Grande lame"]]'), [1, 110, 3]);
-  await appuyer("Escape", "Escape", 27);
+  // Un numéro invalide conserve la pause et la vague en cours.
+  await lire('document.getElementById("numero-vague").value = "0"');
+  await clic("lancer-vague");
+  assert.ok(await lire('document.getElementById("terminal").open && partieTest.vague.numero === 101'));
+  await lire('document.getElementById("numero-vague").value = "10"');
+  await clic("lancer-vague");
   await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
+  assert.deepEqual(await lire('[partieTest.vague.numero, partieTest.vague.danger, partieTest.niveau, partieTest.joueur.pvMax]'), [10, 220, 1, 110]);
+  assert.ok(await lire('partieTest.ennemis.length === partieTest.vague.total && partieTest.projectiles.length === 0'));
   await appuyer("e", "KeyE", 69);
   await verifier('partieTest.sorts.some(sort => sort.nom === "Vague de mammouths")');
+
+  // Remplit deux fois l’inventaire pour vérifier que les bonus ne se cumulent pas.
+  await appuyer("c", "KeyC", 67);
+  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+  for (let i = 0; i < 2; i++) {
+    await envoyer("Input.insertText", { text: "/give all" });
+    await appuyer("Enter", "Enter", 13);
+    assert.ok(await lire("catalogueArmes.every(arme => partieTest.armesPossedees.includes(arme))"));
+    assert.ok(await lire("catalogue.every(carte => partieTest.competences[carte.nom] > 0)"));
+    assert.ok(await lire("partieTest.armesPossedees.length === catalogueArmes.length"));
+    assert.deepEqual(await lire('[partieTest.joueur.pvMax, partieTest.competences["Grande lame"], partieTest.competences.Sprint]'), [110, 3, 1]);
+  }
+  await appuyer("Escape", "Escape", 27);
+  await verifier("partieTest.scene.isActive()");
+  await appuyer("i", "KeyI", 73);
+  await verifier('partieTest.scene.isPaused() && document.querySelector("dialog").open && document.querySelectorAll(".affectation").length === actives.length');
+  await appuyer("i", "KeyI", 73);
+  await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
 }
 
 async function verifierLimitesCartes() {
@@ -943,36 +973,47 @@ async function verifierVagues() {
     gauche.right <= titre.left && titre.right <= droite.left &&
       Math.abs(titre.left + titre.width / 2 - innerWidth / 2) < 1;
   }`));
-  for (const [numero, total] of [[1, 50], [2, 65], [100, 1535]]) {
+  await verifier('!partieTest.children.getByName("annonce-vague")');
+  for (const numero of [1, 2, 100]) {
+    if (numero === 100) await verifier('!partieTest.children.getByName("annonce-vague")');
     const fin = await lire(`{
       const scene = partieTest;
-      if (${numero} === 100) {
-        // Simule la fin de la vague 100 sans créer plus de mille cristaux.
-        for (const ennemi of scene.ennemis) ennemi.destroy();
-        scene.ennemis = [];
-        commencerVague(scene, 100);
-        scene.vague.elimines = 1500;
+      if (${numero} !== 2) {
+        viderCombat(scene.ennemis);
+        commencerVague(scene, ${numero});
       }
-      const debut = scene.vague.elimines;
-      for (let i = debut; i < ${total}; i++) {
-        scene.tempsSurvie = scene.prochainSpawnEnnemi;
-        renforcerInfini(scene);
-        const cible = scene.ennemis[0];
-        blesserEnnemi(cible, cible.pv, scene);
-      }
-      ajouterEnnemi(scene);
+      const tous = scene.ennemis.length === scene.vague.total && scene.prochainSpawnEnnemi === Infinity;
+      const vue = scene.cameras.main.worldView;
+      const horsChamp = scene.ennemis.every(ennemi => {
+        // Vérifie le dessin entier et pas seulement le centre de la collision.
+        const b = ennemi.sprite.getBounds();
+        return b.right < vue.left || b.left > vue.right || b.bottom < vue.top || b.top > vue.bottom;
+      });
+      // Évite de créer des centaines de cristaux dans le test de la vague 100.
+      for (const cible of scene.ennemis.splice(35)) cible.destroy();
+      scene.vague.elimines = scene.vague.total - scene.ennemis.length;
+      for (const cible of scene.ennemis.slice()) blesserEnnemi(cible, cible.pv, scene);
       [scene.indicateurVague.textContent, scene.ennemis.length,
         scene.prochainSpawnEnnemi === scene.tempsSurvie + 3000,
-        scene.delaiSpawnEnnemis, scene.children.getByName("annonce-vague")?.text || ""];
+        tous, horsChamp,
+        Object.values(scene.vague.restants).every(nombre => nombre === 0),
+        scene.children.getByName("annonce-vague")?.text || ""];
     }`);
-    const annonce = numero === 100 ? "VAGUE 100" : "";
-    assert.deepEqual(fin, ["Vague " + numero, 0, true, 50000 / total, annonce]);
-    if (annonce) {
-      await verifier('!partieTest.children.getByName("annonce-vague")');
-    }
-    await lire("partieTest.tempsSurvie = partieTest.prochainSpawnEnnemi");
-    await verifier(`partieTest.indicateurVague.textContent === "Vague ${numero + 1}"`);
-    assert.ok(await lire("partieTest.ennemis.length >= " + Math.min(8, 4 + numero)));
+    const annonce = "VAGUE " + numero;
+    assert.deepEqual(fin, ["Vague " + numero, 0, true, true, true, true, annonce]);
+    assert.equal(await lire("partieTest.vague.danger"), 40 + 20 * (numero - 1));
+    await verifier('!partieTest.children.getByName("annonce-vague")');
+    assert.ok(await lire(`{
+      const scene = partieTest;
+      scene.tempsSurvie = scene.prochainSpawnEnnemi;
+      avancerApparitions(scene, 0);
+      const complete = scene.ennemis.length === scene.vague.total;
+      if (${numero} === 100) {
+        for (const cible of scene.ennemis.splice(4)) cible.destroy();
+      }
+      complete && scene.indicateurVague.textContent === "Vague ${numero + 1}" &&
+        scene.children.getByName("annonce-vague")?.text === "VAGUE ${numero + 1}";
+    }`));
   }
 }
 
@@ -1170,11 +1211,12 @@ async function tester() {
   assert.deepEqual(erreurs, []);
 }
 
+// Le parcours complet rejoue les transitions des vagues sur trois écrans.
 const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, 90000);
+}, process.argv.includes("--complet") ? 150000 : 90000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

@@ -9,7 +9,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 1. Si vous n’avez pas encore le projet, ouvrez la branche `develop` sur GitHub, choisissez **Code → Download ZIP** et décompressez l’archive.
 2. Double-cliquez sur [index.html](index.html). Gardez les dossiers `assets`, `css` et `js` à côté du fichier. Aucun serveur ni compilation à lancer.
 3. Cliquez ou appuyez sur une touche pour démarrer la vidéo. Après une demi-seconde, un clic, Entrée, Espace ou Échap permet de la passer.
-4. Choisissez **Infini → Normal**. Ramassez trois cristaux de 10 points pour obtenir votre premier choix de compétence.
+4. Choisissez **Infini → Normal**. Ramassez six cristaux turquoise de 5 points pour obtenir votre premier choix de compétence.
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
@@ -31,7 +31,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 50 ennemis à éliminer dans la première vague, jusqu’à 26 à la fois. Le Colosse de cuivre arrive une fois après 60 secondes de survie. |
+| Infini → Normal | 40 points de danger pour la première vague, puis 20 de plus à chaque vague. Le Colosse de cuivre arrive une fois après 60 secondes de survie. |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Boss (démo) | Accès direct au combat. Le joueur peut bouger après l’arrivée et le démarrage du Colosse. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
@@ -123,7 +123,9 @@ Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant 
 
 ### Pourquoi les personnages restent séparés
 
-La fonction `ajouterEnnemi` de [ennemis.js](js/ennemis.js) cherche une place à 450–700 pixels du joueur. Phaser vérifie si le rectangle proposé rencontre un voisin. Le jeu abandonne cette apparition après 10 essais en Normal ou 50 en Enfer. Le dessin peut déborder du rectangle qui sert aux collisions.
+En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les snipers et les tanks avancent jusqu’à être visibles et à portée avant de viser.
+
+En Enfer, `ajouterEnnemiEnfer` cherche une place libre à 450–700 pixels du joueur et abandonne après 50 essais.
 
 Les positions désignent le **centre** des personnages. Pour un joueur de 64 pixels de large et un ennemi de 20 pixels, `ecartMinimum` donne `32 + 10 + 2 = 44` pixels entre les centres lorsqu’ils se font face. Les 2 pixels supplémentaires laissent une marge entre les rectangles de collision. En hauteur, il faut 60 pixels car le personnage mesure 96 pixels de haut.
 
@@ -137,11 +139,17 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 ### Vagues et boss
 
-En Normal, `creerVague` calcule le nombre d’ennemis à éliminer avec `50 + 15 × (numéro − 1)`. La deuxième vague en compte donc 65. Si 20 sont éliminés et 25 encore présents, il en reste 20 à faire apparaître. Comme la limite est de 26 à l’écran, `renforcerInfini` ne peut en ajouter qu’un pour le moment. Le jeu attend trois secondes après la dernière élimination pour passer à la vague suivante.
+En Normal, `creerVague` dispose de 40 points de danger à la vague 1, puis gagne 20 points par vague, sans plafond. Un rat coûte 1 point, un sniper 5 et un tank 10. Le jeu tire une part du budget pour les ennemis forts, choisit le nombre de tanks en favorisant les petits groupes, puis achète autant de snipers que possible avec cette part. Les rats dépensent tous les points restants.
 
-La première vague commence par quatre tentatives d’apparition. Chaque vague ajoute une tentative au départ, jusqu’à huit. Les renforts arrivent par deux sous cinq ennemis présents, sinon un par un. Le délai entre deux arrivées vaut 50 secondes divisées par le nombre total d’ennemis de la vague. La durée réelle dépend des éliminations. Une annonce apparaît toutes les dix vagues.
+| Exemples pour la vague 1 | Rats | Snipers | Tanks | Danger |
+|---|---:|---:|---:|---:|
+| 40 ennemis | 40 | 0 | 0 | 40 |
+| 31 ennemis | 30 | 0 | 1 | 40 |
+| 15 ennemis | 10 | 4 | 1 | 40 |
 
-Chaque vague terminée ajoute 8 % des points de vie de base et un point de dégâts aux nouveaux ennemis. Les chances de rencontrer un colosse passent de 5 à 20 % (+1,5 point par vague) et celles de rencontrer un tireur de 33 à 40 % (+1 point par vague). Le reste correspond aux rats.
+Le jeu répartit les types d’ennemis au hasard autour du joueur. Si le boss interrompt la vague, seuls les ennemis encore en vie reviennent après le combat, tous ensemble hors champ. La vague suivante commence trois secondes après la dernière élimination. Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
+
+Chaque vague terminée ajoute 6 % des PV de départ aux rats et aux snipers, 8 % aux tanks et 1,5 % des dégâts de départ à tous. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 10, un tank passe ainsi de 360 à 619 PV et de 25 à 28 dégâts.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis gagnent 10 points de vie, y compris ceux déjà présents. Un ennemi à 12 sur 20 passe à 22 sur 30. Il lui manque toujours 8 points.
 
@@ -153,7 +161,7 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. Chaque ennemi ordinaire éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Le colosse, plus résistant, laisse [un cristal jaune](assets/images/cristal-jaune.png) un peu plus grand de 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, les rats et les snipers laissent un cristal turquoise de 5 points d’expérience (XP). Le tank laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -194,7 +202,7 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Échap reprend la partie. Les ajouts restent dans la partie en cours.
+En Normal et dans la démo du boss, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ajoute les armes et compétences manquantes sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
 Une capacité active se déclenche avec une touche. Une passive agit automatiquement. Les trois premières actives trouvées occupent **A, E et R**. Les suivantes restent en réserve. Ouvrez l’inventaire avec **I**, puis cliquez sur la lettre à attribuer sous la capacité. Les trois ombres copient la dernière arme obtenue. Les échanges conservent le temps de recharge, même en réserve. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
 

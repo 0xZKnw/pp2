@@ -136,7 +136,7 @@ function preparerEnnemis(scene, enfer) {
     scene.vague = null;
     scene.indicateurVague.textContent = "Mode Enfer";
     for (let i = 0; i < 100; i++) {
-      ajouterEnnemi(scene);
+      ajouterEnnemiEnfer(scene);
     }
     scene.prochainSpawnEnnemi = 1000;
   } else {
@@ -288,12 +288,14 @@ function poussiereImpact(scene, x, y) {
 }
 
 function annoncerVague(scene, numero) {
-  // Affiche brièvement le palier au-dessus du joueur sans masquer le combat.
+  // Réserve la grande annonce dorée aux multiples de dix.
+  const palier = numero % 10 === 0;
+  sonVague(scene.sound.context, palier);
   const largeur = scene.scale.width;
-  const taille = Math.min(96, Math.floor(largeur / 6));
+  const taille = palier ? Math.min(96, Math.floor(largeur / 6)) : Math.min(56, Math.floor(largeur / 9));
   const titre = scene.add.text(largeur / 2, scene.scale.height * 0.3, "VAGUE " + numero, {
     font: taille + 'px "Jersey 10", monospace',
-    color: "#ffcd56", stroke: "#181335", strokeThickness: 6,
+    color: palier ? "#ffcd56" : "#fff6db", stroke: "#181335", strokeThickness: palier ? 6 : 4,
   });
   titre.setName("annonce-vague").setOrigin(0.5).setScrollFactor(0).setDepth(9);
   const echelle = Math.min(1, largeur * 0.85 / titre.width);
@@ -303,7 +305,7 @@ function annoncerVague(scene, numero) {
     scene.tweens.add({ targets: titre, scale: echelle, duration: 260, ease: "Back.Out" });
   }
   scene.tweens.add({
-    targets: titre, alpha: 0, delay: 1050, duration: 350,
+    targets: titre, alpha: 0, delay: palier ? 1050 : 650, duration: 300,
     onComplete() {
       // Retire le texte une fois le fondu terminé.
       titre.destroy();
@@ -406,7 +408,8 @@ function avancerApparitions(scene, delta) {
     if (scene.vague.elimines === scene.vague.total) {
       commencerVague(scene, scene.vague.numero + 1);
     } else {
-      renforcerInfini(scene);
+      // Le boss a interrompu la vague. Seuls les ennemis encore en vie reviennent.
+      faireEntrerVague(scene);
     }
   }
 }

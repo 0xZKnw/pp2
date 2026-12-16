@@ -544,9 +544,20 @@ dialog {
   font: 16px monospace;
 }
 
+#saut-vague {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 4px 16px 0;
+}
+
+#saut-vague input { min-width: 0; margin: 0; }
+#saut-vague button { width: auto; padding: 8px; font-size: 18px; }
+
 #terminal output {
   display: block;
-  max-height: 50dvh;
+  max-height: min(50dvh, 100dvh - 220px);
   overflow-y: auto;
   white-space: pre-line;
   font-size: 18px;
