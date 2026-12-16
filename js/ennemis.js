@@ -671,6 +671,27 @@ function animerCoup(scene, ennemi, x, y, nom) {
   coup.play(nom);
 }
 
+function dessinerRuee(dessin, ennemi, progression) {
+  // Dessine un rectangle qui couvre tout le trajet de la ruée jusqu’à la cible.
+  const dx = ennemi.cibleX - ennemi.x;
+  const dy = ennemi.cibleY - ennemi.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1) return;
+  const demiLargeur = ((ennemi.width || 20) + 8) / 2;
+  const ecartX = (-dy / distance) * demiLargeur;
+  const ecartY = (dx / distance) * demiLargeur;
+  const coins = [
+    { x: ennemi.x + ecartX, y: ennemi.y + ecartY },
+    { x: ennemi.cibleX + ecartX, y: ennemi.cibleY + ecartY },
+    { x: ennemi.cibleX - ecartX, y: ennemi.cibleY - ecartY },
+    { x: ennemi.x - ecartX, y: ennemi.y - ecartY },
+  ];
+  dessin.fillStyle(0xff5726, 0.18 + 0.18 * progression);
+  dessin.fillPoints(coins, true);
+  dessin.lineStyle(3, 0xffcf65, 0.95);
+  dessin.strokePoints(coins, true);
+}
+
 function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
   // Durant la préparation, la cible reste fixe. Après une esquive, le monstre continue tout droit.
   const type = ennemi.espece;
@@ -705,13 +726,12 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
     dessin.strokeCircle(ennemi.x, ennemi.y, type.porteeTir);
     dessin.strokeCircle(ennemi.x, ennemi.y, progression * type.porteeTir);
   } else if (!chevalier) {
-    if (type.attaque === "charge") {
-      dessin.lineStyle(ennemi.displayWidth, 0xff5726, 0.2);
+    if (type.dureeRuee) {
+      dessinerRuee(dessin, ennemi, progression);
+    } else {
       dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
-      dessin.lineStyle(3, 0xffcf65, 0.95);
+      dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, 18 - 12 * progression);
     }
-    dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
-    dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, 18 - 12 * progression);
   }
   if (ennemi.viseeRestante > 0) return true;
   if (rafale) {

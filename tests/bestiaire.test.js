@@ -30,7 +30,7 @@ function rencontre(image, distance, options = {}) {
   // Place un seul ennemi face à un joueur immobile dans le mode choisi.
   const scene = {
     add: { image: objet, rectangle: objet, sprite: objet },
-    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object },
+    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object, fillPoints: Object, strokePoints: Object },
     ennemis: [], projectiles: [], tempsSurvie: 0,
     joueur: { ...objet(distance, 0), pv: 100, prochainDegat: 0 },
     ...options,
@@ -125,6 +125,30 @@ test("les ruées gardent leur cible et s’arrêtent devant un obstacle", () => 
       assert.equal(ennemi.x, esquive ? 120 : 102);
       assert.equal(ennemi.sprite.y, 0);
     }
+  }
+});
+
+test("la ruée annonce un rectangle qui couvre tout son trajet", () => {
+  // Compare les quatre coins du rectangle à la position de départ et à la cible.
+  for (const image of ["mimique", "smilodon", "triceratops"]) {
+    const { scene, ennemi, avancer } = rencontre(image, 120);
+    const rectangles = [];
+    scene.telegraphes.fillPoints = (coins, ferme) => {
+      // Mémorise les coins du couloir annoncé.
+      rectangles.push({ coins: Array.from(coins, coin => [coin.x, coin.y]), ferme });
+    };
+    scene.telegraphes.lineBetween = assert.fail;
+    scene.telegraphes.strokeCircle = assert.fail;
+    avancer(ennemi.espece.charge - 1);
+    assert.equal(rectangles.length, 1);
+    assert.equal(rectangles[0].ferme, true);
+    const demiLargeur = (ennemi.width + 8) / 2;
+    assert.deepEqual(rectangles[0].coins, [
+      [0, demiLargeur],
+      [120, demiLargeur],
+      [120, -demiLargeur],
+      [0, -demiLargeur],
+    ]);
   }
 });
 
