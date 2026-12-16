@@ -135,6 +135,7 @@ function preparerTerminal(scene) {
     // Reprend les minuteurs et oublie les touches maintenues pendant la saisie.
     scene.dureePauses += performance.now() - debutPause;
     scene.input.keyboard.resetKeys();
-    scene.scene.resume();
+    // Une ouverture rapide de l’inventaire doit garder la partie en pause.
+    if (!document.querySelector("dialog[open]")) scene.scene.resume();
   };
 }

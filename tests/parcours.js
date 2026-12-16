@@ -930,7 +930,7 @@ async function verifierTerminal() {
 
   // Remplit deux fois l’inventaire pour vérifier que les bonus ne se cumulent pas.
   await appuyer("c", "KeyC", 67);
-  await verifier('document.activeElement.id === "commande"');
+  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
   for (let i = 0; i < 2; i++) {
     await envoyer("Input.insertText", { text: "/give all" });
     await appuyer("Enter", "Enter", 13);
