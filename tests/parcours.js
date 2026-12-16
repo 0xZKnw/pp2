@@ -565,10 +565,12 @@ async function verifierDemoForeuse() {
 }
 
 async function verifierBossVagues() {
-  // Suit le Colosse à la vague 5 en Normal, puis le Mammouth alpha à la vague 20.
+  // Suit le Colosse à la vague 5 en Normal, Stanley à la vague 15, puis le Mammouth alpha à la vague 20.
   await clic("infini");
   await clic("normal");
   await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
+  // Le parcours impose le mini-boss qu’il veut regarder, car le jeu le tire au sort.
+  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 5); true");
   await verifier('partieTest.boss?.etat === "arrivee" && !partieTest.boss.foreuse');
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
@@ -614,6 +616,21 @@ async function verifierBossVagues() {
   await verifier('partieTest.boss?.etat === "vaincu"');
   await prendreRecompenseBoss();
   await verifier("partieTest.ennemis.length > 0");
+  // Stanley arrive parmi les survivants. Sa mort emporte ses soldats mais pas les autres ennemis.
+  await lire("partieTest.invincible = true; partieTest.ennemis.splice(3).forEach(ennemi => ennemi.destroy())");
+  // L’épée automatique ne doit pas éliminer ces trois témoins pendant le combat.
+  await lire("window.temoins = partieTest.ennemis.slice(); temoins.forEach(ennemi => { ennemi.pv = 1000000; })");
+  await lire('partieTest.grilleHorde = null; tirerMiniBoss = () => "stanley"; commencerVague(partieTest, 15); tirerMiniBoss = tirage; true');
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 2100, 3]);
+  await lire("partieTest.boss.age = 7500");
+  await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 4');
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
+  await verifier("partieTest.ennemis.some(ennemi => ennemi.soldatStanley)");
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest, true)");
+  await verifier('partieTest.boss?.etat === "vaincu" && !partieTest.ennemis.some(ennemi => ennemi.soldatStanley)');
+  assert.ok(await lire("partieTest.ennemis.length === 3 && temoins.every(ennemi => partieTest.ennemis.includes(ennemi))"));
+  await prendreRecompenseBoss();
+  await verifier("partieTest.vague.numero === 16");
   // Le deuxième Mammouth alpha remplace toute la vague 20 et sa mort lance la vague 21.
   assert.ok(await lire(`{
     const scene = partieTest;
@@ -1379,7 +1396,8 @@ async function verifierVagues() {
   }`));
   await verifier('!partieTest.children.getByName("annonce-vague")');
   await verifierChronoVague();
-  // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5.
+  // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5, ici le Colosse.
+  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   assert.ok(await lire(`{
     const scene = partieTest;
     retirerEnnemisSansXp(scene);
@@ -1443,6 +1461,7 @@ async function verifierVagues() {
     scene.vague.numero === 6 && scene.ennemis.length === scene.vague.total + survivants.length &&
       survivants.every(e => scene.ennemis.includes(e));
   }`));
+  await lire("tirerMiniBoss = tirage; true");
   await prendreRecompenseBoss();
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {

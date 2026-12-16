@@ -2,6 +2,7 @@
 // Arrivée et démarrage précèdent le combat. Repos et attaque alternent jusqu’à la défaite.
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
+const MINI_BOSS = ["colosse", "foreuse", "stanley"];
 // La zone solide bloque le passage au sol. La zone des coups suit le dessin dans les airs.
 const BOSS_LARGEUR = 192;
 const BOSS_HAUTEUR = 238;
@@ -424,6 +425,12 @@ function encaisserCoupBoss(scene, boss, degats) {
   }
 }
 
+function tirerMiniBoss(scene, hasard = Math.random) {
+  // Donne la même chance à chaque mini-boss, sauf à celui qui vient de passer.
+  const choix = MINI_BOSS.filter((nom) => nom !== scene.dernierMiniBoss);
+  return choix[Math.floor(hasard() * choix.length)];
+}
+
 function demarrerBoss(scene) {
   // Lance le duel de fin de monde ou fait arriver un mini-boss parmi les survivants.
   if (scene.boss) return;
@@ -435,9 +442,12 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo !== "ouvrir-colosse-demo") return demarrerForeuse(scene);
+  } else {
+    scene.dernierMiniBoss = tirerMiniBoss(scene);
+    if (scene.dernierMiniBoss === "foreuse") return demarrerForeuse(scene);
+    if (scene.dernierMiniBoss === "stanley") return demarrerStanley(scene);
   }
-  // La Foreuse occupe aussi les vagues 15, 35, 55… et laisse les autres mini-boss au Colosse.
-  if (scene.vague.numero % 20 === 15) return demarrerForeuse(scene);
+  // Le reste de cette fonction fait arriver le Colosse.
   scene.prochainSpawnEnnemi = Infinity;
 
   const joueur = scene.joueur;

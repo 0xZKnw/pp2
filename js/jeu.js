@@ -109,6 +109,7 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
+  this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
