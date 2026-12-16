@@ -20,19 +20,23 @@ function adapterEcran() {
 function positionnerPrairie(scene) {
   // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
   const prairie = scene.prairie;
-  prairie.tilePositionX = Math.round(scene.joueur.x - prairie.width / 2);
+  const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
+  prairie.tilePositionX = Math.round(scene.joueur.x - decalage - prairie.width / 2);
   prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
 }
 
 function preload() {
   // Chaque image porte le même nom que sa clé Phaser. Les armes utilisent directement leur identifiant.
   const images = [
-    "prairie", "cristal", "cristal-jaune", "colosse-cuivre", "aeronef-boss", "boule-vapeur",
+    "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
   ];
   for (const arme of catalogueArmes) images.push(arme.id);
   for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
 
+  this.load.spritesheet("boule-vapeur", "assets/images/boule-vapeur.png", { frameWidth: 64, frameHeight: 32 });
+  this.load.spritesheet("colosse-surchauffe", "assets/images/colosse-surchauffe.png", { frameWidth: 128, frameHeight: 128 });
+  this.load.spritesheet("colosse-cuivre", "assets/images/colosse-cuivre.png", { frameWidth: 128, frameHeight: 128 });
   this.load.spritesheet("coup-bouclier", "assets/images/coup-bouclier.png", { frameWidth: 56, frameHeight: 56 });
   this.load.spritesheet("coup-chevalier", "assets/images/coup-chevalier.png", { frameWidth: 56, frameHeight: 56 });
   this.load.image("caillou", "assets/images/caillou.png");
@@ -208,11 +212,8 @@ function terminerImage(temps, delta) {
 
   ramasserCristaux(this, delta);
   animerMarche(this.joueur);
-  let posture = choisirPosture(this, delta);
-  if (this.joueur.enDash) {
-    posture = postureDash(this.joueur, posture);
-    laisserSilhouette(this, posture);
-  }
+  const posture = choisirPosture(this, this.rembobinage ? delta : 0);
+  if (this.joueur.enDash) laisserSilhouette(this, posture);
   dessinerCorps(this, posture);
   tenirLame(this, posture);
   animerEntailles(this);
@@ -264,6 +265,7 @@ function declencherMort(scene) {
   partie.inert = true;
   jouerSon(sonChute);
   const camera = scene.cameras.main;
+  camera.setFollowOffset(0, 0);
   camera.stopFollow();
   camera.centerOn(joueur.x, joueur.y);
   camera.zoomTo(Math.min(3.5, camera.width / 165, camera.height / 180), 650, "Sine.easeInOut");
@@ -504,6 +506,7 @@ function update(temps, delta) {
   let degatsBoss = false;
   if (this.boss) {
     degatsBoss = mettreAJourBoss(this, delta, temps);
+    cadrerBoss(this, delta);
   }
   animerEnnemis(this.ennemis, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);

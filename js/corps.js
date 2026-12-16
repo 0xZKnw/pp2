@@ -32,26 +32,29 @@ function vueVers(angle) {
   return { vue: vuesParDirection[direction], retourne: direction >= 3 && direction <= 5 };
 }
 
-function angleMoulinet(scene) {
+function angleMoulinet(scene, temps = scene.tempsCoup) {
   // Au troisième coup, le personnage fait un tour sur lui-même puis rejoint l’angle de la frappe.
-  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || scene.tempsCoup >= dureeMoulinet) {
+  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || temps >= dureeMoulinet) {
     return 0;
   }
-  const reste = 1 - scene.tempsCoup / dureeMoulinet;
+  const reste = 1 - temps / dureeMoulinet;
   return -scene.sensCoup * 2 * Math.PI * reste * reste;
 }
 
 function choisirPosture(scene, delta) {
+  // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
+  scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+  return postureDuCoup(scene, scene.tempsCoup);
+}
+
+function postureDuCoup(scene, temps) {
   // Réunit le dessin du corps, son inclinaison et son élan pour cet instant du coup.
   const joueur = scene.joueur;
   const tourComplet = scene.competences?.Excalibur;
-  const balayage = scene.sensCoup * angleDuCoup(scene.tempsCoup, tourComplet);
-  const moulinet = angleMoulinet(scene);
+  const balayage = scene.sensCoup * angleDuCoup(temps, tourComplet);
+  const moulinet = angleMoulinet(scene, temps);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
-
-  // Dans une foule, la cible change sans cesse. Le corps pivote vers elle au lieu de se retourner d’un coup.
-  scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
 
   // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
   let direction = scene.faceCorps;
@@ -63,7 +66,7 @@ function choisirPosture(scene, delta) {
   }
   const { vue, retourne } = vueVers(direction);
 
-  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(scene.tempsCoup / 50))];
+  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps / 50))];
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -81,9 +84,9 @@ function choisirPosture(scene, delta) {
   const force = final ? 6 : 5;
   let elan = 0;
   if (!tourComplet) {
-    elan = (final ? 6 : 4) * Math.sin(Math.PI * scene.tempsCoup / dureeCoup);
+    elan = (final ? 6 : 4) * Math.sin(Math.PI * temps / dureeCoup);
   }
-  return {
+  const posture = {
     vue, retourne, planche, image,
     angleBras: scene.visee + balayage * (tourComplet ? 1 : 0.75) + moulinet,
     angleLame: scene.visee + balayage + moulinet,
@@ -92,6 +95,7 @@ function choisirPosture(scene, delta) {
     elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
     elanY: 2 * Math.round(elan * Math.sin(scene.faceCorps)),
   };
+  return joueur.enDash ? postureDash(joueur, posture) : posture;
 }
 
 function postureDash(joueur, posture) {

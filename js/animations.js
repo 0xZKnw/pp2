@@ -87,7 +87,7 @@ function dessinerActives(scene) {
   crayon.clearRect(0, 0, largeur, hauteur);
   crayon.imageSmoothingEnabled = false;
   const joueur = scene.joueur;
-  const cx = largeur / 2;
+  const cx = largeur / 2 + scene.cameras.main.followOffset.x / 3;
   const cy = hauteur / 2;
   const tour = 2 * Math.PI;
   const { cos, sin, round, floor, min, max } = Math;

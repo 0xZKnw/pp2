@@ -20,7 +20,7 @@ const Phaser = { Math: {
 
 const source = ["epee", "corps", "lame"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
 const jeu = runInNewContext(source + `
-  ({ vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot })`, { Phaser });
+  ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot })`, { Phaser });
 
 function sceneDeTest() {
   // Prépare un joueur à l’arrêt face à un ennemi placé à sa droite.
@@ -143,6 +143,11 @@ test("le dash tourne le corps vers le déplacement sans changer le coup d’ép�
     scene.joueur.marcheY = y;
     const coup = jeu.choisirPosture(scene, 0);
     const dash = jeu.postureDash(scene.joueur, coup);
+    scene.joueur.enDash = true;
+    const positions = jeu.trajectoireEpee(scene, 240, 250);
+    assert.deepEqual(positions.at(-1), jeu.positionLame(scene, dash));
+    assert.deepEqual(jeu.choisirPosture(scene, 0), dash);
+    scene.joueur.enDash = false;
     assert.deepEqual([dash.vue, dash.retourne], [vue, retourne]);
     assert.deepEqual([dash.planche, dash.image], ["joueur-dash-sans-bras", 3]);
     assert.deepEqual([dash.angleBras, dash.angleLame], [coup.angleBras, coup.angleLame]);

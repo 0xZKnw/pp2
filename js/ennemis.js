@@ -34,7 +34,7 @@ const bestiaire = [
   { ...rapide, epoque: "antiquite", image: "scorpion", vitesse: 146 },
   { ...lent, epoque: "antiquite", image: "cobra", vitesse: 101 },
   { ...rat, epoque: "prehistoire", image: "smilodon", attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
-  { ...colosse, epoque: "prehistoire", image: "mammouth", attaque: "seisme", porteeTir: 110, charge: 950, vol: 600 },
+  { ...colosse, epoque: "prehistoire", image: "mammouth", attaque: "seisme", porteeTir: 280, rayonSeisme: 110, charge: 950, vol: 600 },
   { ...lent, epoque: "prehistoire", image: "dodo", vitesse: 88 },
   { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 320, charge: 900, salve: 1, couleur: 0xffc882 },
   { ...lent, epoque: "prehistoire", image: "cromagnon", vitesse: 125, melee: { debut: 16, dureePose: 50 } },
@@ -450,8 +450,8 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   let position = carre[axe] + pas;
   for (const voisin of personnages) {
     if (voisin === carre || voisin.sousTerre) continue;
-    // Un boss en plein saut passe au-dessus du joueur sans le bloquer.
-    if (voisin.estBoss && !voisin.solide) continue;
+    // Le joueur et la horde passent sous les ennemis en plein saut.
+    if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
 
     const ecart = ecartMinimum(carre, voisin, axe);
     // Une erreur d’arrondi au contact ne doit pas bloquer le glissement.
@@ -640,7 +640,7 @@ function lancerSalve(scene, ennemi) {
 function impactMammouth(scene, ennemi) {
   // Les éclats de terre atteignent le bord du cercle annoncé à la réception.
   const impact = scene.add.sprite(ennemi.x, ennemi.y, "impact-mammouth", 0);
-  impact.setDepth(3).setScale(2 * ennemi.porteeTir / impact.width);
+  impact.setDepth(3).setScale(2 * ennemi.espece.rayonSeisme / impact.width);
   impact.once("animationcomplete", () => {
     // Libère le dessin après le dernier éclat.
     impact.destroy();
@@ -689,6 +689,7 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
     ennemi.viseeRestante = type.charge;
     ennemi.prochainTir = temps + (type.salve || seisme || rafale ? 3600 : 2400);
   }
+  const volRestant = seisme ? Math.min(type.vol, ennemi.viseeRestante) : 0;
   const reste = delta - ennemi.viseeRestante;
   ennemi.viseeRestante = Math.max(0, -reste);
   const progression = 1 - ennemi.viseeRestante / type.charge;
@@ -697,13 +698,19 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
   if (type.salve) {
     dessinerSalve(dessin, ennemi);
   } else if (seisme) {
+    // Avance de la fraction de vol écoulée, même si une image traverse le décollage ou la réception.
     const saut = progressionSaut(ennemi);
+    if (ennemi.viseeRestante < type.vol) {
+      const fraction = 1 - ennemi.viseeRestante / volRestant;
+      ennemi.x += (ennemi.cibleX - ennemi.x) * fraction;
+      ennemi.y += (ennemi.cibleY - ennemi.y) * fraction;
+    }
     dessin.fillStyle(0x291937, 0.45);
     dessin.fillEllipse(ennemi.x, ennemi.y + 24, 76 - 32 * Math.sin(saut * Math.PI), 16);
     dessin.fillStyle(0xff7624, 0.16);
-    dessin.fillCircle(ennemi.x, ennemi.y, type.porteeTir);
-    dessin.strokeCircle(ennemi.x, ennemi.y, type.porteeTir);
-    dessin.strokeCircle(ennemi.x, ennemi.y, progression * type.porteeTir);
+    dessin.fillCircle(ennemi.cibleX, ennemi.cibleY, type.rayonSeisme);
+    dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, type.rayonSeisme);
+    dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, progression * type.rayonSeisme);
   } else if (!chevalier) {
     if (type.attaque === "charge") {
       dessin.lineStyle(ennemi.displayWidth, 0xff5726, 0.2);
@@ -730,8 +737,19 @@ function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
     }
   } else if (seisme) {
     impactMammouth(scene, ennemi);
-    if (distance <= type.porteeTir && temps >= joueur.prochainDegat) {
+    const dx = joueur.x - ennemi.x;
+    const dy = joueur.y - ennemi.y;
+    if (Math.hypot(dx, dy) <= type.rayonSeisme && temps >= joueur.prochainDegat) {
       infligerDegatsJoueur(joueur, ennemi.degats, ennemi.x, ennemi.y, temps, scene);
+    }
+    // Si le joueur reste au centre, libère la place au sol du côté opposé au décollage.
+    const margeX = ecartMinimum(joueur, ennemi, "x") - Math.abs(joueur.x - ennemi.x);
+    const margeY = ecartMinimum(joueur, ennemi, "y") - Math.abs(joueur.y - ennemi.y);
+    if (margeX > 0 && margeY > 0) {
+      const sens = Math.sign(dx) || (ennemi.sprite.flipX ? -1 : 1);
+      const pasX = margeX <= margeY ? sens * margeX : 0;
+      const pasY = margeX > margeY ? (Math.sign(dy) || 1) * margeY : 0;
+      deplacerCarre(joueur, pasX, pasY, scene.ennemis, true);
     }
   } else {
     ennemi.ruee = type.dureeRuee;
@@ -864,6 +882,7 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
       ennemi.arretRestant -= delta;
       continue;
     }
+    if (progressionSaut(ennemi) > 0) ennemi.reculRestant = 0;
     if (ennemi.reculRestant > 0) {
       const duree = Math.min(delta, ennemi.reculRestant);
       ennemi.reculRestant -= duree;
@@ -1024,7 +1043,13 @@ function mettreAJourProjectiles(scene, delta, temps) {
       // La collision garde les dimensions d’origine de la balle malgré le zoom.
       const margeX = Math.abs(scene.joueur.x - p.x) - (scene.joueur.displayWidth + p.width) / 2 - espace;
       const margeY = Math.abs(scene.joueur.y - p.y) - (scene.joueur.displayHeight + p.height) / 2 - espace;
-      impact = margeX <= 0 && margeY <= 0;
+      if (p.vapeurBoss) {
+        // Seul le noyau touche le buste. La traînée derrière lui est décorative.
+        p.setFrame(p.premiereImage + Math.floor(p.distanceParcourue / 12) % 8);
+        impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= p.rayonNoyau + 12;
+      } else {
+        impact = margeX <= 0 && margeY <= 0;
+      }
     }
     if (impact) {
       if (typeof scene.joueur.pv === "number" && temps >= scene.joueur.prochainDegat) {
