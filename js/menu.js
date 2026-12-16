@@ -26,8 +26,9 @@ const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
+const chevalierDemo = document.getElementById("ouvrir-chevalier-demo");
 const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
-const boutonsAccueil = [...lignesAccueil, bossDemo];
+const boutonsAccueil = [...lignesAccueil, chevalierDemo, bossDemo];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
 let ouvrirPause;
@@ -288,13 +289,15 @@ document.addEventListener("keydown", (event) => {
 });
 
 function naviguerBoutons(event) {
-  // Les flèches horizontales relient les deux boutons d’une même ligne.
-  if (event.key === "ArrowLeft" && document.activeElement === ouvrirCredits) {
+  // Les flèches horizontales parcourent les trois boutons du bas, de gauche à droite.
+  const ligneBas = [chevalierDemo, bossDemo, ouvrirCredits];
+  const place = ligneBas.indexOf(document.activeElement);
+  if (event.key === "ArrowLeft" && place > 0) {
     event.preventDefault();
-    bossDemo.focus();
-  } else if (event.key === "ArrowRight" && document.activeElement === bossDemo) {
+    ligneBas[place - 1].focus();
+  } else if (event.key === "ArrowRight" && place !== -1 && place < 2) {
     event.preventDefault();
-    ouvrirCredits.focus();
+    ligneBas[place + 1].focus();
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
@@ -303,10 +306,10 @@ function naviguerBoutons(event) {
 }
 
 function changerLigne(sens) {
-  // Chaque ligne a un bouton de référence. Depuis Boss, monter revient à monter depuis Crédits.
+  // Chaque ligne a un bouton de référence. Depuis une démo, monter revient à monter depuis Crédits.
   let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
   let ligne = document.activeElement;
-  if (ligne === bossDemo) ligne = ouvrirCredits;
+  if (ligne === bossDemo || ligne === chevalierDemo) ligne = ouvrirCredits;
   if (!parametres.hidden) {
     choix = lignesParametres;
     if (ligne === retourParametres) ligne = reinitialiser;
@@ -337,7 +340,7 @@ function afficherFinPartie(scene) {
   finPartie.onclose = () => {
     // Échap conserve la valeur par défaut. Rejouer garde le même mode.
     if (finPartie.returnValue === "rejouer") {
-      scene.scene.restart({ enfer: scene.enfer, bossDemo: scene.bossDemo });
+      scene.scene.restart({ enfer: scene.enfer, bossDemo: scene.bossDemo, chevalierDemo: scene.chevalierDemo });
     } else {
       scene.scene.start("menu");
     }
@@ -386,7 +389,7 @@ function creerMenu() {
   }
   ouvrirHistoire.focus();
   infini.disabled = false;
-  for (const bouton of [normal, enfer, bossDemo]) {
+  for (const bouton of [normal, enfer, bossDemo, chevalierDemo]) {
     bouton.disabled = false;
     bouton.onclick = async () => {
       // Les modes utilisent la même scène avec des règles d’apparition différentes.
@@ -402,7 +405,11 @@ function creerMenu() {
       afficherDifficulte(false);
       menu.inert = false;
       partie.hidden = false;
-      this.scene.start("infini", { enfer: bouton === enfer, bossDemo: bouton === bossDemo });
+      this.scene.start("infini", {
+        enfer: bouton === enfer,
+        bossDemo: bouton === bossDemo || bouton === chevalierDemo,
+        chevalierDemo: bouton === chevalierDemo,
+      });
     };
   }
 }

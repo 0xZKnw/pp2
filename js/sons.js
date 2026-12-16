@@ -28,6 +28,15 @@ const sonsCombat = {
   foreusePanne: document.getElementById("foreuse-panne"),
   foreusePlantee: document.getElementById("foreuse-plantee"),
 };
+const sonsChevalier = {};
+for (const nom of [
+  "annonce", "estocade", "taillade-1", "taillade-2", "taillade-3", "lames", "bond", "impact", "cyclone",
+  "cri", "titan", "titan-tour", "epees", "charge", "explosion", "touche", "defaite",
+]) {
+  // Deux copies laissent finir l’écho d’un coup pendant que le suivant commence.
+  const son = document.getElementById("chevalier-" + nom);
+  sonsChevalier[nom] = [son, son.cloneNode()];
+}
 
 function preparerParadoxe(scene) {
   // Garde le son synchronisé avec le sort pendant les pauses de la scène.
@@ -69,6 +78,42 @@ function preparerSonsCombat(scene) {
   });
 }
 
+function preparerSonsChevalier(scene) {
+  // Donne au Chevalier écarlate ses bruitages et les suspend avec la partie.
+  const copies = Object.values(sonsChevalier).flat();
+  let suspendus = [];
+  function taire() {
+    // Coupe tout ce qui résonne encore.
+    for (const son of copies) son.pause();
+  }
+  function suspendre() {
+    // Retient les sons en cours pour les reprendre au même endroit.
+    // Une fois le boss parti, son dernier écho finit pendant le choix de l’arme.
+    if (!scene.boss) return;
+    suspendus = copies.filter((son) => !son.paused);
+    taire();
+  }
+  function continuer() {
+    // Reprend seulement les sons coupés par la pause.
+    for (const son of suspendus) jouerSon(son, true);
+    suspendus = [];
+  }
+  scene.sonChevalier = (nom) => {
+    // Joue une copie libre. Si les deux résonnent encore, laisse-les finir.
+    if (nom === "defaite") taire();
+    const son = sonsChevalier[nom].find((copie) => copie.paused);
+    if (son && son.volume) jouerSon(son);
+  };
+  scene.events.on("pause", suspendre);
+  scene.events.on("resume", continuer);
+  scene.events.once("shutdown", () => {
+    // Évite de reprendre un son de ce combat dans la partie suivante.
+    scene.events.off("pause", suspendre);
+    scene.events.off("resume", continuer);
+    taire();
+  });
+}
+
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
 
@@ -80,7 +125,7 @@ function reglerVolume(curseur) {
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
   } else {
-    for (const son of [sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe, ...Object.values(sonsCombat)]) {
+    for (const son of [sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe, ...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat()]) {
       son.volume = volume;
     }
     // Conserve le survol un peu plus discret que le clic.

@@ -56,8 +56,13 @@ function zoneTouchee(cible) {
     const rayon = cible.rayonNoyau;
     zone.setTo(cible.x - rayon, cible.y - rayon, 2 * rayon, 2 * rayon);
   } else if (cible.sprite && (cible.espece || cible.estBoss)) {
-    const largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
-    const hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    let largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
+    let hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    if (cible.chevalier) {
+      // Son corps est bien plus mince que celui des autres boss. Sa lame ne compte pas.
+      largeur = 64 * cible.sprite.scaleX;
+      hauteur = 104 * cible.sprite.scaleY;
+    }
     const x = cible.estBoss ? cible.sprite.x : cible.x;
     const y = cible.estBoss ? cible.sprite.y : cible.y - (cible.hauteur || 0);
     zone.setTo(x - largeur / 2, y - hauteur / 2, largeur, hauteur);
@@ -223,6 +228,11 @@ function avancerCombo(scene, delta, tourComplet) {
   }
 }
 
+function ajusterProfondeur(objet, profondeur) {
+  // Phaser retrie toute la scène à chaque appel de setDepth.
+  if (objet.depth !== profondeur) objet.setDepth(profondeur);
+}
+
 function placerEpees(scene, tourComplet) {
   // La seconde épée occupe la position symétrique de la première autour du joueur.
   const joueur = scene.joueur;
@@ -236,14 +246,14 @@ function placerEpees(scene, tourComplet) {
   scene.epee.y = joueur.y + main * Math.sin(rotation);
   scene.epee.rotation = rotation;
   const derriere = Math.sin(rotation) < -0.5;
-  scene.epee.setDepth(derriere ? -1 : 2);
+  if (!scene.bras || scene.lameEquipee?.double) ajusterProfondeur(scene.epee, derriere ? -1 : 2);
   if (!scene.lameEquipee?.double && scene.competences?.["Lame jumelle"]) {
     if (!scene.lameJumelle) {
       scene.lameJumelle = scene.add.image(0, 0, scene.lameEquipee?.id || "epee").setOrigin(scene.epee.originX, 0.5);
     }
     scene.lameJumelle.setScale(scene.epee.scaleX, 2).setRotation(rotation + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
-    scene.lameJumelle.setDepth(Math.sin(rotation) > 0.5 ? -1 : 2);
+    if (!scene.bras) ajusterProfondeur(scene.lameJumelle, Math.sin(rotation) > 0.5 ? -1 : 2);
   }
   dessinerTrace(scene, angle);
 }
@@ -422,11 +432,11 @@ function verifierTrajet(scene, tir, trajet) {
   // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
   const limites = zoneDuTir(trajet, tir.rayon);
   const rayon = Math.max(Math.abs(trajet.x2 - trajet.x1), Math.abs(trajet.y2 - trajet.y1)) + tir.rayon + 128;
-  const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon) || scene.ennemis;
+  const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon, limites) || scene.ennemis;
   for (let j = cibles.length - 1; j >= 0; j--) {
     const ennemi = cibles[j];
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
-    if (loinDuTir(ennemi, limites)) continue;
+    if (!scene.grilleHorde && loinDuTir(ennemi, limites)) continue;
     const zone = zoneTouchee(ennemi);
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;

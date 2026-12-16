@@ -22,7 +22,8 @@ test("La grille retrouve les mêmes contacts que la liste complète pendant un d
   for (const [dx, dy] of [[150, 0], [80, 45], [-80, -45], [-450, 0]]) {
     jeu.deplacerCarre(scene.joueur, dx, dy, grille, true);
     jeu.deplacerCarre(reference.joueur, dx, dy, liste, true);
-    assert.deepEqual(scene, reference);
+    assert.deepEqual(scene.joueur, reference.joueur);
+    assert.deepEqual(scene.ennemis, reference.ennemis);
   }
   assert.equal(scene.joueur.x, -198);
 });
@@ -89,4 +90,38 @@ test("Un survivant lointain avance puis retrouve son dessin même après un chan
   scene.grilleHorde = null;
   assert.equal(actualiserHorde(scene, 16, jeu.preparerCollisions(scene))[0], rat);
   assert.ok(rat.sprite);
+});
+
+test("Une vague intermédiaire garde sa grille et simule tous les ennemis à chaque image", () => {
+  // Compare les positions aux collisions sans grille, y compris au passage de la coordonnée zéro.
+  const scene = { joueur: carre(-15, 15), ennemis: [] };
+  for (let i = 0; i < 120; i++) scene.ennemis.push(carre(i % 12 * 32 - 200, Math.floor(i / 12) * 32 - 150));
+  const copie = structuredClone(scene);
+  const liste = copie.ennemis.concat(copie.joueur);
+  const grille = jeu.preparerCollisions(scene);
+  assert.equal(grille.horde, false);
+  for (let t = 0; t < 32; t++) {
+    assert.equal(jeu.preparerCollisions(scene), grille);
+    for (let i = 0; i < scene.ennemis.length; i++) {
+      const dx = i % 2 ? 3 : -2;
+      jeu.deplacerCarre(scene.ennemis[i], dx, 1, grille);
+      jeu.deplacerCarre(copie.ennemis[i], dx, 1, liste);
+    }
+  }
+  assert.deepEqual(scene.ennemis, copie.ennemis);
+  scene.ennemis.push(carre(400, 400));
+  assert.notEqual(jeu.preparerCollisions(scene), grille);
+});
+
+test("Le tri des cibles conserve l’ordre après changement de case", () => {
+  // Un tir traversant doit atteindre les mêmes cibles dans le même ordre.
+  const scene = { joueur: carre(0, 0), ennemis: [] };
+  for (let i = 0; i < 80; i++) {
+    scene.ennemis.push({ ...carre(i * 30, 0), espece: { taille: 20, echelle: 1 } });
+  }
+  const grille = jeu.preparerCollisions(scene);
+  scene.ennemis[0].x = 65;
+  grille.placer(scene.ennemis[0]);
+  const zone = jeu.zoneDuTir({ x1: 30, x2: 70, y1: 0, y2: 0 }, 3);
+  assert.deepEqual([...grille.autour(70, 0, 180, zone)], scene.ennemis.slice(0, 3));
 });

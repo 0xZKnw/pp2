@@ -493,10 +493,10 @@ async function verifierParametres() {
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier("document.activeElement === volumeSons");
   await appuyer("Home", "Home", 36);
-  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0)"));
+  assert.ok(await lire("[...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat()].every(son => son.volume === 0)"));
   assert.ok(await lire("sonClic.volume === 0 && sonParadoxe.volume === 0 && sonPassageEpoque.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
   await appuyer("ArrowRight", "ArrowRight", 39);
-  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0.05)"));
+  assert.ok(await lire("[...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat()].every(son => son.volume === 0.05)"));
   assert.ok(await lire("sonClic.volume === 0.05 && sonPassageEpoque.volume === 0.05 && sonSurvol.volume > 0"));
   if (await lire("document.fullscreenEnabled")) {
     await appuyer("ArrowDown", "ArrowDown", 40);
@@ -524,34 +524,44 @@ async function prendreRecompenseBoss() {
   await verifier("partieTest.scene.isActive() && !partieTest.lots.length");
 }
 
-async function verifierForeuse() {
-  // Suit l’entrée de la Foreuse, sa plongée, sa surchauffe et sa mort dans la vraie page.
-  await lire("retirerEnnemisSansXp(partieTest); partieTest.invincible = true; commencerVague(partieTest, 15); true");
+async function verifierDemoForeuse() {
+  // Suit dans la démo l’entrée de la Foreuse, sa plongée, sa surchauffe et sa mort.
+  await clic("ouvrir-boss-demo");
+  await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  await lire("partieTest.invincible = true");
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
+  assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
+  assert.ok(await lire("partieTest.vague.restants.length === partieTest.vague.total"));
   await verifier('partieTest.boss?.foreuse && partieTest.boss.etape === "approche" && partieTest.boss.sousTerre');
   await verifier('partieTest.boss.etape === "dressee" && partieTest.boss.sprite.visible && partieTest.boss.sprite.isCropped');
   assert.ok(await lire('sonsCombat.foreuseJaillit.currentTime > 0 && !sonsCombat.foreuseJaillit.error'));
   await verifier('partieTest.boss.etat === "attaque" && partieTest.boss.attaque.type === "ruee"');
-  assert.deepEqual(await lire("[partieTest.boss.pvMax, partieTest.boss.hudNom.text, partieTest.boss.sprite.isCropped]"), [2100, "FOREUSE TITAN", false]);
+  assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
+  assert.equal(await lire("partieTest.ennemis.length"), 1);
+  assert.deepEqual(await lire("[partieTest.boss.pvMax, partieTest.boss.hudNom.text, partieTest.boss.sprite.isCropped]"), [1200, "FOREUSE TITAN", false]);
   await verifier('partieTest.boss.attaque?.phase === "poursuite"');
   assert.equal(await lire("const pvForeuse = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 500, partieTest); pvForeuse - partieTest.boss.pv"), 0);
   await verifier("!partieTest.boss.sousTerre");
-  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 1050, partieTest)");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
   await verifier('partieTest.boss.phase2 && partieTest.boss.etat === "attaque" && partieTest.boss.sprite.texture.key === "foreuse-surchauffe"');
   await verifier("!partieTest.boss.sousTerre");
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await verifier("partieTest.boss.mechePlantee");
   await prendreRecompenseBoss();
-  await verifier("partieTest.vague.numero === 16 && partieTest.ennemis.length > 0");
-  await lire("partieTest.invincible = false");
+  await verifier("partieTest.vague.numero === 1 && partieTest.ennemis.length > 0");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
 }
 
-async function verifierDemoBoss() {
-  // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
-  await clic("ouvrir-boss-demo");
-  await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
-  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
-  assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
-  assert.ok(await lire('partieTest.vague.restants.length === partieTest.vague.total'));
+async function verifierBossVagues() {
+  // Suit le Colosse à la vague 5 en Normal, puis le Chronophage à la vague 20.
+  await clic("infini");
+  await clic("normal");
+  await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
+  await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 5); true");
+  await verifier('partieTest.boss?.etat === "arrivee" && !partieTest.boss.foreuse');
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
   await verifier('partieTest.boss.etat === "attaque"');
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
@@ -618,7 +628,47 @@ async function verifierDemoBoss() {
   await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
   assert.notEqual(await lire("partieTest.vague.epoque"), epoque20);
   assert.ok(await lire("partieTest.ennemis.every(e => e.espece.epoque === partieTest.vague.epoque)"));
-  await verifierForeuse();
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
+async function verifierDemoChevalier() {
+  // Joue chaque coup du chevalier, ses deux grandes attaques puis sa défaite en pleine pluie d’épées.
+  await clic("ouvrir-chevalier-demo");
+  await verifier('partieTest.chevalierDemo && partieTest.boss?.chevalier && partieTest.boss.etat === "arrivee"');
+  await lire("partieTest.joueur.pv = partieTest.joueur.pvMax = 100000");
+  for (const [image, fin] of [["chevalier-ecarlate", 103], ["chevalier-ecarlate-rage", 103], ["croissant-ecarlate", 7], ["entaille-ecarlate", 4], ["lame-titanesque", 3]]) {
+    assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`), image);
+  }
+  assert.ok(await lire('partieTest.textures.exists("epee-celeste")'));
+  await verifier('partieTest.boss.etat === "repos" && partieTest.ennemis.length === 1');
+  for (const coup of ["estocade", "taillade", "lames", "chute", "cyclone"]) {
+    await lire(`partieTest.boss.hauteurSaut = 0; preparerCoupChevalier(partieTest, partieTest.boss, "${coup}")`);
+    await verifier(`partieTest.boss.attaque?.type === "${coup}" && partieTest.boss.attaque.phase !== "annonce"`);
+    // Le croissant central peut déjà avoir atteint le joueur.
+    if (coup === "lames") assert.ok(await lire("partieTest.projectiles.length") >= 4);
+    await verifier(`partieTest.boss.attaque?.type !== "${coup}" || partieTest.boss.attaque.phase === "retour"`);
+  }
+  assert.ok(await lire("Object.values(sonsChevalier).flat().every(son => !son.error)"));
+  assert.ok(await lire('["annonce", "estocade", "taillade-1", "lames", "impact", "cyclone", "cri"].every(nom => sonsChevalier[nom][0].currentTime > 0)'));
+  // Son corps mince compte, pas sa longue lame.
+  await verifier('partieTest.boss.hauteurSaut === 0');
+  assert.deepEqual(await lire("{ const zone = zoneTouchee(partieTest.boss); [zone.width, zone.height]; }"), [128, 208]);
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 1200, partieTest)");
+  await verifier('partieTest.boss.etat === "enrage" && partieTest.boss.phase2');
+  // Comme le Colosse, il ne perd aucun point de vie pendant son cri.
+  assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 100, partieTest); partieTest.boss.pv === pv; }"));
+  await verifier('partieTest.boss.attaque?.type === "titan" && partieTest.boss.attaque.phase === "actif" && partieTest.boss.poing.visible');
+  assert.equal(await lire("partieTest.boss.sprite.texture.key"), "chevalier-ecarlate-rage");
+  await lire("partieTest.boss.attaque.temps = CHEVALIER_DUREES.titan.actif");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 480, partieTest)");
+  await verifier('partieTest.boss.attaque?.type === "jugement" && partieTest.boss.epees.length >= 7');
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  assert.ok(await lire('partieTest.boss.etat === "vaincu" && partieTest.boss.epees.length === 0'));
+  await prendreRecompenseBoss();
+  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open && partieTest.scene.isPaused()");
   await clic("retour-menu");
@@ -1533,6 +1583,86 @@ async function verifierProgressionArmes() {
   await verifier('!partieTest.tempsFige && partieTest.etatActives.text === ""');
 }
 
+async function mesurerRendu() {
+  // Mesure la boucle Phaser entière sur une foule dense, sans mort ni montée de niveau.
+  await clic("infini");
+  await clic("normal");
+  await verifier("window.partieTest?.joueur && partieTest.cristaux");
+  await lire(`{
+    const scene = partieTest;
+    retirerEnnemisSansXp(scene);
+    scene.vague.total = 1600;
+    scene.prochainSpawnEnnemi = Infinity;
+    scene.joueur.setPosition(0, 0);
+    scene.joueur.prochainDegat = Infinity;
+    const rat = bestiaire.find(type => type.image === "rat");
+    for (let i = 0; i < 1600; i++) {
+      const ennemi = creerEnnemi(scene, rat, (i % 40 - 20) * 26, Math.floor(i / 40) * 26 - 520);
+      ennemi.pv = ennemi.pvMax = 100000;
+    }
+    window.mesures = [];
+    let debut;
+    scene.game.events.on("prestep", () => {
+      // Commence avant les déplacements.
+      debut = performance.now();
+    });
+    scene.game.events.on("postrender", () => {
+      // Termine après le dessin du jeu.
+      if (debut !== undefined) mesures.push([debut, performance.now() - debut]);
+    });
+    true;
+  }`);
+  await verifier("mesures.length >= 200");
+  const mesures = await lire("mesures.slice(30, 200)");
+  const durees = mesures.map(m => m[1]).sort((a, b) => a - b);
+  const fps = 169000 / (mesures[169][0] - mesures[0][0]);
+  assert.equal(await lire("partieTest.ennemis.length"), 1600);
+  assert.deepEqual(erreurs, []);
+  console.log({ fps: +fps.toFixed(1), medianeMs: +durees[85].toFixed(2), p95Ms: +durees[161].toFixed(2) });
+}
+
+async function mesurerFoule() {
+  // Compare le calcul des mêmes déplacements et tirs dans Chrome, sans le coût de l’affichage.
+  await clic("infini");
+  await clic("normal");
+  await verifier("window.partieTest?.joueur && partieTest.cristaux");
+  for (const nombre of [180, 800, 1600, 3200]) {
+    const resultat = await lire(`(() => {
+      // Un groupe compact avance pendant 120 images simulées à 60 images par seconde.
+      const scene = partieTest;
+      retirerEnnemisSansXp(scene);
+      scene.vague.total = ${nombre};
+      scene.joueur.setPosition(0, 0);
+      scene.groupeHorde = 0;
+      scene.tempsSurvie = 0;
+      scene.cameras.main.setZoom(1).centerOn(0, 0);
+      const rat = bestiaire.find(type => type.image === "rat");
+      const largeur = Math.ceil(Math.sqrt(${nombre}));
+      for (let i = 0; i < ${nombre}; i++) {
+        creerEnnemi(scene, rat, (i % largeur - largeur / 2) * 32, Math.floor(i / largeur) * 32 + 40);
+      }
+      const temps = [];
+      const joueur = scene.joueur;
+      const tir = { x: 0, y: -100, rayon: 3 };
+      const trajet = new Phaser.Geom.Line(0, -110, 0, -100);
+      for (let i = 0; i < 140; i++) {
+        const debut = performance.now();
+        const grille = preparerCollisions(scene);
+        const proches = grille.horde ? actualiserHorde(scene, 16.67, grille) : scene.ennemis;
+        deplacerEnnemis(proches, joueur, 16.67, grille, scene, i * 16.67);
+        animerEnnemis(proches, joueur, 16.67);
+        for (let j = 0; j < 32; j++) verifierTrajet(scene, tir, trajet);
+        if (i >= 20) temps.push(performance.now() - debut);
+      }
+      temps.sort((a, b) => a - b);
+      return { ennemis: ${nombre}, medianeMs: +temps[60].toFixed(2), p95Ms: +temps[113].toFixed(2),
+        positions: Math.round(scene.ennemis.reduce((s, e) => s + e.y, 0)) };
+    })()`);
+    console.log(resultat);
+  }
+  assert.deepEqual(erreurs, []);
+}
+
 async function tester() {
   // Ouvre le jeu sans serveur, vérifie les dimensions puis rejoue sur chaque écran.
   const onglet = await envoyer("Target.createTarget", { url: "about:blank" });
@@ -1548,6 +1678,8 @@ async function tester() {
       creerDansLeJeu(scene);
     };`);
   await verifierIntro();
+  if (process.argv.includes("--mesure-rendu")) return mesurerRendu();
+  if (process.argv.includes("--mesure")) return mesurerFoule();
   // Un mouvement de souris affiche la flèche, la navigation au clavier la masque.
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
@@ -1563,6 +1695,10 @@ async function tester() {
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === chevalierDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === bossDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === ouvrirCredits');
@@ -1643,7 +1779,11 @@ async function tester() {
     }
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
-  if (!complet) await verifierDemoBoss();
+  if (!complet) {
+    await verifierDemoForeuse();
+    await verifierBossVagues();
+    await verifierDemoChevalier();
+  }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
   assert.deepEqual(erreurs, []);

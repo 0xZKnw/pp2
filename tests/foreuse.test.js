@@ -52,6 +52,18 @@ test("la Foreuse prend les vagues 15, 35, 55… et le Colosse garde les autres",
   }
 });
 
+test("la démo met la première vague de côté puis lance la Foreuse", () => {
+  // Garde les espèces déjà entrées pour les rendre après la victoire.
+  const lancer = runInNewContext(source + `
+    demarrerForeuse = () => "foreuse";
+    retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
+    demarrerBoss`);
+  const scene = { bossDemo: true, vague: { numero: 1, restants: ["rat"] }, ennemis: [{ espece: "pigeon" }] };
+  assert.equal(lancer(scene), "foreuse");
+  assert.deepEqual(scene.vague.restants, ["rat", "pigeon"]);
+  assert.equal(scene.ennemis.length, 0);
+});
+
 test("les neuf vues suivent les 360 directions à moins de 12 degrés près", () => {
   // Recalcule la direction montrée par la vue choisie, retournée ou non.
   for (let degres = 0; degres < 360; degres++) {
