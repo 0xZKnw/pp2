@@ -1,0 +1,214 @@
+// Les petites vagues coûtent moins cher à parcourir directement.
+const seuilGrille = 48;
+const tailleCase = 64;
+const seuilHorde = 2000;
+
+function preparerCollisions(scene) {
+  // Range les ennemis par case, en gardant le joueur et les gros boss toujours accessibles.
+  // Une grande horde conserve ses cases entre deux images.
+  if (scene.grilleHorde && scene.grilleHorde.nombre() === scene.ennemis.length) return scene.grilleHorde;
+  // Les derniers survivants légers ont encore besoin de leur dessin à l'approche du joueur.
+  const horde = scene.ennemis.length >= seuilHorde || scene.ennemis.some(e => e.actifLeger);
+  if (scene.grilleHorde) scene.grilleHorde = null;
+  const personnages = scene.ennemis.concat(scene.joueur);
+  if (!horde && scene.ennemis.length < seuilGrille) return personnages;
+
+  const cases = new Map();
+  const positions = new Map();
+  const ordre = new Map();
+  const toujours = [];
+  let marge = espace;
+
+  function placer(ennemi) {
+    // Met à jour la case dès qu'un déplacement franchit une frontière.
+    if (ennemi.estBoss || ennemi === scene.joueur) return;
+    const x = Math.floor(ennemi.x / tailleCase);
+    const y = Math.floor(ennemi.y / tailleCase);
+    const cle = x + "," + y;
+    const ancienne = positions.get(ennemi);
+    if (ancienne === cle) return;
+    if (ancienne !== undefined) retirer(ennemi);
+    if (!cases.has(cle)) cases.set(cle, new Set());
+    cases.get(cle).add(ennemi);
+    positions.set(ennemi, cle);
+  }
+
+  function retirer(ennemi) {
+    // Libère aussi les cases vides quand la horde traverse la carte.
+    const cle = positions.get(ennemi);
+    const groupe = cases.get(cle);
+    if (groupe) {
+      groupe.delete(ennemi);
+      if (!groupe.size) cases.delete(cle);
+    }
+    positions.delete(ennemi);
+  }
+
+  function oublier(ennemi) {
+    // Un ennemi vaincu ne doit plus être ciblé pendant la même image.
+    retirer(ennemi);
+    ordre.delete(ennemi);
+    if (ennemi.estBoss && toujours.includes(ennemi)) toujours.splice(toujours.indexOf(ennemi), 1);
+  }
+
+  function nombre() {
+    // Le joueur fait partie de la grille mais ne compte pas comme ennemi.
+    return ordre.size - 1;
+  }
+
+  function voisins(carre, axe, pas, pousse) {
+    // Couvre tout le trajet, même si un dash traverse plusieurs cases.
+    const dx = axe === "x" ? pas : 0;
+    const dy = axe === "y" ? pas : 0;
+    const largeur = carre.displayWidth / 2 + marge;
+    const hauteur = carre.displayHeight / 2 + marge;
+    const gauche = Math.floor((carre.x + Math.min(0, dx) - largeur) / tailleCase);
+    const droite = Math.floor((carre.x + Math.max(0, dx) + largeur) / tailleCase);
+    const haut = Math.floor((carre.y + Math.min(0, dy) - hauteur) / tailleCase);
+    const bas = Math.floor((carre.y + Math.max(0, dy) + hauteur) / tailleCase);
+    const proches = chercher(gauche, droite, haut, bas);
+    if (pousse) proches.sort((a, b) => ordre.get(a) - ordre.get(b));
+    return proches;
+  }
+
+  function autour(x, y, rayon) {
+    // Retrouve les cibles locales dans le même ordre que la liste du jeu.
+    const proches = chercher(Math.floor((x - rayon) / tailleCase), Math.floor((x + rayon) / tailleCase),
+      Math.floor((y - rayon) / tailleCase), Math.floor((y + rayon) / tailleCase));
+    const joueur = proches.indexOf(scene.joueur);
+    if (joueur !== -1) proches.splice(joueur, 1);
+    proches.sort((a, b) => ordre.get(a) - ordre.get(b));
+    return proches;
+  }
+
+  function chercher(gauche, droite, haut, bas) {
+    // Parcourt uniquement les cases traversées par une attaque ou un déplacement.
+    const proches = toujours.slice();
+    for (let y = haut; y <= bas; y++) {
+      for (let x = gauche; x <= droite; x++) {
+        const groupe = cases.get(x + "," + y);
+        if (!groupe) continue;
+        for (const ennemi of groupe) proches.push(ennemi);
+      }
+    }
+    return proches;
+  }
+
+  for (const personnage of personnages) {
+    ordre.set(personnage, ordre.size);
+    if (personnage.estBoss || personnage === scene.joueur) {
+      toujours.push(personnage);
+    } else {
+      marge = Math.max(marge, espace + Math.max(personnage.displayWidth, personnage.displayHeight) / 2);
+      placer(personnage);
+    }
+  }
+  const grille = { placer, voisins, autour, oublier, nombre };
+  if (horde) scene.grilleHorde = grille;
+  return grille;
+}
+
+function horsChamp(ennemi, camera) {
+  // Laisse une marge pour les grands dessins et continue d'animer les sauts.
+  if (!camera || ennemi.espece?.vol || ennemi.ruee > 0) return false;
+  const vue = camera.worldView;
+  return vue && (ennemi.x < vue.left - 128 || ennemi.x > vue.right + 128 ||
+    ennemi.y < vue.top - 128 || ennemi.y > vue.bottom + 128);
+}
+
+function zoneDuTir(trajet, rayon) {
+  // Calcule une seule fois les limites du trajet, quelle que soit la direction du tir.
+  return {
+    gauche: Math.min(trajet.x1, trajet.x2) - rayon,
+    droite: Math.max(trajet.x1, trajet.x2) + rayon,
+    haut: Math.min(trajet.y1, trajet.y2) - rayon,
+    bas: Math.max(trajet.y1, trajet.y2) + rayon,
+  };
+}
+
+function loinDuTir(ennemi, zone) {
+  // La zone précise de Phaser tient dans ce carré, même pendant un saut.
+  if (ennemi.estBoss || !ennemi.espece) return false;
+  const marge = Math.max(ennemi.espece.taille / 2, 11 * ennemi.espece.echelle);
+  const y = ennemi.y - (ennemi.hauteur || 0);
+  return ennemi.x < zone.gauche - marge || ennemi.x > zone.droite + marge ||
+    y < zone.haut - marge || y > zone.bas + marge;
+}
+
+function regrouperCristal(cristaux, x, y, image, points) {
+  // Regroupe les dépôts proches de même couleur sans déplacer un cristal déjà attiré.
+  if (cristaux.length < 80) return false;
+  for (let i = cristaux.length - 1; i >= cristaux.length - 32; i--) {
+    const cristal = cristaux[i];
+    if (cristal.attire || cristal.texture.key !== image) continue;
+    if (Math.hypot(cristal.x - x, cristal.y - y) <= 24) {
+      cristal.points += points;
+      return true;
+    }
+  }
+  return false;
+}
+
+// Les ennemis lointains ont une position et des PV dès le début de la vague.
+function creerEnnemiLeger(x, y, taille) {
+  // Garde une zone de collision sans ajouter deux objets invisibles à Phaser.
+  return {
+    x, y, displayWidth: taille, displayHeight: taille, actifLeger: true, active: true,
+    setPosition(x, y) {
+      // Le retour dans le temps peut aussi déplacer un ennemi hors champ.
+      this.x = x;
+      this.y = y;
+    },
+    getBounds() {
+      // Une attaque lointaine conserve la même zone de contact que le dessin.
+      const largeur = Math.max(taille, 22 * this.espece.echelle);
+      const hauteur = Math.max(taille, 18 * this.espece.echelle);
+      return new Phaser.Geom.Rectangle(this.x - largeur / 2, this.y - hauteur / 2, largeur, hauteur);
+    },
+    destroy() {
+      // Supprime le dessin et la galerie éventuelle du mineur.
+      this.active = false;
+      if (this.galerie) effacerGalerie(this);
+      this.sprite?.destroy();
+    },
+  };
+}
+
+function actualiserHorde(scene, delta, personnages) {
+  // Traite les monstres proches à chaque image et répartit les autres sur huit images.
+  const proches = [];
+  const joueur = scene.joueur;
+  const camera = scene.cameras.main;
+  const largeur = camera.width / (2 * camera.zoom) + 180 + Math.abs(camera.followOffset?.x || 0);
+  const hauteur = camera.height / (2 * camera.zoom) + 180;
+  scene.groupeHorde = ((scene.groupeHorde || 0) + 1) % 8;
+  for (const ennemi of scene.ennemis) {
+    const dx = joueur.x - ennemi.x;
+    const dy = joueur.y - ennemi.y;
+    if (ennemi.estBoss || (Math.abs(dx) <= largeur && Math.abs(dy) <= hauteur) ||
+        ennemi.viseeRestante || ennemi.ballesRestantes || ennemi.ruee || ennemi.galerie || ennemi.tempsMelee ||
+        ennemi.reculRestant > 0 || ennemi.givreRestant > 0 || ennemi.arretRestant > 0) {
+      if (ennemi.actifLeger && !ennemi.sprite) {
+        const type = ennemi.espece;
+        ennemi.sprite = scene.add.sprite(ennemi.x, ennemi.y, type.image, 0).setScale(type.echelle);
+      }
+      ennemi.attenteMarche = 0;
+      proches.push(ennemi);
+      continue;
+    }
+    if (ennemi.actifLeger && ennemi.sprite && (Math.abs(dx) > largeur + 160 || Math.abs(dy) > hauteur + 160)) {
+      ennemi.sprite.destroy();
+      ennemi.sprite = null;
+    }
+    if (scene.tempsFige || ennemi.gelFin > scene.tempsSurvie) continue;
+    ennemi.attenteMarche = (ennemi.attenteMarche || 0) + delta;
+    if (ennemi.decalage % 8 !== scene.groupeHorde) continue;
+    const vitesse = scene.competences.Chronos ? ennemi.vitesse / 2 : ennemi.vitesse;
+    const distance = Math.hypot(dx, dy);
+    const pas = Math.min(distance, vitesse * ennemi.attenteMarche / 1000);
+    ennemi.attenteMarche = 0;
+    deplacerSurAxe(ennemi, "x", "y", dx * pas / distance, personnages, false);
+    deplacerSurAxe(ennemi, "y", "x", dy * pas / distance, personnages, false);
+  }
+  return proches;
+}

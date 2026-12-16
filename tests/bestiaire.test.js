@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/ennemis.js", "utf8");
+const source = readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/ennemis.js", "utf8");
 const { bestiaire, choisirEspece, creerEnnemi, deplacerEnnemis, animerEnnemis, mettreAJourProjectiles, avancerEnfer, blesserEnnemi, verifierContactEnnemis } =
   runInNewContext(source + "\n({ bestiaire, choisirEspece, creerEnnemi, deplacerEnnemis, animerEnnemis, mettreAJourProjectiles, avancerEnfer, blesserEnnemi, verifierContactEnnemis })", { deposerCristal: Object });
 
