@@ -237,6 +237,41 @@ function placerEpees(scene, tourComplet) {
   dessinerTrace(scene, angle);
 }
 
+function dessinerOnde(onde) {
+  // Dessine les deux moitiés du croissant sur une grille de 3 pixels.
+  const image = Math.floor((600 - onde.restant) / 24);
+  if (onde.imageOnde === image) return;
+  onde.imageOnde = image;
+  onde.clear();
+  const bord = [8, 8, 8, 8, 7, 7, 6, 5, 4, 3, 1, -1, -4];
+  for (let ligne = -12; ligne <= 12; ligne++) {
+    const distance = Math.abs(ligne);
+    const x = bord[distance] * 3;
+    const y = ligne * 3 - 1;
+    const largeur = distance < 8 ? 15 : 12;
+    onde.fillStyle(0x163b85).fillRect(x - largeur, y, largeur + 3, 3);
+    onde.fillStyle(0x009bea).fillRect(x - largeur + 3, y, largeur - 3, 3);
+    onde.fillStyle(0x42fbff).fillRect(x - largeur + 6, y, largeur - 6, 3);
+    if (distance < 11) {
+      const reflet = (ligne + 12 + image) % 8;
+      onde.fillStyle(0xf2ffff).fillRect(x - 6, y, reflet < 3 ? 9 : 6, 3);
+    }
+  }
+
+  // Les éclats se détachent du bord intérieur et s’éteignent en arrière.
+  for (let i = 0; i < 9; i++) {
+    const age = (image + i * 3) % 8;
+    const ligne = (i - 4) * 2;
+    const x = (bord[Math.abs(ligne)] - 5 - 2 * age) * 3;
+    const y = ligne * 3 - 1;
+    onde.fillStyle(0x42fbff, 1 - age / 10).fillRect(x - 6, y, 9, 3);
+    if (age === 3 || age === 4) {
+      onde.fillStyle(0xefffff).fillRect(x - 3, y - 3, 3, 9);
+    }
+  }
+  onde.setAlpha(Math.min(1, onde.restant / 72));
+}
+
 function lancerVagues(scene) {
   // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
   const onde = scene.competences?.["Onde de choc"];
@@ -251,9 +286,9 @@ function lancerVagues(scene) {
 
   function vague(angle) {
     // Lance un arc visible dans la direction de son déplacement.
-    const arc = scene.add.arc(joueur.x, joueur.y, 36, -65, 65);
-    arc.setStrokeStyle(6, 0x50eaff).setRotation(angle);
+    const arc = scene.add.graphics().setPosition(joueur.x, joueur.y).setRotation(angle);
     lancerTir(scene, arc, angle, 36);
+    dessinerOnde(arc);
   }
 
   if (onde) vague(direction);
@@ -352,6 +387,7 @@ function avancerTirs(scene, delta) {
     tir.setPosition(trajet.x2, trajet.y2);
     tir.restant -= pas;
     verifierTrajet(scene, tir, trajet);
+    if (tir.imageOnde !== undefined && tir.restant > 0) dessinerOnde(tir);
     if (tir.restant <= 0) {
       tir.destroy();
       scene.tirsAllies.splice(i, 1);

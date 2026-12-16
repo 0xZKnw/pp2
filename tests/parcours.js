@@ -363,11 +363,19 @@ async function verifierCombinaisons() {
       competences: { "Brise-garde": 1, Bourrasque: 1, "Lame jumelle": 1, Tempête: 1, "Onde de choc": 1 },
     };
     creerDansLeJeu(scene);
-    scene.coupsOnde = 2;
+    lancerVagues(scene);
+    lancerVagues(scene);
+    const avant = scene.tirsAllies.length;
     animerEpee(scene, 250);
     const mesures = { epee: [a.pv, b.pv, b.reculRestant, scene.tirsAllies.length] };
-    for (const arc of scene.tirsAllies) arc.destroy();
-    scene.tirsAllies = [];
+    const onde = scene.tirsAllies[0];
+    mesures.onde = [avant, onde.imageOnde, onde.rotation, onde.rayon];
+    scene.ennemis = [];
+    avancerTirs(scene, 48);
+    mesures.onde.push(onde.imageOnde, onde.x);
+    avancerTirs(scene, 1152);
+    mesures.onde.push(scene.tirsAllies.length);
+    scene.ennemis = [a, b];
 
     scene.competences = { "Tir lointain": 1, "Balle lourde": 1, Ricochet: 1, Singularité: 1 };
     a.setPosition(350, 0);
@@ -403,6 +411,7 @@ async function verifierCombinaisons() {
   })()`);
   assert.deepEqual(bilan, {
     epee: [464, 464, 360, 9],
+    onde: [0, 0, 0, 36, 1, 24, 0],
     impact: [425, 400, 80, Math.PI / 2],
     ricochet: [434, 0],
     minigun: [2000, 150, 415, 424],
