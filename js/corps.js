@@ -94,6 +94,39 @@ function choisirPosture(scene, delta) {
   };
 }
 
+function postureDash(joueur, posture) {
+  // Tourne le corps vers le dash. Le bras et la lame gardent les angles du coup en cours.
+  const { vue, retourne } = vueVers(Math.atan2(joueur.marcheY, joueur.marcheX));
+  return {
+    vue, retourne,
+    planche: joueur.texture.key,
+    image: joueur.anims.currentFrame.index - 1,
+    angleBras: posture.angleBras,
+    angleLame: posture.angleLame,
+    // Le personnage est déjà penché dans la planche de dash.
+    teteX: 0, teteY: 0, elanX: 0, elanY: 0,
+  };
+}
+
+function laisserSilhouette(scene, posture) {
+  // Dépose une copie du corps qui s’efface, tous les 30 pixels environ pendant le dash.
+  const joueur = scene.joueur;
+  const derniere = scene.derniereSilhouette;
+  if (derniere?.active && Math.hypot(joueur.x - derniere.x, joueur.y - derniere.y) < 30) return;
+  const image = vuesCorps[posture.vue].ligne * 16 + posture.image;
+  const silhouette = scene.add.image(joueur.x, joueur.y, posture.planche, image);
+  // Le bras et la lame descendent jusqu’à la profondeur -1. Les silhouettes restent derrière eux.
+  silhouette.setScale(2).setFlipX(posture.retourne).setAlpha(0.5).setDepth(-2);
+  scene.derniereSilhouette = silhouette;
+  scene.tweens.add({
+    targets: silhouette, alpha: 0, duration: 250,
+    onComplete() {
+      // Libère le dessin une fois invisible.
+      silhouette.destroy();
+    },
+  });
+}
+
 function decalageLigne(posture, ligne) {
   // La tête bouge d’un bloc, puis le décalage diminue jusqu’aux pieds, qui restent au sol.
   // À la ligne 16, les 31 lignes restantes donnent un facteur de 1. À la ligne 47, il vaut 0.

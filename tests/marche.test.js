@@ -6,7 +6,7 @@ const { runInNewContext } = require("node:vm");
 const { choisir, animer } = runInNewContext(readFileSync("js/marche.js", "utf8") +
   "\n({ choisir: choisirAnimation, animer: animerMarche })");
 
-test("chaque direction joue son animation de marche et de course", () => {
+test("chaque direction joue son animation de marche, de course et de dash", () => {
   // Parcourt les huit directions possibles au clavier.
   for (const [x, y, vue] of [
     [0, 1, "bas"],
@@ -20,11 +20,12 @@ test("chaque direction joue son animation de marche et de course", () => {
   ]) {
     assert.equal(choisir(x, y, "marche"), "marche-" + vue);
     assert.equal(choisir(x, y, "course"), "course-" + vue);
+    assert.equal(choisir(x, y, "dash"), "dash-" + vue);
   }
 });
 
 test("à l’arrêt, le personnage garde la direction d’un déplacement vers le haut ou le bas", () => {
-  // Enchaîne marche, course et arrêt pendant que l’arme essaie de retourner le personnage.
+  // Enchaîne marche, dash, course et arrêt pendant que l’arme essaie de retourner le personnage.
   const joueur = {
     marcheX: 0, marcheY: 0, regardX: 0, regardY: 0, nom: "attente",
     anims: { currentFrame: { index: 5 }, getName: () => joueur.nom },
@@ -46,11 +47,14 @@ test("à l’arrêt, le personnage garde la direction d’un déplacement vers l
   ]) {
     joueur.marcheX = x;
     joueur.marcheY = y;
-    for (const court of [false, true]) {
+    for (const [court, enDash, action] of [
+      [false, false, "marche-"], [false, true, "dash-"], [true, true, "dash-"], [true, false, "course-"],
+    ]) {
       joueur.court = court;
+      joueur.enDash = enDash;
       animer(joueur);
       if (x !== 0 || y !== 0) {
-        assert.ok(joueur.nom.startsWith(court ? "course-" : "marche-"));
+        assert.ok(joueur.nom.startsWith(action));
       }
     }
     joueur.marcheX = 0;
