@@ -644,7 +644,7 @@ async function verifierActives() {
       return [actives[numeroActive++], boosts[0], boosts[1]];
     };
     partieTest.proposerCompetences(4);`);
-  await verifier('partieTest.scene.isPaused()');
+  await verifier('partieTest.scene.isPaused() && document.querySelector("#choix button")');
   for (let i = 0; i < 4; i++) {
     assert.ok(await lire('document.querySelector(".carte-arme canvas")?.width > 0'));
     await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
@@ -788,6 +788,10 @@ async function partie(nombre) {
   await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
   assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
   await verifier('partieTest.scene.isPaused()');
+  // L’annonce sobre précède le tirage et couvre l’écran.
+  assert.equal(await lire('document.querySelector("#montee-niveau").textContent'), "Niveau supérieur");
+  assert.ok(await lire('document.querySelector("#montee-niveau").getBoundingClientRect().width >= innerWidth - 1'));
+  await verifier('!document.querySelector("#montee-niveau:not([hidden])")');
   const propositions = await lire('document.querySelector("#choix").innerText');
   assert.equal(await lire('document.querySelector("#titre").textContent'), "Choisis une compétence");
   assert.ok(await lire('!document.querySelector("dialog").innerText.includes("Niveau ")'));
@@ -796,6 +800,7 @@ async function partie(nombre) {
   assert.ok(await lire('!partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "hidden"'));
   const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
   if (mouvementReduit) {
+    assert.equal(await lire('getComputedStyle(document.querySelector("#choix")).animationName'), "none");
     assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
   } else if (nombre === 1) {
     await verifier('document.querySelector("#choix button.revele") && document.querySelectorAll("#choix .tourne").length === 2');

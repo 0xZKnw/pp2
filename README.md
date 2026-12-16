@@ -9,7 +9,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 1. Si vous n’avez pas encore le projet, ouvrez la branche `develop` sur GitHub, choisissez **Code → Download ZIP** et décompressez l’archive.
 2. Double-cliquez sur [index.html](index.html). Gardez les dossiers `assets`, `css` et `js` à côté du fichier. Aucun serveur ni compilation à lancer.
 3. Cliquez ou appuyez sur une touche pour démarrer la vidéo. Après une demi-seconde, un clic, Entrée, Espace ou Échap permet de la passer.
-4. Choisissez **Infini → Normal**. Ramassez six cristaux turquoise de 5 points pour obtenir votre premier choix de compétence.
+4. Choisissez **Infini → Normal**. Ramassez six cristaux turquoise de 5 points pour obtenir votre premier choix de compétence. Une annonce « Niveau supérieur » précède les trois cartes.
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
