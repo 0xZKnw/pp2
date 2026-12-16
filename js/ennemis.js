@@ -448,7 +448,9 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
       sprite.flipX = false;
     }
     const saut = progressionSaut(ennemi);
-    if (ennemi.espece?.vol) sprite.setDepth(saut > 0 ? 2 : 0);
+    // Changer la profondeur force Phaser à trier toute la scène.
+    const profondeur = saut > 0 ? 2 : 0;
+    if (ennemi.espece?.vol && sprite.depth !== profondeur) sprite.setDepth(profondeur);
     ennemi.hauteur = 4 * 88 * saut * (1 - saut);
     if (ennemi.ruee > 0 && ennemi.espece.attaque === "bond") {
       ennemi.hauteur = 28 * Math.sin(Math.PI * ennemi.ruee / ennemi.espece.dureeRuee);
@@ -583,25 +585,23 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   if (pas === 0) return;
   const sens = Math.sign(pas);
   let position = carre[axe] + pas;
+  const origine = carre[axe];
+  const lateral = carre[autreAxe];
+  const horizontal = axe === "x";
+  const largeur = horizontal ? carre.displayWidth : carre.displayHeight;
+  const hauteur = horizontal ? carre.displayHeight : carre.displayWidth;
   const voisins = personnages.voisins ? personnages.voisins(carre, axe, pas, pousse) : personnages;
   for (const voisin of voisins) {
-    if (voisin === carre || voisin.sousTerre) continue;
-    // Le joueur et la horde passent sous les ennemis en plein saut.
-    if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
-
-    const ecart = ecartMinimum(carre, voisin, axe);
-    // Une erreur d’arrondi au contact ne doit pas bloquer le glissement.
-    if (Math.abs(carre[autreAxe] - voisin[autreAxe]) >= ecartMinimum(carre, voisin, autreAxe) - 0.000001) {
-      continue;
-    }
-
-    // Multiplier par le sens ramène gauche et droite au même calcul. Une valeur positive indique un voisin devant nous.
-    const devant = (voisin[axe] - carre[axe]) * sens;
-    if (devant <= 0) continue;
-
+    // Élimine les voisins derrière ou trop loin avant les tests de saut.
+    const devant = (voisin[axe] - origine) * sens;
+    if (devant <= 0 || voisin.sousTerre) continue;
+    const largeurVoisin = horizontal ? voisin.displayWidth : voisin.displayHeight;
+    const ecart = (largeur + largeurVoisin) / 2 + espace;
     const placeLibre = devant - ecart;
-    // Une erreur d'arrondi ne doit pas relancer une chaîne de poussées déjà terminée.
     if (Math.abs(pas) <= placeLibre + 0.000001) continue;
+    const hauteurVoisin = horizontal ? voisin.displayHeight : voisin.displayWidth;
+    if (Math.abs(lateral - voisin[autreAxe]) >= (hauteur + hauteurVoisin) / 2 + espace - 0.000001) continue;
+    if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
     if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
       const manque = Math.abs(pas) - placeLibre;

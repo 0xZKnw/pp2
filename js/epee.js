@@ -223,6 +223,11 @@ function avancerCombo(scene, delta, tourComplet) {
   }
 }
 
+function ajusterProfondeur(objet, profondeur) {
+  // Phaser retrie toute la scène à chaque appel de setDepth.
+  if (objet.depth !== profondeur) objet.setDepth(profondeur);
+}
+
 function placerEpees(scene, tourComplet) {
   // La seconde épée occupe la position symétrique de la première autour du joueur.
   const joueur = scene.joueur;
@@ -236,14 +241,14 @@ function placerEpees(scene, tourComplet) {
   scene.epee.y = joueur.y + main * Math.sin(rotation);
   scene.epee.rotation = rotation;
   const derriere = Math.sin(rotation) < -0.5;
-  scene.epee.setDepth(derriere ? -1 : 2);
+  if (!scene.bras || scene.lameEquipee?.double) ajusterProfondeur(scene.epee, derriere ? -1 : 2);
   if (!scene.lameEquipee?.double && scene.competences?.["Lame jumelle"]) {
     if (!scene.lameJumelle) {
       scene.lameJumelle = scene.add.image(0, 0, scene.lameEquipee?.id || "epee").setOrigin(scene.epee.originX, 0.5);
     }
     scene.lameJumelle.setScale(scene.epee.scaleX, 2).setRotation(rotation + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - scene.epee.x, 2 * joueur.y - scene.epee.y);
-    scene.lameJumelle.setDepth(Math.sin(rotation) > 0.5 ? -1 : 2);
+    if (!scene.bras) ajusterProfondeur(scene.lameJumelle, Math.sin(rotation) > 0.5 ? -1 : 2);
   }
   dessinerTrace(scene, angle);
 }
@@ -422,11 +427,11 @@ function verifierTrajet(scene, tir, trajet) {
   // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
   const limites = zoneDuTir(trajet, tir.rayon);
   const rayon = Math.max(Math.abs(trajet.x2 - trajet.x1), Math.abs(trajet.y2 - trajet.y1)) + tir.rayon + 128;
-  const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon) || scene.ennemis;
+  const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon, limites) || scene.ennemis;
   for (let j = cibles.length - 1; j >= 0; j--) {
     const ennemi = cibles[j];
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
-    if (loinDuTir(ennemi, limites)) continue;
+    if (!scene.grilleHorde && loinDuTir(ennemi, limites)) continue;
     const zone = zoneTouchee(ennemi);
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;

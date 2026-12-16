@@ -64,15 +64,16 @@ function tenirLame(scene, posture) {
   epee.setFlipY(scene.sensCoup < 0).setRotation(posture.angleLame);
   epee.setPosition(position.x, position.y);
   const hauteur = Math.sin(posture.angleLame);
-  epee.setDepth(hauteur < -0.5 ? -1 : 2);
-  scene.bras.setDepth(epee.depth + 0.1);
+  ajusterProfondeur(epee, hauteur < -0.5 ? -1 : 2);
+  ajusterProfondeur(scene.bras, epee.depth + 0.1);
   // De dos, le personnage tient l’épée devant lui. Son corps cache donc la poignée et les mains.
   const deDos = posture.vue === "haut" || posture.vue === "haut-cote";
-  scene.corpsJoueur.setDepth(deDos && epee.depth === 2 ? 2.2 : 0);
+  ajusterProfondeur(scene.corpsJoueur, deDos && epee.depth === 2 ? 2.2 : 0);
   placerSecondBras(scene, posture);
   if (scene.lameJumelle) {
     scene.lameJumelle.setFlipY(epee.flipY).setRotation(posture.angleLame + Math.PI);
-    scene.lameJumelle.setPosition(2 * joueur.x - epee.x, 2 * joueur.y - epee.y).setDepth(hauteur > 0.5 ? -1 : 2);
+    scene.lameJumelle.setPosition(2 * joueur.x - epee.x, 2 * joueur.y - epee.y);
+    ajusterProfondeur(scene.lameJumelle, hauteur > 0.5 ? -1 : 2);
   }
 }
 
@@ -95,7 +96,7 @@ function placerSecondBras(scene, posture) {
   scene.secondBras.setFrame(24 * ligne + Phaser.Math.Wrap(numero, 0, 24));
   // Part de la main pour que le gant reste sur la poignée. L’arrondi se perd dans la veste.
   scene.secondBras.setPosition(mainX - longueur * Math.cos(numero * pasBras), mainY - longueur * Math.sin(numero * pasBras));
-  scene.secondBras.setDepth(epaule.derriere ? scene.bras.depth : 2.3);
+  ajusterProfondeur(scene.secondBras, epaule.derriere ? scene.bras.depth : 2.3);
   // La planche de dash contient déjà ce bras, tendu vers l’avant.
   scene.secondBras.setVisible(!scene.joueur.enDash);
 }
