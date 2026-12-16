@@ -179,7 +179,10 @@ function afficherBanniereVictoire(scene) {
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  const titre = scene.add.text(0, 0, scene.boss?.chronophage ? "CHRONOPHAGE VAINCU !" : "COLOSSE VAINCU !", {
+  let nom = "COLOSSE";
+  if (scene.boss?.chronophage) nom = "CHRONOPHAGE";
+  if (scene.boss?.chevalier) nom = "CHEVALIER";
+  const titre = scene.add.text(0, 0, nom + " VAINCU !", {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -270,7 +273,9 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  const titre = boss.chronophage ? "Chronophage" : "Colosse de cuivre";
+  let titre = "Colosse de cuivre";
+  if (boss.chronophage) titre = "Chronophage";
+  if (boss.chevalier) titre = "Chevalier écarlate";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -292,7 +297,9 @@ function dessinerOmbreBoss(boss, alpha, largeur, hauteur) {
   // Dessine une ombre elliptique sous le boss pour marquer sa position au sol.
   if (!boss.ombre) return;
   boss.ombre.fillStyle(0x101020, alpha);
-  boss.ombre.fillEllipse(boss.x, boss.y + 68, largeur, hauteur);
+  // Le chevalier se tient droit : ses pieds sont plus bas que ceux des autres boss.
+  const pieds = boss.chevalier ? 94 : 68;
+  boss.ombre.fillEllipse(boss.x, boss.y + pieds, largeur, hauteur);
 }
 
 function poseBoss(boss) {
@@ -365,17 +372,21 @@ function encaisserCoupBoss(scene, boss, degats) {
   const maintenant = scene.time ? scene.time.now : 0;
   if (maintenant >= boss.prochainSonImpact) {
     boss.prochainSonImpact = maintenant + 70;
-    noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
-    noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
-    if (degats >= 24) {
-      noteBoss(scene, 70, 0.14, 0.14, 0, "sine", 45);
+    if (boss.chevalier) {
+      scene.sonChevalier?.("touche");
+    } else {
+      noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
+      noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
+      if (degats >= 24) {
+        noteBoss(scene, 70, 0.14, 0.14, 0, "sine", 45);
+      }
     }
   }
   if (degats >= 24 && maintenant >= boss.prochaineSecousse && scene.cameras && scene.cameras.main) {
     boss.prochaineSecousse = maintenant + 130;
     scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
   }
-  if (!boss.chronophage && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (!boss.chronophage && !boss.chevalier && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -1174,6 +1185,12 @@ function demarrerDefaiteBoss(scene, boss) {
     boss.aeronef = null;
   }
   viderCombat(scene.projectiles);
+  if (boss.chevalier) {
+    // Les épées qu’il faisait tomber disparaissent avec lui.
+    viderCombat(boss.epees);
+    scene.sonChevalier?.("defaite");
+    return;
+  }
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }
@@ -1184,7 +1201,12 @@ function surchaufferBoss(scene, boss) {
   const vibration = 2 + 5 * progression;
   boss.jitterX = Math.sin(boss.vaincuTemps * 0.09) * vibration;
   boss.jitterY = Math.cos(boss.vaincuTemps * 0.13) * vibration * 0.6;
-  boss.sprite.setFrame((boss.chronophage ? 16 : 80) + Math.floor(boss.vaincuTemps / 70) % 8);
+  if (boss.chevalier) {
+    // Il s’agenouille une seule fois. Les deux machines tremblent en boucle.
+    poserChevalier(boss, "defaite", progression * 8);
+  } else {
+    boss.sprite.setFrame((boss.chronophage ? 16 : 80) + Math.floor(boss.vaincuTemps / 70) % 8);
+  }
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.03 * Math.sin(boss.vaincuTemps * 0.05)));
   boss.sprite.setTint(Math.floor(boss.vaincuTemps / 80) % 2 === 0 ? 0xffb15c : 0xff5a44);
@@ -1195,7 +1217,7 @@ function surchaufferBoss(scene, boss) {
       souffleBoss(scene, boss.x + (Math.random() - 0.5) * 130, boss.y - 50 + Math.random() * 80,
         12, 0xfff2d6, (Math.random() - 0.5) * 80, -70, 380);
     }
-    if (Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
+    if (!boss.chevalier && Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
       noteBoss(scene, 300 + Math.random() * 300, 0.08, 0.06, 0, "square", 180);
     }
     boss.prochaineEtincelle += 140;
@@ -1213,7 +1235,11 @@ function faireExploserBoss(scene, boss) {
     scene.cameras.main.shake(520, 0.03);
     scene.cameras.main.flash(240, 255, 224, 160);
   }
-  scene.sonCombat?.("roquette");
+  if (boss.chevalier) {
+    scene.sonChevalier?.("impact");
+  } else {
+    scene.sonCombat?.("roquette");
+  }
   afficherBanniereVictoire(scene);
   if (boss.hud) {
     const hud = boss.hud;
@@ -1254,6 +1280,7 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
   if (boss.chronophage && boss.etat !== "vaincu") return avancerChronophage(scene, boss, delta, temps);
+  if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);
     return false;

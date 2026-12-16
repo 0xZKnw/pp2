@@ -29,7 +29,7 @@ function preload() {
   // Chaque image porte le même nom que sa clé Phaser. Les armes utilisent directement leur identifiant.
   const images = [
     "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
-    "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
+    "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const arme of catalogueArmes) images.push(arme.id);
@@ -46,6 +46,11 @@ function preload() {
   this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
   this.load.spritesheet("chronophage", "assets/images/chronophage.png", { frameWidth: 160, frameHeight: 160 });
+  this.load.spritesheet("chevalier-ecarlate", "assets/images/chevalier-ecarlate.png", { frameWidth: 272, frameHeight: 240 });
+  this.load.spritesheet("chevalier-ecarlate-rage", "assets/images/chevalier-ecarlate-rage.png", { frameWidth: 272, frameHeight: 240 });
+  this.load.spritesheet("croissant-ecarlate", "assets/images/croissant-ecarlate.png", { frameWidth: 36, frameHeight: 48 });
+  this.load.spritesheet("entaille-ecarlate", "assets/images/entaille-ecarlate.png", { frameWidth: 124, frameHeight: 214 });
+  this.load.spritesheet("lame-titanesque", "assets/images/lame-titanesque.png", { frameWidth: 264, frameHeight: 60 });
   for (const type of bestiaire) {
     if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
@@ -85,12 +90,14 @@ function create(options) {
   preparerPause(this);
   this.boss = null;
   this.bossDemo = Boolean(options.bossDemo);
+  this.chevalierDemo = Boolean(options.chevalierDemo);
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.estMort = false;
   this.tempsSurvie = 0;
   this.totalEliminations = 0;
   preparerSonsCombat(this);
+  preparerSonsChevalier(this);
   preparerParadoxe(this);
   preparerJoueur(this);
   preparerCompetences(this);
@@ -196,7 +203,9 @@ function preparerEnnemis(scene, enfer) {
     scene.mondes = [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.bossDemo) {
+    if (scene.chevalierDemo) {
+      demarrerChevalier(scene);
+    } else if (scene.bossDemo) {
       demarrerBoss(scene);
     }
   }

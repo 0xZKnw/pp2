@@ -17,6 +17,7 @@
   <script defer src="js/animations.js"></script>
   <script defer src="js/ennemis.js"></script>
   <script defer src="js/chronophage.js"></script>
+  <script defer src="js/chevalier-ecarlate.js"></script>
   <script defer src="js/boss.js"></script>
   <script defer src="js/experience.js"></script>
   <script defer src="js/marche.js"></script>
@@ -55,6 +56,23 @@
   <audio id="combat-acier" src="assets/audio/combat-acier.wav" preload="auto"></audio>
   <audio id="combat-lame" src="assets/audio/combat-lame.wav" preload="auto"></audio>
   <audio id="combat-boss" src="assets/audio/combat-boss.wav" preload="auto"></audio>
+  <audio id="chevalier-annonce" src="assets/audio/chevalier-annonce.wav" preload="auto"></audio>
+  <audio id="chevalier-estocade" src="assets/audio/chevalier-estocade.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-1" src="assets/audio/chevalier-taillade-1.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-2" src="assets/audio/chevalier-taillade-2.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-3" src="assets/audio/chevalier-taillade-3.wav" preload="auto"></audio>
+  <audio id="chevalier-lames" src="assets/audio/chevalier-lames.wav" preload="auto"></audio>
+  <audio id="chevalier-bond" src="assets/audio/chevalier-bond.wav" preload="auto"></audio>
+  <audio id="chevalier-impact" src="assets/audio/chevalier-impact.wav" preload="auto"></audio>
+  <audio id="chevalier-cyclone" src="assets/audio/chevalier-cyclone.wav" preload="auto"></audio>
+  <audio id="chevalier-cri" src="assets/audio/chevalier-cri.wav" preload="auto"></audio>
+  <audio id="chevalier-titan" src="assets/audio/chevalier-titan.wav" preload="auto"></audio>
+  <audio id="chevalier-titan-tour" src="assets/audio/chevalier-titan-tour.wav" preload="auto"></audio>
+  <audio id="chevalier-epees" src="assets/audio/chevalier-epees.wav" preload="auto"></audio>
+  <audio id="chevalier-charge" src="assets/audio/chevalier-charge.wav" preload="auto"></audio>
+  <audio id="chevalier-explosion" src="assets/audio/chevalier-explosion.wav" preload="auto"></audio>
+  <audio id="chevalier-touche" src="assets/audio/chevalier-touche.wav" preload="auto"></audio>
+  <audio id="chevalier-defaite" src="assets/audio/chevalier-defaite.wav" preload="auto"></audio>
   <audio id="son-dash" src="assets/audio/dash.wav" preload="auto"></audio>
 
   <div id="intro">
@@ -110,7 +128,10 @@
         </section>
         <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
         <button id="ouvrir-credits">Crédits</button>
-        <button id="ouvrir-boss-demo" disabled>Boss (démo)</button>
+        <div id="demos">
+          <button id="ouvrir-chevalier-demo" disabled>Chevalier (démo)</button>
+          <button id="ouvrir-boss-demo" disabled>Boss (démo)</button>
+        </div>
       </section>
 
       <section id="credits" hidden>

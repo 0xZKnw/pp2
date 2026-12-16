@@ -55,8 +55,13 @@ function zoneTouchee(cible) {
     const rayon = cible.rayonNoyau;
     zone.setTo(cible.x - rayon, cible.y - rayon, 2 * rayon, 2 * rayon);
   } else if (cible.sprite && (cible.espece || cible.estBoss)) {
-    const largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
-    const hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    let largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
+    let hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    if (cible.chevalier) {
+      // Son corps est bien plus mince que celui des autres boss. Sa lame ne compte pas.
+      largeur = 64 * cible.sprite.scaleX;
+      hauteur = 104 * cible.sprite.scaleY;
+    }
     const x = cible.estBoss ? cible.sprite.x : cible.x;
     const y = cible.estBoss ? cible.sprite.y : cible.y - (cible.hauteur || 0);
     zone.setTo(x - largeur / 2, y - hauteur / 2, largeur, hauteur);

@@ -227,11 +227,20 @@ kbd {
   font-size: 1em;
 }
 
-#accueil #ouvrir-boss-demo {
+/* Sur un écran étroit, les deux démos s’empilent au lieu de passer sous Crédits. */
+#demos {
   position: absolute;
   left: max(16px, 2vw);
   bottom: max(16px, 2.5dvh);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8em;
+  max-width: 60vw;
+}
+
+#accueil #demos button {
   width: auto;
+  margin: 0;
   padding: .48em 1em;
   font-size: 1em;
 }
