@@ -37,6 +37,31 @@ function donnerObjet(scene, commande) {
   return carte.nom + (carte.gain ? " ×" + (niveau + 1) : " ajouté");
 }
 
+function aideTerminal() {
+  // Construit l’aide depuis les mêmes cartes que /give pour inclure les futurs ajouts.
+  const lignes = [
+    "/help — Affiche les commandes",
+    "/give <nom> — Ajoute une arme ou une compétence",
+    "Un nom partiel suffit s’il est unique, par exemple /give mammouths.",
+  ];
+  const groupes = [
+    ["Armes", catalogueArmes],
+    ["Compétences actives", actives],
+    ["Compétences passives", passives],
+    ["Bonus de stats", boosts],
+    ["Capacités d’armes", capacites],
+  ];
+  for (const [titre, cartes] of groupes) {
+    lignes.push("", titre.toUpperCase());
+    for (const carte of cartes) {
+      let ligne = "/give " + carte.nom.toLowerCase();
+      if (carte.arme) ligne += "  ·  requiert " + lienCarte(carte);
+      lignes.push(ligne);
+    }
+  }
+  return lignes.join("\n");
+}
+
 function preparerTerminal(scene) {
   // Lie la console à cette partie en mode Infini uniquement.
   const terminal = document.getElementById("terminal");
@@ -63,15 +88,8 @@ function preparerTerminal(scene) {
     event.preventDefault();
     const commande = champ.value.trim();
     if (commande.toLowerCase() === "/help") {
-      retour.textContent = [
-        "/help — Affiche les commandes",
-        "/give <nom> — Ajoute une arme ou une compétence",
-        "",
-        "/give tornade",
-        "/give mammouths",
-        "/give katana",
-        "/give grande lame",
-      ].join("\n");
+      retour.textContent = aideTerminal();
+      retour.scrollTop = 0;
     } else {
       retour.textContent = donnerObjet(scene, commande);
     }
