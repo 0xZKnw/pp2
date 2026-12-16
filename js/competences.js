@@ -46,7 +46,7 @@ const passives = definirCartes("passive", 1, [
   { rang: 4, icone: 20, nom: "Bénédiction", effet: "Tes chances de tirer une compétence légendaire ou mythique doublent." },
   { rang: 4, icone: 21, nom: "Seconde vie", effet: "Une fois par partie, un coup fatal te rend tous tes PV." },
   { rang: 4, icone: 22, nom: "Exécution", effet: "Après un impact, tout ennemi à 10 % de ses PV ou moins est éliminé." },
-  { rang: 4, icone: 23, nom: "Bastion", effet: "Tu perds au maximum 8 PV par coup reçu." },
+  { rang: 4, icone: 23, nom: "Bastion", effet: "Tu subis 50 % de dégâts en moins, arrondis au supérieur." },
   { rang: 5, icone: 24, nom: "Supernova", effet: "Au départ du dash, tu infliges 100 dégâts aux ennemis dans un rayon de 200 px." },
   { rang: 5, icone: 25, nom: "Chronos", effet: "Les ennemis et leurs projectiles se déplacent deux fois moins vite." },
 ]);

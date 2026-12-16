@@ -265,3 +265,20 @@ test("Chaque monde de départ donne accès aux cinq autres à la vague 11", () =
   }
   assert.equal(departs.size, 6);
 });
+
+test("les PV et dégâts progressent sur les 999 vagues accessibles depuis le terminal", () => {
+  // L’arrondi peut laisser deux vagues consécutives à égalité, jamais faire baisser une valeur.
+  const { bestiaire, creerElite } = runInNewContext(source + "\n({ bestiaire, creerElite })");
+  for (const espece of bestiaire) {
+    for (const type of [espece, creerElite(espece)]) {
+      const debut = statsInfini(type, 1);
+      let avant = debut;
+      for (let numero = 2; numero <= 999; numero++) {
+        const apres = statsInfini(type, numero);
+        assert.ok(apres.pvMax >= avant.pvMax && apres.degats >= avant.degats, type.image);
+        avant = apres;
+      }
+      assert.ok(avant.pvMax > debut.pvMax && avant.degats > debut.degats, type.image);
+    }
+  }
+});

@@ -316,7 +316,7 @@ function statsInfini(type, numero) {
   // Les statistiques restent identiques du premier au dernier ennemi de la vague.
   if (type.elite) return statsElite(type, numero);
   const base = type.infini || type;
-  const vaguesFinies = type.allure && !type.infini ? 0 : numero - 1;
+  const vaguesFinies = numero - 1;
   const gainPv = type.nom === "Standard" ? 8 : 6;
   const bonusPv = gainPv * vaguesFinies;
   const bonusDegats = 1.5 * vaguesFinies;
@@ -617,8 +617,12 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
 }
 
 function ajouterProjectileEnnemi(scene, ennemi, tir) {
-  // Agrandit le dessin des tirs d’élite sans modifier leur zone de collision.
-  if (ennemi.espece?.elite) tir.setScale(tir.scaleX * agrandissementElite);
+  // Distingue les pierres du lanceur des autres projectiles d’élite.
+  if (ennemi.espece?.attaque === "pierre") {
+    tir.setScale(ennemi.espece.elite ? 3 : 1.5);
+  } else if (ennemi.espece?.elite) {
+    tir.setScale(tir.scaleX * agrandissementElite);
+  }
   scene.projectiles.push(tir);
 }
 
@@ -1122,7 +1126,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
   if (scene.invincible) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
-  if (scene.competences?.Bastion) degats = Math.min(8, degats);
+  if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);
   if (joueur.pv === 0 && scene.competences?.["Seconde vie"] && !scene.secondeVieUtilisee) {
     joueur.pv = joueur.pvMax;
@@ -1202,9 +1206,12 @@ function mettreAJourProjectiles(scene, delta, temps) {
       p.x += dx;
       p.y += dy;
       p.distanceParcourue += Math.hypot(dx, dy);
-      // La collision garde les dimensions d’origine de la balle malgré le zoom.
-      const margeX = Math.abs(scene.joueur.x - p.x) - (scene.joueur.displayWidth + p.width) / 2 - espace;
-      const margeY = Math.abs(scene.joueur.y - p.y) - (scene.joueur.displayHeight + p.height) / 2 - espace;
+      // Seules les pierres ont une zone de contact aussi grande que leur dessin.
+      const pierre = p.texture?.key === "caillou";
+      const largeur = pierre ? p.displayWidth : p.width;
+      const hauteur = pierre ? p.displayHeight : p.height;
+      const margeX = Math.abs(scene.joueur.x - p.x) - (scene.joueur.displayWidth + largeur) / 2 - espace;
+      const margeY = Math.abs(scene.joueur.y - p.y) - (scene.joueur.displayHeight + hauteur) / 2 - espace;
       if (p.vapeurBoss) {
         // Seul le noyau touche le buste. La traînée derrière lui est décorative.
         p.setFrame(p.premiereImage + Math.floor(p.distanceParcourue / 12) % 8);
