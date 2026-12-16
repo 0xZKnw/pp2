@@ -330,7 +330,7 @@ Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)`
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -412,10 +412,19 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 
 Les collisions utilisent une grille de cases de 40 pixels dès 48 ennemis. Les déplacements actualisent uniquement les cases traversées. Le jeu continue de simuler chaque ennemi à chaque image sous le seuil de 2 000, sauf pour les survivants légers des très grandes vagues.
 
+Trois règles évitent que le jeu ralentisse au fil d’une longue partie.
+
+- **Un seul objet Phaser par ennemi.** Sa position, sa taille et ses points de vie sont dans un objet JavaScript simple créé par `creerEnnemiLeger`, dans [opti.js](js/opti.js). Phaser ne gère que le dessin, masqué quand il sort de l’écran.
+- **Des cristaux sans dessin hors champ.** `dessinerCristal`, dans [experience.js](js/experience.js), crée l’image à l’approche de la caméra et la supprime quand elle s’éloigne. La position et les points restent. À partir de 80 cristaux, un nouveau dépôt rejoint un cristal de même couleur situé à 24 pixels ou moins.
+- **Un comptage par cases pour les météorites.** Avant chaque impact, `compterVoisins`, dans [actives.js](js/actives.js), regarde neuf cases de 120 pixels au lieu de comparer chaque ennemi à tous les autres.
+
+Tous les scripts partagent leurs noms de fonctions. Si deux fichiers déclarent le même nom, le dernier chargé remplace l’autre sans message d’erreur. [noms.test.js](tests/noms.test.js) refuse ces doublons.
+
 Avec le même navigateur et les autres applications au repos, comparez deux versions en lançant les commandes séparément depuis le dépôt.
 
 - `node tests/parcours.js --mesure` mesure les déplacements, les animations et 32 trajets de tir par image, sans rendu, pour 180, 800, 1 600 et 3 200 ennemis.
 - `node tests/parcours.js --mesure-rendu` mesure les images par seconde et le temps de calcul de Phaser avec le rendu pour 1 600 rats. Le test ignore les 30 premières images et mesure les 170 suivantes.
+- `node tests/parcours.js --mesure-longue` joue quatre minutes à partir de la vague 61, avec le pistolet puis avec tout l’inventaire. Comptez une dizaine de minutes. Toutes les 30 secondes de jeu, il affiche le temps de calcul, le nombre d’objets Phaser et la mémoire utilisée. À nombre d’ennemis égal, ces valeurs doivent rester stables du début à la fin.
 
 Les durées sont en millisecondes. La médiane représente le temps d’une image typique. Le seuil p95 indique la durée que seules les 5 % d’images les plus lentes dépassent. Chrome fonctionne ici sans interface graphique, avec les options du parcours automatisé. Les résultats varient selon la machine et ne garantissent pas la même cadence en partie.
 

@@ -18,18 +18,30 @@ function deposerCristal(scene, x, y, jaune = false, elite = false) {
   }
   const points = jaune ? valeur * 2 : valeur;
   if (regrouperCristal(scene.cristaux, x, y, image, points)) return;
-  const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
-  cristal.points = points;
-  cristal.attire = false;
-  cristal.flottement = scene.tweens.add({
-    targets: cristal,
-    y: y - 6,
-    duration: 600, // En millisecondes, pour la montée. La descente dure autant.
-    ease: "Sine.easeInOut",
-    yoyo: true,
-    repeat: -1,
+  scene.cristaux.push({
+    x, y, image, points, attire: false, active: true, dessin: null, depart: scene.tempsSurvie,
+    destroy() {
+      // Retire aussi le dessin si le cristal est à l’écran.
+      this.active = false;
+      this.dessin?.destroy();
+    },
   });
-  scene.cristaux.push(cristal);
+}
+
+function dessinerCristal(scene, cristal) {
+  // Seuls les cristaux proches de l’écran ont un dessin. Les autres gardent leur place et leurs points.
+  if (horsChamp(cristal, scene.cameras?.main)) {
+    cristal.dessin?.destroy();
+    cristal.dessin = null;
+    return;
+  }
+  if (!cristal.dessin) cristal.dessin = scene.add.image(cristal.x, cristal.y, cristal.image).setScale(2).setDepth(3);
+  cristal.dessin.x = cristal.x;
+  cristal.dessin.y = cristal.y;
+  // Le cristal monte de 6 pixels en 600 ms puis redescend, sauf pendant son trajet vers le joueur.
+  if (!cristal.attire) {
+    cristal.dessin.y -= 3 - 3 * Math.cos(Math.PI * (scene.tempsSurvie - cristal.depart) / 600);
+  }
 }
 
 function gagnerExperience(scene, points) {
@@ -65,14 +77,20 @@ function ramasserCristaux(scene, delta) {
     const dx = scene.joueur.x - cristal.x;
     const dy = scene.joueur.y - cristal.y;
     // La plupart des cristaux sont encore hors de portée.
-    if (!cristal.attire && (Math.abs(dx) > attraction || Math.abs(dy) > attraction)) continue;
+    if (!cristal.attire && (Math.abs(dx) > attraction || Math.abs(dy) > attraction)) {
+      dessinerCristal(scene, cristal);
+      continue;
+    }
     const distance = Math.hypot(dx, dy);
     if (!cristal.attire && distance <= attraction) {
       cristal.attire = true;
-      // Le flottement ne doit plus changer la hauteur pendant le trajet vers le joueur.
-      cristal.flottement.stop();
+      // Le trajet vers le joueur part de la hauteur affichée pour éviter un saut du dessin.
+      if (cristal.dessin) cristal.y = cristal.dessin.y;
     }
-    if (!cristal.attire) continue;
+    if (!cristal.attire) {
+      dessinerCristal(scene, cristal);
+      continue;
+    }
 
     const pas = 720 * delta / 1000;
     if (distance <= pas + 8) {
@@ -82,6 +100,7 @@ function ramasserCristaux(scene, delta) {
     } else {
       cristal.x += dx / distance * pas;
       cristal.y += dy / distance * pas;
+      dessinerCristal(scene, cristal);
     }
   }
 

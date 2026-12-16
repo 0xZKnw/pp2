@@ -1006,6 +1006,7 @@ async function partie(nombre) {
 
     await verifierProjectilesElites();
     await verifierElite();
+    await verifierCharges();
     // Force 30 ennemis rapides de l’époque moderne.
     await lire(`viderCombat(partieTest.ennemis);
       partieTest.mondes = [];
@@ -1592,6 +1593,92 @@ async function verifierProgressionArmes() {
   await verifier('!partieTest.tempsFige && partieTest.etatActives.text === ""');
 }
 
+async function verifierCharges() {
+  // Fait charger chaque espèce avec tous les scripts chargés, comme dans une vraie vague.
+  const bilan = await lire(`(() => {
+    const scene = partieTest;
+    retirerEnnemisSansXp(scene);
+    scene.prochainSpawnEnnemi = Infinity;
+    const especes = bestiaire.filter(type => type.dureeRuee);
+    for (const type of especes) {
+      const ennemi = creerEnnemi(scene, type, scene.joueur.x + 300, scene.joueur.y + 40 * scene.ennemis.length);
+      ennemi.pv = ennemi.pvMax = 100000;
+      ennemi.cibleX = ennemi.x + 100;
+      ennemi.cibleY = ennemi.y;
+      ennemi.ruee = type.dureeRuee;
+    }
+    return especes.length;
+  })()`);
+  assert.equal(bilan, 3);
+  await verifier("partieTest.ennemis.every(ennemi => !(ennemi.ruee > 0))");
+  assert.deepEqual(erreurs, []);
+  await lire("retirerEnnemisSansXp(partieTest); true");
+}
+
+async function mesurerPartieLongue() {
+  // Joue quatre minutes en images fixes de 16,67 ms : d’abord avec le pistolet, puis avec tout l’inventaire.
+  await envoyer("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+  await clic("infini");
+  await clic("normal");
+  await verifier("window.partieTest?.joueur && partieTest.cristaux");
+  await lire(`{
+    const scene = partieTest;
+    let graine = 1;
+    Math.random = () => {
+      // Le même hasard à chaque lancement rend les deux versions comparables.
+      graine = (graine * 1664525 + 1013904223) % 4294967296;
+      return graine / 4294967296;
+    };
+    scene.proposerCompetences = () => {
+      // Les montées de niveau ne doivent pas mettre la mesure en pause.
+    };
+    ouvrirRecompenseArme = () => {
+      // Les armes gagnées contre un boss non plus.
+      scene.revelerLot = false;
+      scene.lots.length = 0;
+    };
+    scene.game.loop.stop();
+    let temps = performance.now();
+    window.jouerImages = async (nombre) => {
+      // Le joueur tourne en rond, reste en vie et lance ses sorts dès qu’ils sont prêts.
+      const durees = [];
+      for (let i = 0; i < nombre; i++) {
+        scene.joueur.pv = scene.joueur.pvMax = 100000;
+        const sens = Math.floor(scene.tempsSurvie / 1500) % 4;
+        scene.touches.D.isDown = sens === 0;
+        scene.touches.S.isDown = sens === 1;
+        scene.touches.Q.isDown = sens === 2;
+        scene.touches.Z.isDown = sens === 3;
+        for (const carte of scene.equipees) {
+          if (carte && !scene.rembobinage) lancerActive(scene, carte);
+        }
+        const debut = performance.now();
+        scene.game.step(temps += 16.667, 16.667);
+        durees.push(performance.now() - debut);
+        await new Promise(requestAnimationFrame);
+      }
+      durees.sort((a, b) => a - b);
+      return {
+        vague: scene.vague.numero, ennemis: scene.ennemis.length, cristaux: scene.cristaux.length,
+        objetsPhaser: scene.children.length, interpolations: scene.tweens.getTweens().length,
+        memoireMo: Math.round(performance.memory.usedJSHeapSize / 1e6),
+        medianeMs: +durees[nombre >> 1].toFixed(1), p95Ms: +durees[Math.floor(nombre * 0.95)].toFixed(1),
+      };
+    };
+    donnerObjet(scene, "/give pistolet");
+    retirerEnnemisSansXp(scene);
+    commencerVague(scene, 61);
+    true;
+  }`);
+  for (let minute = 0; minute < 4; minute += 0.5) {
+    if (minute === 2) await lire("remplirInventaire(partieTest); true");
+    const resultat = await envoyer("Runtime.evaluate", { expression: "jouerImages(1800)", returnByValue: true, awaitPromise: true });
+    assert.ifError(resultat.exceptionDetails);
+    console.log({ minute: minute + 0.5, ...resultat.result.value });
+  }
+  assert.deepEqual(erreurs, []);
+}
+
 async function mesurerRendu() {
   // Mesure la boucle Phaser entière sur une foule dense, sans mort ni montée de niveau.
   await clic("infini");
@@ -1689,6 +1776,7 @@ async function tester() {
   await verifierIntro();
   if (process.argv.includes("--mesure-rendu")) return mesurerRendu();
   if (process.argv.includes("--mesure")) return mesurerFoule();
+  if (process.argv.includes("--mesure-longue")) return mesurerPartieLongue();
   // Un mouvement de souris affiche la flèche, la navigation au clavier la masque.
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');
@@ -1803,7 +1891,7 @@ const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--complet") ? 150000 : 120000);
+}, process.argv.includes("--mesure-longue") ? 900000 : process.argv.includes("--complet") ? 150000 : 120000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

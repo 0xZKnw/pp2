@@ -507,7 +507,7 @@ function joueurDansRuee(joueur, attaque, debut, fin) {
   return ecart <= RUEE_DEMI_LARGEUR && avance >= Math.max(0, debut) && avance <= fin;
 }
 
-function avancerRuee(scene, boss, avant, temps) {
+function avancerRueeForeuse(scene, boss, avant, temps) {
   // Parcourt 640 pixels en ralentissant et vérifie toute la distance franchie pendant l’image.
   const attaque = boss.attaque;
   const duree = dureePhaseForeuse(boss, attaque);
@@ -761,7 +761,7 @@ function avancerAttaqueForeuse(scene, boss, delta, temps) {
     attaque.temps += pas;
     reste -= pas;
     if (attaque.type === "ruee" && attaque.phase === "actif") {
-      if (avancerRuee(scene, boss, avant, temps)) degats = true;
+      if (avancerRueeForeuse(scene, boss, avant, temps)) degats = true;
     } else if (attaque.type === "eboulement" && attaque.phase === "actif") {
       if (avancerEboulement(scene, boss, temps)) degats = true;
     } else if (attaque.phase === "poursuite") {

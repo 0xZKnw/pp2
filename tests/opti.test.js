@@ -51,12 +51,15 @@ test("Le tri des tirs garde la limite du trajet, les sauts et les boss", () => {
 test("Le regroupement conserve les points et ignore les cristaux en mouvement", () => {
   // Un cristal proche de même couleur récupère tout le dépôt.
   const cristaux = [];
-  for (let i = 0; i < 80; i++) cristaux.push({ x: i * 100, y: 0, texture: { key: "cristal" }, points: 2 });
+  for (let i = 0; i < 80; i++) cristaux.push({ x: i * 100, y: 0, image: "cristal", points: 2 });
   assert.equal(jeu.regrouperCristal(cristaux, 7910, 0, "cristal-jaune", 4), false);
   assert.equal(jeu.regrouperCristal(cristaux, 7910, 0, "cristal", 5), true);
   cristaux[79].attire = true;
   assert.equal(jeu.regrouperCristal(cristaux, 7910, 0, "cristal", 5), false);
   assert.equal(cristaux[79].points, 7);
+  // Un ancien dépôt reste accessible, même après de nombreux autres.
+  assert.equal(jeu.regrouperCristal(cristaux, 20, 0, "cristal", 5), true);
+  assert.equal(cristaux[0].points, 7);
 });
 
 test("La grille de la vague 998 suit les déplacements et oublie les morts", () => {
@@ -90,6 +93,24 @@ test("Un survivant lointain avance puis retrouve son dessin même après un chan
   scene.grilleHorde = null;
   assert.equal(actualiserHorde(scene, 16, jeu.preparerCollisions(scene))[0], rat);
   assert.ok(rat.sprite);
+});
+
+test("Un dessin hors champ est masqué puis réapparaît, même si l’ennemi est figé", () => {
+  // Le joueur se déplace pendant l’Arrêt du temps et rejoint un ennemi qui n’était pas à l’écran.
+  const { creerEnnemi, animerEnnemis } = runInNewContext(source + "\n({ creerEnnemi, animerEnnemis })");
+  const vue = { left: -400, right: 400, top: -300, bottom: 300 };
+  const dessin = { texture: { key: "rat" }, frame: { name: 0 }, setPosition: Object, setFrame: Object,
+    setScale: Object.prototype.valueOf };
+  const scene = { ennemis: [], tempsSurvie: 0, cameras: { main: { worldView: vue } }, add: { sprite: () => dessin } };
+  const joueur = { ...carre(0, 0), scene };
+  const ennemi = creerEnnemi(scene, { nom: "Rapide", image: "rat", taille: 16, echelle: 1.5, vitesse: 170 }, 1000, 0);
+  assert.deepEqual([ennemi.displayWidth, ennemi.actifLeger, ennemi.sprite === dessin], [16, false, true]);
+  animerEnnemis(scene.ennemis, joueur, 16);
+  assert.equal(dessin.visible, false);
+  scene.tempsFige = true;
+  vue.right = 1200;
+  animerEnnemis(scene.ennemis, joueur, 16);
+  assert.equal(dessin.visible, true);
 });
 
 test("Une vague intermédiaire garde sa grille et simule tous les ennemis à chaque image", () => {

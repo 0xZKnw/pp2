@@ -345,17 +345,10 @@ function ajouterEnnemiEnfer(scene) {
 function creerEnnemi(scene, type, x, y) {
   // Crée une espèce précise sans dépendre du tirage ni du numéro de vague.
   // Le dessin peut déborder sans agrandir la zone de collision.
-  let ennemi;
-  if (scene.vague && scene.vague.total >= seuilHorde) {
-    ennemi = creerEnnemiLeger(x, y, type.taille);
-  } else {
-    ennemi = scene.add.rectangle(x, y, type.taille, type.taille).setVisible(false);
+  const ennemi = creerEnnemiLeger(x, y, type.taille);
+  if (!scene.vague || scene.vague.total < seuilHorde) {
+    ennemi.actifLeger = false;
     ennemi.sprite = scene.add.sprite(x, y, type.image, 0).setScale(type.echelle);
-    ennemi.once("destroy", () => {
-      // Retire aussi le dessin si la partie se termine pendant une animation.
-      if (ennemi.galerie) effacerGalerie(ennemi);
-      ennemi.sprite.destroy();
-    });
   }
   ennemi.dureeImage = type.dureeImage;
   ennemi.decalage = scene.ennemis.length % 16;
@@ -427,8 +420,12 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
   // Sépare la hauteur du dessin de la position au sol utilisée par les collisions.
   for (const ennemi of ennemis) {
     const sprite = ennemi.sprite;
-    if (!sprite || ennemi.estBoss || joueur.scene?.tempsFige || ennemi.gelFin > joueur.scene?.tempsSurvie) continue;
-    if (horsChamp(ennemi, joueur.scene?.cameras?.main)) {
+    if (!sprite || ennemi.estBoss) continue;
+    // Phaser saute les dessins masqués. Le joueur peut s’approcher d’un ennemi figé : la visibilité change avant le test du gel.
+    const cache = horsChamp(ennemi, joueur.scene?.cameras?.main);
+    sprite.visible = !cache;
+    if (joueur.scene?.tempsFige || ennemi.gelFin > joueur.scene?.tempsSurvie) continue;
+    if (cache) {
       sprite.setPosition(ennemi.x, ennemi.y);
       continue;
     }
@@ -551,6 +548,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (ennemi.sprite) {
     const sprite = ennemi.sprite;
     sprite.angle = 0;
+    sprite.visible = true;
     sprite.once("animationcomplete", () => {
       // La cible a déjà quitté le combat, seul son dessin attend la dernière pose.
       ennemi.destroy();
@@ -584,35 +582,39 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   // Sur un seul axe, arrête un ennemi au contact ou dégage la place pour le joueur.
   if (pas === 0) return;
   const sens = Math.sign(pas);
-  let position = carre[axe] + pas;
-  const origine = carre[axe];
-  const lateral = carre[autreAxe];
   const horizontal = axe === "x";
+  // Cette boucle est la plus parcourue du jeu. Lire .x ou .y y est plus rapide que [axe].
+  const origine = horizontal ? carre.x : carre.y;
+  const lateral = horizontal ? carre.y : carre.x;
+  let position = origine + pas;
   const largeur = horizontal ? carre.displayWidth : carre.displayHeight;
   const hauteur = horizontal ? carre.displayHeight : carre.displayWidth;
   const voisins = personnages.voisins ? personnages.voisins(carre, axe, pas, pousse) : personnages;
   for (const voisin of voisins) {
     // Élimine les voisins derrière ou trop loin avant les tests de saut.
-    const devant = (voisin[axe] - origine) * sens;
+    const place = horizontal ? voisin.x : voisin.y;
+    const devant = (place - origine) * sens;
     if (devant <= 0 || voisin.sousTerre) continue;
     const largeurVoisin = horizontal ? voisin.displayWidth : voisin.displayHeight;
     const ecart = (largeur + largeurVoisin) / 2 + espace;
     const placeLibre = devant - ecart;
     if (Math.abs(pas) <= placeLibre + 0.000001) continue;
     const hauteurVoisin = horizontal ? voisin.displayHeight : voisin.displayWidth;
-    if (Math.abs(lateral - voisin[autreAxe]) >= (hauteur + hauteurVoisin) / 2 + espace - 0.000001) continue;
+    const cote = horizontal ? voisin.y : voisin.x;
+    if (Math.abs(lateral - cote) >= (hauteur + hauteurVoisin) / 2 + espace - 0.000001) continue;
     if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
     if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
       const manque = Math.abs(pas) - placeLibre;
       deplacerSurAxe(voisin, axe, autreAxe, sens * manque, personnages, true);
     } else if (sens > 0) {
-      position = Math.min(position, voisin[axe] - ecart);
+      position = Math.min(position, place - ecart);
     } else {
-      position = Math.max(position, voisin[axe] + ecart);
+      position = Math.max(position, place + ecart);
     }
   }
-  carre[axe] = position;
+  if (horizontal) carre.x = position;
+  else carre.y = position;
   personnages.placer?.(carre);
 }
 
