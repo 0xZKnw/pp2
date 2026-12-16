@@ -208,7 +208,7 @@ function avancerFeu(scene, sort, delta) {
       if (distanceSort(sort, ennemi) <= 135) sort.touches.add(ennemi);
     }
     explosion(scene, sort, sort, 135, sort.carte.degats);
-    sonImpact(scene);
+    scene.sonCombat?.("explosion");
     sort.prochain = sort.age + 500;
   }
   const fin = sort.impact + sort.carte.brulures * 500;
@@ -252,7 +252,7 @@ function avancerMeteores(scene, sort) {
   for (const point of sort.points) {
     if (!point.frappe && sort.age >= point.impact) {
       explosion(scene, sort, point, 130, sort.carte.degats);
-      sonImpact(scene);
+      scene.sonCombat?.("explosion");
       point.frappe = true;
     }
   }
@@ -466,7 +466,7 @@ function avancerSort(scene, sort, delta) {
       else if (!sort.impact) {
         sort.impact = age;
         explosion(scene, sort, sort, 280, sort.carte.degats);
-        sonImpact(scene);
+        scene.sonCombat?.("explosion");
       }
       return age < 3800;
     case "Armée d’ombres":

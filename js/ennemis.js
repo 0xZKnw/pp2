@@ -516,6 +516,7 @@ function montrerImpact(dessin, x, y) {
 
 function exploserMissile(scene, tir, rayon = rayonExplosion) {
   // L’animation couvre le diamètre du cercle annoncé, sans répéter les dégâts.
+  scene.sonCombat?.("roquette");
   const explosion = scene.add.sprite(tir.x, tir.y, "explosion-tank", 0);
   explosion.setDepth(3).setScale(2 * rayon / explosion.width);
   explosion.once("animationcomplete", () => {

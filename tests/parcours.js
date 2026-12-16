@@ -441,8 +441,10 @@ async function verifierParametres() {
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier("document.activeElement === volumeSons");
   await appuyer("Home", "Home", 36);
-  assert.ok(await lire("sonClic.volume === 0 && sonPassageEpoque.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0)"));
+  assert.ok(await lire("sonClic.volume === 0 && sonParadoxe.volume === 0 && sonPassageEpoque.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
   await appuyer("ArrowRight", "ArrowRight", 39);
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0.05)"));
   assert.ok(await lire("sonClic.volume === 0.05 && sonPassageEpoque.volume === 0.05 && sonSurvol.volume > 0"));
   if (await lire("document.fullscreenEnabled")) {
     await appuyer("ArrowDown", "ArrowDown", 40);
@@ -1194,16 +1196,21 @@ async function verifierProgressionArmes() {
       cibles.push(cible);
     }
     const scene = { add, ennemis: cibles, impacts: [], tweens: partieTest.tweens };
+    const sons = [];
+    scene.sonCombat = (nom) => {
+      // Vérifie que le RPG déclenche un seul son pour toute la zone.
+      sons.push(nom);
+    };
     explosionRpg(scene, cibles[0]);
     window.explosionTest = partieTest.children.list.find(o => o.texture?.key === "explosion-tank");
-    const resultat = [explosionTest.displayWidth, scene.impacts.length];
+    const resultat = [explosionTest.displayWidth, scene.impacts.length, sons];
     for (const cible of cibles) {
       resultat.push(cible.pv);
       cible.destroy();
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, 115, 115, 200]);
+  assert.deepEqual(explosion, [180, 1, ["roquette"], 115, 115, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
@@ -1248,6 +1255,7 @@ async function verifierProgressionArmes() {
     cibleFigee.pv = cibleFigee.pvMax = 100000;`);
   await appuyer("a", "KeyA", 65);
   await verifier('partieTest.tempsFige && partieTest.etatActives.text.includes("Temps figé")');
+  await verifier("!sonParadoxe.paused && sonParadoxe.currentTime > 0 && !sonParadoxe.error");
   // Place la cible après l’activation pour exclure le déplacement entre deux commandes Chrome.
   await lire("cibleFigee.setPosition(100, 0); true");
   const droite = { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 };

@@ -88,6 +88,8 @@ function create(options) {
   this.estMort = false;
   this.tempsSurvie = 0;
   this.totalEliminations = 0;
+  preparerSonsCombat(this);
+  preparerParadoxe(this);
   preparerJoueur(this);
   preparerCompetences(this);
   preparerActives(this);
@@ -241,6 +243,7 @@ function declencherMort(scene) {
   // Arrête le combat et le chronomètre, mais laisse Phaser animer la chute.
   if (scene.estMort) return;
   scene.estMort = true;
+  sonParadoxe.pause();
   const joueur = scene.joueur;
   joueur.anims.stop();
   // Le zoom sur la chute ne doit pas figer une frappe ou un tir devant le personnage.
