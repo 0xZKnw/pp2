@@ -41,6 +41,14 @@ const BOSS_FIN_SEQUENCE = 2200;
 const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
 
+function degatsBoss(scene, base) {
+  // Ajoute 20 % des dégâts initiaux à chaque retour du même boss.
+  if (!scene.vague) return base;
+  const premiereVague = scene.vague.miniBoss ? 5 : 10;
+  const retours = Math.max(0, Math.floor((scene.vague.numero - premiereVague) / 10));
+  return Math.round(base * (100 + 20 * retours) / 100);
+}
+
 function dureesAttaqueBoss(boss, type) {
   // Raccourcit les annonces et les retours en phase 2 pour enchaîner les attaques.
   const base = BOSS_DUREES[type];
@@ -623,7 +631,7 @@ function verifierCoupPoingBoss(scene, attaque, temps) {
     return false;
   }
   if (temps < scene.joueur.prochainDegat) return false;
-  infligerDegatsJoueur(scene.joueur, BOSS_DEGATS_POING, attaque.x, attaque.y, temps, scene);
+  infligerDegatsJoueur(scene.joueur, degatsBoss(scene, BOSS_DEGATS_POING), attaque.x, attaque.y, temps, scene);
   attaque.touche = true;
   return true;
 }
@@ -653,7 +661,7 @@ function tirerVapeurBoss(scene, boss, attaque) {
     boule.premiereImage = premiereImage;
     boule.vx = direction.x * BOSS_VAPEUR_VITESSE;
     boule.vy = direction.y * BOSS_VAPEUR_VITESSE;
-    boule.degats = BOSS_DEGATS_VAPEUR;
+    boule.degats = degatsBoss(scene, BOSS_DEGATS_VAPEUR);
     boule.vapeurBoss = true;
     boule.distanceParcourue = 0;
     boule.portee = BOSS_VAPEUR_PORTEE;
@@ -796,7 +804,7 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
         boss.y = attaque.y;
         boss.solide = true;
         if (joueurDansCercle(scene.joueur, attaque.x, attaque.y, attaque.rayon) && temps >= scene.joueur.prochainDegat) {
-          infligerDegatsJoueur(scene.joueur, BOSS_DEGATS_SAUT, attaque.x, attaque.y, temps, scene);
+          infligerDegatsJoueur(scene.joueur, degatsBoss(scene, BOSS_DEGATS_SAUT), attaque.x, attaque.y, temps, scene);
           degats = true;
         }
         ecarterJoueurDuBoss(scene, boss);

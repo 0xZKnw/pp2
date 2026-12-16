@@ -866,6 +866,21 @@ async function verifierProjectilesElites() {
       for (let i = 0; i < nombre; i++) {
         const normal = scene.projectiles[i];
         const elite = scene.projectiles[i + nombre];
+        if (type.attaque === "pierre") {
+          if (normal.displayWidth !== 21 || elite.displayWidth !== 42 ||
+              normal.displayHeight !== 21 || elite.displayHeight !== 42) throw Error("Taille des pierres");
+          for (const pierre of [normal, elite]) {
+            const bord = pierre.x + pierre.displayWidth / 2 + 10;
+            const joueur = { x: bord + 1, y: pierre.y, displayWidth: 16, displayHeight: 16, pv: 100, prochainDegat: 0 };
+            const essai = { joueur, projectiles: [pierre] };
+            pierre.degats = 15;
+            if (mettreAJourProjectiles(essai, 0, 0)) throw Error("Impact hors de la pierre");
+            joueur.x = bord;
+            if (!mettreAJourProjectiles(essai, 0, 0)) throw Error("Bord de la pierre ignoré");
+          }
+          scene.projectiles.length = 0;
+          continue;
+        }
         if (Math.abs(elite.displayWidth / normal.displayWidth - 1.35) > 0.001 ||
             Math.abs(elite.displayHeight / normal.displayHeight - 1.35) > 0.001 ||
             elite.width !== normal.width || elite.height !== normal.height) throw Error(type.image);

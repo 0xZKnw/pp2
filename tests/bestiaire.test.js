@@ -147,7 +147,7 @@ test("une vitesse nulle immobilise aussi les espèces qui accélèrent ou contou
   }
 });
 
-test("les 14 ennemis simples poursuivent sans tir et seuls deux résistent en Infini normal", () => {
+test("les 14 ennemis simples poursuivent sans tir et progressent tous en Infini normal", () => {
   // Teste chaque espèce après 100 vagues ou 10 minutes, y compris au passage d’un palier.
   const simples = bestiaire.filter(type => type.allure);
   assert.equal(simples.length, 14);
@@ -167,14 +167,15 @@ test("les 14 ennemis simples poursuivent sans tir et seuls deux résistent en In
       assert.equal(ennemi.x, type.vitesse);
       assert.equal(ennemi.y, 0);
       assert.equal(scene.projectiles.length, 0);
-      if (!enfer && type.infini) {
-        assert.ok(ennemi.pv > type.infini.pvMax);
-        assert.ok(ennemi.degats > type.infini.degats);
+      if (!enfer) {
+        const base = type.infini || type;
+        assert.ok(ennemi.pv > base.pvMax);
+        assert.ok(ennemi.degats > base.degats);
         blesserEnnemi(ennemi, 30, scene);
         assert.ok(ennemi.pv > 0);
         continue;
       }
-      assert.equal(ennemi.pv, enfer ? 20 : 15);
+      assert.equal(ennemi.pv, 20);
       assert.equal(blesserEnnemi(ennemi, 30, scene), true);
       assert.equal(scene.ennemis.length, 0);
       assert.equal(scene.totalEliminations, 1);
@@ -579,4 +580,16 @@ test("le mammouth franchit la horde et ne bloque pas le joueur pendant le saut",
   const loin = rencontre("mammouth", 281);
   loin.avancer(1);
   assert.equal(loin.ennemi.viseeRestante, 0);
+});
+
+test("à la vague 998, aucune espèce ne tombe en un coup de base", () => {
+  // Compare les 30 espèces à leur première vague, puis applique les 30 dégâts de l’épée.
+  for (const type of bestiaire) {
+    const { scene, ennemi } = rencontre(type.image, 100, { vague: { numero: 998 } });
+    const base = type.infini || type;
+    assert.ok(ennemi.degats > base.degats, type.image);
+    assert.ok(ennemi.pv > base.pvMax, type.image);
+    assert.equal(blesserEnnemi(ennemi, 30, scene), false);
+    assert.ok(ennemi.pv > 0, type.image);
+  }
 });
