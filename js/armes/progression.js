@@ -44,12 +44,19 @@ function degatsBalle(scene, arme) {
   return arme.degats + 3 * (scene.competences.Puissance || 0);
 }
 
-function detailsArme(scene, arme) {
-  // Affiche les dégâts habituels avant les bonus conditionnels et temporaires.
-  if (arme.zone) return arme.degats + " dégâts par explosion dans un rayon de " + arme.zone + " px.";
-  if (!arme.balle) return degatsMelee(scene, arme) + " dégâts par coup.";
+function degatsArme(scene, arme) {
+  // Choisit le calcul du jeu pour une explosion, une balle ou une frappe.
+  if (arme.zone) return arme.degats;
+  if (arme.balle) return degatsBalle(scene, arme);
+  return degatsMelee(scene, arme);
+}
+
+function detailsArme(scene, arme, multiplicateur = 1) {
+  // Le tirage montre les dégâts habituels, l’inventaire ajoute les bonus en cours.
+  const degats = degatsArme(scene, arme) * multiplicateur;
+  if (arme.zone) return degats + " dégâts par explosion dans un rayon de " + arme.zone + " px.";
+  if (!arme.balle) return degats + " dégâts par coup.";
   const bonus = scene.competences;
-  const degats = degatsBalle(scene, arme);
   let nombre = 1;
   if (arme === mitraillette && bonus["Tir croisé"]) nombre += 2;
   if (arme === pistolet) {

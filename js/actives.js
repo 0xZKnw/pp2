@@ -54,33 +54,19 @@ function equiperActive(scene, carte, place) {
   afficherRecharges(scene);
 }
 
-function ajouterTouches(scene, carte, ligne) {
-  // Propose les trois emplacements dans l’inventaire ouvert avec I.
-  const commandes = document.createElement("span");
-  commandes.className = "affectation";
-  commandes.append("Équiper ");
-  for (let i = 0; i < 3; i++) {
-    const bouton = document.createElement("button");
-    bouton.textContent = touchesActives[i];
-    bouton.setAttribute("aria-label", carte.nom + " sur " + touchesActives[i]);
-    bouton.setAttribute("aria-pressed", scene.equipees[i] === carte);
-    bouton.onclick = () => {
-      // Actualise les deux lignes concernées et conserve le défilement.
-      equiperActive(scene, carte, i);
-      scene.afficherInventaire();
-      document.querySelector('[aria-label="' + bouton.getAttribute("aria-label") + '"]').focus();
-    };
-    commandes.append(bouton);
-  }
-  const reste = secondesRestantes(scene, carte);
-  if (reste) commandes.append(" " + reste + " s");
-  ligne.append(commandes);
+function vitesseRecharge(scene) {
+  // Concentration accélère aussi les recharges commencées avant le gain.
+  return 1 + (scene.competences.Concentration || 0) / 10;
+}
+
+function puissanceActive(scene) {
+  // Partage le bonus du prochain lancement avec la fiche du sort.
+  return 1 + 0.15 * (scene.competences.Amplification || 0);
 }
 
 function secondesRestantes(scene, carte) {
-  // La concentration accélère aussi les recharges commencées avant le gain.
-  const vitesse = 1 + (scene.competences.Concentration || 0) / 10;
-  return Math.ceil((scene.recharges[carte.nom] || 0) / (1000 * vitesse));
+  // Arrondit le décompte à la seconde supérieure.
+  return Math.ceil((scene.recharges[carte.nom] || 0) / (1000 * vitesseRecharge(scene)));
 }
 
 function afficherRecharges(scene) {
@@ -151,7 +137,7 @@ function lancerActive(scene, carte) {
   }
   const sort = {
     nom, touches, cible, angle, x: joueur.x, y: joueur.y, age: 0, prochain: 0,
-    puissance: 1 + 0.15 * (scene.competences.Amplification || 0),
+    carte, puissance: puissanceActive(scene),
     points: [],
   };
   if (nom === "Trou noir") {
@@ -221,15 +207,16 @@ function avancerFeu(scene, sort, delta) {
     for (const ennemi of scene.ennemis) {
       if (distanceSort(sort, ennemi) <= 135) sort.touches.add(ennemi);
     }
-    explosion(scene, sort, sort, 135, 120);
+    explosion(scene, sort, sort, 135, sort.carte.degats);
     sonImpact(scene);
     sort.prochain = sort.age + 500;
   }
-  while (sort.age >= sort.prochain && sort.prochain <= sort.impact + 3000) {
-    for (const cible of sort.touches) blesserEnnemi(cible, 18 * sort.puissance, scene);
+  const fin = sort.impact + sort.carte.brulures * 500;
+  while (sort.age >= sort.prochain && sort.prochain <= fin) {
+    for (const cible of sort.touches) blesserEnnemi(cible, sort.carte.brulure * sort.puissance, scene);
     sort.prochain += 500;
   }
-  return sort.age < sort.impact + 3000;
+  return sort.age < fin;
 }
 
 function avancerMeteores(scene, sort) {
@@ -264,7 +251,7 @@ function avancerMeteores(scene, sort) {
   }
   for (const point of sort.points) {
     if (!point.frappe && sort.age >= point.impact) {
-      explosion(scene, sort, point, 130, 165);
+      explosion(scene, sort, point, 130, sort.carte.degats);
       sonImpact(scene);
       point.frappe = true;
     }
@@ -376,7 +363,7 @@ function avancerTemps(scene, sort) {
     if (age >= sort.prochain && !retour) {
       ombre.cible = cibleActive(scene, ombre, sort.touches, 520);
       if (ombre.cible) {
-        blesserEnnemi(ombre.cible, 125 * sort.puissance, scene);
+        blesserEnnemi(ombre.cible, sort.carte.degatsDouble * sort.puissance, scene);
         ombre.flash = age;
       }
     }
@@ -387,7 +374,7 @@ function avancerTemps(scene, sort) {
     noteTirage(scene.sound.context, note * 2, 0.14, 0.04, 0.06, "square");
     sort.prochain += 360;
   }
-  if (age >= 6650 && !sort.impact) detoner(scene, sort, 3000);
+  if (age >= 6650 && !sort.impact) detoner(scene, sort, sort.carte.degats);
   return age < 7700;
 }
 
@@ -417,7 +404,7 @@ function avancerEclair(scene, sort) {
     if (!cible) break;
     sort.points.push({ x: cible.x, y: cible.y, date: sort.prochain });
     sort.touches.add(cible);
-    blesserEnnemi(cible, 180 * sort.puissance, scene);
+    blesserEnnemi(cible, sort.carte.degats * sort.puissance, scene);
     noteTirage(scene.sound.context, 360 + sort.points.length * 100, 0.18, 0.07, 0, "square");
     sort.prochain += 145;
   }
@@ -447,7 +434,7 @@ function avancerSort(scene, sort, delta) {
       sort.y += dy * delta * 0.34;
       aspirer(scene, sort, delta, 160, 450);
       if (age >= sort.prochain) {
-        explosion(scene, sort, sort, 115, 40);
+        explosion(scene, sort, sort, 115, sort.carte.degats);
         sort.prochain += 200;
       }
       return age < 2600;
@@ -465,7 +452,7 @@ function avancerSort(scene, sort, delta) {
         ennemi.reculX = dx * 610;
         ennemi.reculY = dy * 610;
         ennemi.reculRestant = 350;
-        blesserEnnemi(ennemi, 240 * sort.puissance, scene);
+        blesserEnnemi(ennemi, sort.carte.degats * sort.puissance, scene);
       }
       return age < 2100;
     case "Pluie de météorites":
@@ -478,7 +465,7 @@ function avancerSort(scene, sort, delta) {
       if (age < 3000) aspirer(scene, sort, delta, 340, 310);
       else if (!sort.impact) {
         sort.impact = age;
-        explosion(scene, sort, sort, 280, 550);
+        explosion(scene, sort, sort, 280, sort.carte.degats);
         sonImpact(scene);
       }
       return age < 3800;
@@ -487,7 +474,7 @@ function avancerSort(scene, sort, delta) {
     case "Arrêt du temps":
       return age < 5000;
     case "Apocalypse":
-      if (age >= 2300 && !sort.impact) detoner(scene, sort, 1200);
+      if (age >= 2300 && !sort.impact) detoner(scene, sort, sort.carte.degats);
       return age < 3400;
     case "Time Travel":
       return avancerTemps(scene, sort);
@@ -496,7 +483,7 @@ function avancerSort(scene, sort, delta) {
 
 function avancerActives(scene, delta) {
   // Utilise le temps de jeu, qui s’arrête pendant les menus et le tirage.
-  const vitesse = 1 + (scene.competences.Concentration || 0) / 10;
+  const vitesse = vitesseRecharge(scene);
   for (const nom in scene.recharges) {
     scene.recharges[nom] = Math.max(0, scene.recharges[nom] - delta * vitesse);
   }
