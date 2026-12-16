@@ -376,7 +376,7 @@ function lireDirection(touches) {
 }
 
 function actualiserDash(scene, temps, x, y, bossBloque) {
-  // L’arrivée du boss interrompt même un dash commencé à l’image précédente.
+  // L’arrivée et le cri du boss interrompent même un dash commencé à l’image précédente.
   if (bossBloque) scene.dashRestant = 0;
   const demandeDash = !bossBloque && Phaser.Input.Keyboard.JustDown(scene.touches.SHIFT);
   const enMouvement = x !== 0 || y !== 0;
@@ -419,7 +419,7 @@ function update(temps, delta) {
   this.tempsSurvie += delta;
 
   const etatBoss = this.boss?.etat;
-  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage";
+  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage";
   const { x, y } = lireDirection(this.touches);
   actualiserDash(this, temps, x, y, bossBloque);
   avancerApparitions(this, delta);

@@ -432,6 +432,11 @@ async function verifierDemoBoss() {
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
   await verifier('partieTest.boss.etat === "attaque"');
   assert.equal(await lire("partieTest.ennemis.length"), 1);
+  await verifier("Number.isFinite(partieTest.boss.attaque.directionX) && Number.isFinite(partieTest.boss.attaque.directionY)");
+  // À mi-vie, le cri interrompt le coup de poing avant la reprise du combat.
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
+  await verifier('partieTest.boss?.etat === "enrage" && partieTest.boss.phase2');
+  await verifier('partieTest.boss?.etat === "attaque" && partieTest.boss.phase2');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await verifier('partieTest.boss?.etat === "vaincu"');
   await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");

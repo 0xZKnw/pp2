@@ -149,6 +149,8 @@ Le boss suit une **machine à états**, une liste d’étapes dont une seule est
 
 Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois boules de vapeur suivent les lignes et le saut se termine dans le cercle annoncé. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
 
+À 600 points de vie sur 1 200, le boss entre en phase 2. Son cri repousse le joueur et bloque brièvement ses déplacements. De la fumée apparaît, les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
+
 ### Ramasser de l’expérience et monter de niveau
 
 L’épée inflige 30 points de dégâts. Chaque ennemi ordinaire éliminé laisse un cristal turquoise de 10 points d’expérience (XP). Le colosse, plus résistant, laisse [un cristal jaune](assets/images/cristal-jaune.png) un peu plus grand de 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
@@ -230,7 +232,7 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
-- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. Après sa défaite, les ennemis ordinaires reviennent.
+- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 
 ### Avec les outils déjà disponibles
 
