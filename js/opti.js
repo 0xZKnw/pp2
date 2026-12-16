@@ -36,10 +36,10 @@ function preparerCollisions(scene) {
     }
     let cellule = ligne.get(x);
     if (!cellule) {
-      cellule = { x, y, groupe: new Set() };
+      cellule = { x, y, groupe: [] };
       ligne.set(x, cellule);
     }
-    cellule.groupe.add(ennemi);
+    cellule.groupe.push(ennemi);
     positions.set(ennemi, cellule);
   }
 
@@ -48,8 +48,11 @@ function preparerCollisions(scene) {
     const cellule = positions.get(ennemi);
     if (!cellule) return;
     positions.delete(ennemi);
-    cellule.groupe.delete(ennemi);
-    if (cellule.groupe.size) return;
+    // Le dernier ennemi de la case prend la place libérée.
+    const groupe = cellule.groupe;
+    const dernier = groupe.pop();
+    if (dernier !== ennemi) groupe[groupe.indexOf(ennemi)] = dernier;
+    if (groupe.length) return;
     const ligne = lignes.get(cellule.y);
     ligne.delete(cellule.x);
     if (!ligne.size) lignes.delete(cellule.y);
@@ -69,14 +72,32 @@ function preparerCollisions(scene) {
 
   function voisins(carre, axe, pas, pousse) {
     // Couvre tout le trajet, même si un dash traverse plusieurs cases.
-    const dx = axe === "x" ? pas : 0;
-    const dy = axe === "y" ? pas : 0;
     const largeur = carre.displayWidth / 2 + marge;
     const hauteur = carre.displayHeight / 2 + marge;
-    const gauche = Math.floor((carre.x + Math.min(0, dx) - largeur) / tailleCase);
-    const droite = Math.floor((carre.x + Math.max(0, dx) + largeur) / tailleCase);
-    const haut = Math.floor((carre.y + Math.min(0, dy) - hauteur) / tailleCase);
-    const bas = Math.floor((carre.y + Math.max(0, dy) + hauteur) / tailleCase);
+    let gauche = carre.x - largeur;
+    let droite = carre.x + largeur;
+    let haut = carre.y - hauteur;
+    let bas = carre.y + hauteur;
+    // Les voisins situés derrière ne bloquent jamais : la recherche part du centre.
+    if (axe === "x") {
+      if (pas > 0) {
+        gauche = carre.x;
+        droite += pas;
+      } else {
+        gauche += pas;
+        droite = carre.x;
+      }
+    } else if (pas > 0) {
+      haut = carre.y;
+      bas += pas;
+    } else {
+      haut += pas;
+      bas = carre.y;
+    }
+    gauche = Math.floor(gauche / tailleCase);
+    droite = Math.floor(droite / tailleCase);
+    haut = Math.floor(haut / tailleCase);
+    bas = Math.floor(bas / tailleCase);
     // Une poussée est récursive. Seule la marche peut partager le tableau.
     const proches = chercher(gauche, droite, haut, bas, pousse ? [] : voisinsMarche);
     if (pousse) proches.sort((a, b) => ordre.get(a) - ordre.get(b));
@@ -161,10 +182,12 @@ function loinDuTir(ennemi, zone) {
 function regrouperCristal(cristaux, x, y, image, points) {
   // Regroupe les dépôts proches de même couleur sans déplacer un cristal déjà attiré.
   if (cristaux.length < 80) return false;
-  for (let i = cristaux.length - 1; i >= cristaux.length - 32; i--) {
+  for (let i = cristaux.length - 1; i >= 0; i--) {
     const cristal = cristaux[i];
-    if (cristal.attire || cristal.texture.key !== image) continue;
-    if (Math.hypot(cristal.x - x, cristal.y - y) <= 24) {
+    const dx = cristal.x - x;
+    const dy = cristal.y - y;
+    if (dx * dx + dy * dy > 24 * 24) continue;
+    if (!cristal.attire && cristal.image === image) {
       cristal.points += points;
       return true;
     }
@@ -172,11 +195,18 @@ function regrouperCristal(cristaux, x, y, image, points) {
   return false;
 }
 
-// Les ennemis lointains ont une position et des PV dès le début de la vague.
 function creerEnnemiLeger(x, y, taille) {
-  // Garde une zone de collision sans ajouter deux objets invisibles à Phaser.
+  // Garde une zone de collision sans ajouter de rectangle invisible à Phaser.
+  // Dans les très grandes vagues, actifLeger autorise aussi à retirer le dessin hors champ.
   return {
     x, y, displayWidth: taille, displayHeight: taille, actifLeger: true, active: true,
+    // Le navigateur lit plus vite des objets qui ont tous les mêmes champs, dans le même ordre.
+    sprite: undefined, galerie: undefined, sousTerre: undefined, enCourse: undefined,
+    ruee: undefined, frappe: undefined, tempsMelee: undefined, animationTir: undefined, ballesRestantes: undefined,
+    delaiBalle: undefined, cibleX: undefined, cibleY: undefined, prochainTunnel: undefined, attenteMarche: undefined,
+    reculRestant: undefined, reculX: undefined, reculY: undefined, givreRestant: undefined, arretRestant: undefined,
+    gelFin: undefined, coupLameRecu: undefined, prochainCoupFantome: undefined, coupsRecus: undefined,
+    numeroTemps: undefined,
     setPosition(x, y) {
       // Le retour dans le temps peut aussi déplacer un ennemi hors champ.
       this.x = x;
@@ -184,8 +214,12 @@ function creerEnnemiLeger(x, y, taille) {
     },
     getBounds() {
       // Une attaque lointaine conserve la même zone de contact que le dessin.
-      const largeur = Math.max(taille, 22 * this.espece.echelle);
-      const hauteur = Math.max(taille, 18 * this.espece.echelle);
+      let largeur = taille;
+      let hauteur = taille;
+      if (this.actifLeger) {
+        largeur = Math.max(taille, 22 * this.espece.echelle);
+        hauteur = Math.max(taille, 18 * this.espece.echelle);
+      }
       return new Phaser.Geom.Rectangle(this.x - largeur / 2, this.y - hauteur / 2, largeur, hauteur);
     },
     destroy() {

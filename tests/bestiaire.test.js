@@ -232,7 +232,8 @@ test("le tricératops encaisse, baisse les cornes puis charge la position annonc
     assert.equal(ennemi.sprite.frame.name, 28);
     assert.equal(ennemi.sprite.flipX, false);
     avancer(210);
-    assert.equal(ennemi.x, esquive ? 280 : 262);
+    // Le carré du tricératops mesure 30 pixels, celui du joueur de ce test 16.
+    assert.equal(ennemi.x, esquive ? 280 : 255);
     assert.equal(scene.projectiles.length, 0);
     verifierContactEnnemis(scene.joueur, scene.ennemis, scene.tempsSurvie, scene);
     assert.equal(scene.joueur.pv, esquive ? 100 : 75);
@@ -355,10 +356,11 @@ test("le bouclier, la pioche, la massue et les cornes ne touchent qu’à la dix
       avancer(7 * duree);
       assert.equal(scene.joueur.pv, 100 - degats);
     }
-    for (const x of [-18, 29]) {
-      const { scene, avancer } = rencontre(image, 28);
+    for (const cote of ["derrière", "trop loin"]) {
+      const { scene, ennemi, avancer } = rencontre(image, 28);
       avancer(impact - 1);
-      scene.joueur.x = x;
+      // Le coup porte à 10 pixels au-delà du contact, qui dépend de la taille de l’ennemi.
+      scene.joueur.x = cote === "derrière" ? -18 : (16 + ennemi.displayWidth) / 2 + 13;
       avancer(2);
       assert.equal(scene.joueur.pv, 100);
     }

@@ -219,6 +219,37 @@ function avancerFeu(scene, sort, delta) {
   return sort.age < fin;
 }
 
+function rangerParCases(ennemis, taille) {
+  // Regroupe les ennemis par carré de terrain pour compter les voisins sans parcourir toute la horde.
+  const cases = new Map();
+  for (const ennemi of ennemis) {
+    const numero = Math.floor(ennemi.x / taille) * 1000000 + Math.floor(ennemi.y / taille);
+    const groupe = cases.get(numero);
+    if (groupe) groupe.push(ennemi);
+    else cases.set(numero, [ennemi]);
+  }
+  return cases;
+}
+
+function compterVoisins(cases, taille, centre) {
+  // Les ennemis à moins d’une case de distance sont forcément dans les neuf cases autour du centre.
+  const colonne = Math.floor(centre.x / taille);
+  const ligne = Math.floor(centre.y / taille);
+  let voisins = 0;
+  for (let x = colonne - 1; x <= colonne + 1; x++) {
+    for (let y = ligne - 1; y <= ligne + 1; y++) {
+      const groupe = cases.get(x * 1000000 + y);
+      if (!groupe) continue;
+      for (const autre of groupe) {
+        const dx = autre.x - centre.x;
+        const dy = autre.y - centre.y;
+        if (dx * dx + dy * dy < taille * taille) voisins++;
+      }
+    }
+  }
+  return voisins;
+}
+
 function avancerMeteores(scene, sort) {
   // Cherche les groupes devant le joueur et se rabat sur les autres si nécessaire.
   while (sort.points.length < 8 && sort.age >= sort.prochain) {
@@ -234,12 +265,10 @@ function avancerMeteores(scene, sort) {
       // Évite de viser huit fois le même groupe quand plusieurs sont présents.
       return sort.touches.has(ennemi);
     }
+    const cases = rangerParCases(scene.ennemis, 120);
     for (const ennemi of cibles) {
       if (sort.touches.has(ennemi)) continue;
-      let voisins = 0;
-      for (const autre of scene.ennemis) {
-        if (distanceSort(autre, ennemi) < 120) voisins++;
-      }
+      const voisins = compterVoisins(cases, 120, ennemi);
       if (voisins > maximum) {
         centre = ennemi;
         maximum = voisins;
