@@ -205,6 +205,7 @@ async function verifierEpee() {
   const bonus = await lire(`(() => {
     // Isole les effets de l’épée de la vague aléatoire.
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add: partieTest.add, tweens: partieTest.tweens, barreVie: partieTest.add.graphics(),
       joueur: { x: 0, y: 0, pv: 95, pvMax: 100 }, competences: {},
       scale: { width: 200, height: 200 }, input: { activePointer: { x: 200, y: 100 } },
@@ -317,6 +318,7 @@ async function verifierCapacites() {
     const cible = add.rectangle(100, 0, 10, 10);
     cible.pv = cible.pvMax = 500;
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       joueur: { x: 0, y: 0, arme: "pistolet" }, ennemis: [cible],
       armeTir: add.image(0, 0, "pistolet"), etincelles: add.graphics(), add, tirsAllies: [], attenteTir: 0,
       competences: { "Tir arrière": 1, "Double détente": 1, Jugement: 1, Rosace: 1,
@@ -358,6 +360,7 @@ async function verifierCombinaisons() {
     const b = add.rectangle(-70, 0, 10, 10);
     a.pv = a.pvMax = b.pv = b.pvMax = 500;
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add, tweens: partieTest.tweens, events: new Phaser.Events.EventEmitter(),
       joueur: { x: 0, y: 0, pv: 30, pvMax: 100, displayWidth: 64, displayHeight: 96 }, ennemis: [a, b],
       competences: { "Brise-garde": 1, Bourrasque: 1, "Lame jumelle": 1, Tempête: 1, "Onde de choc": 1 },
@@ -373,7 +376,22 @@ async function verifierCombinaisons() {
     scene.ennemis = [];
     avancerTirs(scene, 48);
     mesures.onde.push(onde.imageOnde, onde.x);
-    avancerTirs(scene, 1152);
+    const vue = scene.cameras.main.worldView;
+    vue.setTo(-960, -540, 1920, 1080);
+    scene.competences = {};
+    tirerSalve(scene, pistolet, 0);
+    tirerSalve(scene, mitraillette, Math.PI);
+    tirerSalve(scene, rpg, 0);
+    avancerTirs(scene, 1400);
+    mesures.portee = [onde.x, scene.tirsAllies.length];
+    vue.setTo(-760, -540, 1920, 1080);
+    avancerTirs(scene, 600);
+    // Deux vagues obliques de Tempête restent à droite avec l’onde et les deux tirs.
+    mesures.portee.push(onde.x, scene.tirsAllies.length);
+    avancerTirs(scene, 650);
+    mesures.portee.push(scene.tirsAllies.length, scene.tirsAllies[0]?.roquette);
+    avancerTirs(scene, 56);
+    vue.setTo(-320, -240, 640, 480);
     mesures.onde.push(scene.tirsAllies.length);
     scene.ennemis = [a, b];
 
@@ -412,6 +430,7 @@ async function verifierCombinaisons() {
   assert.deepEqual(bilan, {
     epee: [464, 464, 360, 9],
     onde: [0, 0, 0, 36, 1, 24, 0],
+    portee: [724, 8, 1024, 5, 1, true],
     impact: [425, 400, 80, Math.PI / 2],
     ricochet: [434, 0],
     minigun: [2000, 150, 415, 424],
@@ -660,6 +679,7 @@ async function verifierEnfer() {
     const tank = { ...type, typeNom: type.nom, x: 0, y: 0, prochainTir: 0, viseeRestante: 0 };
     const joueur = { x: 390, y: 0, pv: 100, prochainDegat: 0 };
     const scene = {
+      cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
       add: partieTest.add, tweens: partieTest.tweens, telegraphes: partieTest.telegraphes,
       joueur, projectiles: [], ennemis: [], tirsAllies: [], competences: {},
     };
