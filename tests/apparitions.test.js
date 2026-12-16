@@ -29,20 +29,53 @@ test("Enfer : les rats dominent au départ puis les snipers et les tanks devienn
   }
 });
 
-test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
+function simulerApparition() {
   // Remplace les sprites Phaser par leurs coordonnées sur un écran étroit.
-  const lancer = runInNewContext(source + `
+  return runInNewContext(source + `
     creerEnnemi = function (scene, type, x, y) {
       // Enregistre la place réservée à chaque ennemi.
       scene.vague.restants[type.nom]--;
       scene.ennemis.push({ x, y });
     };
     faireEntrerVague`);
+}
+
+test("Les rats peuvent arriver sur un côté, deux voisins, deux opposés ou tout autour", () => {
+  // Force chaque formation avec le haut comme premier côté sur un écran carré.
+  const lancer = simulerApparition();
+  for (const [tirage, attendus] of [[0, [0, 1, 2, 3]], [0.25, [0]], [0.5, [0, 1]], [0.75, [0, 2]]]) {
+    const scene = {
+      ennemis: [], vague: creerVague(1, () => 0), joueur: { x: 0, y: 0 },
+      cameras: { main: { width: 600, height: 600, zoom: 1 } },
+    };
+    const choix = [tirage, 0];
+    let graine = 42;
+    lancer(scene, () => {
+      // Rejoue le même tirage de cases à chaque exécution du test.
+      if (choix.length) return choix.shift();
+      graine = graine * 16807 % 2147483647;
+      return graine / 2147483647;
+    });
+    const cotes = new Set();
+    for (const ennemi of scene.ennemis) {
+      const x = Math.round(ennemi.x / 48);
+      const y = Math.round(ennemi.y / 48);
+      if (Math.abs(x) > Math.abs(y)) cotes.add(x > 0 ? 1 : 3);
+      else cotes.add(y > 0 ? 2 : 0);
+    }
+    assert.deepEqual(cotes, new Set(attendus));
+    assert.equal(scene.ennemis.length, 40);
+  }
+});
+
+test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
+  // Vérifie que même une vague entière d’un seul côté tient hors de la caméra.
+  const lancer = simulerApparition();
   const scene = {
     ennemis: [], vague: creerVague(100, () => 0),
     joueur: { x: 120, y: -70 }, cameras: { main: { width: 360, height: 640, zoom: 1 } },
   };
-  lancer(scene);
+  lancer(scene, () => 0.3);
   assert.equal(scene.ennemis.length, 2020);
   assert.equal(scene.prochainSpawnEnnemi, Infinity);
   const places = new Set();

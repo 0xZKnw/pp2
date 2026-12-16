@@ -119,6 +119,25 @@ function commencerVague(scene, numero) {
   faireEntrerVague(scene);
 }
 
+function choisirCotesRats(hasard) {
+  // Les côtés sont numérotés dans le sens horaire à partir du haut.
+  const formation = Math.floor(hasard() * 4);
+  const cote = Math.floor(hasard() * 4);
+  if (formation === 0) return [0, 1, 2, 3];
+  if (formation === 1) return [cote];
+  if (formation === 2) return [cote, (cote + 1) % 4];
+  return [cote, (cote + 2) % 4];
+}
+
+function prendrePlace(places, hasard) {
+  // Retire la case tirée sans décaler toute la liste.
+  const index = Math.floor(hasard() * places.length);
+  const place = places[index];
+  places[index] = places[places.length - 1];
+  places.pop();
+  return place;
+}
+
 function faireEntrerVague(scene, hasard = Math.random) {
   // Réserve des places hors champ à plusieurs distances du joueur.
   const camera = scene.cameras.main;
@@ -132,29 +151,42 @@ function faireEntrerVague(scene, hasard = Math.random) {
   const marge = 96 + decalage;
   const largeur = Math.ceil((camera.width / camera.zoom / 2 + marge) / pas);
   const hauteur = Math.ceil((camera.height / camera.zoom / 2 + marge) / pas);
-  const places = [];
+  // Conserve les directions de la vague si le boss interrompt le combat.
+  if (!scene.vague.cotesRats) scene.vague.cotesRats = choisirCotesRats(hasard);
+  const cotes = scene.vague.cotesRats;
+  let places = [];
+  const tireurs = [];
+  const nombreTireurs = groupes.Tireur + groupes.Standard;
+  let rang = 0;
 
-  // Six rangées laissent de la profondeur même aux petites vagues.
-  for (let rang = 0; rang < 6 || places.length < nombre; rang++) {
+  function ajouterRangee(cotesActifs) {
+    // Attribue chaque coin à un seul côté pour éviter les superpositions.
     const bordX = largeur + rang;
     const bordY = hauteur + rang;
     for (let x = -bordX; x <= bordX; x++) {
-      places.push({ x, y: -bordY }, { x, y: bordY });
+      if (cotesActifs.includes(0)) places.push({ x, y: -bordY, cote: 0 });
+      if (cotesActifs.includes(2)) places.push({ x, y: bordY, cote: 2 });
     }
     for (let y = -bordY + 1; y < bordY; y++) {
-      places.push({ x: -bordX, y }, { x: bordX, y });
+      if (cotesActifs.includes(1)) places.push({ x: bordX, y, cote: 1 });
+      if (cotesActifs.includes(3)) places.push({ x: -bordX, y, cote: 3 });
     }
+    rang++;
   }
 
+  // Réserve les positions des tanks et snipers sur les quatre côtés comme avant.
+  while (rang < 6 || places.length < nombre) ajouterRangee([0, 1, 2, 3]);
+  for (let i = 0; i < nombreTireurs; i++) tireurs.push(prendrePlace(places, hasard));
+
+  // Garde les côtés choisis et ajoute de la place pour les grandes vagues.
+  places = places.filter(place => cotes.includes(place.cote));
+  while (places.length < groupes.Rapide) ajouterRangee(cotes);
   for (let i = 0; i < nombre; i++) {
-    // Remplace la place tirée par la dernière pour éviter les doublons sans décaler la liste.
-    const index = Math.floor(hasard() * places.length);
-    const place = places[index];
-    places[index] = places[places.length - 1];
-    places.pop();
+    const type = tirerEnnemiInfini(scene.vague);
+    const place = type.nom === "Rapide" ? prendrePlace(places, hasard) : tireurs.pop();
     const x = joueur.x + place.x * pas + Math.round((2 * hasard() - 1) * decalage);
     const y = joueur.y + place.y * pas + Math.round((2 * hasard() - 1) * decalage);
-    creerEnnemi(scene, tirerEnnemiInfini(scene.vague), x, y);
+    creerEnnemi(scene, type, x, y);
   }
 }
 
