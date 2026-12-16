@@ -28,12 +28,25 @@ function preload() {
   // Chaque image porte le même nom que sa clé Phaser. Les armes utilisent directement leur identifiant.
   const images = [
     "prairie", "cristal", "cristal-jaune", "colosse-cuivre", "aeronef-boss", "boule-vapeur",
-    "balle", "balleRapide", "balleSniper", "missile", "roquette",
+    "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette",
   ];
   for (const arme of catalogueArmes) images.push(arme.id);
   for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
 
+  this.load.spritesheet("coup-bouclier", "assets/images/coup-bouclier.png", { frameWidth: 56, frameHeight: 56 });
+  this.load.spritesheet("coup-chevalier", "assets/images/coup-chevalier.png", { frameWidth: 56, frameHeight: 56 });
+  this.load.image("caillou", "assets/images/caillou.png");
+  this.load.spritesheet("terre-mineur", "assets/images/terre-mineur.png", { frameWidth: 28, frameHeight: 28 });
+  this.load.spritesheet("orbe", "assets/images/orbe.png", { frameWidth: 14, frameHeight: 14 });
+  this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
+  for (const type of bestiaire) {
+    if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
+      const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
+      const largeur = grandFormat || type.image === "gobelin" ? 80 : 48;
+      this.load.spritesheet(type.image, "assets/images/" + type.image + ".png", { frameWidth: largeur, frameHeight: grandFormat ? 72 : 44 });
+    }
+  }
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
@@ -120,12 +133,38 @@ function preparerEnnemis(scene, enfer) {
   // Crée les listes de combat et lance la première vague ou la horde selon le mode.
   scene.ennemis = [];
   scene.projectiles = [];
+  for (const type of bestiaire) {
+    const cle = "mort-" + type.image;
+    if (scene.anims.exists(cle)) continue;
+    // Les seize dernières images de chaque planche forment la mort de cette espèce.
+    const fin = scene.textures.get(type.image).getFrameNames().length - 1;
+    scene.anims.create({
+      key: cle,
+      frames: scene.anims.generateFrameNumbers(type.image, { start: fin - 15, end: fin }),
+      duration: 480,
+    });
+  }
+  for (const nom of ["coup-chevalier", "coup-bouclier"]) {
+    if (scene.anims.exists(nom)) continue;
+    scene.anims.create({
+      key: nom,
+      frames: scene.anims.generateFrameNumbers(nom, { start: 0, end: 7 }),
+      duration: 240,
+    });
+  }
   // Les impacts partagent la même animation, même après une nouvelle partie.
   if (!scene.anims.exists("explosion-tank")) {
     scene.anims.create({
       key: "explosion-tank",
       frames: scene.anims.generateFrameNumbers("explosion-tank", { start: 0, end: 9 }),
       duration: 420,
+    });
+  }
+  if (!scene.anims.exists("impact-mammouth")) {
+    scene.anims.create({
+      key: "impact-mammouth",
+      frames: scene.anims.generateFrameNumbers("impact-mammouth", { start: 0, end: 11 }),
+      duration: 450,
     });
   }
   scene.telegraphes = scene.add.graphics().setDepth(1);
@@ -438,6 +477,7 @@ function update(temps, delta) {
   }
   // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
   const personnages = this.tempsFige ? [] : this.ennemis.concat(this.joueur);
+  const pvAvantAttaques = this.joueur.pv;
   if (!this.tempsFige) deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
@@ -458,10 +498,10 @@ function update(temps, delta) {
   if (this.boss) {
     degatsBoss = mettreAJourBoss(this, delta, temps);
   }
-  animerEnnemis(this.ennemis, joueur);
+  animerEnnemis(this.ennemis, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
-  if (degatsContact || degatsProjectile || degatsBoss) {
+  if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
     if (joueur.pv <= 0) {
       declencherMort(this);

@@ -471,9 +471,9 @@ async function verifierEnfer() {
   assert.ok(await lire(`partieTest.ennemis.every(ennemi => {
     // Le dessin suit sa zone de collision et utilise une vraie image de la planche.
     const sprite = ennemi.sprite;
-    const type = typesEnnemis.find(type => type.nom === ennemi.typeNom);
+    const type = ennemi.espece;
     return sprite.texture.key === type.image && sprite.frame.name !== "__BASE"
-      && sprite.x === ennemi.x && sprite.y === ennemi.y && !ennemi.visible;
+      && sprite.x === ennemi.x && sprite.y === ennemi.y - ennemi.hauteur && !ennemi.visible;
   })`));
   for (const [image, fin] of [["rat", 47], ["colosse", 15], ["tireur", 15], ["explosion-tank", 9]]) {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
@@ -493,6 +493,17 @@ async function verifierEnfer() {
     const gant = partieTest.textures.getFrame("poings", "gant");
     [gant.cutX, gant.cutY, gant.cutWidth, gant.cutHeight];
   }`), [31, 0, 20, 19]);
+  assert.ok(await lire(`bestiaire.every(type => {
+    // Vérifie chaque planche, même si le tirage de cette partie ne la montre pas.
+    const texture = partieTest.textures.get(type.image);
+    const mort = partieTest.anims.get("mort-" + type.image);
+    let debutMort = 16;
+    if (type.charge || type.melee || type.image === "gobelin") debutMort = 32;
+    if (type.image === "rat" || type.melee?.debut === 32) debutMort = 48;
+    if (type.tunnel) debutMort = 56;
+    return texture.key === type.image && texture.has(debutMort - 1)
+      && mort.frames.length === 16 && mort.frames.every((pose, i) => Number(pose.frame.name) === debutMort + i);
+  }) && partieTest.textures.exists("caillou") && partieTest.textures.get("terre-mineur").has(7) && partieTest.textures.get("orbe").has(2) && partieTest.textures.get("impact-mammouth").has(11)`));
   const vuesRat = await lire(`(() => {
     // Change la direction sans déplacer le rat pour comparer les lignes à pose égale.
     const sprite = partieTest.add.image(0, 0, "rat", 0);
@@ -565,7 +576,7 @@ async function verifierEnfer() {
   const bilan = await lire(`(() => {
     // Mesure la limite, les dégâts conservés et les PV d’un renfort.
     const scene = partieTest;
-    const cible = scene.ennemis[0];
+    const cible = scene.ennemis.find(ennemi => !ennemi.espece.allure);
     const bases = { Standard: 100, Rapide: 20, Tireur: 40 };
     const base = bases[cible.typeNom];
     const valeurs = [scene.ennemis.length, cible.pv - base];
@@ -577,7 +588,8 @@ async function verifierEnfer() {
     scene.ennemis.pop().destroy();
     avancerEnfer(scene, 30000);
     const renfort = scene.ennemis.at(-1);
-    valeurs.push(scene.ennemis.length, renfort.pv - bases[renfort.typeNom], cible.pv - base);
+    const bonus = renfort.espece.allure ? 0 : 20;
+    valeurs.push(scene.ennemis.length, renfort.pv - bases[renfort.typeNom] - bonus, cible.pv - base);
     // Simule une partie où Vampire s’est déclenché une fois.
     scene.competences.Vampire = 1;
     scene.tempsSurvie = 127500;
@@ -590,7 +602,7 @@ async function verifierEnfer() {
     valeurs.push(scene.totalEliminations - avant, scene.eliminations);
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [100, 0, 180, -5, 5, 10, 180, 20, 15, 6, 1]);
+  assert.deepEqual(bilan, [100, 0, 180, -5, 5, 10, 180, 0, 15, 6, 1]);
   await verifier('finPartie.open');
   assert.ok(await lire('finPartie.open && document.querySelector("#competences-fin").textContent.includes("Vampire")'));
   assert.deepEqual(await lire('Array.from(document.querySelectorAll("#bilan dd"), caseBilan => caseBilan.textContent)'),
