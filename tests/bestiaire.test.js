@@ -30,7 +30,7 @@ function rencontre(image, distance, options = {}) {
   // Place un seul ennemi face à un joueur immobile dans le mode choisi.
   const scene = {
     add: { image: objet, rectangle: objet, sprite: objet },
-    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object },
+    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object, fillPoints: Object },
     ennemis: [], projectiles: [], tempsSurvie: 0,
     joueur: { ...objet(distance, 0), pv: 100, prochainDegat: 0 },
     ...options,
@@ -116,7 +116,13 @@ test("les ruées gardent leur cible et s’arrêtent devant un obstacle", () => 
   for (const [image, delai] of [["mimique", 500], ["smilodon", 600]]) {
     for (const esquive of [true, false]) {
       const { scene, ennemi, avancer } = rencontre(image, 120);
+      const coins = [];
+      scene.telegraphes.fillPoints = (points) => {
+        // Relève les coins du couloir annoncé avant la ruée.
+        for (const point of points) coins.push([point.x, point.y]);
+      };
       avancer(delai);
+      assert.deepEqual(coins, [[0, 54], [120, 54], [120, -54], [0, -54]]);
       if (esquive) scene.joueur.y = 200;
       avancer(140);
       assert.equal(ennemi.x, 60);

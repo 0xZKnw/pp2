@@ -2,9 +2,62 @@ const musiqueMenu = document.getElementById("musique-menu");
 const sonSurvol = document.getElementById("son-survol");
 const sonClic = document.getElementById("son-clic");
 const sonPortail = document.getElementById("son-portail");
+const sonPassageEpoque = document.getElementById("son-passage-epoque");
 const sonChute = document.getElementById("son-chute");
 const sonImpactSol = document.getElementById("son-impact");
 const sonDash = document.getElementById("son-dash");
+
+const sonParadoxe = document.getElementById("son-paradoxe");
+const sonsCombat = {
+  rafale: document.getElementById("combat-rafale"),
+  balle: document.getElementById("combat-balle"),
+  roquette: document.getElementById("combat-roquette"),
+  explosion: document.getElementById("combat-explosion"),
+  impact: document.getElementById("combat-impact"),
+  acier: document.getElementById("combat-acier"),
+  lame: document.getElementById("combat-lame"),
+  boss: document.getElementById("combat-boss"),
+};
+
+function preparerParadoxe(scene) {
+  // Garde le son synchronisé avec le sort pendant les pauses de la scène.
+  let reprendre = false;
+  function suspendre() {
+    // Mémorise si une lecture était en cours.
+    reprendre = !sonParadoxe.paused;
+    sonParadoxe.pause();
+  }
+  function continuer() {
+    // Reprend à la position mémorisée par le navigateur.
+    if (reprendre) jouerSon(sonParadoxe, true);
+    reprendre = false;
+  }
+  scene.events.on("pause", suspendre);
+  scene.events.on("resume", continuer);
+  scene.events.once("shutdown", () => {
+    // Évite de reprendre le son dans la partie suivante.
+    scene.events.off("pause", suspendre);
+    scene.events.off("resume", continuer);
+    sonParadoxe.pause();
+  });
+}
+
+function preparerSonsCombat(scene) {
+  // Plusieurs cibles touchées ensemble partagent le même choc.
+  const prochain = {};
+  const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300 };
+  scene.sonCombat = (nom) => {
+    // Mesure le délai sur l’horloge de la partie, y compris après une pause.
+    const son = sonsCombat[nom];
+    if (!son.volume || scene.time.now < (prochain[nom] ?? 0)) return;
+    prochain[nom] = scene.time.now + delais[nom];
+    jouerSon(son);
+  };
+  scene.events.once("shutdown", () => {
+    // Coupe les résonances lors du retour au menu.
+    for (const son of Object.values(sonsCombat)) son.pause();
+  });
+}
 
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
@@ -17,7 +70,7 @@ function reglerVolume(curseur) {
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
   } else {
-    for (const son of [sonClic, sonPortail, sonChute, sonImpactSol, sonDash]) {
+    for (const son of [sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe, ...Object.values(sonsCombat)]) {
       son.volume = volume;
     }
     // Conserve le survol un peu plus discret que le clic.
@@ -64,9 +117,9 @@ function reinitialiserVolumes() {
   }
 }
 
-async function jouerSon(son) {
+async function jouerSon(son, reprendre = false) {
   // Un deuxième survol peut arriver avant la fin du premier bruitage.
-  if (son !== musiqueMenu) {
+  if (son !== musiqueMenu && !reprendre) {
     son.currentTime = 0;
   }
   try {
@@ -183,7 +236,11 @@ function sonImpact(scene) {
 }
 
 function sonActive(scene, carte) {
-  // Chaque pouvoir possède une phrase musicale jouée au volume des effets.
+  // Paradoxe contient déjà la reprise après les cinq secondes de temps figé.
+  if (carte.nom === "Arrêt du temps") {
+    jouerSon(sonParadoxe);
+    return;
+  }
   const motifs = {
     "Boule de feu": [185, 247, 370, 494, 740],
     "Nova de glace": [1047, 1568, 2093, 1319, 1568, 2093],
@@ -195,7 +252,6 @@ function sonActive(scene, carte) {
     "Égide": [440, 554, 659, 880, 1109, 1319],
     "Trou noir": [523, 494, 392, 330, 247, 196, 123, 98, 65],
     "Armée d’ombres": [147, 220, 294, 349, 440, 587],
-    "Arrêt du temps": [1175, 587, 1175, 587, 294],
     "Apocalypse": [131, 196, 262, 330, 392, 523, 659, 784, 1047, 1568],
     "Time Travel": [1568, 1175, 988, 784, 587, 494, 392, 294, 196, 98, 196, 392, 494, 587, 784, 988, 1175, 1568],
   };

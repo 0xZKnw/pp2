@@ -132,6 +132,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   }
 
   const principale = tirer(angle);
+  scene.sonCombat?.(pistoletActif ? "balle" : "rafale");
   if (pistoletActif) {
     principale.singularite = bonus.Singularité;
     if (bonus["Tir arrière"]) tirer(angle + Math.PI);

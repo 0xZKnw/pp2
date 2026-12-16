@@ -461,9 +461,11 @@ async function verifierParametres() {
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier("document.activeElement === volumeSons");
   await appuyer("Home", "Home", 36);
-  assert.ok(await lire("sonClic.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0)"));
+  assert.ok(await lire("sonClic.volume === 0 && sonParadoxe.volume === 0 && sonPassageEpoque.volume === 0 && sonSurvol.volume === 0 && musiqueMenu.volume === 0.4"));
   await appuyer("ArrowRight", "ArrowRight", 39);
-  assert.ok(await lire("sonClic.volume === 0.05 && sonSurvol.volume > 0"));
+  assert.ok(await lire("Object.values(sonsCombat).every(son => son.volume === 0.05)"));
+  assert.ok(await lire("sonClic.volume === 0.05 && sonPassageEpoque.volume === 0.05 && sonSurvol.volume > 0"));
   if (await lire("document.fullscreenEnabled")) {
     await appuyer("ArrowDown", "ArrowDown", 40);
     await verifier("document.activeElement === pleinEcranMenu");
@@ -478,7 +480,7 @@ async function verifierParametres() {
   await verifierNavigationParametres();
   await appuyer("Enter", "Enter", 13);
   await verifier('!document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "false"');
-  assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonSurvol.volume === 0.35"));
+  assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonPassageEpoque.volume === 0.45 && sonSurvol.volume === 0.35"));
   await appuyer("Escape", "Escape", 27);
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
@@ -487,6 +489,7 @@ async function verifierDemoBoss() {
   // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
   await clic("ouvrir-boss-demo");
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
   assert.ok(await lire('partieTest.vague.restants.length === partieTest.vague.total'));
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
@@ -510,6 +513,7 @@ async function verifierDemoBoss() {
     return pv - boss.pv;
   })()`);
   assert.equal(saut, 30);
+  await verifier('sonsCombat.lame.currentTime > 0 && !sonsCombat.lame.error');
   // À mi-vie, le cri interrompt le coup de poing avant la reprise du combat.
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
   await verifier('partieTest.boss?.etat === "enrage" && partieTest.boss.phase2');
@@ -575,6 +579,7 @@ async function verifierEnfer() {
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   await appuyer("c", "KeyC", 67);
   assert.ok(await lire('!document.querySelector("#terminal").open'));
   await verifier("sonClic.currentTime > 0");
@@ -857,7 +862,8 @@ async function partie(nombre) {
   assert.ok(await lire("partieTest.ennemis.length === partieTest.vague.total"));
   assert.ok(await lire("musiqueMenu.paused && musiqueMenu.currentTime === 0"));
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
-  assert.equal(await lire("partieTest.prairie.texture.key"), "prairie");
+  assert.ok(await lire('partieTest.prairie.texture.key === "sol-" + partieTest.vague.epoque'));
+  assert.ok(await lire('epoquesCartes.every(nom => partieTest.textures.exists("sol-" + nom) && partieTest.textures.get("sol-" + nom).getSourceImage().naturalWidth === 2048)'));
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
@@ -1196,7 +1202,7 @@ async function verifierVagues() {
   }`));
   await verifier('!partieTest.children.getByName("annonce-vague")');
   await verifierChronoVague();
-  // Vérifie que les survivants des vagues 3 et 4 restent avec le mini-boss de la vague 5.
+  // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5.
   assert.ok(await lire(`{
     const scene = partieTest;
     retirerEnnemisSansXp(scene);
@@ -1232,6 +1238,10 @@ async function verifierVagues() {
     viderCombat(scene.projectiles);
     for (let i = 0; i < 100 && !scene.ennemis.includes(chef); i++) mettreAJourBoss(scene, 100, i * 100);
     if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1200) throw Error("Colosse absent");
+    blesserEnnemi(chef, chef.pvMax / 2, scene);
+    if (!chef.phase2 || chef.etat !== "enrage") throw Error("Transformation du mini-boss");
+    for (let i = 0; i < 30 && chef.etat === "enrage"; i++) mettreAJourBoss(scene, 100, i * 100);
+    if (chef.sprite.texture.key !== "colosse-surchauffe") throw Error("Seconde forme absente");
     blesserEnnemi(chef, chef.pv, scene);
     for (let i = 0; i < 25 && scene.boss; i++) mettreAJourBoss(scene, 100, i * 100);
     avancerApparitions(scene, 0);
@@ -1240,7 +1250,15 @@ async function verifierVagues() {
   }`));
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {
-    if (numero === 101) await verifier('!partieTest.children.getByName("annonce-vague")');
+    if (numero === 101) {
+      // La première transition de décor se produit à la vague 11.
+      await verifier('partieTest.cartes.epoque === partieTest.vague.epoque && !partieTest.cartes.destination');
+      await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 11); true");
+      await verifier("partieTest.cartes.destination === partieTest.vague.epoque && partieTest.cartes.image.visible");
+      assert.ok(await lire('partieTest.cartes.image.depth < partieTest.trace.depth && partieTest.cartes.toile.width === innerWidth'));
+      await verifier("sonPassageEpoque.currentTime > 0 && !sonPassageEpoque.error");
+      await verifier('partieTest.prairie.texture.key === "sol-" + partieTest.vague.epoque && !partieTest.cartes.image.visible');
+    }
     const fin = await lire(`{
       const scene = partieTest;
       if (${numero} !== 2) {
@@ -1333,16 +1351,21 @@ async function verifierProgressionArmes() {
       cibles.push(cible);
     }
     const scene = { add, ennemis: cibles, impacts: [], tweens: partieTest.tweens };
+    const sons = [];
+    scene.sonCombat = (nom) => {
+      // Vérifie que le RPG déclenche un seul son pour toute la zone.
+      sons.push(nom);
+    };
     explosionRpg(scene, cibles[0]);
     window.explosionTest = partieTest.children.list.find(o => o.texture?.key === "explosion-tank");
-    const resultat = [explosionTest.displayWidth, scene.impacts.length];
+    const resultat = [explosionTest.displayWidth, scene.impacts.length, sons];
     for (const cible of cibles) {
       resultat.push(cible.pv);
       cible.destroy();
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, 115, 115, 200]);
+  assert.deepEqual(explosion, [180, 1, ["roquette"], 115, 115, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
@@ -1387,6 +1410,7 @@ async function verifierProgressionArmes() {
     cibleFigee.pv = cibleFigee.pvMax = 100000;`);
   await appuyer("a", "KeyA", 65);
   await verifier('partieTest.tempsFige && partieTest.etatActives.text.includes("Temps figé")');
+  await verifier("!sonParadoxe.paused && sonParadoxe.currentTime > 0 && !sonParadoxe.error");
   // Place la cible après l’activation pour exclure le déplacement entre deux commandes Chrome.
   await lire("cibleFigee.setPosition(100, 0); true");
   const droite = { key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 };
