@@ -800,6 +800,7 @@ async function partie(nombre) {
   assert.ok(await lire('!partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "hidden"'));
   const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
   if (mouvementReduit) {
+    assert.equal(await lire('getComputedStyle(document.querySelector("#choix")).animationName'), "none");
     assert.equal(await lire('document.querySelectorAll("#choix .tourne").length'), 0);
   } else if (nombre === 1) {
     await verifier('document.querySelector("#choix button.revele") && document.querySelectorAll("#choix .tourne").length === 2');

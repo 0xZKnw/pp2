@@ -928,20 +928,20 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) {
   to { opacity: 1; translate: 0 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #montee-niveau,
-  #choix:not([hidden]) {
-    animation: none;
-    transition: none;
-  }
-}
-
 #choix:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.3em;
   padding: .9em 0;
   animation: apparition-choix .28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #montee-niveau,
+  #choix:not([hidden]) {
+    animation: none;
+    transition: none;
+  }
 }
 
 @keyframes apparition-choix {
