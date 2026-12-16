@@ -103,6 +103,7 @@ function dessinerCorps(scene, posture) {
   // Recopie le personnage ligne par ligne pour le pencher sans rendre ses pixels flous.
   const texture = scene.textures.get("joueur-corps");
   const pinceau = texture.getContext();
+  // Les vues occupent 16 cases chacune. La vue de profil commence donc à la case 32.
   const cadre = scene.textures.getFrame(posture.planche, vuesCorps[posture.vue].ligne * 16 + posture.image);
   const cote = posture.retourne ? -1 : 1;
   pinceau.clearRect(0, 0, 64, 64);

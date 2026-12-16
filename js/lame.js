@@ -49,6 +49,7 @@ function tenirLame(scene, posture) {
   const bras = scene.bras;
   const epaule = vuesCorps[posture.vue];
   const cote = posture.retourne ? -1 : 1;
+  // Une image tous les 15°. Wrap ramène par exemple le numéro −1 à la dernière image, la 23.
   const numero = Math.round(posture.angleBras / pasBras);
   const angleBras = numero * pasBras;
   bras.setFrame(Phaser.Math.Wrap(numero, 0, 24));

@@ -129,36 +129,34 @@ function poidsGachaCompetence(competence, origine, niveaux, etat) {
   return { poids: poids, categorie: categorie };
 }
 
+function tirerIndicePondere(poids, hasard) {
+  // Chaque poids réserve une plage. Avec [2, 0, 3], le premier choix prend [0, 2[ et le dernier [2, 5[.
+  let total = 0;
+  for (const valeur of poids) total += valeur;
+  if (total === 0) return null;
+
+  // On retire les plages dépassées. Un poids nul est toujours sauté, même si le tirage vaut zéro.
+  let ticket = hasard() * total;
+  for (let i = 0; i < poids.length; i++) {
+    if (ticket < poids[i]) return i;
+    ticket -= poids[i];
+  }
+  return poids.length - 1;
+}
+
 function tirerRangArmeDisponible(etat, inventaire, hasard = Math.random) {
   // Choisit la rareté d'une nouvelle arme parmi les rangs qui ont encore une arme libre.
   // Les chances des rangs épuisés sont redistribuées aux autres rangs, jamais perdues.
   if (typeof catalogueArmes === "undefined") {
     return null;
   }
-  const poidsParRang = [];
-  let total = 0;
-  for (let rang = 0; rang < chancesRaretesArme.length; rang++) {
-    let disponible = false;
-    for (const arme of catalogueArmes) {
-      if (arme.rang === rang && !inventaire.includes(arme)) {
-        disponible = true;
-      }
-    }
-    let poids = disponible ? chancesRaretesArme[rang] : 0;
-    if (rang >= 3) {
-      poids *= multiplicateurEpicGacha(etat);
-    }
-    poidsParRang.push(poids);
-    total += poids;
+  // Un rang ne reçoit son poids qu’une fois, même si plusieurs armes sont encore disponibles.
+  const poidsParRang = Array(chancesRaretesArme.length).fill(0);
+  for (const arme of catalogueArmes) {
+    if (inventaire.includes(arme)) continue;
+    const rang = arme.rang;
+    const bonus = rang >= 3 ? multiplicateurEpicGacha(etat) : 1;
+    poidsParRang[rang] = chancesRaretesArme[rang] * bonus;
   }
-  if (total === 0) {
-    return null;
-  }
-  let tirage = hasard() * total;
-  let rang = 0;
-  while (rang < chancesRaretesArme.length - 1 && tirage >= poidsParRang[rang]) {
-    tirage -= poidsParRang[rang];
-    rang++;
-  }
-  return rang;
+  return tirerIndicePondere(poidsParRang, hasard);
 }

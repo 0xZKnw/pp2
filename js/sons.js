@@ -16,10 +16,9 @@ function reglerVolume(curseur) {
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
   } else {
-    sonClic.volume = volume;
-    sonPortail.volume = volume;
-    sonChute.volume = volume;
-    sonImpactSol.volume = volume;
+    for (const son of [sonClic, sonPortail, sonChute, sonImpactSol]) {
+      son.volume = volume;
+    }
     // Conserve le survol un peu plus discret que le clic.
     sonSurvol.volume = volume * 35 / 45;
   }

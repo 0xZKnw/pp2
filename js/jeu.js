@@ -141,8 +141,8 @@ function create(options) {
   }
 }
 
-// Dessine la barre de vie du joueur en bas à gauche de l’écran.
 function dessinerBarreVie(barre, pv, pvMax) {
+  // Dessine la barre de vie du joueur en bas à gauche de l’écran.
   barre.clear();
   const largeur = 160;
   const hauteur = 16;
@@ -335,65 +335,69 @@ function animerCercle(scene, x, y, debut, fin, couleur) {
   });
 }
 
-function update(temps, delta) {
-  // Les échéances du dash et des ennemis excluent les pauses manuelles.
-  temps -= this.dureePauses || 0;
-  // Déplace le joueur selon les touches, ses compétences et le temps écoulé.
-  if (this.estMort) {
-    return;
-  }
-  // Phaser n’appelle pas update pendant la pause ou les choix de compétences.
-  this.tempsSurvie += delta;
-
-  // Pendant l’arrivée et le démarrage du boss, le joueur ne peut ni marcher ni dasher.
-  const bossBloque = Boolean(this.boss && (this.boss.etat === "arrivee" || this.boss.etat === "demarrage"));
-  const touches = this.touches;
+function lireDirection(touches) {
+  // Deux touches pour le même sens comptent une seule fois. Droite et gauche s’annulent.
   let x = 0;
   let y = 0;
-  if (!bossBloque) {
-    if (touches.D.isDown || touches.RIGHT.isDown) {
-      x++;
-    }
-    if (touches.Q.isDown || touches.LEFT.isDown) {
-      x--;
-    }
-    if (touches.S.isDown || touches.DOWN.isDown) {
-      y++;
-    }
-    if (touches.Z.isDown || touches.UP.isDown) {
-      y--;
-    }
-  } else {
-    this.dashRestant = 0;
-  }
-  const demandeDash = !bossBloque && Phaser.Input.Keyboard.JustDown(touches.SHIFT);
+  if (touches.D.isDown || touches.RIGHT.isDown) x++;
+  if (touches.Q.isDown || touches.LEFT.isDown) x--;
+  if (touches.S.isDown || touches.DOWN.isDown) y++;
+  if (touches.Z.isDown || touches.UP.isDown) y--;
+  return { x, y };
+}
+
+function actualiserDash(scene, temps, x, y, bossBloque) {
+  // L’arrivée du boss interrompt même un dash commencé à l’image précédente.
+  if (bossBloque) scene.dashRestant = 0;
+  const demandeDash = !bossBloque && Phaser.Input.Keyboard.JustDown(scene.touches.SHIFT);
   const enMouvement = x !== 0 || y !== 0;
-  if (demandeDash && enMouvement && temps >= this.prochainDash) {
-    this.dashX = x;
-    this.dashY = y;
-    this.dashRestant = 120 + 60 * (this.competences["Dash prolongé"] || 0);
-    this.rechargeDash = 4000 / (1 + 0.25 * (this.competences["Recharge rapide"] || 0));
-    this.prochainDash = temps + this.rechargeDash;
-    effetsDash(this);
+  if (demandeDash && enMouvement && temps >= scene.prochainDash) {
+    // La distance est en pixels et la recharge en millisecondes. Ruée modifie seulement la vitesse.
+    scene.dashX = x;
+    scene.dashY = y;
+    scene.dashRestant = 120 + 60 * (scene.competences["Dash prolongé"] || 0);
+    scene.rechargeDash = 4000 / (1 + 0.25 * (scene.competences["Recharge rapide"] || 0));
+    scene.prochainDash = temps + scene.rechargeDash;
+    effetsDash(scene);
   }
 
-  const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
-  dessinerRecharge(this.indicateurDash, progression);
-  if (this.enfer) {
-    avancerEnfer(this, delta);
-  } else if (!this.boss && !this.bossDeclenche && this.tempsSurvie >= 60000) {
-    // En Infini seulement, le boss arrive une fois après une minute de survie.
-    this.bossDeclenche = true;
-    demarrerBoss(this);
-  } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
-    if (this.vague.elimines === this.vague.total) {
-      commencerVague(this, this.vague.numero + 1);
+  const progression = 1 - (scene.prochainDash - temps) / scene.rechargeDash;
+  dessinerRecharge(scene.indicateurDash, progression);
+}
+
+function avancerApparitions(scene, delta) {
+  // En Enfer les renforts dépendent du temps. En Normal ils dépendent de la vague en cours.
+  if (scene.enfer) {
+    avancerEnfer(scene, delta);
+  } else if (!scene.boss && !scene.bossDeclenche && scene.tempsSurvie >= 60000) {
+    // En Normal, le boss arrive une fois après une minute de survie.
+    scene.bossDeclenche = true;
+    demarrerBoss(scene);
+  } else if (scene.tempsSurvie >= scene.prochainSpawnEnnemi) {
+    if (scene.vague.elimines === scene.vague.total) {
+      commencerVague(scene, scene.vague.numero + 1);
     } else {
-      renforcerInfini(this);
+      renforcerInfini(scene);
     }
   }
+}
+
+function update(temps, delta) {
+  // Phaser appelle cette fonction une fois par image de jeu, hors pause.
+  if (this.estMort) return;
+  // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
+  temps -= this.dureePauses || 0;
+  this.tempsSurvie += delta;
+
+  const etatBoss = this.boss?.etat;
+  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage";
+  const { x, y } = lireDirection(this.touches);
+  actualiserDash(this, temps, x, y, bossBloque);
+  avancerApparitions(this, delta);
+
   if (this.equipees) {
     avancerActives(this, delta);
+    // Le sort a déjà replacé les personnages sur leur trajet passé. Ne pas les déplacer deux fois.
     if (this.rembobinage) {
       animerEnnemis(this.ennemis, this.joueur);
       positionnerPrairie(this);
@@ -408,6 +412,7 @@ function update(temps, delta) {
   if (this.dashRestant > 0 && this.competences.Esquive) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
+  const enMouvement = x !== 0 || y !== 0;
   if (!bossBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
@@ -416,6 +421,7 @@ function update(temps, delta) {
     if (!this.tempsFige) repousserJoueur(joueur, this.ennemis, delta, personnages);
   }
 
+  // Chaque appel fait aussi avancer le jeu. Un contact ne doit pas empêcher un projectile de bouger.
   let degatsBoss = false;
   if (this.boss) {
     degatsBoss = mettreAJourBoss(this, delta, temps);

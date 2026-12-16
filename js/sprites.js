@@ -11,6 +11,7 @@ function creerSpritesTir(scene) {
     if (scene.textures.exists(nom)) {
       return;
     }
+    // Chaque caractère occupe un carré de taille × taille pixels. Toutes les lignes ont la même largeur prévue.
     const largeur = lignes[0].length * taille;
     const hauteur = lignes.length * taille;
     const image = scene.textures.createCanvas(nom, largeur, hauteur);

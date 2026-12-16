@@ -40,6 +40,7 @@ function gagnerExperience(scene, points) {
   // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
   scene.xp += points;
   let gains = 0;
+  // Avec 80 XP au niveau 1, on paie 30 puis 40. Il reste 10 XP et deux choix à proposer.
   while (scene.xp >= scene.seuil) {
     scene.xp -= scene.seuil;
     scene.niveau++;
@@ -62,6 +63,7 @@ function ramasserCristaux(scene, delta) {
   // Un cristal attiré continue de suivre le joueur même s’il fait un dash.
   let points = 0;
   const attraction = 64 + 24 * (scene.competences?.Aimant || 0);
+  // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
     const dx = scene.joueur.x - cristal.x;

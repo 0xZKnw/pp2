@@ -1,3 +1,6 @@
+// Point d’entrée à chaque image après demarrerBoss : mettreAJourBoss lit boss.etat.
+// Arrivée et démarrage précèdent le combat. Repos et attaque alternent jusqu’à la défaite.
+// Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
 const BOSS_LARGEUR = 152;
 const BOSS_HAUTEUR = 112;
@@ -495,6 +498,7 @@ function joueurDansCercle(joueur, x, y, rayon) {
   // Vérifie si le rectangle du joueur touche le cercle d’une attaque.
   const demiLargeur = (joueur.displayWidth || 64) / 2;
   const demiHauteur = (joueur.displayHeight || 96) / 2;
+  // Ramener le centre du cercle dans le rectangle donne le point du joueur le plus proche de l’impact.
   const plusProcheX = Math.max(joueur.x - demiLargeur, Math.min(x, joueur.x + demiLargeur));
   const plusProcheY = Math.max(joueur.y - demiHauteur, Math.min(y, joueur.y + demiHauteur));
   return Math.hypot(x - plusProcheX, y - plusProcheY) <= rayon;
@@ -653,10 +657,9 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
   const durees = BOSS_DUREES[attaque.type];
   let reste = delta;
   let degats = false;
-  let arret = false;
-  let securite = 0;
-  while (reste > 0 && !arret && securite < 6) {
-    securite++;
+  // Une image peut franchir plusieurs phases. S’il reste 10 ms d’annonce sur 16 ms, les 6 ms
+  // suivantes appartiennent à la frappe. Chaque passage finit une phase ou sort de la boucle.
+  while (reste > 0) {
     const dureePhase = durees[attaque.phase];
     const pas = Math.min(reste, Math.max(0, dureePhase - attaque.temps));
     attaque.temps += pas;
@@ -704,11 +707,8 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
       boss.hauteurSaut = 0;
       boss.echelleX = BOSS_ECHELLE;
       boss.echelleY = BOSS_ECHELLE;
-      arret = true;
+      return degats;
     }
-  }
-  if (arret) {
-    return degats;
   }
   // Positionne le corps et dessine l’attaque pour le temps courant.
   if (attaque.type === "saut") {
@@ -1029,21 +1029,11 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
     return;
   }
   // Fin de la séquence : libère les dessins et rend la main aux apparitions normales.
-  if (boss.sprite) {
-    boss.sprite.destroy();
-    boss.sprite = null;
-  }
-  if (boss.dessin) {
-    boss.dessin.destroy();
-    boss.dessin = null;
-  }
-  if (boss.ombre) {
-    boss.ombre.destroy();
-    boss.ombre = null;
-  }
-  if (boss.hud) {
-    boss.hud.destroy();
-    boss.hud = null;
+  for (const nom of ["sprite", "dessin", "ombre", "hud"]) {
+    if (boss[nom]) {
+      boss[nom].destroy();
+      boss[nom] = null;
+    }
   }
   if (boss.active) {
     boss.destroy();
@@ -1093,12 +1083,10 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.hauteurSaut = 0;
   boss.jitterX = 0;
   boss.jitterY = 0;
+  let degats = false;
   if (boss.etat === "repos") {
     boss.echelleX = BOSS_ECHELLE;
     boss.echelleY = BOSS_ECHELLE;
-  }
-  let degats = false;
-  if (boss.etat === "repos") {
     degats = mettreAJourReposBoss(scene, boss, delta, temps);
   } else if (boss.etat === "attaque") {
     degats = mettreAJourAttaqueBoss(scene, boss, delta, temps);

@@ -113,6 +113,7 @@ function dessinerActives(scene) {
     // Remplit chaque rangée du disque ou de son ombre au sol.
     r = round(r);
     for (let j = -floor(r * aplati); j <= floor(r * aplati); j++) {
+      // Pythagore donne la demi-largeur de cette rangée. Au centre elle vaut le rayon.
       const d = round(Math.sqrt(max(0, r * r - (j / aplati) ** 2)));
       bloc(x - d, y + j, couleur, d * 2 + 1, 1);
     }
@@ -535,6 +536,7 @@ function dessinerActives(scene) {
     eclat(x, y, -0.22, r * 1.65, 1, "#fff");
   }
 
+  // actives.js a déjà calculé les effets. Ici t mesure l’âge du sort en ms et a son angle en radians.
   const etats = [];
   let vortexActif = false;
   for (const sort of scene.sorts) {

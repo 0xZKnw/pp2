@@ -107,6 +107,7 @@ function tirerRang(hasard, benediction, etat) {
     tickets[0] -= tickets[rang] * (bonus - 1);
     tickets[rang] *= bonus;
   }
+  // Ici les tickets sont entiers, même quand le bonus crée des poids fractionnaires.
   let ticket = Math.floor(hasard() * 10000);
   for (let rang = 0; rang < tickets.length; rang++) {
     if (ticket < tickets[rang]) return rang;
@@ -114,8 +115,8 @@ function tirerRang(hasard, benediction, etat) {
   }
 }
 
-function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
-  // Regroupe les cartes disponibles avant de tirer trois raretés indépendantes.
+function regrouperCompetences(armes, niveaux) {
+  // Écarte les cartes inutilisables avant le tirage. Chaque rang a sa propre liste.
   if (!Array.isArray(armes)) armes = [armes];
   const groupes = [[], [], [], [], [], []];
   for (const carte of catalogue) {
@@ -123,7 +124,12 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
     if (estAuMaximum(carte, niveaux[carte.nom] || 0)) continue;
     groupes[carte.rang].push(carte);
   }
+  return groupes;
+}
 
+function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
+  // Chaque carte a son propre tirage de rareté, puis un tirage pondéré dans ce rang.
+  const groupes = regrouperCompetences(armes, niveaux);
   const choix = [];
   for (let i = 0; i < 3; i++) {
     let rang = tirerRang(hasard, niveaux.Bénédiction, etat);
@@ -133,19 +139,13 @@ function tirerCompetences(armes, niveaux, hasard = Math.random, etat) {
     }
     const groupe = groupes[rang];
     const poids = [];
-    let total = 0;
     for (const carte of groupe) {
-      const valeur = poidsGachaCompetence(carte, carte.arme || "universelle", niveaux, etat).poids;
-      poids.push(valeur);
-      total += valeur;
+      const origine = carte.arme || "universelle";
+      poids.push(poidsGachaCompetence(carte, origine, niveaux, etat).poids);
     }
-    let ticket = hasard() * total;
-    let index = 0;
-    while (index < groupe.length - 1 && ticket >= poids[index]) {
-      ticket -= poids[index];
-      index++;
-    }
+    const index = tirerIndicePondere(poids, hasard);
     choix.push(groupe[index]);
+    // Seule la copie locale perd cette carte. Le catalogue reste intact pour le niveau suivant.
     groupe.splice(index, 1);
   }
   return choix;

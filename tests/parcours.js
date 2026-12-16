@@ -426,6 +426,21 @@ async function verifierParametres() {
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
 
+async function verifierDemoBoss() {
+  // Suit la démo jusqu’à la première attaque, puis accélère la victoire avec les dégâts du jeu.
+  await clic("ouvrir-boss-demo");
+  await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
+  await verifier('partieTest.boss.etat === "attaque"');
+  assert.equal(await lire("partieTest.ennemis.length"), 1);
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
+  await verifier('partieTest.boss?.etat === "vaincu"');
+  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
+  await clic("quitter");
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
@@ -1129,6 +1144,7 @@ async function tester() {
     }
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
+  if (!complet) await verifierDemoBoss();
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
   assert.deepEqual(erreurs, []);

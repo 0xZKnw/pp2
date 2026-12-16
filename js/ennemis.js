@@ -52,8 +52,8 @@ function tirerEnnemi(chanceTank, chanceSniper, hasard = Math.random()) {
   return rat;
 }
 
-// Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
 function positionLibre(x, y, taille, ennemis) {
+  // Vérifie avec Phaser que le nouveau carré laisse une marge autour de chaque voisin.
   const rayon = taille / 2 + espace;
   const zone = new Phaser.Geom.Rectangle(x - rayon, y - rayon, rayon * 2, rayon * 2);
   for (const ennemi of ennemis) {
@@ -132,6 +132,7 @@ function renforcerInfini(scene) {
   scene.prochainSpawnEnnemi += arrivees * scene.delaiSpawnEnnemis;
   const nombre = scene.ennemis.length < 5 ? arrivees * 2 : arrivees;
   const restants = scene.vague.total - scene.vague.elimines - scene.ennemis.length;
+  // Ne jamais dépasser le quota de la vague ni le nombre de places simultanées.
   const places = Math.min(nombre, restants, maxEnnemisInfini - scene.ennemis.length);
   for (let i = 0; i < places; i++) {
     ajouterEnnemi(scene);
@@ -279,16 +280,16 @@ function blesserEnnemi(ennemi, degats, scene) {
   return true;
 }
 
-// Utilise la hauteur pour les contacts verticaux et la largeur pour les autres.
 function ecartMinimum(a, b, axe) {
+  // Utilise la hauteur pour les contacts verticaux et la largeur pour les autres.
   if (axe === "y") {
     return (a.displayHeight + b.displayHeight) / 2 + espace;
   }
   return (a.displayWidth + b.displayWidth) / 2 + espace;
 }
 
-// Avance par petits pas pour que même un dash en diagonale rencontre les obstacles.
 function deplacerCarre(carre, dx, dy, personnages, pousse = false) {
+  // Avance par petits pas pour que même un dash en diagonale rencontre les obstacles.
   let etapes = 1;
   if (dx !== 0 && dy !== 0) {
     etapes = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8);
@@ -299,8 +300,8 @@ function deplacerCarre(carre, dx, dy, personnages, pousse = false) {
   }
 }
 
-// Sur un seul axe, arrête un ennemi au contact ou dégage la place pour le joueur.
 function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
+  // Sur un seul axe, arrête un ennemi au contact ou dégage la place pour le joueur.
   if (pas === 0) {
     return;
   }
@@ -321,6 +322,7 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
       continue;
     }
 
+    // Multiplier par le sens ramène gauche et droite au même calcul. Une valeur positive indique un voisin devant nous.
     const devant = (voisin[axe] - carre[axe]) * sens;
     if (devant <= 0) {
       continue;
@@ -412,8 +414,8 @@ function avancerMissile(scene, tir, delta) {
   return false;
 }
 
-// Chaque ennemi avance vers le joueur ou télégraphe son tir s’il est à distance.
 function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
+  // Chaque ennemi avance vers le joueur ou annonce son tir s’il est à distance.
   if (scene && scene.telegraphes) {
     scene.telegraphes.clear();
   }
@@ -482,8 +484,8 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 }
 
-// À l’arrêt, additionne les pressions opposées et limite le recul à 18 pixels par seconde.
 function repousserJoueur(joueur, ennemis, delta, personnages) {
+  // À l’arrêt, additionne les pressions opposées et limite le recul à 18 pixels par seconde.
   let x = 0;
   let y = 0;
   for (const ennemi of ennemis) {
@@ -509,8 +511,8 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   }
 }
 
-// Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
+  // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
   if (scene.invincible) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.min(8, degats);
@@ -524,6 +526,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   if (typeof joueur.setTint === "function" && scene.time && scene.time.delayedCall) {
     joueur.setTint(0xff4444);
     scene.time.delayedCall(180, () => {
+      // Retire la teinte seulement si le joueur existe encore à la fin du délai.
       if (joueur.active) {
         joueur.clearTint();
       }
@@ -549,8 +552,8 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   }
 }
 
-// Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
 function verifierContactEnnemis(joueur, ennemis, temps, scene) {
+  // Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
   if (scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) {
     return false;
   }
@@ -568,8 +571,8 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
   return false;
 }
 
-// Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
 function mettreAJourProjectiles(scene, delta, temps) {
+  // Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
   if (scene.tempsFige || !scene.projectiles) {
     return false;
   }
