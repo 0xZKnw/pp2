@@ -31,23 +31,13 @@ const niveauxSansArmeGarantie = 10; // À ce compteur, une arme est proposée à
 
 function creerEtatGacha() {
   // Prépare les compteurs de pitié d'une nouvelle partie.
-  return {
-    niveauxSansArme: 0,
-    offresSansEpic: 0,
-  };
+  return { niveauxSansArme: 0, offresSansEpic: 0 };
 }
 
 function categorieDeCompetence(competence, origine) {
-  // Lit la catégorie déclarée dans la définition de la compétence : c'est elle qui fait foi,
-  // donc remplacer les capacités de test ne demande aucun changement ici.
-  // Repli temporaire par origine seulement si une définition oublie encore le champ categorie.
-  if (competence.categorie) {
-    return competence.categorie;
-  }
-  if (origine === "universelle") {
-    return "boostStat";
-  }
-  return "capaciteArme";
+  // Les anciennes cartes sans catégorie distinguaient seulement les bonus communs et ceux d’une arme.
+  if (competence.categorie) return competence.categorie;
+  return origine === "universelle" ? "boostStat" : "capaciteArme";
 }
 
 function estAuMaximum(competence, niveau) {
@@ -55,58 +45,31 @@ function estAuMaximum(competence, niveau) {
   return competence.niveauMax !== null && niveau >= competence.niveauMax;
 }
 
-function classificationGacha() {
-  // Liste chaque récompense existante avec sa catégorie, sa rareté et l'arme requise éventuelle.
-  const entrees = [];
-  if (typeof catalogueArmes !== "undefined") {
-    for (const arme of catalogueArmes) {
-      entrees.push({ id: arme.id, nom: arme.nom, categorie: "arme", rang: arme.rang, niveauMax: 1 });
-    }
-  }
-  for (const competence of catalogue) {
-    entrees.push({
-      nom: competence.nom, categorie: competence.categorie, rang: competence.rang,
-      niveauMax: competence.niveauMax, armeRequise: competence.arme,
-    });
-  }
-  return entrees;
-}
-
 function chanceArmePourcentage(etat) {
   // Calcule la chance en pourcentage de proposer une nouvelle arme à ce niveau.
   // Exemple : compteur 0 → 8 %, compteur 3 → 17 %, compteur 10 ou plus → garantie.
-  if (etat.niveauxSansArme >= niveauxSansArmeGarantie) {
-    return 100;
-  }
+  if (etat.niveauxSansArme >= niveauxSansArmeGarantie) return 100;
   const chance = chanceArmeBase + chanceArmeParNiveau * etat.niveauxSansArme;
   return Math.min(chance, chanceArmePlafond);
 }
 
 function noterNiveauGacha(etat, armeChoisie) {
   // Met à jour la pitié des armes après un niveau résolu : seulement le choix d'une arme la remet à zéro.
-  if (armeChoisie) {
-    etat.niveauxSansArme = 0;
-  } else {
-    etat.niveauxSansArme++;
-  }
+  etat.niveauxSansArme = armeChoisie ? 0 : etat.niveauxSansArme + 1;
 }
 
 function multiplicateurEpicGacha(etat) {
   // Adoucit la rareté après plusieurs offres sans épique ou mieux : leurs poids grossissent.
   // Exemple : 5 offres sans épique → × 1,5 ; plafond à × 3 à partir de 8 offres.
-  if (!etat || etat.offresSansEpic < 5) {
-    return 1;
-  }
+  if (!etat || etat.offresSansEpic < 5) return 1;
   return Math.min(1 + 0.5 * (etat.offresSansEpic - 4), 3);
 }
 
 function noterOffreGacha(etat, cartes) {
   // Met à jour la pitié de rareté après une offre : une carte épique ou mieux la remet à zéro.
-  if (!etat) {
-    return;
-  }
+  if (!etat) return;
   for (const carte of cartes) {
-    const rang = carte.rang !== undefined ? carte.rang : raretes.indexOf(carte.rarete);
+    const rang = carte.rang ?? raretes.indexOf(carte.rarete);
     if (rang >= 3) {
       etat.offresSansEpic = 0;
       return;
@@ -126,7 +89,7 @@ function poidsGachaCompetence(competence, origine, niveaux, etat) {
   if (competence.rang >= 3) {
     poids *= multiplicateurEpicGacha(etat);
   }
-  return { poids: poids, categorie: categorie };
+  return { poids, categorie };
 }
 
 function tirerIndicePondere(poids, hasard) {
@@ -147,9 +110,7 @@ function tirerIndicePondere(poids, hasard) {
 function tirerRangArmeDisponible(etat, inventaire, hasard = Math.random) {
   // Choisit la rareté d'une nouvelle arme parmi les rangs qui ont encore une arme libre.
   // Les chances des rangs épuisés sont redistribuées aux autres rangs, jamais perdues.
-  if (typeof catalogueArmes === "undefined") {
-    return null;
-  }
+  if (typeof catalogueArmes === "undefined") return null;
   // Un rang ne reçoit son poids qu’une fois, même si plusieurs armes sont encore disponibles.
   const poidsParRang = Array(chancesRaretesArme.length).fill(0);
   for (const arme of catalogueArmes) {

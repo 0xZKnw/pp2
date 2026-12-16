@@ -50,7 +50,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
 | Où sont les armes et leurs délais ? | [progression.js](js/armes/progression.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
-| Comment sont dessinées les armes ? | [sprites.js](js/sprites.js) fabrique les images à partir de grilles de lettres. [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
+| Comment sont dessinées les armes ? | Les [images PNG](assets/images/) sont chargées par `preload` dans [jeu.js](js/jeu.js). [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
 | Comment passe-t-on d’un cristal aux trois cartes ? | [experience.js](js/experience.js) → `gagnerExperience`, [competences.js](js/competences.js) → `tirerCompetences`, [gacha.js](js/gacha.js) pour les probabilités et [tirage.js](js/tirage.js) pour les rouleaux |
 | Où tester et régler un sort ? | [terminal.js](js/terminal.js) → `donnerObjet`, [actives.js](js/actives.js) pour les règles et [animations.js](js/animations.js) pour le dessin |
 | Où modifier la présentation ? | [style.css](css/style.css) pour les menus et les indicateurs, [histoire.css](css/histoire.css) pour la carte des époques |
@@ -75,9 +75,19 @@ Dans `update(temps, delta)`, **`this` désigne la scène en cours**. Quand on li
 3. **Faire avancer la partie.** `avancerApparitions` décide des renforts. `avancerActives` applique les sorts. Pendant le rembobinage, les positions viennent de l’historique et la suite du déplacement est ignorée.
 4. **Déplacer les personnages.** Les ennemis bougent avant le joueur. À 240 pixels par seconde, 100 ms donnent `240 × 100 / 1000 = 24` pixels. En partant de x = 100, on arrive à 124 sans obstacle. En diagonale, on divise chaque composante par la longueur de la direction, soit √2. On parcourt toujours 24 pixels au total.
 5. **Vérifier les dégâts.** Le jeu traite le boss, les contacts et les projectiles, puis actualise la vie. À zéro point de vie, `declencherMort` arrête le combat et prépare le bilan.
-6. **Terminer l’image.** Phaser déclenche `postupdate` après `update`. Les fonctions inscrites à cet événement utilisent les positions finales pour les coups, les cristaux et les animations. À la fermeture de la scène, `shutdown` retire ces fonctions pour éviter de les exécuter deux fois après une relance.
+6. **Terminer l’image.** Phaser déclenche `postupdate` après `update`. Une seule fonction, `terminerImage`, reçoit cet événement. Elle traite les attaques, redessine les sorts, ramasse les cristaux puis place les jambes, le corps et la lame. À la fermeture de la scène, `shutdown` retire cette fonction pour éviter de la lancer deux fois après une relance.
 
 **Exemple de dash.** Maj et D mémorisent la direction droite et une distance de 120 pixels. Après 50 ms à 1 pixel par milliseconde, il reste 70 pixels, même si on relâche D. Si l’image suivante dure 80 ms, `Math.min` limite le dernier pas à 70 pixels. La barre de recharge se remplit en quatre secondes sans bonus.
+
+### Suivre un effet du calcul au dessin
+
+Prenons **Éclair en chaîne**. En Normal, ouvrez la console avec C, tapez `/give éclair en chaîne`, validez et fermez avec Échap. Attendez d’avoir plusieurs ennemis proches puis appuyez sur la lettre indiquée dans la barre des capacités.
+
+1. Dans [actives.js](js/actives.js), `lancerActive` garde la direction de départ du joueur. `avancerEclair` cherche ensuite une première cible, de préférence devant lui.
+2. Chaque impact ajoute la cible à `sort.touches` pour éviter de la frapper deux fois. Il ajoute aussi ses coordonnées et la date prévue à `sort.points`. Le rebond suivant cherche un ennemi à moins de 320 pixels du dernier impact. Il peut y avoir jusqu’à six impacts, espacés de 145 ms.
+3. Dans [animations.js](js/animations.js), cherchez `"Éclair en chaîne"` dans `dessins`. Cette fonction relie les points et fait pâlir chaque segment selon son âge. Pour modifier la couleur, commencez ici. Pour changer le nombre de rebonds, ouvrez `avancerEclair`.
+
+Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du dossier `js` dessine les capacités actives. Celui de [js/armes](js/armes/animations.js) dessine les effets de l’équipement.
 
 ### Comment marche et court le personnage
 
@@ -87,11 +97,17 @@ Dans `update(temps, delta)`, **`this` désigne la scène en cours**. Quand on li
 
 À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
+### Où modifier le dessin d’une arme ?
+
+Le champ `id` dans [le catalogue](js/armes/progression.js) correspond au nom du PNG sans son extension. Avec `id: "katana"`, Phaser charge [katana.png](assets/images/katana.png). Le tirage, l’inventaire et le combat partagent cette image. Pour modifier un dessin, gardez sa taille et son fond transparent, puis rechargez la page.
+
+Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L’inventaire montre les deux gants. Dans [projectile.js](js/armes/projectile.js), `poings.add("gant", 0, 31, 0, 20, 19)` nomme une zone de 20 × 19 pixels à partir de la colonne 31 et de la ligne 0. Les deux mains utilisent cette même zone et bougent séparément.
+
 ### Comment fonctionne l’épée
 
 Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
-Un coup dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
+`animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, `toucherEnnemis` demande à Phaser de vérifier le passage de la lame tous les 5 degrés au maximum pour éviter de manquer une cible.
 
 [js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et son bras mécanique ont des images séparées.
 
@@ -141,13 +157,19 @@ Le boss suit une **machine à états**, une liste d’étapes dont une seule est
 
 Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois boules de vapeur suivent les lignes et le saut se termine dans le cercle annoncé. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
 
+À 600 points de vie sur 1 200, le boss entre en phase 2. Son cri repousse le joueur et bloque brièvement ses déplacements. De la fumée apparaît, les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
+
 ### Ramasser de l’expérience et monter de niveau
 
 L’épée inflige 30 points de dégâts. En Normal, les rats et les snipers laissent un cristal turquoise de 5 points d’expérience (XP). Le tank laisse [un cristal jaune](assets/images/cristal-jaune.png) de 10 XP. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
+Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
+
 Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramasser 80 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 50 nécessaires pour atteindre le niveau 4.
 
 ### Comment sont proposées les compétences
+
+Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Grande lame.
 
 À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
@@ -218,7 +240,7 @@ Avec trois compétences, les chances normales et les deux derniers rangs disponi
 
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
-- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. Après sa défaite, les ennemis ordinaires reviennent.
+- **Boss.** Lancez Boss (démo). Attendez la fin de l’arrivée, sortez du cercle du poing et vérifiez que le coup vous épargne. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que le boss crie puis attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 
 ### Avec les outils déjà disponibles
 

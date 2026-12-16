@@ -1,5 +1,5 @@
 const epoques = Array.from(document.querySelectorAll("#epoques button"));
-let niveau = 0;
+let niveau = 0; // Numéro du monument sélectionné, indépendant du niveau gagné en partie.
 
 function choisirEpoque(index) {
   // Passe de la dernière époque à la première et inversement.

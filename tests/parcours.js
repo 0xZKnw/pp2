@@ -434,6 +434,11 @@ async function verifierDemoBoss() {
   assert.ok(await lire('Object.values(partieTest.vague.restants).reduce((a, b) => a + b) === partieTest.vague.total'));
   await verifier('partieTest.boss.etat === "attaque"');
   assert.equal(await lire("partieTest.ennemis.length"), 1);
+  await verifier("Number.isFinite(partieTest.boss.attaque.directionX) && Number.isFinite(partieTest.boss.attaque.directionY)");
+  // À mi-vie, le cri interrompt le coup de poing avant la reprise du combat.
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
+  await verifier('partieTest.boss?.etat === "enrage" && partieTest.boss.phase2');
+  await verifier('partieTest.boss?.etat === "attaque" && partieTest.boss.phase2');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await verifier('partieTest.boss?.etat === "vaincu"');
   await verifier("partieTest.boss === null && partieTest.ennemis.length > 0");
@@ -473,6 +478,21 @@ async function verifierEnfer() {
   for (const [image, fin] of [["rat", 47], ["colosse", 15], ["tireur", 15], ["explosion-tank", 9]]) {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
   }
+  // Contrôle le décodage des PNG locaux et la découpe du gant, y compris après une relance.
+  const tailles = await lire(`[...catalogueArmes.map(arme => arme.id),
+    "balle", "balleRapide", "balleSniper", "missile", "roquette"].map(nom => {
+      // La texture de remplacement de Phaser ne doit pas masquer une image manquante.
+      if (!partieTest.textures.exists(nom)) return null;
+      const image = partieTest.textures.get(nom).getSourceImage();
+      return [nom, image.naturalWidth, image.naturalHeight];
+    })`);
+  for (const [nom, largeur, hauteur] of tailles) {
+    assert.ok(largeur > 0 && hauteur > 0, nom);
+  }
+  assert.deepEqual(await lire(`{
+    const gant = partieTest.textures.getFrame("poings", "gant");
+    [gant.cutX, gant.cutY, gant.cutWidth, gant.cutHeight];
+  }`), [31, 0, 20, 19]);
   const vuesRat = await lire(`(() => {
     // Change la direction sans déplacer le rat pour comparer les lignes à pose égale.
     const sprite = partieTest.add.image(0, 0, "rat", 0);
@@ -667,7 +687,7 @@ async function partie(nombre) {
   if (nombre === 1) {
 
     // Force 40 rats simultanés.
-    await lire(`viderEnnemisOrdinaires(partieTest);
+    await lire(`viderCombat(partieTest.ennemis);
       partieTest.vague = creerVague(1, () => 0);
       faireEntrerVague(partieTest);`);
     assert.equal(await lire("partieTest.ennemis.length"), 40);
@@ -959,7 +979,7 @@ async function verifierVagues() {
     const fin = await lire(`{
       const scene = partieTest;
       if (${numero} !== 2) {
-        viderEnnemisOrdinaires(scene);
+        viderCombat(scene.ennemis);
         commencerVague(scene, ${numero});
       }
       const tous = scene.ennemis.length === scene.vague.total && scene.prochainSpawnEnnemi === Infinity;
@@ -1191,11 +1211,12 @@ async function tester() {
   assert.deepEqual(erreurs, []);
 }
 
+// Le parcours complet rejoue les transitions des vagues sur trois écrans.
 const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, 90000);
+}, process.argv.includes("--complet") ? 150000 : 90000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

@@ -17,7 +17,7 @@ const entaillesFinales = [
 const combo = [entaillesSimples, entaillesSimples, entaillesFinales];
 
 function creerLame(scene) {
-  // Crée le corps, le bras mécanique et les entailles, puis les anime après les déplacements.
+  // Prépare les images que terminerImage positionne après la marche et le calcul de la posture.
   creerCorps(scene);
   scene.bras = scene.add.image(0, 0, "joueur-bras", 0).setScale(2);
   scene.entailles = [];
@@ -25,21 +25,6 @@ function creerLame(scene) {
     // Les trois dernières accompagnent la Lame jumelle, derrière le joueur.
     scene.entailles.push(scene.add.image(0, 0, "entaille", 0).setDepth(3).setVisible(false));
   }
-
-  function apresAnimation(temps, delta) {
-    // Attend que marche.js ait choisi l’animation des pas.
-    if (!scene.estMort) {
-      const posture = choisirPosture(scene, delta);
-      dessinerCorps(scene, posture);
-      tenirLame(scene, posture);
-      animerEntailles(scene);
-    }
-  }
-  scene.events.on("postupdate", apresAnimation);
-  scene.events.once("shutdown", () => {
-    // Évite d’animer la lame de la partie quittée.
-    scene.events.off("postupdate", apresAnimation);
-  });
 }
 
 function tenirLame(scene, posture) {

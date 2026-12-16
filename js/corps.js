@@ -96,6 +96,7 @@ function choisirPosture(scene, delta) {
 
 function decalageLigne(posture, ligne) {
   // La tête bouge d’un bloc, puis le décalage diminue jusqu’aux pieds, qui restent au sol.
+  // À la ligne 16, les 31 lignes restantes donnent un facteur de 1. À la ligne 47, il vaut 0.
   return Math.round(posture.teteX * Math.min(1, (47 - ligne) / 31));
 }
 

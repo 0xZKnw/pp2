@@ -37,9 +37,7 @@ function fermerIntro() {
 
 function toucheIntro(event) {
   // N’importe quelle touche lance l’intro. Entrée, Espace et Échap la passent.
-  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) {
-    return;
-  }
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.key === "Enter") {
     // Évite que la même pression active aussi le bouton sélectionné dans le menu.
     event.preventDefault();

@@ -536,387 +536,408 @@ function dessinerActives(scene) {
     eclat(x, y, -0.22, r * 1.65, 1, "#fff");
   }
 
-  // actives.js a déjà calculé les effets. Ici t mesure l’âge du sort en ms et a son angle en radians.
+  // actives.js calcule les effets. Ici x et y sont les coordonnées sur la grille, t l’âge en ms et a l’angle en radians.
   const etats = [];
   let vortexActif = false;
-  for (const sort of scene.sorts) {
-    const { x, y } = ecran(sort);
-    const t = sort.age;
-    const a = sort.angle;
-    crayon.save();
-    switch (sort.nom) {
-      case "Boule de feu":
-        if (!sort.impact) {
-          const taille = progression(t / 110);
-          lumiere(x, y, 43 + 4 * sin(t / 45), "#ff7b13");
-          sillage(x, y, a, t, min(64, t * 0.22), 11, feu);
-          disque(x, y + 13, 14, "#73234066", 0.27);
-          for (let i = 0; i < 24; i++) {
-            const k = (t / 400 + i * 0.618) % 1;
-            const d = min(58, t * 0.24) * k;
-            const l = sin(i * 31) * 12 * k;
-            bloc(x - d * cos(a) - l * sin(a), y - d * sin(a) + l * cos(a), feu[1 + i % 3], k < 0.63 ? 2 : 1);
-          }
-          flamme(x, y, a, t, 1.15 + taille * 0.55 + 0.06 * sin(t / 41));
-          arc(x, y, 15, "#fff7b2", a - 1.1 + 0.14 * sin(t / 54), 2.1);
-        } else {
-          const age = t - sort.impact;
-          souffle(x, y, age / 680, 46, feu);
-          crayon.globalAlpha = progression((3000 - age) / 300);
-          for (const cible of sort.touches) {
-            if (!cible.active) continue;
-            const p = ecran(cible);
-            lumiere(p.x, p.y, 13 + 7 * (1 - age % 500 / 500), "#ff5a0b");
-            braises(p.x, p.y, age, 7, 23, feu, 10);
-            flamme(p.x, p.y - 5, -Math.PI / 2, age + p.x, 0.62);
-          }
+  // Le nom de la carte choisit son dessin. Tous les effets partagent la même grille et les mêmes outils.
+  const dessins = {
+    "Boule de feu"(sort, x, y, t, a) {
+      // Avant l’impact, la flamme suit le projectile. Ensuite, les braises suivent les cibles encore vivantes.
+      if (!sort.impact) {
+        const taille = progression(t / 110);
+        lumiere(x, y, 43 + 4 * sin(t / 45), "#ff7b13");
+        sillage(x, y, a, t, min(64, t * 0.22), 11, feu);
+        disque(x, y + 13, 14, "#73234066", 0.27);
+        for (let i = 0; i < 24; i++) {
+          const k = (t / 400 + i * 0.618) % 1;
+          const d = min(58, t * 0.24) * k;
+          const l = sin(i * 31) * 12 * k;
+          bloc(x - d * cos(a) - l * sin(a), y - d * sin(a) + l * cos(a), feu[1 + i % 3], k < 0.63 ? 2 : 1);
         }
-        break;
-      case "Nova de glace": {
-        const d = 88 * progression(t / 320);
-        crayon.globalAlpha = min(1, (2100 - t) / 400);
-        onde(x, y, t, 600, 97, glace);
-        disque(x, y, d, "#345fed36");
-        for (let i = 0; i < 45; i++) {
-          const b = i * 2.4 + t / 3400;
-          const l = d * (0.3 + i % 12 * 0.06);
-          const phase = (i / 45 + t / 990) % 1;
-          const X = x + cos(b) * l;
-          const Y = y + sin(b) * l - 15 + phase * 25;
-          if (phase < 0.8) etoile(X, Y, round(2 * sin(phase * 3.9)), "#ccffff");
+        flamme(x, y, a, t, 1.15 + taille * 0.55 + 0.06 * sin(t / 41));
+        arc(x, y, 15, "#fff7b2", a - 1.1 + 0.14 * sin(t / 54), 2.1);
+      } else {
+        const age = t - sort.impact;
+        souffle(x, y, age / 680, 46, feu);
+        crayon.globalAlpha = progression((3000 - age) / 300);
+        for (const cible of sort.touches) {
+          if (!cible.active) continue;
+          const p = ecran(cible);
+          lumiere(p.x, p.y, 13 + 7 * (1 - age % 500 / 500), "#ff5a0b");
+          braises(p.x, p.y, age, 7, 23, feu, 10);
+          flamme(p.x, p.y - 5, -Math.PI / 2, age + p.x, 0.62);
         }
+      }
+    },
+
+    "Nova de glace"(sort, x, y, t, a) {
+      // Le cercle grandit autour du point de départ. Seuls les ennemis encore gelés portent des cristaux.
+      const d = 88 * progression(t / 320);
+      crayon.globalAlpha = min(1, (2100 - t) / 400);
+      onde(x, y, t, 600, 97, glace);
+      disque(x, y, d, "#345fed36");
+      for (let i = 0; i < 45; i++) {
+        const b = i * 2.4 + t / 3400;
+        const l = d * (0.3 + i % 12 * 0.06);
+        const phase = (i / 45 + t / 990) % 1;
+        const X = x + cos(b) * l;
+        const Y = y + sin(b) * l - 15 + phase * 25;
+        if (phase < 0.8) etoile(X, Y, round(2 * sin(phase * 3.9)), "#ccffff");
+      }
+      for (let i = 0; i < 12; i++) {
+        const b = i * tour / 12;
+        const l = d * (0.72 + 0.08 * (i % 4));
+        const X = x + l * cos(b);
+        const Y = y + l * sin(b);
+        ligne(x + cos(b) * 14, y + sin(b) * 14, X, Y, "#c0ffff80");
+        for (const sens of [-1, 1]) {
+          ligne(x + cos(b) * l * 0.58, y + sin(b) * l * 0.58, X - sens * sin(b) * 14, Y + sens * cos(b) * 14, "#acfaff99");
+        }
+        const h = progression((t - 95 - i % 3 * 61) / 180) * progression((1190 - t) / 420);
+        if (h > 0) {
+          lumiere(X, Y, 18 * h, "#58dbff");
+          cristal(X, Y, b + 1.15, h * 16, 5);
+          cristal(X, Y, b + 1.94, h * 18, 5);
+          cristal(X, Y, b + 1.57, h * (23 + i % 3 * 6), 7);
+          etoile(X, Y, 4, "#fff");
+        }
+      }
+      for (const ennemi of scene.ennemis) {
+        if (ennemi.gelFin <= scene.tempsSurvie || !ennemi.gelFin) continue;
+        const p = ecran(ennemi);
+        cristal(p.x - 3, p.y + 6, -0.45, 13, 4);
+        cristal(p.x + 2, p.y + 6, 0.23, 18, 6);
+        etoile(p.x + 5, p.y - 6, 3, "#fff");
+      }
+    },
+
+    "Éclair en chaîne"(sort, x, y, t, a) {
+      // Chaque segment relie deux impacts successifs et commence à pâlir à sa propre date.
+      for (let i = 0; i < sort.points.length; i++) {
+        const fin = ecran(sort.points[i]);
+        const age = t - sort.points[i].date;
+        if (age >= 580) continue;
+        const debut = ecran(sort.points[i - 1] || sort);
+        crayon.globalAlpha = min(1, (580 - age) / 320);
+        const k = progression(age / 68);
+        const tete = { x: debut.x + (fin.x - debut.x) * k, y: debut.y + (fin.y - debut.y) * k };
+        eclair(debut, tete, t, glace);
+        onde(fin.x, fin.y, age, 420, 22, glace);
+        if (age < 160) eclair({ x: fin.x - 26, y: -8 }, fin, t, glace);
+        for (let j = 0; j < 8; j++) {
+          const b = j * 2.4;
+          const r = min(21, age / 10);
+          eclat(fin.x + r * cos(b), fin.y + r * sin(b), b, r * 0.55, 1, j % 2 ? "#fff" : "#ffd23b");
+        }
+      }
+    },
+
+    "Tornade"(sort, x, y, t, a) {
+      // La hauteur et le rayon changent ensemble pour donner au tourbillon sa forme de cône.
+      crayon.globalAlpha = progression(t / 120) * progression((2600 - t) / 380);
+      lumiere(x, y - 10, 52, "#81ffdc");
+      for (let i = 0; i < 34; i++) {
+        const k = (t / 920 + i * 0.618) % 1;
+        const b = i * 5 + t / 144;
+        const r = 49 - 37 * k;
+        const X = x + r * cos(b);
+        const Y = y + 9 + r * sin(b) * 0.32 - k * k * 43;
+        eclat(X, Y, b + 1.6, 3, 1, i % 3 ? "#cdf557" : "#7f523e");
+      }
+      disque(x, y + 10, 30, "#21344766", 0.36);
+      for (let i = 0; i < 52; i++) {
+        const k = i / 52;
+        const X = x + 7 * sin(i / 10 + t / 160);
+        const Y = y + 12 - i;
+        const r = 5 + k * k * 36;
+        bloc(X - r, Y, "#175269ad", r * 2, 1);
+        for (let j = 0; j < 3; j++) {
+          const b = t / 71 - i * 0.31 + j * 2.09;
+          const couleur = ["#388da1", "#66e4cd", "#ddfff2"][j];
+          arc(X, Y, r, couleur, b, 1.74, 0.24);
+        }
+        if (i % 3 === 0) {
+          const b = t / 61 + i * 2.4;
+          const d = r + 8;
+          bloc(X + d * cos(b), Y + d * sin(b) * 0.25, i % 2 ? "#573246" : "#b5ed57", 3, 2);
+        }
+      }
+    },
+
+    "Vague de mammouths"(sort, x, y, t, a) {
+      // Décale les mammouths de part et d’autre du centre et oriente le troupeau dans le sens du déplacement.
+      crayon.globalAlpha = progression(t / 105) * progression((2100 - t) / 200);
+      for (let i = -1; i <= 1; i++) {
+        const avance = i === 0 ? 8 : -5;
+        mammouth(x - sin(a) * i * 36 + cos(a) * avance, y + cos(a) * i * 36 + sin(a) * avance, t + i * 86, cos(a) < 0 ? -1 : 1);
+      }
+    },
+
+    "Pluie de météorites"(sort, x, y, t, a) {
+      // La date de chaque impact permet de distinguer la chute de la météorite et son explosion.
+      for (const cible of sort.points) {
+        const p = ecran(cible);
+        const reste = cible.impact - t;
+        if (reste > 0) {
+          const chute = 1 - reste / 620;
+          const d = 230 * (1 - chute * chute);
+          lumiere(p.x, p.y, chute * 43, "#ff7830");
+          sillage(p.x + d / 2, p.y - d, 2.03, t, 70, 10, feu);
+          disque(p.x, p.y, 30, "#77203a55", 0.48);
+          for (let i = 0; i < 4; i++) arc(p.x, p.y, 32, "#ffe076", i * 1.57 + t / 230, 1.12, 0.48);
+          disque(p.x, p.y, 15 - reste / 48, "#30163999", 0.4);
+          meteore(p.x + d / 2, p.y - d, 2.03, 12, t);
+        } else souffle(p.x, p.y, -reste / 680, 39, feu);
+      }
+    },
+
+    "Berserker"(sort, x, y, t, a) {
+      // Les deux côtés de l’aura utilisent le même dessin retourné autour du joueur.
+      etats.push("Dégâts ×2   Cadence ×2   " + Math.ceil((5000 - t) / 1000) + " s");
+      crayon.globalAlpha = progression(t / 90) * progression((5000 - t) / 260);
+      onde(cx, cy + 10, t, 460, 54, feu);
+      // Les flammes montent de chaque côté des épaules et laissent le visage dégagé.
+      for (const sens of [-1, 1]) {
+        crayon.save();
+        crayon.translate(round(cx), round(cy));
+        crayon.scale(sens, 1);
+        lumiere(14, 4, 21, "#e92c12");
+        for (let i = 0; i < 11; i++) {
+          const p = (t / 370 + i * 0.38) % 1;
+          const X = 9 + i * 0.77 + p * p * 7;
+          const Y = 11 - p * (21 + i * 1.35);
+          const l = 4 * (1 - p) + 1;
+          ligne(X, Y + 5, X + p * 4, Y - l, "#b81d27", l);
+          ligne(X + 1, Y + 4, X + p * 4, Y, "#ff6220", l * 0.7);
+          if (p < 0.6) bloc(X + 1, Y + 3, "#ffeb67", 2, 5);
+        }
+        braises(17, 7, t, 6, 39, feu, 7);
+        crayon.restore();
+      }
+    },
+
+    "Égide"(sort, x, y, t, a) {
+      // Les deux moitiés de l’orbite ont des transparences différentes pour suggérer la profondeur.
+      crayon.globalAlpha = progression(t / 150) * progression((3000 - t) / 300);
+      onde(cx, cy + 14, t, 600, 55, or);
+      braises(cx, cy + 15, t, 26, 51, or, 14);
+      const r = 19 + 11 * progression(t / 270) + 2 * sin(t / 220);
+      disque(cx, cy, r, "#ffda5935");
+      arc(cx, cy, r, "#fff2ad");
+      for (let i = 0; i < 6; i++) {
+        const b = t / 550 + i * tour / 6;
+        const X = cx + cos(b) * r;
+        const Y = cy + sin(b) * r * 0.57;
+        const w = 3 + round(Math.abs(sin(b)) * 5);
+        crayon.save();
+        crayon.globalAlpha *= sin(b) < 0 ? 0.42 : 1;
+        lumiere(X, Y, 14, "#ffda45");
+        for (let j = -w; j <= w; j++) {
+          const h = 16 - 6 * Math.abs(j) / w;
+          bloc(X + j, Y - 8, "#733325", 1, h + 2);
+          bloc(X + j, Y - 7, "#ffbd27", 1, h);
+          if (Math.abs(j) < w - 1) bloc(X + j, Y - 5, j < 0 ? "#2866a7" : "#193878", 1, h - 4);
+        }
+        etoile(X, Y - 1, 3, "#fff4a8");
+        crayon.restore();
+      }
+      for (let i = 0; i < 4; i++) arc(cx, cy, r + 2, "#fff", i * 1.57 - t / 420, 0.9);
+    },
+
+    "Trou noir"(sort, x, y, t, a) {
+      // Le vortex attire les particules avant l’impact et laisse place à une onde après celui-ci.
+      vortexActif = true;
+      if (!sort.impact) {
+        const r = 23 * progression(t / 390) * progression((3000 - t) / 380);
+        vortex(x, y, t, r);
+        if (t > 2750) etoile(x, y, round((t - 2750) / 18), "#fff5ab");
+      } else {
+        const p = (t - sort.impact) / 800;
+        const d = 93 * (1 - (1 - p) ** 4);
+        crayon.globalAlpha = 1 - progression(p);
+        lumiere(x, y, 85 * (1 - p), "#ff7d24");
+        eclat(x, y, -0.19, 94 * (1 - p), 2, "#fff8cb");
+        for (let i = 0; i < 27; i++) {
+          const b = i * tour / 27;
+          arc(x, y, d, "#fff5a8", b + p, 0.21 - 0.13 * p);
+          arc(x, y, d - 2, "#ff6823", b + p, 0.14);
+          const r = d * (0.45 + i % 8 / 12);
+          eclat(x + cos(b) * r, y + sin(b) * r, b, 9 * (1 - p), 1, feu[i % 4]);
+        }
+      }
+    },
+
+    "Armée d’ombres"(sort, x, y, t, a) {
+      // Chaque double reprend la pose du joueur et oriente son équipement vers sa propre cible.
+      for (const ombre of sort.points) {
+        const p = ecran(ombre);
+        const angle = ombre.angle ?? 0;
+        const sens = cos(angle) < 0 ? -1 : 1;
+        crayon.globalAlpha = min(1, t / 220, (8000 - t) / 400);
+        const frappe = t - ombre.frappe;
+        const hauteur = 21 * (1 - progression((t - 360) / 540));
+        if (hauteur > 0) portail(p.x, p.y, hauteur, t, cosmos);
+        lumiere(p.x, p.y, 24, "#813acc");
+        braises(p.x, p.y + 14, t, 10, 32, cosmos, 12);
+        double(p.x, p.y, cosmos, t, sens);
+        const lame = !sort.arme.balle;
+        const arme = scene.armesActives.at(-1)?.image || scene.epee;
+        const cadre = arme.frame;
+        const direction = lame ? angle + 0.8 - ombre.attente / (sort.arme.delai || dureeCoup) * 1.6 : angle;
+        if (lame) {
+          for (let j = 0; j < 4; j++) arc(p.x, p.y, 32 - j, cosmos[4 - j], direction - 0.78, 0.78);
+        }
+        crayon.save();
+        crayon.translate(round(p.x), round(p.y));
+        crayon.rotate(direction);
+        crayon.scale(1, sens);
+        if (!lame && frappe < 105) {
+          lumiere(17, 0, 15, "#df56ff");
+          eclat(19, 0, 0, 9 * (1 - frappe / 105), 2, "#ffefff");
+        }
+        crayon.drawImage(cadre.source.image, cadre.cutX, cadre.cutY, cadre.cutWidth, cadre.cutHeight, 0, -4, lame ? 32 : 16, 8);
+        crayon.restore();
+      }
+    },
+
+    "Arrêt du temps"(sort, x, y, t, a) {
+      // Marque les ennemis visibles et entoure les projectiles figés pendant le décompte.
+      etats.push("Temps figé   " + Math.ceil((5000 - t) / 1000) + " s");
+      // L’onde reste à l’endroit du lancement pendant que le joueur s’éloigne.
+      onde(x, y, t, 550, Math.hypot(cx, cy), or);
+      crayon.globalAlpha = progression(t / 160) * progression((5000 - t) / 250);
+      bloc(0, 0, "#10274b66", largeur, hauteur);
+      for (const ennemi of scene.ennemis) {
+        const q = ecran(ennemi);
+        if (q.x < 0 || q.x > largeur || q.y < 0 || q.y > hauteur) continue;
+        pause(q.x, q.y - 6 - ennemi.sprite.displayHeight / 6);
+      }
+      for (const tir of scene.projectiles) {
+        const q = ecran(tir);
+        arc(q.x, q.y, 4, "#ffdf74");
+      }
+    },
+
+    "Apocalypse"(sort, x, y, t, a) {
+      // Le soleil grossit au-dessus du joueur avant que l’onde ne recouvre l’écran.
+      const r = min(43, cy / 2.98) * progression(t / 1850);
+      const Y = cy - 19 - r + 4 * sin(t / 290);
+      if (!sort.impact) {
+        crayon.globalAlpha = min(1, t / 600);
+        bloc(0, 0, "#500f35a1", largeur, hauteur);
+        for (let i = 0; i < 64; i++) {
+          const b = i * 2.4;
+          const d = r + 152 * ((i / 64 + 1 - t / 1150 % 1) % 1);
+          eclat(cx + cos(b) * d, Y + sin(b) * d, b, 5 + i % 6, 0, feu[1 + i % 4]);
+        }
+        soleil(cx, Y, r, t);
+        if (t > 1870) {
+          const k = (t - 1870) / 430;
+          eclat(cx, Y, 0, largeur * k, floor(k * 5), "#fff");
+          eclat(cx, Y, 1.57, hauteur * k, floor(k * 3), "#ffffaa");
+        }
+      } else {
+        const p = (t - sort.impact) / 1100;
+        onde(x, y, p, 1, largeur * 0.75, feu);
+        const d = Math.hypot(cx, cy) * (1 - (1 - p) ** 3);
+        crayon.globalAlpha = 1 - p;
+        disque(x, y - 45, d, "#ffc34388");
+        for (let i = 0; i < 60; i++) {
+          const b = i * 2.4;
+          const l = d * (0.72 + i % 7 * 0.06);
+          eclat(x + l * cos(b), y - 45 + l * sin(b), b, 42, 3, feu[1 + i % 4]);
+        }
+        souffle(x, y - 45, p, 115, feu);
+        braises(x, hauteur, t, cx, hauteur, feu, 120);
+      }
+    },
+
+    "Time Travel"(sort, x, y, t, a) {
+      // Le temps écoulé sépare le rembobinage, le déplacement des doubles, leur fusion et l’explosion.
+      const fin = (t - 6650) / 1050;
+      if (t < 1500) {
+        const duree = sort.passe.at(-1).date - sort.passe[0].date;
+        const retour = Math.round(duree * t / 1500 / 100) / 10;
+        etats.push(retour ? "Retour en arrière   −" + retour.toFixed(1).replace(".", ",") + " s" : "Retour en arrière");
+        crayon.globalAlpha = progression(t / 120) * progression((1500 - t) / 240);
+        bloc(0, 0, "#1c15427a", largeur, hauteur);
+        // La ligne s’efface à mesure que le joueur rejoint sa position passée.
+        let dernier = { x: cx, y: cy };
+        for (let i = sort.passe.length - 1; i >= 0; i--) {
+          const instant = sort.passe[i];
+          if (instant.date > sort.passe.at(-1).date - duree * t / 1500) continue;
+          const q = ecran(instant);
+          ligne(dernier.x, dernier.y + 12, q.x, q.y + 12, "#64eced");
+          if (i % 5 === 0) bloc(q.x - 1, q.y + 11, "#ceffff", 2);
+          dernier = q;
+        }
+        arc(dernier.x, dernier.y + 13, 13, "#80fff9", 0, tour, 0.39);
+        // Trois silhouettes suivent le chemin déjà remonté.
+        for (let i = 3; i > 0; i--) {
+          const q = ecran(trajetPasse(sort.passe, min(1, 1 - (t - i * 58) / 1500)));
+          crayon.save();
+          crayon.globalAlpha *= 0.68 - i * 0.15;
+          double(q.x, q.y, tempsNeon, t, joueur.flipX ? -1 : 1);
+          crayon.restore();
+        }
+        for (const decalage of [-8, 1]) {
+          const X = cx + decalage - 2 * sin(t / 84);
+          ligne(X + 6, cy - 30, X, cy - 25, "#8cffff", 2);
+          ligne(X, cy - 25, X + 6, cy - 20, "#8cffff", 2);
+        }
+        return;
+      }
+      if (fin >= 0) {
+        etats.push("Explosion temporelle");
+        const r = Math.sqrt(fin) * Math.hypot(cx, cy);
+        crayon.globalAlpha = 1 - progression(fin);
+        lumiere(x, y, 92 * (1 - fin), "#67ffff");
         for (let i = 0; i < 12; i++) {
           const b = i * tour / 12;
-          const l = d * (0.72 + 0.08 * (i % 4));
-          const X = x + l * cos(b);
-          const Y = y + l * sin(b);
-          ligne(x + cos(b) * 14, y + sin(b) * 14, X, Y, "#c0ffff80");
-          for (const sens of [-1, 1]) {
-            ligne(x + cos(b) * l * 0.58, y + sin(b) * l * 0.58, X - sens * sin(b) * 14, Y + sens * cos(b) * 14, "#acfaff99");
-          }
-          const h = progression((t - 95 - i % 3 * 61) / 180) * progression((1190 - t) / 420);
-          if (h > 0) {
-            lumiere(X, Y, 18 * h, "#58dbff");
-            cristal(X, Y, b + 1.15, h * 16, 5);
-            cristal(X, Y, b + 1.94, h * 18, 5);
-            cristal(X, Y, b + 1.57, h * (23 + i % 3 * 6), 7);
-            etoile(X, Y, 4, "#fff");
-          }
+          arc(x, y, r, "#bdffff", b, 0.5);
+          arc(x, y, r * 0.95, "#36ece9", b - 0.08, 0.37);
+          const d = r * (0.66 + (i % 3) * 0.16);
+          eclat(x + cos(b) * d, y + sin(b) * d, b, d * 0.23, 2, tempsNeon[1 + i % 2]);
+          eclat(x + cos(b) * d, y + sin(b) * d, b, d * 0.2, 0, "#ffffff");
         }
-        for (const ennemi of scene.ennemis) {
-          if (ennemi.gelFin <= scene.tempsSurvie || !ennemi.gelFin) continue;
-          const p = ecran(ennemi);
-          cristal(p.x - 3, p.y + 6, -0.45, 13, 4);
-          cristal(p.x + 2, p.y + 6, 0.23, 18, 6);
-          etoile(p.x + 5, p.y - 6, 3, "#fff");
-        }
-        break;
+        return;
       }
-      case "Éclair en chaîne":
-        for (let i = 0; i < sort.points.length; i++) {
-          const fin = ecran(sort.points[i]);
-          const age = t - sort.points[i].date;
-          if (age >= 580) continue;
-          const debut = ecran(sort.points[i - 1] || sort);
-          crayon.globalAlpha = min(1, (580 - age) / 320);
-          const k = progression(age / 68);
-          const tete = { x: debut.x + (fin.x - debut.x) * k, y: debut.y + (fin.y - debut.y) * k };
-          eclair(debut, tete, t, glace);
-          onde(fin.x, fin.y, age, 420, 22, glace);
-          if (age < 160) eclair({ x: fin.x - 26, y: -8 }, fin, t, glace);
-          for (let j = 0; j < 8; j++) {
-            const b = j * 2.4;
-            const r = min(21, age / 10);
-            eclat(fin.x + r * cos(b), fin.y + r * sin(b), b, r * 0.55, 1, j % 2 ? "#fff" : "#ffd23b");
-          }
+      const fusion = t >= 6000;
+      if (fusion) {
+        etats.push("Fusion des doubles");
+        const r = 65 * progression((6650 - t) / 650);
+        lumiere(cx, cy, 72 - r, "#2fecec");
+        for (let i = 0; i < 6; i++) arc(cx, cy, r, "#acffff", i * tour / 6 + t / 120, 0.74);
+      } else if (t < 2700 && sort.soin) etats.push("+" + sort.soin + " PV    6 doubles");
+      else etats.push("6 doubles    Invincible");
+      onde(cx, cy + 10, t - 1500, 480, 68, tempsNeon);
+      arc(cx, cy + 13, 14, "#9bffff", 0, tour, 0.36);
+      for (const ombre of sort.points) {
+        const q = ecran(ombre);
+        const cible = ombre.cible;
+        if (!fusion && cible && t - ombre.flash < 145) {
+          const impact = ecran(cible);
+          ligne(q.x, q.y, impact.x, impact.y, "#2876ac", 2);
+          ligne(q.x, q.y, impact.x, impact.y, "#96ffff");
+          etoile(impact.x, impact.y, 4, "#fff");
         }
-        break;
-      case "Tornade":
-        crayon.globalAlpha = progression(t / 120) * progression((2600 - t) / 380);
-        lumiere(x, y - 10, 52, "#81ffdc");
-        for (let i = 0; i < 34; i++) {
-          const k = (t / 920 + i * 0.618) % 1;
-          const b = i * 5 + t / 144;
-          const r = 49 - 37 * k;
-          const X = x + r * cos(b);
-          const Y = y + 9 + r * sin(b) * 0.32 - k * k * 43;
-          eclat(X, Y, b + 1.6, 3, 1, i % 3 ? "#cdf557" : "#7f523e");
-        }
-        disque(x, y + 10, 30, "#21344766", 0.36);
-        for (let i = 0; i < 52; i++) {
-          const k = i / 52;
-          const X = x + 7 * sin(i / 10 + t / 160);
-          const Y = y + 12 - i;
-          const r = 5 + k * k * 36;
-          bloc(X - r, Y, "#175269ad", r * 2, 1);
-          for (let j = 0; j < 3; j++) {
-            const b = t / 71 - i * 0.31 + j * 2.09;
-            const couleur = ["#388da1", "#66e4cd", "#ddfff2"][j];
-            arc(X, Y, r, couleur, b, 1.74, 0.24);
-          }
-          if (i % 3 === 0) {
-            const b = t / 61 + i * 2.4;
-            const d = r + 8;
-            bloc(X + d * cos(b), Y + d * sin(b) * 0.25, i % 2 ? "#573246" : "#b5ed57", 3, 2);
-          }
-        }
-        break;
-      case "Vague de mammouths":
-        crayon.globalAlpha = progression(t / 105) * progression((2100 - t) / 200);
-        for (let i = -1; i <= 1; i++) {
-          const avance = i === 0 ? 8 : -5;
-          mammouth(x - sin(a) * i * 36 + cos(a) * avance, y + cos(a) * i * 36 + sin(a) * avance, t + i * 86, cos(a) < 0 ? -1 : 1);
-        }
-        break;
-      case "Pluie de météorites":
-        for (const cible of sort.points) {
-          const p = ecran(cible);
-          const reste = cible.impact - t;
-          if (reste > 0) {
-            const chute = 1 - reste / 620;
-            const d = 230 * (1 - chute * chute);
-            lumiere(p.x, p.y, chute * 43, "#ff7830");
-            sillage(p.x + d / 2, p.y - d, 2.03, t, 70, 10, feu);
-            disque(p.x, p.y, 30, "#77203a55", 0.48);
-            for (let i = 0; i < 4; i++) arc(p.x, p.y, 32, "#ffe076", i * 1.57 + t / 230, 1.12, 0.48);
-            disque(p.x, p.y, 15 - reste / 48, "#30163999", 0.4);
-            meteore(p.x + d / 2, p.y - d, 2.03, 12, t);
-          } else souffle(p.x, p.y, -reste / 680, 39, feu);
-        }
-        break;
-      case "Berserker": {
-        etats.push("Dégâts ×2   Cadence ×2   " + Math.ceil((5000 - t) / 1000) + " s");
-        crayon.globalAlpha = progression(t / 90) * progression((5000 - t) / 260);
-        onde(cx, cy + 10, t, 460, 54, feu);
-        // Les flammes montent de chaque côté des épaules et laissent le visage dégagé.
-        for (const sens of [-1, 1]) {
-          crayon.save();
-          crayon.translate(round(cx), round(cy));
-          crayon.scale(sens, 1);
-          lumiere(14, 4, 21, "#e92c12");
-          for (let i = 0; i < 11; i++) {
-            const p = (t / 370 + i * 0.38) % 1;
-            const X = 9 + i * 0.77 + p * p * 7;
-            const Y = 11 - p * (21 + i * 1.35);
-            const l = 4 * (1 - p) + 1;
-            ligne(X, Y + 5, X + p * 4, Y - l, "#b81d27", l);
-            ligne(X + 1, Y + 4, X + p * 4, Y, "#ff6220", l * 0.7);
-            if (p < 0.6) bloc(X + 1, Y + 3, "#ffeb67", 2, 5);
-          }
-          braises(17, 7, t, 6, 39, feu, 7);
-          crayon.restore();
-        }
-        break;
+        crayon.save();
+        crayon.globalAlpha = progression((t - 1500) / 150) * progression((6530 - t) / 290);
+        if (fusion) ligne(q.x, q.y, cx, cy, "#97fffa");
+        const ouverture = 1 - progression((t - 1550) / 450);
+        if (ouverture > 0) portail(q.x, q.y, 19 * ouverture, t, tempsNeon);
+        double(q.x, q.y, tempsNeon, t, (cible?.x ?? joueur.x) < ombre.x ? -1 : 1);
+        arc(q.x, q.y + 14, 11, "#58f8ef", 0, tour, 0.35);
+        crayon.restore();
       }
-      case "Égide": {
-        crayon.globalAlpha = progression(t / 150) * progression((3000 - t) / 300);
-        onde(cx, cy + 14, t, 600, 55, or);
-        braises(cx, cy + 15, t, 26, 51, or, 14);
-        const r = 19 + 11 * progression(t / 270) + 2 * sin(t / 220);
-        disque(cx, cy, r, "#ffda5935");
-        arc(cx, cy, r, "#fff2ad");
-        for (let i = 0; i < 6; i++) {
-          const b = t / 550 + i * tour / 6;
-          const X = cx + cos(b) * r;
-          const Y = cy + sin(b) * r * 0.57;
-          const w = 3 + round(Math.abs(sin(b)) * 5);
-          crayon.save();
-          crayon.globalAlpha *= sin(b) < 0 ? 0.42 : 1;
-          lumiere(X, Y, 14, "#ffda45");
-          for (let j = -w; j <= w; j++) {
-            const h = 16 - 6 * Math.abs(j) / w;
-            bloc(X + j, Y - 8, "#733325", 1, h + 2);
-            bloc(X + j, Y - 7, "#ffbd27", 1, h);
-            if (Math.abs(j) < w - 1) bloc(X + j, Y - 5, j < 0 ? "#2866a7" : "#193878", 1, h - 4);
-          }
-          etoile(X, Y - 1, 3, "#fff4a8");
-          crayon.restore();
-        }
-        for (let i = 0; i < 4; i++) arc(cx, cy, r + 2, "#fff", i * 1.57 - t / 420, 0.9);
-        break;
-      }
-      case "Trou noir":
-        vortexActif = true;
-        if (!sort.impact) {
-          const r = 23 * progression(t / 390) * progression((3000 - t) / 380);
-          vortex(x, y, t, r);
-          if (t > 2750) etoile(x, y, round((t - 2750) / 18), "#fff5ab");
-        } else {
-          const p = (t - sort.impact) / 800;
-          const d = 93 * (1 - (1 - p) ** 4);
-          crayon.globalAlpha = 1 - progression(p);
-          lumiere(x, y, 85 * (1 - p), "#ff7d24");
-          eclat(x, y, -0.19, 94 * (1 - p), 2, "#fff8cb");
-          for (let i = 0; i < 27; i++) {
-            const b = i * tour / 27;
-            arc(x, y, d, "#fff5a8", b + p, 0.21 - 0.13 * p);
-            arc(x, y, d - 2, "#ff6823", b + p, 0.14);
-            const r = d * (0.45 + i % 8 / 12);
-            eclat(x + cos(b) * r, y + sin(b) * r, b, 9 * (1 - p), 1, feu[i % 4]);
-          }
-        }
-        break;
-      case "Armée d’ombres":
-        for (const ombre of sort.points) {
-          const p = ecran(ombre);
-          const angle = ombre.angle ?? 0;
-          const sens = cos(angle) < 0 ? -1 : 1;
-          crayon.globalAlpha = min(1, t / 220, (8000 - t) / 400);
-          const frappe = t - ombre.frappe;
-          const hauteur = 21 * (1 - progression((t - 360) / 540));
-          if (hauteur > 0) portail(p.x, p.y, hauteur, t, cosmos);
-          lumiere(p.x, p.y, 24, "#813acc");
-          braises(p.x, p.y + 14, t, 10, 32, cosmos, 12);
-          double(p.x, p.y, cosmos, t, sens);
-          const lame = !sort.arme.balle;
-          const arme = scene.armesActives.at(-1)?.image || scene.epee;
-          const cadre = arme.frame;
-          const direction = lame ? angle + 0.8 - ombre.attente / (sort.arme.delai || dureeCoup) * 1.6 : angle;
-          if (lame) {
-            for (let j = 0; j < 4; j++) arc(p.x, p.y, 32 - j, cosmos[4 - j], direction - 0.78, 0.78);
-          }
-          crayon.save();
-          crayon.translate(round(p.x), round(p.y));
-          crayon.rotate(direction);
-          crayon.scale(1, sens);
-          if (!lame && frappe < 105) {
-            lumiere(17, 0, 15, "#df56ff");
-            eclat(19, 0, 0, 9 * (1 - frappe / 105), 2, "#ffefff");
-          }
-          crayon.drawImage(cadre.source.image, cadre.cutX, cadre.cutY, cadre.cutWidth, cadre.cutHeight, 0, -4, lame ? 32 : 16, 8);
-          crayon.restore();
-        }
-        break;
-      case "Arrêt du temps": {
-        etats.push("Temps figé   " + Math.ceil((5000 - t) / 1000) + " s");
-        // L’onde reste à l’endroit du lancement pendant que le joueur s’éloigne.
-        onde(x, y, t, 550, Math.hypot(cx, cy), or);
-        crayon.globalAlpha = progression(t / 160) * progression((5000 - t) / 250);
-        bloc(0, 0, "#10274b66", largeur, hauteur);
-        for (const ennemi of scene.ennemis) {
-          const q = ecran(ennemi);
-          if (q.x < 0 || q.x > largeur || q.y < 0 || q.y > hauteur) continue;
-          pause(q.x, q.y - 6 - ennemi.sprite.displayHeight / 6);
-        }
-        for (const tir of scene.projectiles) {
-          const q = ecran(tir);
-          arc(q.x, q.y, 4, "#ffdf74");
-        }
-        break;
-      }
-      case "Apocalypse": {
-        const r = min(43, cy / 2.98) * progression(t / 1850);
-        const Y = cy - 19 - r + 4 * sin(t / 290);
-        if (!sort.impact) {
-          crayon.globalAlpha = min(1, t / 600);
-          bloc(0, 0, "#500f35a1", largeur, hauteur);
-          for (let i = 0; i < 64; i++) {
-            const b = i * 2.4;
-            const d = r + 152 * ((i / 64 + 1 - t / 1150 % 1) % 1);
-            eclat(cx + cos(b) * d, Y + sin(b) * d, b, 5 + i % 6, 0, feu[1 + i % 4]);
-          }
-          soleil(cx, Y, r, t);
-          if (t > 1870) {
-            const k = (t - 1870) / 430;
-            eclat(cx, Y, 0, largeur * k, floor(k * 5), "#fff");
-            eclat(cx, Y, 1.57, hauteur * k, floor(k * 3), "#ffffaa");
-          }
-        } else {
-          const p = (t - sort.impact) / 1100;
-          onde(x, y, p, 1, largeur * 0.75, feu);
-          const d = Math.hypot(cx, cy) * (1 - (1 - p) ** 3);
-          crayon.globalAlpha = 1 - p;
-          disque(x, y - 45, d, "#ffc34388");
-          for (let i = 0; i < 60; i++) {
-            const b = i * 2.4;
-            const l = d * (0.72 + i % 7 * 0.06);
-            eclat(x + l * cos(b), y - 45 + l * sin(b), b, 42, 3, feu[1 + i % 4]);
-          }
-          souffle(x, y - 45, p, 115, feu);
-          braises(x, hauteur, t, cx, hauteur, feu, 120);
-        }
-        break;
-      }
-      case "Time Travel": {
-        const fin = (t - 6650) / 1050;
-        if (t < 1500) {
-          const duree = sort.passe.at(-1).date - sort.passe[0].date;
-          const retour = Math.round(duree * t / 1500 / 100) / 10;
-          etats.push(retour ? "Retour en arrière   −" + retour.toFixed(1).replace(".", ",") + " s" : "Retour en arrière");
-          crayon.globalAlpha = progression(t / 120) * progression((1500 - t) / 240);
-          bloc(0, 0, "#1c15427a", largeur, hauteur);
-          // La ligne s’efface à mesure que le joueur rejoint sa position passée.
-          let dernier = { x: cx, y: cy };
-          for (let i = sort.passe.length - 1; i >= 0; i--) {
-            const instant = sort.passe[i];
-            if (instant.date > sort.passe.at(-1).date - duree * t / 1500) continue;
-            const q = ecran(instant);
-            ligne(dernier.x, dernier.y + 12, q.x, q.y + 12, "#64eced");
-            if (i % 5 === 0) bloc(q.x - 1, q.y + 11, "#ceffff", 2);
-            dernier = q;
-          }
-          arc(dernier.x, dernier.y + 13, 13, "#80fff9", 0, tour, 0.39);
-          // Trois silhouettes suivent le chemin déjà remonté.
-          for (let i = 3; i > 0; i--) {
-            const q = ecran(trajetPasse(sort.passe, min(1, 1 - (t - i * 58) / 1500)));
-            crayon.save();
-            crayon.globalAlpha *= 0.68 - i * 0.15;
-            double(q.x, q.y, tempsNeon, t, joueur.flipX ? -1 : 1);
-            crayon.restore();
-          }
-          for (const decalage of [-8, 1]) {
-            const X = cx + decalage - 2 * sin(t / 84);
-            ligne(X + 6, cy - 30, X, cy - 25, "#8cffff", 2);
-            ligne(X, cy - 25, X + 6, cy - 20, "#8cffff", 2);
-          }
-          break;
-        }
-        if (fin >= 0) {
-          etats.push("Explosion temporelle");
-          const r = Math.sqrt(fin) * Math.hypot(cx, cy);
-          crayon.globalAlpha = 1 - progression(fin);
-          lumiere(x, y, 92 * (1 - fin), "#67ffff");
-          for (let i = 0; i < 12; i++) {
-            const b = i * tour / 12;
-            arc(x, y, r, "#bdffff", b, 0.5);
-            arc(x, y, r * 0.95, "#36ece9", b - 0.08, 0.37);
-            const d = r * (0.66 + (i % 3) * 0.16);
-            eclat(x + cos(b) * d, y + sin(b) * d, b, d * 0.23, 2, tempsNeon[1 + i % 2]);
-            eclat(x + cos(b) * d, y + sin(b) * d, b, d * 0.2, 0, "#ffffff");
-          }
-          break;
-        }
-        const fusion = t >= 6000;
-        if (fusion) {
-          etats.push("Fusion des doubles");
-          const r = 65 * progression((6650 - t) / 650);
-          lumiere(cx, cy, 72 - r, "#2fecec");
-          for (let i = 0; i < 6; i++) arc(cx, cy, r, "#acffff", i * tour / 6 + t / 120, 0.74);
-        } else if (t < 2700 && sort.soin) etats.push("+" + sort.soin + " PV    6 doubles");
-        else etats.push("6 doubles    Invincible");
-        onde(cx, cy + 10, t - 1500, 480, 68, tempsNeon);
-        arc(cx, cy + 13, 14, "#9bffff", 0, tour, 0.36);
-        for (const ombre of sort.points) {
-          const q = ecran(ombre);
-          const cible = ombre.cible;
-          if (!fusion && cible && t - ombre.flash < 145) {
-            const impact = ecran(cible);
-            ligne(q.x, q.y, impact.x, impact.y, "#2876ac", 2);
-            ligne(q.x, q.y, impact.x, impact.y, "#96ffff");
-            etoile(impact.x, impact.y, 4, "#fff");
-          }
-          crayon.save();
-          crayon.globalAlpha = progression((t - 1500) / 150) * progression((6530 - t) / 290);
-          if (fusion) ligne(q.x, q.y, cx, cy, "#97fffa");
-          const ouverture = 1 - progression((t - 1550) / 450);
-          if (ouverture > 0) portail(q.x, q.y, 19 * ouverture, t, tempsNeon);
-          double(q.x, q.y, tempsNeon, t, (cible?.x ?? joueur.x) < ombre.x ? -1 : 1);
-          arc(q.x, q.y + 14, 11, "#58f8ef", 0, tour, 0.35);
-          crayon.restore();
-        }
-        break;
-      }
-    }
+    },
+  };
+
+  for (const sort of scene.sorts) {
+    const { x, y } = ecran(sort);
+    // Chaque sort retrouve une toile sans la rotation ni la transparence du précédent.
+    crayon.save();
+    dessins[sort.nom](sort, x, y, sort.age, sort.angle);
     crayon.restore();
   }
 

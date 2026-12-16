@@ -79,7 +79,7 @@ function aideTerminal() {
 }
 
 function preparerTerminal(scene) {
-  // Lie la console à cette partie en mode Infini uniquement.
+  // La scène installe ces raccourcis en Normal et dans la démo du boss.
   const terminal = document.getElementById("terminal");
   const champ = document.getElementById("commande");
   const retour = terminal.querySelector("output");
@@ -120,8 +120,8 @@ function preparerTerminal(scene) {
     // Change de vague sans offrir d’XP pour les ennemis retirés.
     event.preventDefault();
     if (scene.boss || !numero.checkValidity()) return;
-    viderEnnemisOrdinaires(scene);
-    viderProjectilesEnnemis(scene);
+    viderCombat(scene.ennemis);
+    viderCombat(scene.projectiles);
     scene.telegraphes.clear();
     const annonce = scene.children.getByName("annonce-vague");
     if (annonce) {

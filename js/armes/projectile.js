@@ -1,6 +1,8 @@
 function preparerArmes(scene) {
   // Repart avec l’épée seule à chaque nouvelle partie.
-  creerSpritesTir(scene);
+  // L’inventaire affiche les deux poings. Chaque main en jeu utilise le gant droit de la même image.
+  const poings = scene.textures.get("poings");
+  if (!poings.has("gant")) poings.add("gant", 0, 31, 0, 20, 19);
   scene.armesPossedees = [];
   scene.armesActives = [];
   scene.salvesMinigun = 0;
@@ -9,10 +11,7 @@ function preparerArmes(scene) {
 
   scene.obtenirArme = (arme) => {
     // Ajoute une seule fois l’icône et le délai indépendant de chaque objet.
-    if (scene.armesPossedees.includes(arme)) {
-      return;
-    }
-    const texture = arme.balle ? arme.id : textureMelee(scene, arme);
+    if (scene.armesPossedees.includes(arme)) return;
     // Décale les anciennes icônes d’une demi-case pour garder la barre centrée.
     for (const element of scene.inventaireArmes.list) {
       element.x -= 16;
@@ -20,7 +19,7 @@ function preparerArmes(scene) {
     const x = scene.armesPossedees.length * 16;
     const couleur = parseInt(raretes[arme.rang].couleur.slice(1), 16);
     const fond = scene.add.rectangle(x, 0, 29, 26, 0x211d51).setStrokeStyle(2, couleur);
-    const icone = scene.add.image(x, 0, texture);
+    const icone = scene.add.image(x, 0, arme.id);
     icone.setScale(24 / icone.width);
     scene.inventaireArmes.add([fond, icone]);
     scene.armesPossedees.push(arme);
@@ -28,12 +27,12 @@ function preparerArmes(scene) {
 
     // L’épée de départ conserve son animation et ses compétences dans epee.js.
     if (arme !== epeeMetal) {
-      const image = scene.add.image(0, 0, texture).setDepth(2).setVisible(false);
+      const image = scene.add.image(0, 0, arme.id).setDepth(2).setVisible(false);
       image.setOrigin(arme.balle ? 0.13 : 6.5 / image.width, 0.5);
       const objet = { arme, image, attente: 0 };
       if (arme.id === "poings") {
         image.setFrame("gant").setOrigin(.5, .5);
-        objet.garde = scene.add.image(0, 0, texture, "gant").setDepth(2).setVisible(false);
+        objet.garde = scene.add.image(0, 0, arme.id, "gant").setDepth(2).setVisible(false);
       }
       scene.armesActives.push(objet);
     }
@@ -43,9 +42,7 @@ function preparerArmes(scene) {
 
 function animerArmes(scene, delta) {
   // Les objets supplémentaires visent ensemble, mais chacun garde sa cadence.
-  if (scene.armesActives.length === 0) {
-    return;
-  }
+  if (scene.armesActives.length === 0) return;
   if (scene.rage) delta *= 2;
   const angle = directionEnnemiProche(scene, scene.joueur);
   for (const objet of scene.armesActives) {
@@ -84,7 +81,6 @@ function animerArmes(scene, delta) {
 
 function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
-  const joueur = origine;
   if (arme === rpg) {
     const tir = scene.add.image(origine.x, origine.y, arme.balle);
     // La gueule suit le point de contact et reste à l’endroit quand on vise à gauche.
@@ -95,6 +91,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     lancerTir(scene, tir, angle, arme.rayon);
     return;
   }
+  // Chaque ombre compte ses propres salves sans avancer le compteur du joueur.
   const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;
   const pistoletActif = arme === pistolet;
@@ -109,14 +106,14 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
 
   function tirer(direction) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
-    const balle = scene.add.image(joueur.x, joueur.y, arme.balle).setRotation(direction);
+    const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(direction);
     balle.degats = degats * puissance;
     let rayon = arme.rayon;
     if (pistoletActif) {
       balle.jugement = bonus.Jugement;
       balle.lointain = bonus["Tir lointain"];
-      balle.departX = joueur.x;
-      balle.departY = joueur.y;
+      balle.departX = origine.x;
+      balle.departY = origine.y;
       balle.lourde = bonus["Balle lourde"];
       balle.ricochet = bonus.Ricochet;
     } else {
