@@ -18,6 +18,7 @@ const bestiaire = [
   { ...tireur, epoque: "moderne", porteeInfini: 800 },
   { ...tireur, epoque: "moderne", image: "drone", volant: true, attaque: "rafale", vitesse: 130, porteeTir: 560, charge: 650, degats: 5, couleur: 0xff6945 },
   { ...rapide, epoque: "moderne", image: "pigeon", volant: true, vitesse: 152 },
+  { ...lent, epoque: "moderne", image: "fantassin", danger: 4, infini: { pvMax: 80, degats: 12 }, attaque: "couteau", taille: 22, dureeImage: 45, vitesse: 88 },
   { ...colosse, epoque: "moderne", image: "policier", vitesse: 72, taille: 26, porteeTir: 0, melee: { debut: 16, dureePose: 65 } },
   { ...colosse, epoque: "moderne", porteeInfini: 660 },
   { ...rapide, epoque: "industrie", degats: 6 },

@@ -64,7 +64,7 @@ function preload() {
   this.load.spritesheet("entaille-ecarlate", "assets/images/entaille-ecarlate.png", { frameWidth: 124, frameHeight: 214 });
   this.load.spritesheet("lame-titanesque", "assets/images/lame-titanesque.png", { frameWidth: 264, frameHeight: 60 });
   for (const type of bestiaire) {
-    if (type.image !== "rat" && type.image !== "colosse" && type.image !== "tireur") {
+    if (!["rat", "colosse", "tireur", "fantassin"].includes(type.image)) {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
       const largeur = grandFormat || type.image === "gobelin" ? 80 : 48;
       this.load.spritesheet(type.image, "assets/images/" + type.image + ".png", { frameWidth: largeur, frameHeight: grandFormat ? 72 : 44 });
@@ -73,6 +73,7 @@ function preload() {
   this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
   this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
+  this.load.spritesheet("fantassin", "assets/images/fantassin.png", { frameWidth: 64, frameHeight: 36 });
   for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
     this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
   }

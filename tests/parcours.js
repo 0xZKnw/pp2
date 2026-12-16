@@ -737,7 +737,7 @@ async function verifierEnfer() {
     const texture = partieTest.textures.get(type.image);
     const mort = partieTest.anims.get("mort-" + type.image);
     let debutMort = 16;
-    if (type.charge || type.melee || type.image === "gobelin") debutMort = 32;
+    if (type.charge || type.melee || type.attaque === "couteau") debutMort = 32;
     if (type.image === "rat" || type.melee?.debut === 32) debutMort = 48;
     if (type.tunnel) debutMort = 56;
     return texture.key === type.image && texture.has(debutMort - 1)
