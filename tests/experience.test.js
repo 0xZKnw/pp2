@@ -119,10 +119,28 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
       };
     },
   };
+  let finAnimation;
+  let detruit = false;
+  cible.espece = { image: "tireur" };
+  cible.sprite = {
+    once(evenement, action) {
+      // Simule la fin de l’animation Phaser à la demande du test.
+      assert.equal(evenement, "animationcomplete");
+      finAnimation = action;
+    },
+    play(cle) {
+      // Vérifie que le tireur reçoit bien sa propre animation.
+      assert.equal(cle, "mort-tireur");
+    },
+  };
+  cible.destroy = () => {
+    // Mémorise le retrait du dessin.
+    detruit = true;
+  };
   const cibles = [];
   scene.tweens = {
     add(animation) {
-      // Le flottement vise le cristal, puis l’éclat de disparition vise l’ennemi éliminé.
+      // Seul le cristal utilise une interpolation pour flotter.
       cibles.push(animation.targets);
     },
   };
@@ -136,7 +154,10 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   assert.equal(blesser(cible, 30, scene), false);
   assert.equal(scene.cristaux.length, 1);
   assert.equal(scene.cristaux[0].points, 10);
-  assert.deepEqual(cibles, [scene.cristaux[0], cible]);
+  assert.deepEqual(cibles, [scene.cristaux[0]]);
+  assert.equal(detruit, false);
+  finAnimation();
+  assert.equal(detruit, true);
   assert.equal(scene.ennemis.length, 0);
 });
 

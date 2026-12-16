@@ -9,7 +9,49 @@ const typesEnnemis = [
   { nom: "Tireur", danger: 5, image: "tireur", echelle: 1.5, dureeImage: 45, taille: 22, vitesse: 60, pvMax: 70, pvEnfer: 40, degats: 15, porteeTir: 320 },
 ];
 
-// Les chances sont en pourcentage. Le reste revient aux rats.
+const [colosse, rat, tireur] = typesEnnemis;
+const rapide = { ...rat, allure: "rapide", degats: 5 };
+const lent = { ...rat, allure: "lente", dureeImage: 55, degats: 4 };
+const bestiaire = [
+  { ...tireur, epoque: "moderne" },
+  { ...tireur, epoque: "moderne", image: "drone", volant: true, attaque: "rafale", vitesse: 130, porteeTir: 380, charge: 650, degats: 5, couleur: 0xff6945 },
+  { ...rapide, epoque: "moderne", image: "pigeon", volant: true, vitesse: 152 },
+  { ...colosse, epoque: "moderne", image: "policier", vitesse: 72, taille: 26, porteeTir: 0, melee: { debut: 16, dureePose: 65 } },
+  { ...colosse, epoque: "moderne" },
+  { ...rapide, epoque: "industrie", degats: 6 },
+  { ...lent, epoque: "industrie", image: "automate", vitesse: 82 },
+  { ...rapide, epoque: "industrie", image: "araignee", vitesse: 160 },
+  { ...rapide, epoque: "industrie", image: "vesper", volant: true, vitesse: 178 },
+  { ...lent, epoque: "industrie", image: "mineur", tunnel: true, vitesse: 92, melee: { debut: 16, dureePose: 55 } },
+  { ...rat, epoque: "moyen-age", image: "mimique", attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
+  { ...tireur, epoque: "moyen-age", image: "spectre", volant: true, attaque: "eventail", salve: 3, orbe: 0, couleur: 0x54ffdf, charge: 850, degats: 10 },
+  { ...lent, epoque: "moyen-age", image: "gobelin", attaque: "couteau", vitesse: 118 },
+  { ...colosse, epoque: "moyen-age", image: "chevalier", attaque: "taille", echelle: 1.75, vitesse: 83, porteeTir: 82, charge: 620, degats: 18 },
+  { ...tireur, epoque: "moyen-age", image: "archer", attaque: "fleche", vitesse: 82, porteeTir: 340, charge: 800, salve: 1, couleur: 0xffda73 },
+  { ...rat, epoque: "antiquite", image: "scarabee", attaque: "sprint", vitesse: 145 },
+  { ...tireur, epoque: "antiquite", image: "anubis", attaque: "couronne", salve: 8, orbe: 1, couleur: 0xffc33e, charge: 1100, porteeTir: 210, degats: 12 },
+  { ...lent, epoque: "antiquite", image: "momie", vitesse: 58 },
+  { ...rapide, epoque: "antiquite", image: "scorpion", vitesse: 146 },
+  { ...lent, epoque: "antiquite", image: "cobra", vitesse: 101 },
+  { ...rat, epoque: "prehistoire", image: "smilodon", attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
+  { ...colosse, epoque: "prehistoire", image: "mammouth", attaque: "seisme", porteeTir: 110, charge: 950, vol: 600 },
+  { ...lent, epoque: "prehistoire", image: "dodo", vitesse: 88 },
+  { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 320, charge: 900, salve: 1, couleur: 0xffc882 },
+  { ...lent, epoque: "prehistoire", image: "cromagnon", vitesse: 125, melee: { debut: 16, dureePose: 50 } },
+  { ...rat, epoque: "jurassique", image: "raptor", attaque: "flanc", vitesse: 190 },
+  { ...tireur, epoque: "jurassique", image: "dilopho", attaque: "eventail", salve: 5, orbe: 2, couleur: 0xd5ff47, charge: 1000, porteeTir: 245, degats: 9 },
+  { ...colosse, epoque: "jurassique", image: "triceratops", attaque: "charge", taille: 30, vitesse: 72, porteeTir: 280, charge: 900, dureeRuee: 420, melee: { debut: 32, dureePose: 60 } },
+  { ...rapide, epoque: "jurassique", image: "ptero", volant: true, vitesse: 168 },
+  { ...rapide, epoque: "jurassique", image: "compso", vitesse: 198 },
+];
+
+function choisirEspece(role, hasard = Math.random()) {
+  // Garde les proportions de la vague, puis choisit une espèce du rôle tiré.
+  const candidats = bestiaire.filter(type => type.nom === role.nom);
+  return candidats[Math.floor(hasard * candidats.length)];
+}
+
+// Les chances sont en pourcentage. Le reste revient aux ennemis de contact.
 const paliersEnnemis = [
   { seconde: 0, sniper: 33, tank: 5 },
   { seconde: 30, sniper: 35, tank: 7 },
@@ -39,7 +81,7 @@ function tirerEnnemiEnfer(tempsSurvie, hasard = Math.random()) {
 }
 
 function tirerEnnemi(chanceTank, chanceSniper, hasard = Math.random()) {
-  // Les deux premières plages du tirage donnent un tank ou un sniper, le reste un rat.
+  // Les deux premières plages du tirage donnent un tank ou un sniper, le reste un ennemi de contact.
   const [tank, rat, sniper] = typesEnnemis;
   const tirage = hasard * 100;
   if (tirage < chanceTank) return tank;
@@ -69,6 +111,7 @@ function avancerEnfer(scene, delta) {
   const gain = bonusPvEnfer(scene.tempsEnfer) - avant;
   if (gain > 0) {
     for (const ennemi of scene.ennemis) {
+      if (ennemi.espece?.allure) continue;
       ennemi.pvMax += gain;
       ennemi.pv += gain;
     }
@@ -154,12 +197,14 @@ function faireEntrerVague(scene, hasard = Math.random) {
     places.pop();
     const x = joueur.x + place.x * pas + Math.round((2 * hasard() - 1) * decalage);
     const y = joueur.y + place.y * pas + Math.round((2 * hasard() - 1) * decalage);
-    creerEnnemi(scene, tirerEnnemiInfini(scene.vague), x, y);
+    const role = tirerEnnemiInfini(scene.vague);
+    creerEnnemi(scene, choisirEspece(role), x, y);
   }
 }
 
 function statsInfini(type, numero) {
-  // Les bonus partent des valeurs de base pour éviter une hausse exponentielle.
+  // Les statistiques restent identiques du premier au dernier ennemi de la vague.
+  if (type.allure) return { pvMax: type.pvMax, degats: type.degats };
   const vaguesFinies = numero - 1;
   const bonusPv = (type.nom === "Standard" ? 8 : 6) * vaguesFinies;
   const bonusDegats = 1.5 * vaguesFinies;
@@ -172,7 +217,7 @@ function statsInfini(type, numero) {
 function ajouterEnnemiEnfer(scene) {
   // Conserve les apparitions progressives autour du joueur en Enfer.
   if (scene.ennemis.length >= 180) return;
-  const type = tirerEnnemiEnfer(scene.tempsSurvie);
+  const type = choisirEspece(tirerEnnemiEnfer(scene.tempsSurvie));
   for (let essai = 0; essai < 50; essai++) {
     const angle = Math.random() * 2 * Math.PI;
     const distance = 450 + Math.random() * 250;
@@ -186,23 +231,27 @@ function ajouterEnnemiEnfer(scene) {
 }
 
 function creerEnnemi(scene, type, x, y) {
+  // Crée une espèce précise sans dépendre du tirage ni du numéro de vague.
   // Le dessin peut déborder sans agrandir la zone de collision.
   const ennemi = scene.add.rectangle(x, y, type.taille, type.taille).setVisible(false);
-  ennemi.sprite = scene.add.image(x, y, type.image, 0).setScale(type.echelle);
+  ennemi.sprite = scene.add.sprite(x, y, type.image, 0).setScale(type.echelle);
   ennemi.dureeImage = type.dureeImage;
-  ennemi.pose = scene.ennemis.length % 16;
+  ennemi.decalage = scene.ennemis.length % 16;
+  ennemi.pose = ennemi.decalage;
+  ennemi.hauteur = 0;
   ennemi.once("destroy", () => {
     // Retire aussi le dessin si la partie se termine pendant une animation.
+    if (ennemi.galerie) effacerGalerie(ennemi);
     ennemi.sprite.destroy();
   });
   ennemi.typeNom = type.nom;
   ennemi.vitesse = type.vitesse;
   if (scene.enfer) {
-    ennemi.pvMax = type.pvEnfer + bonusPvEnfer(scene.tempsEnfer);
+    ennemi.pvMax = type.pvEnfer + (type.allure ? 0 : bonusPvEnfer(scene.tempsEnfer));
     ennemi.degats = type.degats;
   } else {
-    scene.vague.restants[type.nom]--;
-    const stats = statsInfini(type, scene.vague.numero);
+    if (scene.vague?.restants) scene.vague.restants[type.nom]--;
+    const stats = statsInfini(type, scene.vague?.numero || 1);
     ennemi.pvMax = stats.pvMax;
     ennemi.degats = stats.degats;
   }
@@ -210,33 +259,97 @@ function creerEnnemi(scene, type, x, y) {
   ennemi.porteeTir = type.porteeTir || 0;
   ennemi.viseeRestante = 0;
   ennemi.prochainTir = 0;
+  ennemi.espece = type;
   scene.ennemis.push(ennemi);
+  return ennemi;
 }
 
-function animerEnnemis(ennemis, joueur) {
-  // Les pattes et les chenilles suivent la distance parcourue entre deux images.
+function progressionSaut(ennemi) {
+  // Le mammouth se tasse pendant la préparation, puis passe les 600 dernières millisecondes en l’air.
+  const vol = ennemi.espece?.vol;
+  if (!vol || ennemi.viseeRestante <= 0 || ennemi.viseeRestante >= vol) return 0;
+  return 1 - ennemi.viseeRestante / vol;
+}
+
+function poseEnnemi(ennemi, distance, delta) {
+  // Les ailes battent même sur place. Les pieds avancent au rythme du terrain.
+  const type = ennemi.espece;
+  if (ennemi.galerie) {
+    const duree = ennemi.galerie.duree;
+    if (duree < 320) return 32 + Math.floor(duree / 40);
+    if (duree < 1140) return 48 + Math.floor((duree - 320) / 45) % 8;
+    return 40 + Math.floor((duree - 1140) / 40);
+  }
+  if (ennemi.tempsMelee > 0) {
+    return type.melee.debut + Math.floor(ennemi.tempsMelee / type.melee.dureePose);
+  }
+  if (type?.volant) {
+    ennemi.pose = (ennemi.pose + delta / 42) % 16;
+  } else if (distance > 0 && ennemi.vitesse > 0) {
+    const pas = Math.min(ennemi.vitesse * ennemi.dureeImage / 1000, 3.2);
+    ennemi.pose = (ennemi.pose + distance / pas) % 16;
+  }
+  if (type?.charge && ennemi.viseeRestante > 0) {
+    const saut = progressionSaut(ennemi);
+    if (saut > 0) return 24 + Math.min(7, Math.floor(8 * saut));
+    const preparation = type.charge - (type.vol || 0);
+    const progression = (type.charge - ennemi.viseeRestante) / preparation;
+    return 16 + Math.min(7, Math.floor(8 * progression));
+  }
+  if (ennemi.ruee > 0) {
+    return 32 - Math.ceil(8 * ennemi.ruee / type.dureeRuee);
+  }
+  if (ennemi.animationTir > 0) {
+    return 32 - Math.ceil(ennemi.animationTir / 30);
+  }
+  return Math.floor(ennemi.pose);
+}
+
+function animerEnnemis(ennemis, joueur, delta = 0) {
+  // Sépare la hauteur du dessin de la position au sol utilisée par les collisions.
   for (const ennemi of ennemis) {
     const sprite = ennemi.sprite;
-    if (!sprite || ennemi.estBoss) continue;
-    const distance = Math.hypot(ennemi.x - sprite.x, ennemi.y - sprite.y);
-    if (joueur.scene?.tempsFige && distance === 0) continue;
-    const pixelsParPose = ennemi.vitesse * ennemi.dureeImage / 1000;
-    if (pixelsParPose > 0) {
-      ennemi.pose = (ennemi.pose + distance / pixelsParPose) % 16;
-    }
-    let image = Math.floor(ennemi.pose);
+    if (!sprite || ennemi.estBoss || joueur.scene?.tempsFige || ennemi.gelFin > joueur.scene?.tempsSurvie) continue;
+    const pasX = ennemi.x - sprite.x;
+    const pasY = ennemi.y - (sprite.y + (ennemi.hauteur || 0));
+    let image = poseEnnemi(ennemi, Math.hypot(pasX, pasY), delta);
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
-    sprite.flipX = ennemi.viseeRestante > 0 ? ennemi.cibleX < ennemi.x : dx < 0;
-    if (ennemi.typeNom === "Rapide" && Math.abs(dy) > Math.abs(dx)) {
+    if (ennemi.galerie || ennemi.tempsMelee > 0 || ennemi.viseeRestante > 0 || ennemi.ruee > 0 || ennemi.animationTir > 0) {
+      sprite.flipX = ennemi.cibleX < ennemi.x;
+    } else {
+      sprite.flipX = Math.abs(pasX) > 0.01 && !ennemi.reculRestant ? pasX < 0 : dx < 0;
+    }
+    if (sprite.texture.key === "rat" && Math.abs(dy) > Math.abs(dx)) {
       // La première ligne montre le profil, la deuxième la face et la troisième le dos.
       image += dy > 0 ? 16 : 32;
       sprite.flipX = false;
     }
-    sprite.setPosition(ennemi.x, ennemi.y);
-    if (sprite.frame.name !== image) {
-      sprite.setFrame(image);
+    const saut = progressionSaut(ennemi);
+    if (ennemi.espece?.vol) sprite.setDepth(saut > 0 ? 2 : 0);
+    ennemi.hauteur = 4 * 88 * saut * (1 - saut);
+    if (ennemi.ruee > 0 && ennemi.espece.attaque === "bond") {
+      ennemi.hauteur = 28 * Math.sin(Math.PI * ennemi.ruee / ennemi.espece.dureeRuee);
     }
+    if (ennemi.espece?.attaque === "couteau") {
+      // Le bras se replie à l’approche et se détend au contact, sans avancer le rectangle.
+      const ecart = Math.max(Math.abs(dx) - ecartMinimum(joueur, ennemi, "x"),
+        Math.abs(dy) - ecartMinimum(joueur, ennemi, "y"));
+      if (ennemi.frappe > 0) {
+        image = 32 - Math.ceil(ennemi.frappe / 35);
+      } else if (ecart < 32) {
+        image = ecart < 4 ? 24 : 16 + Math.floor((32 - ecart) / 4);
+      }
+      sprite.angle = (ennemi.frappe > 0 || ecart < 32) ? Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI * (sprite.flipX ? -1 : 1) : 0;
+    } else if (ennemi.frappe > 0) {
+      const elan = Math.sin(Math.PI * ennemi.frappe / 210);
+      sprite.angle = (sprite.flipX ? -1 : 1) * 18 * elan;
+      ennemi.hauteur += 7 * elan;
+    } else {
+      sprite.angle = 0;
+    }
+    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur);
+    if (sprite.frame.name !== image) sprite.setFrame(image);
   }
 }
 
@@ -259,7 +372,7 @@ function multiplicateurJoueur(scene) {
 function blesserEnnemi(ennemi, degats, scene) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
-  if (index === -1) return false;
+  if (index === -1 || ennemi.sousTerre) return false;
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
@@ -278,6 +391,7 @@ function blesserEnnemi(ennemi, degats, scene) {
   if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
   if (ennemi.pv > 0) return false;
 
+  if (ennemi.galerie) effacerGalerie(ennemi);
   scene.ennemis.splice(index, 1);
   scene.totalEliminations++;
   if (scene.vague) {
@@ -295,22 +409,19 @@ function blesserEnnemi(ennemi, degats, scene) {
       dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
     }
   }
-  // « Standard » est le nom du colosse dans typesEnnemis.
+  // Le rôle « Standard » regroupe les ennemis lourds.
   deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard");
   if (ennemi.sprite) {
-    ennemi.sprite.setTint(0xffcd56);
-  }
-  scene.tweens.add({
-    targets: ennemi.sprite || ennemi,
-    angle: 45,
-    scale: 0,
-    alpha: 0,
-    duration: 140,
-    onComplete: () => {
-      // Retire l’ennemi de l’affichage une fois l’éclat terminé.
+    const sprite = ennemi.sprite;
+    sprite.angle = 0;
+    sprite.once("animationcomplete", () => {
+      // La cible a déjà quitté le combat, seul son dessin attend la dernière pose.
       ennemi.destroy();
-    },
-  });
+    });
+    sprite.play("mort-" + ennemi.espece.image);
+  } else {
+    ennemi.destroy?.();
+  }
   return true;
 }
 
@@ -338,7 +449,7 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
   const sens = Math.sign(pas);
   let position = carre[axe] + pas;
   for (const voisin of personnages) {
-    if (voisin === carre) continue;
+    if (voisin === carre || voisin.sousTerre) continue;
     // Un boss en plein saut passe au-dessus du joueur sans le bloquer.
     if (voisin.estBoss && !voisin.solide) continue;
 
@@ -382,8 +493,10 @@ function tirerProjectile(scene, ennemi) {
     projectile.cibleY = ennemi.cibleY;
     projectile.vitesse = 240;
   } else {
-    projectile = scene.add.image(ennemi.x, ennemi.y, "balleSniper").setScale(1.2).setDepth(3);
-    const vitesse = 273;
+    const rafale = ennemi.espece?.attaque === "rafale";
+    const image = rafale ? "balleRapide" : "balleSniper";
+    projectile = scene.add.image(ennemi.x, ennemi.y, image).setScale(rafale ? 2 : 1.2).setDepth(3);
+    const vitesse = rafale ? 360 : 273;
     projectile.vx = (dx / distance) * vitesse;
     projectile.vy = (dy / distance) * vitesse;
   }
@@ -461,17 +574,275 @@ function viserJoueur(scene, ennemi, joueur, distance, delta, temps = 0) {
     return true;
   }
   if (distance > ennemi.porteeTir) return false;
-  // En Normal, le tireur avance jusqu’à entrer dans le champ de la caméra.
-  if (scene.vague) {
-    const camera = scene.cameras.main;
-    if (Math.abs(joueur.x - ennemi.x) >= camera.width / 2 || Math.abs(joueur.y - ennemi.y) >= camera.height / 2) return false;
-  }
   if (temps >= ennemi.prochainTir) {
     ennemi.viseeRestante = tank ? chargeTank : 700;
     ennemi.cibleX = joueur.x;
     ennemi.cibleY = joueur.y;
     ennemi.prochainTir = temps + (tank ? 4200 : 2800);
   }
+  return true;
+}
+
+function angleSalve(ennemi, index) {
+  // Le dessin et les projectiles partagent le même angle pour chaque trajectoire.
+  const type = ennemi.espece;
+  const direction = Math.atan2(ennemi.cibleY - ennemi.y, ennemi.cibleX - ennemi.x);
+  if (type.attaque === "couronne") return direction + index * Math.PI * 2 / type.salve;
+  return direction + (index - (type.salve - 1) / 2) * 0.26;
+}
+
+function dessinerSalve(dessin, ennemi) {
+  // Prolonge chaque trait jusqu’à la portée réelle du projectile.
+  const portee = ennemi.porteeTir + 145;
+  for (let i = 0; i < ennemi.espece.salve; i++) {
+    const angle = angleSalve(ennemi, i);
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    dessin.lineBetween(ennemi.x + 22 * dx, ennemi.y + 22 * dy,
+      ennemi.x + portee * dx, ennemi.y + portee * dy);
+  }
+}
+
+function lancerSalve(scene, ennemi) {
+  // Lance les projectiles dans les directions annoncées.
+  const type = ennemi.espece;
+  for (let i = 0; i < type.salve; i++) {
+    const angle = angleSalve(ennemi, i);
+    let tir;
+    let vitesse = 205;
+    if (type.attaque === "fleche") {
+      tir = scene.add.image(ennemi.x, ennemi.y, "fleche-archer").setDepth(3);
+      tir.setRotation(angle);
+      vitesse = 310;
+    } else if (type.attaque === "pierre") {
+      tir = scene.add.image(ennemi.x, ennemi.y, "caillou").setDepth(3);
+      vitesse = 230;
+    } else {
+      tir = scene.add.image(ennemi.x, ennemi.y, "orbe", type.orbe).setDepth(3);
+    }
+    tir.vx = vitesse * Math.cos(angle);
+    tir.vy = vitesse * Math.sin(angle);
+    tir.degats = ennemi.degats;
+    tir.distanceParcourue = 0;
+    if (type.attaque === "fleche" || type.attaque === "pierre") {
+      // Compte la distance jusqu’aux mains dans la portée et ne dépasse pas une cible proche.
+      const distance = Math.hypot(ennemi.cibleX - ennemi.x, ennemi.cibleY - ennemi.y);
+      const depart = Math.min(distance, type.attaque === "fleche" ? 34 : 29);
+      tir.x += depart * Math.cos(angle);
+      tir.y += depart * Math.sin(angle);
+      tir.distanceParcourue = depart;
+    }
+    tir.portee = type.porteeTir + 145;
+    scene.projectiles.push(tir);
+  }
+}
+
+function impactMammouth(scene, ennemi) {
+  // Les éclats de terre atteignent le bord du cercle annoncé à la réception.
+  const impact = scene.add.sprite(ennemi.x, ennemi.y, "impact-mammouth", 0);
+  impact.setDepth(3).setScale(2 * ennemi.porteeTir / impact.width);
+  impact.once("animationcomplete", () => {
+    // Libère le dessin après le dernier éclat.
+    impact.destroy();
+  });
+  impact.play("impact-mammouth");
+}
+
+function avancerRafale(scene, ennemi, delta) {
+  // Les cinq tirs suivent la ligne annoncée, même si le joueur s’est écarté.
+  ennemi.delaiBalle -= delta;
+  while (ennemi.ballesRestantes > 0 && ennemi.delaiBalle <= 0) {
+    tirerProjectile(scene, ennemi);
+    ennemi.animationTir = 240;
+    ennemi.ballesRestantes--;
+    ennemi.delaiBalle += 125;
+  }
+}
+
+function animerCoup(scene, ennemi, x, y, nom) {
+  // Oriente l’effet vers la cible et laisse Phaser le retirer après les huit poses.
+  const coup = scene.add.sprite(x, y, nom, 0);
+  coup.setDepth(3).setScale(1.5);
+  coup.setRotation(Math.atan2(y - ennemi.y, x - ennemi.x));
+  coup.once("animationcomplete", () => {
+    // Libère le dessin à la fin du coup.
+    coup.destroy();
+  });
+  coup.play(nom);
+}
+
+function preparerAttaque(scene, ennemi, joueur, distance, delta, temps) {
+  // Durant la préparation, la cible reste fixe. Après une esquive, le monstre continue tout droit.
+  const type = ennemi.espece;
+  const seisme = type.attaque === "seisme";
+  const chevalier = type.attaque === "taille";
+  const rafale = type.attaque === "rafale";
+  if (ennemi.ballesRestantes > 0) {
+    avancerRafale(scene, ennemi, delta);
+    return true;
+  }
+  if (ennemi.viseeRestante <= 0) {
+    if (distance > type.porteeTir || (type.melee && distance < 85)) return false;
+    if (temps < ennemi.prochainTir) return rafale || Boolean(type.salve);
+    ennemi.cibleX = joueur.x;
+    ennemi.cibleY = joueur.y;
+    ennemi.viseeRestante = type.charge;
+    ennemi.prochainTir = temps + (type.salve || seisme || rafale ? 3600 : 2400);
+  }
+  const reste = delta - ennemi.viseeRestante;
+  ennemi.viseeRestante = Math.max(0, -reste);
+  const progression = 1 - ennemi.viseeRestante / type.charge;
+  const dessin = scene.telegraphes;
+  dessin.lineStyle(2, type.couleur || 0xffb52e, 0.85);
+  if (type.salve) {
+    dessinerSalve(dessin, ennemi);
+  } else if (seisme) {
+    const saut = progressionSaut(ennemi);
+    dessin.fillStyle(0x291937, 0.45);
+    dessin.fillEllipse(ennemi.x, ennemi.y + 24, 76 - 32 * Math.sin(saut * Math.PI), 16);
+    dessin.fillStyle(0xff7624, 0.16);
+    dessin.fillCircle(ennemi.x, ennemi.y, type.porteeTir);
+    dessin.strokeCircle(ennemi.x, ennemi.y, type.porteeTir);
+    dessin.strokeCircle(ennemi.x, ennemi.y, progression * type.porteeTir);
+  } else if (!chevalier) {
+    if (type.attaque === "charge") {
+      dessin.lineStyle(ennemi.displayWidth, 0xff5726, 0.2);
+      dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
+      dessin.lineStyle(3, 0xffcf65, 0.95);
+    }
+    dessin.lineBetween(ennemi.x, ennemi.y, ennemi.cibleX, ennemi.cibleY);
+    dessin.strokeCircle(ennemi.cibleX, ennemi.cibleY, 18 - 12 * progression);
+  }
+  if (ennemi.viseeRestante > 0) return true;
+  if (rafale) {
+    ennemi.ballesRestantes = 5;
+    ennemi.delaiBalle = 0;
+    avancerRafale(scene, ennemi, reste);
+  } else if (type.salve) {
+    lancerSalve(scene, ennemi);
+    ennemi.animationTir = 240;
+  } else if (chevalier) {
+    ennemi.animationTir = 240;
+    animerCoup(scene, ennemi, ennemi.cibleX, ennemi.cibleY, "coup-chevalier");
+    const ecart = Math.hypot(joueur.x - ennemi.cibleX, joueur.y - ennemi.cibleY);
+    if (ecart <= 42 && temps >= joueur.prochainDegat) {
+      infligerDegatsJoueur(joueur, ennemi.degats, ennemi.x, ennemi.y, temps, scene);
+    }
+  } else if (seisme) {
+    impactMammouth(scene, ennemi);
+    if (distance <= type.porteeTir && temps >= joueur.prochainDegat) {
+      infligerDegatsJoueur(joueur, ennemi.degats, ennemi.x, ennemi.y, temps, scene);
+    }
+  } else {
+    ennemi.ruee = type.dureeRuee;
+  }
+  return true;
+}
+
+function avancerRuee(ennemi, delta, personnages, ralenti, dessin) {
+  // Limite la course au point visé et conserve les collisions avec la horde.
+  const duree = Math.min(ennemi.ruee, ralenti ? delta / 2 : delta);
+  const fraction = duree / ennemi.ruee;
+  ennemi.ruee -= duree;
+  const dx = (ennemi.cibleX - ennemi.x) * fraction;
+  const dy = (ennemi.cibleY - ennemi.y) * fraction;
+  deplacerCarre(ennemi, dx, dy, personnages);
+  if (ennemi.espece.attaque !== "charge") return;
+  const distance = Math.hypot(dx, dy);
+  if (distance === 0) return;
+  const sensX = dx / distance;
+  const sensY = dy / distance;
+  dessin.lineStyle(3, 0xffe6a3, 0.8);
+  for (let i = -1; i <= 1; i++) {
+    const x = ennemi.x - 18 * sensX - i * 12 * sensY;
+    const y = ennemi.y - 18 * sensY + i * 12 * sensX;
+    const longueur = i === 0 ? 46 : 28;
+    dessin.lineBetween(x, y, x - longueur * sensX, y - longueur * sensY);
+  }
+}
+
+function effacerGalerie(ennemi) {
+  // Retire aussi les mottes si le mineur meurt au milieu de sa sortie.
+  for (const motte of ennemi.galerie.mottes) motte.destroy();
+  ennemi.galerie = null;
+}
+
+function dessinerGalerie(scene, ennemi) {
+  // Espace les mottes selon le trajet parcouru, même si la cadence des images varie.
+  const galerie = ennemi.galerie;
+  let distance = Math.hypot(ennemi.x - galerie.x, ennemi.y - galerie.y);
+  while (distance >= 13) {
+    galerie.x += 13 * (ennemi.x - galerie.x) / distance;
+    galerie.y += 13 * (ennemi.y - galerie.y) / distance;
+    const i = galerie.mottes.length;
+    const x = galerie.x + Math.round(4 * Math.sin(i * 5));
+    const y = galerie.y + 22 + Math.round(4 * Math.cos(i * 4));
+    const motte = scene.add.image(x, y, "terre-mineur", i % 8);
+    motte.setScale(1 + (i * 3 % 5) / 10);
+    motte.setDepth(-1);
+    galerie.mottes.push(motte);
+    distance -= 13;
+  }
+  for (let i = 0; i < galerie.mottes.length; i++) {
+    const age = galerie.duree - 800 - 380 * i / galerie.mottes.length;
+    galerie.mottes[i].setAlpha(1 - Math.min(1, Math.max(0, age / 280)));
+  }
+}
+
+function avancerTunnel(ennemi, joueur, distance, delta, temps, scene) {
+  // Suit le joueur sous terre puis fixe le point de sortie 200 ms avant de remonter.
+  if (!ennemi.galerie) {
+    if (distance < 85 || distance > 280 || temps < ennemi.prochainTunnel) return false;
+    ennemi.galerie = { x: ennemi.x, y: ennemi.y, duree: 0, mottes: [] };
+    ennemi.prochainTunnel = temps + 4000;
+  }
+  const galerie = ennemi.galerie;
+  if (galerie.duree < 940) {
+    const dx = joueur.x - ennemi.x;
+    const dy = joueur.y - ennemi.y;
+    const rapport = Math.max(Math.abs(dx) / ecartMinimum(joueur, ennemi, "x"),
+      Math.abs(dy) / ecartMinimum(joueur, ennemi, "y"));
+    if (rapport > 0) {
+      ennemi.cibleX = joueur.x - dx / rapport;
+      ennemi.cibleY = joueur.y - dy / rapport;
+    }
+  }
+  const debut = Math.max(320, galerie.duree);
+  galerie.duree += delta;
+  if (debut < 1140 && galerie.duree > debut) {
+    const part = (Math.min(1140, galerie.duree) - debut) / (1140 - debut);
+    ennemi.x += (ennemi.cibleX - ennemi.x) * part;
+    ennemi.y += (ennemi.cibleY - ennemi.y) * part;
+  }
+  ennemi.sousTerre = galerie.duree >= 320 && galerie.duree < 1140;
+  if (galerie.duree >= 1460) effacerGalerie(ennemi);
+  else dessinerGalerie(scene, ennemi);
+  return true;
+}
+
+function avancerMelee(ennemi, joueur, delta, temps, scene) {
+  // Les neuf premières poses annoncent le coup. À la dixième, le joueur peut déjà être hors de portée.
+  const dureePose = ennemi.espece.melee.dureePose;
+  const dx = joueur.x - ennemi.x;
+  const dy = joueur.y - ennemi.y;
+  const proche = Math.abs(dx) <= ecartMinimum(joueur, ennemi, "x") + 10
+    && Math.abs(dy) <= ecartMinimum(joueur, ennemi, "y") + 10;
+  const avant = ennemi.tempsMelee || 0;
+  if (avant === 0) {
+    if (!proche) return false;
+    ennemi.cibleX = joueur.x;
+    ennemi.cibleY = joueur.y;
+  }
+  const apres = avant + delta;
+  const impact = 9 * dureePose;
+  const devant = dx * (ennemi.cibleX - ennemi.x) + dy * (ennemi.cibleY - ennemi.y) >= 0;
+  if (avant < impact && apres >= impact && proche && devant && temps >= joueur.prochainDegat) {
+    if (ennemi.espece.image === "policier") {
+      animerCoup(scene, ennemi, joueur.x, joueur.y, "coup-bouclier");
+    }
+    infligerDegatsJoueur(joueur, ennemi.degats, ennemi.x, ennemi.y, temps, scene);
+  }
+  ennemi.tempsMelee = apres >= 16 * dureePose ? 0 : apres;
   return true;
 }
 
@@ -482,8 +853,11 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   }
 
   for (const ennemi of ennemis) {
+    ennemi.enCourse = ennemi.ruee > 0;
     // Le boss gère lui-même ses déplacements et ignore gel, arrêt et recul.
     if (ennemi.estBoss || ennemi.gelFin > scene?.tempsSurvie) continue;
+    if (ennemi.animationTir > 0) ennemi.animationTir -= delta;
+    if (ennemi.frappe > 0) ennemi.frappe -= delta;
     const gele = ennemi.givreRestant > 0;
     if (gele) ennemi.givreRestant -= delta;
     if (ennemi.arretRestant > 0) {
@@ -501,13 +875,36 @@ function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
     const dy = joueur.y - ennemi.y;
     const distance = Math.hypot(dx, dy);
 
-    if (ennemi.porteeTir > 0 && scene?.projectiles && viserJoueur(scene, ennemi, joueur, distance, delta, temps)) continue;
+    const ralenti = gele || scene?.competences?.Chronos;
+    if (ennemi.ruee > 0) {
+      avancerRuee(ennemi, delta, personnages, ralenti, scene.telegraphes);
+      continue;
+    }
+    if (ennemi.espece?.tunnel && !ennemi.tempsMelee && avancerTunnel(ennemi, joueur, distance, ralenti ? delta / 2 : delta, temps, scene)) continue;
+    if (ennemi.espece?.melee && ennemi.viseeRestante <= 0 && avancerMelee(ennemi, joueur, delta, temps, scene)) continue;
+    // Une visée ou une rafale en cours se termine même si le joueur sort du champ.
+    const camera = scene?.vague && scene.cameras?.main;
+    const visible = !camera || (Math.abs(dx) < camera.width / 2 && Math.abs(dy) < camera.height / 2);
+    if (ennemi.porteeTir > 0 && scene?.projectiles && (visible || ennemi.viseeRestante > 0 || ennemi.ballesRestantes > 0)) {
+      if (ennemi.espece?.charge) {
+        if (preparerAttaque(scene, ennemi, joueur, distance, delta, temps)) continue;
+      } else if (viserJoueur(scene, ennemi, joueur, distance, delta, temps)) continue;
+    }
 
     if (distance > 0) {
-      let vitesse = ennemi.vitesse || 75;
+      let vitesse = ennemi.vitesse ?? 75;
       if (gele) vitesse /= 2;
       if (scene?.competences?.Chronos) vitesse /= 2;
+      const attaque = ennemi.espece?.attaque;
+      const phase = (scene?.tempsSurvie || 0) / 180 + ennemi.decalage;
+      if (attaque === "sprint") vitesse *= Math.sin(phase) > 0.5 ? 1.7 : 0.7;
       const pas = Math.min((vitesse * delta) / 1000, distance);
+      if (distance > 75 && attaque === "flanc") {
+        const virage = ennemi.decalage % 2 ? 0.72 : -0.72;
+        const angle = Math.atan2(dy, dx) + virage;
+        deplacerCarre(ennemi, Math.cos(angle) * pas, Math.sin(angle) * pas, personnages);
+        continue;
+      }
       deplacerCarre(ennemi, (dx / distance) * pas, (dy / distance) * pas, personnages);
     }
   }
@@ -519,7 +916,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
   let y = 0;
   for (const ennemi of ennemis) {
     // Le déplacement forcé a déjà été traité dans deplacerEnnemis, et le boss ne repousse pas au contact.
-    if (ennemi.estBoss || ennemi.gelFin > joueur.scene?.tempsSurvie || ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
+    if (ennemi.sousTerre || ennemi.estBoss || progressionSaut(ennemi) > 0 || ennemi.gelFin > joueur.scene?.tempsSurvie || ennemi.reculRestant > 0 || ennemi.arretRestant > 0) continue;
 
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;
@@ -587,10 +984,18 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
 
   for (const ennemi of ennemis) {
     // Le boss ne blesse pas au simple contact : seules ses attaques annoncées comptent.
-    if (ennemi.estBoss || ennemi.gelFin > scene?.tempsSurvie) continue;
+    if (ennemi.estBoss || ennemi.espece?.attaque === "taille" || progressionSaut(ennemi) > 0 || ennemi.gelFin > scene?.tempsSurvie) continue;
+    if (ennemi.espece?.melee && !ennemi.enCourse) continue;
     const margeX = Math.abs(joueur.x - ennemi.x) - ecartMinimum(joueur, ennemi, "x");
     const margeY = Math.abs(joueur.y - ennemi.y) - ecartMinimum(joueur, ennemi, "y");
     if (margeX <= 1 && margeY <= 1) {
+      if (ennemi.espece?.allure || ennemi.espece?.attaque === "flanc" || ennemi.espece?.attaque === "sprint") {
+        ennemi.frappe = 210;
+        if (ennemi.espece.attaque === "couteau") {
+          ennemi.frappe = 245;
+          ennemi.sprite.setFrame(25);
+        }
+      }
       infligerDegatsJoueur(joueur, ennemi.degats || 10, ennemi.x, ennemi.y, temps, scene);
       return true;
     }
