@@ -10,14 +10,16 @@ function preparerExperience(scene) {
 function deposerCristal(scene, x, y, jaune = false, elite = false) {
   // Laisse un cristal bleu, ou un jaune qui vaut le double, à la place de l’ennemi éliminé.
   const image = jaune ? "cristal-jaune" : "cristal";
-  const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
   let valeur = 10;
   if (scene.vague) {
     // Toutes les cinq vagues, un boss ou un mini-boss remplace les renforts ordinaires.
     valeur = scene.vague.numero < 25 ? 2 : 1;
     if (elite) valeur = 5;
   }
-  cristal.points = jaune ? valeur * 2 : valeur;
+  const points = jaune ? valeur * 2 : valeur;
+  if (regrouperCristal(scene.cristaux, x, y, image, points)) return;
+  const cristal = scene.add.image(x, y, image).setScale(2).setDepth(3);
+  cristal.points = points;
   cristal.attire = false;
   cristal.flottement = scene.tweens.add({
     targets: cristal,

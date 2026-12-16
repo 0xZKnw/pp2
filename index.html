@@ -6,13 +6,16 @@
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/inventaire.css">
+  <link rel="stylesheet" href="css/armes.css">
   <link rel="stylesheet" href="css/histoire.css">
+  <link rel="stylesheet" href="css/arsenal.css">
   <!-- defer conserve cet ordre après la lecture du HTML. jeu.js démarre Phaser en dernier. -->
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
   <script defer src="js/gacha.js"></script>
   <script defer src="js/tirage.js"></script>
   <script defer src="js/competences.js"></script>
   <script defer src="js/inventaire.js"></script>
+  <script defer src="js/opti.js"></script>
   <script defer src="js/actives.js"></script>
   <script defer src="js/animations.js"></script>
   <script defer src="js/ennemis.js"></script>
@@ -28,12 +31,15 @@
   <script defer src="js/armes/pistolet.js"></script>
   <script defer src="js/armes/mitraillette.js"></script>
   <script defer src="js/armes/rpg.js"></script>
+  <script defer src="js/armes/catalogue.js"></script>
+  <script defer src="js/armes/interface.js"></script>
   <script defer src="js/armes/progression.js"></script>
   <script defer src="js/armes/animations.js"></script>
   <script defer src="js/armes/projectile.js"></script>
   <script defer src="js/portail.js"></script>
   <script defer src="js/menu.js"></script>
   <script defer src="js/histoire.js"></script>
+  <script defer src="js/arsenal.js"></script>
   <script defer src="js/intro.js"></script>
   <script defer src="js/terminal.js"></script>
   <script defer src="js/cartes.js"></script>
@@ -99,6 +105,12 @@
               M2 6V10H6V9H8V7H6V6Z M18 6H14V7H12V9H14V10H18Z"/>
           </svg>
           Infini
+        </button>
+        <button id="ouvrir-arsenal">
+          <svg aria-hidden="true" viewBox="0 0 20 16">
+            <path d="M9 0H11V1H12V11H15V13H11V16H9V13H5V11H8V1H9Z"/>
+          </svg>
+          Arsenal
         </button>
         <button id="ouvrir-parametres">
           <svg aria-hidden="true" viewBox="0 0 20 16">
@@ -173,6 +185,16 @@
         </p>
         <button id="retour">← Retour</button>
         <p id="aide-histoire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</p>
+      </section>
+
+      <section id="arsenal" aria-labelledby="titre-arsenal" hidden>
+        <h2 id="titre-arsenal">Arsenal</h2>
+        <nav id="familles-arsenal" aria-label="Familles d’armes"></nav>
+        <ul id="legende-arsenal" aria-label="Raretés des armes"></ul>
+        <div id="arbres-armes"></div>
+        <section id="detail-arsenal" aria-live="polite"></section>
+        <p id="navigation-arsenal"><kbd>← →</kbd> Famille &nbsp; <kbd>↑ ↓</kbd> Arme &nbsp; <kbd>Entrée</kbd> Sélectionner &nbsp; <kbd>Échap</kbd> Quitter</p>
+        <button id="retour-arsenal">← Retour</button>
       </section>
 
       <section id="parametres" hidden>
@@ -284,6 +306,7 @@
           <button id="fermer">Fermer <kbd>I</kbd></button>
         </footer>
       </dialog>
+      <dialog id="arbre" aria-label="Récompense d’arme"></dialog>
       <dialog id="terminal" aria-label="Console de test">
         <form>
           <label for="commande">Console de test</label>

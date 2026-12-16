@@ -177,7 +177,7 @@ test("les bruitages se relaient sans se couper et suivent la pause", () => {
   const creerSon = () => ({ paused: true, volume: 0.45, lectures: 0, pause() { this.paused = true; } });
   const sonsChevalier = { cyclone: [creerSon(), creerSon()], defaite: [creerSon(), creerSon()] };
   const actions = {};
-  const scene = { events: {
+  const scene = { boss: {}, events: {
     on(nom, action) { actions[nom] = action; }, once(nom, action) { actions[nom] = action; }, off(nom) { delete actions[nom]; },
   } };
   runInNewContext(code + "\npreparerSonsChevalier", { sonsChevalier, jouerSon(son) {
@@ -199,6 +199,12 @@ test("les bruitages se relaient sans se couper et suivent la pause", () => {
   // La défaite coupe le coup en cours et garde son propre son.
   scene.sonChevalier("defaite");
   assert.deepEqual([second.paused, sonsChevalier.defaite[0].paused], [true, false]);
+
+  // Le choix de l’arme suspend la partie après la défaite, sans couper le dernier écho.
+  scene.boss = null;
+  actions.pause();
+  actions.resume();
+  assert.deepEqual([sonsChevalier.defaite[0].paused, sonsChevalier.defaite[0].lectures], [false, 1]);
   actions.shutdown();
   assert.ok(sonsChevalier.defaite[0].paused);
   assert.equal(actions.resume, undefined);

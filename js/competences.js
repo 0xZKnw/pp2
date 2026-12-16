@@ -20,11 +20,11 @@ function definirCartes(categorie, niveauMax, cartes) {
 const boosts = definirCartes("boostStat", null, [
   { rang: 0, icone: 0, nom: "Sprint", gain: 15, effet: "+{n} % de vitesse de déplacement hors dash." },
   { rang: 0, icone: 1, nom: "Vitalité", gain: 10, effet: "+{n} PV max. Chaque prise te rend aussi 10 PV." },
-  { rang: 0, icone: 2, nom: "Puissance", gain: 3, effet: "+{n} dégâts par coup de mêlée et par balle de pistolet ou de mitraillette." },
+  { rang: 0, icone: 2, nom: "Puissance", gain: 3, effet: "+{n} dégâts par coup de mêlée et par projectile de la famille pistolet." },
   { rang: 1, icone: 3, nom: "Ruée", gain: 25, effet: "+{n} % de vitesse pendant le dash. La distance reste la même." },
   { rang: 1, icone: 4, nom: "Aimant", gain: 24, effet: "+{n} px de portée pour ramasser les cristaux." },
   { rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, effet: "+{n} % de vitesse de recharge du dash." },
-  { rang: 2, icone: 6, nom: "Agilité", gain: 20, effet: "+{n} % de cadence pour l’épée, le pistolet et la mitraillette." },
+  { rang: 2, icone: 6, nom: "Agilité", gain: 20, effet: "+{n} % de cadence pour l’épée et les armes à distance." },
   { niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, effet: "Ton dash parcourt {n} px de plus." },
   { niveauMax: 3, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, effet: "+{n} % de portée pour les armes de mêlée." },
   { rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, effet: "+{n} dégâts par coup d’épée et par vague." },
@@ -46,7 +46,7 @@ const passives = definirCartes("passive", 1, [
   { rang: 4, icone: 20, nom: "Bénédiction", effet: "Tes chances de tirer une compétence légendaire ou mythique doublent." },
   { rang: 4, icone: 21, nom: "Seconde vie", effet: "Une fois par partie, un coup fatal te rend tous tes PV." },
   { rang: 4, icone: 22, nom: "Exécution", effet: "Après un impact, tout ennemi à 10 % de ses PV ou moins est éliminé." },
-  { rang: 4, icone: 23, nom: "Bastion", effet: "Tu perds au maximum 8 PV par coup reçu." },
+  { rang: 4, icone: 23, nom: "Bastion", effet: "Tu subis 50 % de dégâts en moins, arrondis au supérieur." },
   { rang: 5, icone: 24, nom: "Supernova", effet: "Au départ du dash, tu infliges 100 dégâts aux ennemis dans un rayon de 200 px." },
   { rang: 5, icone: 25, nom: "Chronos", effet: "Les ennemis et leurs projectiles se déplacent deux fois moins vite." },
 ]);
@@ -57,7 +57,7 @@ const capacites = definirCartes("capaciteArme", 1, [
   { arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "Tes armes de mêlée renvoient les tirs qu’elles touchent vers l’ennemi le plus proche." },
   { arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Après un coup de mêlée, les ennemis reculent pendant 0,36 s au lieu de 0,18 s." },
   { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux lames tournent autour de toi et frappent les ennemis sur leur passage." },
-  { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "À chaque coup d’épée, une seconde lame frappe derrière toi." },
+  { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "À chaque coup d’épée, une lame frappe derrière toi. Sur une arme double, +20 % de dégâts." },
   { arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Ton épée frappe tout autour de toi à chaque coup." },
   { arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Tous les 3 coups d’épée, tu projettes 8 vagues autour de toi." },
 
@@ -268,8 +268,7 @@ function preparerCompetences(scene) {
   };
 
   function apprendre(competence) {
-    // Seul un vrai choix de niveau modifie les probabilités des tirages suivants.
-    noterNiveauGacha(scene.etatGacha, Boolean(competence.id));
+    // Applique la carte et passe au niveau suivant si plusieurs choix sont en attente.
     scene.ajouterRecompense(competence);
     choix.replaceChildren();
     choixRestants--;
@@ -332,10 +331,8 @@ function preparerCompetences(scene) {
     // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
     if (choix.childElementCount > 0) return;
     selection = 0;
-    const armes = scene.armesPossedees.map(arme => arme.id);
+    const armes = scene.armesPossedees.flatMap(arme => arme.compatibilites);
     const cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
-    const offre = proposerArme(scene.etatGacha, scene.armesPossedees);
-    if (offre) cartes[2] = offre;
     noterOffreGacha(scene.etatGacha, cartes);
     for (const competence of cartes) {
       const bouton = creerCarte(competence, scene);
@@ -370,7 +367,7 @@ function preparerCompetences(scene) {
     } else {
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
-      titre.textContent = choix.querySelector(".carte-arme") ? "Choisis une récompense" : "Choisis une compétence";
+      titre.textContent = "Choisis une compétence";
     }
     if (!menu.open) {
       scene.scene.pause();

@@ -1,17 +1,18 @@
 const rpg = {
+  famille: "pistolet", suites: [], effet: "Roquette lente, explosion sur 90 px.",
   id: "rpg",
   nom: "RPG",
   rang: 4,
-  delai: 1200,
-  degats: 85,
+  delai: 800,
+  degats: 105,
   balle: "roquette",
   rayon: 5,
   zone: 90, // Rayon de l’effet en pixels, distinct de la taille du dessin.
 };
 
-function explosionRpg(scene, cible, puissance = 1) {
+function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance) {
   // La même portée détermine les dégâts et le cercle visible.
-  blesserDansRayon(scene, cible, rpg.zone, rpg.degats * puissance);
+  blesserDansRayon(scene, cible, rpg.zone, degats);
   exploserMissile(scene, cible, rpg.zone);
   noterImpact(scene, cible, 0, "rpg");
 }

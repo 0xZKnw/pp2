@@ -7,11 +7,11 @@ let source = "";
 for (const fichier of ["gacha", "competences"]) {
   source += readFileSync("js/" + fichier + ".js", "utf8") + "\n";
 }
-for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
+for (const fichier of ["pistolet", "mitraillette", "rpg", "catalogue", "progression"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
-  source + "({ creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
+const { creerEtatGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
+  source + "({ creerEtatGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
 );
 
 function classificationGacha() {
@@ -42,7 +42,7 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
     noms.add(entree.nom);
   }
   assert.deepEqual(comptes, {
-    arme: 11,
+    arme: catalogueArmes.length,
     capaciteArme: 24,
     passive: 15,
     active: 13,
@@ -78,30 +78,11 @@ test("les passives, les boosts et les capacités suivent le catalogue", () => {
   assert.equal(parNom.get("Pistolet"), "arme");
 });
 
-test("la chance d’arme grimpe avec le compteur puis garantit l’offre", () => {
-  // Vérifie la pitié des armes sans dépendre du hasard.
-  assert.equal(chanceArmePourcentage(creerEtatGacha()), 8);
-  assert.equal(chanceArmePourcentage({ niveauxSansArme: 3, offresSansEpic: 0 }), 17);
-  assert.equal(chanceArmePourcentage({ niveauxSansArme: 9, offresSansEpic: 0 }), 35);
-  assert.equal(chanceArmePourcentage({ niveauxSansArme: 10, offresSansEpic: 0 }), 100);
-  assert.equal(chanceArmePourcentage({ niveauxSansArme: 50, offresSansEpic: 0 }), 100);
-});
-
-test("seul le choix d’une arme remet le compteur d’armes à zéro", () => {
-  // Un niveau résolu sans arme fait grimper le compteur, un choix d’arme le réinitialise.
-  const etat = creerEtatGacha();
-  noterNiveauGacha(etat, false);
-  noterNiveauGacha(etat, false);
-  assert.equal(etat.niveauxSansArme, 2);
-  noterNiveauGacha(etat, true);
-  assert.equal(etat.niveauxSansArme, 0);
-});
-
 test("la pitié épique adoucit les poids puis se remet à zéro", () => {
   // Multiplicateur progressif et remise à zéro quand une épique ou mieux est proposée.
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 4 }), 1);
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 5 }), 1.5);
-  assert.equal(multiplicateurEpicGacha({ niveauxSansArme: 0, offresSansEpic: 30 }), 3);
+  assert.equal(multiplicateurEpicGacha({ offresSansEpic: 4 }), 1);
+  assert.equal(multiplicateurEpicGacha({ offresSansEpic: 5 }), 1.5);
+  assert.equal(multiplicateurEpicGacha({ offresSansEpic: 30 }), 3);
   const etat = creerEtatGacha();
   noterOffreGacha(etat, [{ rang: 1 }]);
   assert.equal(etat.offresSansEpic, 1);
@@ -119,13 +100,6 @@ test("le poids combine la rareté et la catégorie", () => {
   const excalibur = poidsGachaCompetence({ nom: "Excalibur", rang: 5 }, "epee", {}, null);
   assert.equal(excalibur.categorie, "capaciteArme");
   assert.equal(excalibur.poids, 2);
-});
-
-test("une rareté d’armes épuisée redistribue ses chances aux autres rangs", () => {
-  // Ne reste que le laser mythique : son rang est forcé sans consommer de hasard supplémentaire.
-  const inventaire = catalogueArmes.filter((arme) => arme.id !== "laser");
-  assert.equal(tirerRangArmeDisponible(creerEtatGacha(), inventaire, suite(0)), 5);
-  assert.equal(tirerRangArmeDisponible(creerEtatGacha(), catalogueArmes, suite()), null);
 });
 
 test("chaque ticket mène au bon rang, y compris après douze offres sans épique", () => {

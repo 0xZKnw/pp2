@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/experience.js", "utf8");
+const source = readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/experience.js", "utf8");
 const { gagnerExperience, ramasserCristaux } = runInNewContext(
   source + "\n({ gagnerExperience, ramasserCristaux })",
   { document: { querySelector: Object } }

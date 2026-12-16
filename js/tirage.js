@@ -52,9 +52,10 @@ function creerCarte(carte, scene) {
   // Un symbole de chaque côté reste visible dans la partie courbe du rouleau.
   for (let i = -1; i <= nombre + 1; i++) {
     const dessin = document.createElement("span");
-    if (carte.id && i === 0) {
+    if (carte.id) {
       dessin.style.backgroundImage = "none";
-      dessin.append(dessinerArme(scene, carte));
+      const position = (catalogueArmes.indexOf(carte) + i + catalogueArmes.length) % catalogueArmes.length;
+      dessin.append(dessinerArme(scene, catalogueArmes[position]));
     } else {
       const index = ((carte.icone ?? 0) + i * 17 + catalogue.length) % catalogue.length;
       placerIcone(dessin, index);

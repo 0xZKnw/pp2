@@ -98,7 +98,7 @@ test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
     prairie: { width: 960, height: 540 },
@@ -419,14 +419,14 @@ test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", (
   assert.equal(joueur.pv, 0);
 });
 
-test("Carapace et Bastion appliquent le minimum et le plafond des dégâts", () => {
-  // Essaie tous les dégâts entiers de 1 à 100.
+test("Bastion divise les dégâts par deux après Carapace sans plafond", () => {
+  // Vérifie aussi les gros impacts et les arrondis sur les dégâts impairs.
   const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
   const scene = { competences: { Carapace: 1, Bastion: 1 } };
-  for (let degats = 1; degats <= 100; degats++) {
-    const joueur = { x: 0, y: 0, pv: 100 };
+  for (let degats = 1; degats <= 1000; degats++) {
+    const joueur = { x: 0, y: 0, pv: 1000 };
     frapper(joueur, degats, 0, 0, 0, scene);
-    assert.equal(joueur.pv, 100 - Math.min(8, Math.max(1, degats - 2)));
+    assert.equal(joueur.pv, 1000 - Math.max(1, Math.floor((degats - 1) / 2)));
   }
 });
 

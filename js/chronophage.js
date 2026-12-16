@@ -143,6 +143,6 @@ function avancerChronophage(scene, boss, delta, temps) {
   if (avant >= a.duree || a.temps < a.duree) return false;
   noteBoss(scene, 180, 0.2, 0.16, 0, "triangle", 40);
   if (!touche || temps < joueur.prochainDegat) return false;
-  infligerDegatsJoueur(joueur, 18 + 4 * phase, boss.x, boss.y, temps, scene);
+  infligerDegatsJoueur(joueur, degatsBoss(scene, 18 + 4 * phase), boss.x, boss.y, temps, scene);
   return true;
 }

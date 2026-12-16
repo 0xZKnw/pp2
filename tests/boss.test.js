@@ -225,3 +225,39 @@ test("Les trois attaques du Chronophage se verrouillent avant l’impact et rest
     }
   }
 });
+
+test("les trois phases du Chronophage gagnent des dégâts jusqu’à la vague 990", () => {
+  // Fait tomber une attaque sur un joueur immobile avec et sans Bastion.
+  const source = ["ennemis", "boss", "chronophage"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
+  const jeu = runInNewContext(source + `
+    dessinerBarreBoss = dessinerOmbreBoss = noteBoss = Object;
+    ({ preparerChronophage, avancerChronophage })`);
+  for (const [numero, impacts] of [[10, [22, 26, 30]], [20, [26, 31, 36]], [990, [453, 536, 618]]]) {
+    for (const phase of [1, 2, 3]) {
+      for (const bastion of [0, 1]) {
+        const joueur = { x: 200, y: 0, pv: 1000, prochainDegat: 0 };
+        const scene = { joueur, vague: { numero, boss: true }, competences: { Bastion: bastion } };
+        const cible = {
+          x: 0, y: 0, phase, cycle: 0, age: 0, pvMax: 3, pv: 4 - phase,
+          sprite: { setFrame: Object, clearTint: Object, setPosition: Object },
+          dessin: { lineStyle: Object, lineBetween: Object },
+        };
+        jeu.preparerChronophage(cible, joueur);
+        assert.ok(jeu.avancerChronophage(scene, cible, cible.attaque.duree, 1000));
+        const brut = impacts[phase - 1];
+        assert.equal(1000 - joueur.pv, bastion ? Math.ceil(brut / 2) : brut);
+      }
+    }
+  }
+});
+
+test("le Colosse frappe plus fort à chaque retour, dès la vague 15", () => {
+  // Contrôle les dégâts du poing au premier, au deuxième et au centième combat.
+  for (const [numero, degats] of [[5, 22], [15, 26], [995, 458]]) {
+    const joueur = { x: 0, y: 0, pv: 1000, prochainDegat: 0 };
+    const scene = { joueur, vague: { numero, miniBoss: true } };
+    const attaque = { type: "punch", phase: "actif", temps: 0, x: 0, y: 0, rayon: 86 };
+    avancer(scene, { attaque }, boss.dureesAttaqueBoss({}, "punch").actif / 4, 1000);
+    assert.equal(1000 - joueur.pv, degats);
+  }
+});

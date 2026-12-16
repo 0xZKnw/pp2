@@ -78,6 +78,8 @@ function preparerSonsChevalier(scene) {
   }
   function suspendre() {
     // Retient les sons en cours pour les reprendre au même endroit.
+    // Une fois le boss parti, son dernier écho finit pendant le choix de l’arme.
+    if (!scene.boss) return;
     suspendus = copies.filter((son) => !son.paused);
     taire();
   }
