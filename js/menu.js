@@ -265,11 +265,6 @@ document.addEventListener("keydown", (event) => {
       reinitialiser.focus();
     }
   }
-  if (!partie.hidden && !pause.open && event.key.toLowerCase() === "i"
-      && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
-    document.getElementById("inventaire").click();
-    return;
-  }
   if (event.key === "Escape" && !pause.open && !event.repeat) {
     if (!difficulte.hidden) {
       retourDifficulte.click();
@@ -326,7 +321,7 @@ function afficherFinPartie(scene) {
   document.getElementById("eliminations-fin").textContent = scene.totalEliminations;
   document.getElementById("niveau-fin").textContent = scene.niveau;
   const liste = document.getElementById("competences-fin");
-  scene.afficherInventaire(liste);
+  scene.afficherRecap(liste);
   if (!liste.childElementCount) {
     liste.textContent = "Aucune compétence obtenue";
   }
@@ -351,7 +346,7 @@ function preparerPause(scene) {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
     debutPause = performance.now();
     scene.scene.pause();
-    scene.afficherInventaire(document.getElementById("recap"));
+    scene.afficherRecap(document.getElementById("recap"));
     pause.returnValue = "reprendre";
     pause.showModal();
   };
