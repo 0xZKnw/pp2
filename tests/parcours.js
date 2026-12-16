@@ -77,7 +77,7 @@ async function clic(id) {
 
 async function verifierEpee() {
   // Immobilise deux ennemis hors de portée et change la cible sans toucher à la souris.
-  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 51');
+  await verifier('partieTest.epee.texture.key === "epee" && partieTest.epee.width === 58');
   await lire(`partieTest.prochainSpawnEnnemi = Infinity;
     for (const ennemi of partieTest.ennemis.splice(2)) {
       ennemi.destroy();
@@ -96,7 +96,7 @@ async function verifierEpee() {
   await verifier('partieTest.epee.visible && partieTest.lameJumelle.visible');
   await lire('delete partieTest.competences["Lame jumelle"]; partieTest.lameJumelle.destroy(); partieTest.lameJumelle = null');
   // La main tient la lame à 28 pixels de l’épaule et les trois coups ouvrent leurs entailles.
-  await verifier('partieTest.corpsJoueur.visible && !partieTest.joueur.visible && partieTest.bras.visible && Math.abs(Math.hypot(partieTest.epee.x - partieTest.bras.x, partieTest.epee.y - partieTest.bras.y) - 28) < 0.001');
+  await verifier('partieTest.corpsJoueur.visible && !partieTest.joueur.visible && partieTest.bras.visible && partieTest.secondBras.visible && partieTest.secondBras.texture.key === "joueur-second-bras" && Math.abs(Math.hypot(partieTest.epee.x - partieTest.bras.x, partieTest.epee.y - partieTest.bras.y) - 28) < 0.001');
   for (const coup of [0, 1, 2]) {
     await verifier(`partieTest.coupCombo === ${coup} && partieTest.entailles.some(entaille => entaille.visible)`);
   }
@@ -143,7 +143,7 @@ async function verifierEpee() {
     // Mesure la pointe sur le dessin Phaser puis place une cible juste au bord de chaque lame.
     const jeu = partieTest;
     const scene = {
-      joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras,
+      joueur: jeu.joueur, corpsJoueur: jeu.corpsJoueur, epee: jeu.epee, bras: jeu.bras, secondBras: jeu.secondBras,
       visee: 0, faceCorps: 0, tempsCoup: 250, sensCoup: 1, coupCombo: 0, competences: {},
     };
     const cible = jeu.add.rectangle(0, 0, 16, 16);

@@ -5,13 +5,13 @@ const amplitude = Math.PI / 2;
 const portee = 89;
 
 function creerEpee(scene) {
-  // Place le point de rotation sur la poignée du dessin, à 6,5 pixels du bord gauche.
+  // Place le point de rotation sous la main mécanique, à 13,5 pixels du bord gauche du dessin.
   scene.joueur.arme = "epee";
   scene.trace = scene.add.graphics().setDepth(-2);
   scene.etincelles = scene.add.graphics().setDepth(3);
   scene.impacts = [];
   scene.epee = scene.add.image(0, 0, "epee").setScale(2).setDepth(2);
-  scene.epee.setOrigin(6.5 / scene.epee.width, 0.5);
+  scene.epee.setOrigin(13.5 / scene.epee.width, 0.5);
   scene.lameJumelle = null;
   scene.eliminations = 0;
   scene.coupsOnde = 0;
@@ -271,7 +271,7 @@ function tournerFantomes(scene, delta) {
   for (let i = 0; i < 2; i++) {
     if (!scene.fantomes[i]) {
       const lame = scene.add.image(0, 0, "epee").setScale(2).setAlpha(0.65);
-      lame.setOrigin(6.5 / lame.width, 0.5).setTint(0x80eaff);
+      lame.setOrigin(scene.epee.originX, 0.5).setTint(0x80eaff);
       scene.fantomes.push(lame);
     }
     const lame = scene.fantomes[i];

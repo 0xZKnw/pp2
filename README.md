@@ -108,19 +108,22 @@ Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L
 
 ### Comment fonctionne l’épée
 
-Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
+Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin, sous la main mécanique. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
 `animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, le jeu recalcule la position de la poignée et de la pointe toutes les 3 ms au maximum, et toutes les 1 ms au troisième coup. Phaser vérifie si chaque segment traverse la zone de la cible.
 
-[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et son bras mécanique ont des images séparées.
+[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et ses deux bras ont des images séparées.
 
 1. `choisirPosture` lit le temps écoulé dans le coup et choisit la pose : la direction du corps, l’image des jambes, la position de la tête et l’élan vers l’ennemi.
 2. `dessinerCorps` recopie le personnage ligne par ligne. La tête se décale de quelques pixels, les pieds restent au sol et les lignes du milieu suivent. Le personnage penche ainsi sans devenir flou.
 3. `tenirLame` place [le bras](assets/images/joueur-bras.png) sur l’épaule, choisit parmi ses 24 angles celui qui vise l’ennemi, puis pose l’épée dans la main.
+4. `placerSecondBras` tend [le bras en tissu](assets/images/joueur-second-bras.png) vers le bout de la poignée. Chaque colonne de la planche correspond à un angle et chaque ligne à une longueur. Par exemple, si la main est à 22 pixels de l’épaule à l’écran, le jeu prend la ligne du bras de 11 pixels, car les dessins sont agrandis deux fois.
 
-Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Chaque coup ouvre [trois entailles](assets/images/entaille.png), plus grandes au troisième.
+Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Les deux premiers coups ouvrent [une entaille en croissant](assets/images/entaille.png). Le troisième en ouvre [une plus grande](assets/images/grande-entaille.png).
 
-`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur départ, leur distance, leur angle ou leur taille dans `entaillesSimples` et `entaillesFinales`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
+Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche de dash contient déjà le bras en tissu, tendu vers l’avant, et `placerSecondBras` cache alors l’autre. Pour rapprocher ou écarter les mains, change `ecartMains` dans [js/lame.js](js/lame.js).
+
+`coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur image ou leur départ dans `petiteEntaille` et `grandeEntaille`, ou leur vitesse avec `dureeImageEntaille`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
 
 Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
 

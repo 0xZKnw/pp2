@@ -4,6 +4,10 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const Phaser = { Math: {
+  Clamp(valeur, minimum, maximum) {
+    // Garde la valeur entre les deux bornes comme la fonction de Phaser.
+    return Math.max(minimum, Math.min(maximum, valeur));
+  },
   Wrap(valeur, minimum, maximum) {
     // Ramène la valeur dans l’intervalle comme la fonction de Phaser.
     const largeur = maximum - minimum;
@@ -20,7 +24,8 @@ const Phaser = { Math: {
 
 const source = ["epee", "corps", "lame"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
 const jeu = runInNewContext(source + `
-  ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot })`, { Phaser });
+  ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot,
+    positionEpaule, placerSecondBras })`, { Phaser });
 
 function sceneDeTest() {
   // Prépare un joueur à l’arrêt face à un ennemi placé à sa droite.
@@ -115,6 +120,52 @@ test("toutes les poses existent dans les planches", () => {
         assert.ok(Math.abs(posture.teteX) <= 6 && posture.teteY >= -2 && posture.teteY <= 6);
       }
     }
+  }
+});
+
+test("le second bras relie l’épaule à la poignée pendant tout le combo", () => {
+  // Retrouve la main et l’épaule à partir de l’image choisie, même si le joueur marche à l’opposé de sa cible.
+  const planche = readFileSync("assets/images/joueur-second-bras.png");
+  assert.deepEqual([planche.readUInt32BE(16), planche.readUInt32BE(20)], [24 * 44, 8 * 44]);
+  const bras = {
+    setFrame(image) { this.image = image; },
+    setPosition(x, y) { this.x = x; this.y = y; },
+    setDepth() {},
+    setVisible(visible) { this.visible = visible; },
+  };
+  for (let i = 0; i < 48 * 9; i++) {
+    const scene = sceneDeTest();
+    scene.bras = { depth: 2.1 };
+    scene.secondBras = bras;
+    scene.coupCombo = i % 3;
+    scene.sensCoup = i % 2 === 0 ? 1 : -1;
+    scene.visee = scene.faceCorps = Math.floor(i / 6) * Math.PI / 4;
+    // Neuf déplacements : l’arrêt et les huit directions de marche.
+    const pas = Math.floor(i / 48);
+    scene.joueur.marcheX = pas % 3 - 1;
+    scene.joueur.marcheY = Math.floor(pas / 3) - 1;
+    for (scene.tempsCoup = 0; scene.tempsCoup < 500; scene.tempsCoup += 10) {
+      const posture = jeu.choisirPosture(scene, 0);
+      const poignee = jeu.positionLame(scene, posture);
+      scene.epee = { x: poignee.x, y: poignee.y, scaleX: 2 };
+      jeu.placerSecondBras(scene, posture);
+      assert.ok(Number.isInteger(bras.image) && bras.image >= 0 && bras.image < 192);
+
+      // La ligne de la planche donne la longueur du bras et la colonne donne son angle.
+      const longueur = 2 * (3 + 2 * Math.floor(bras.image / 24));
+      const angle = (bras.image % 24) * Math.PI / 12;
+      const mainX = bras.x + longueur * Math.cos(angle);
+      const mainY = bras.y + longueur * Math.sin(angle);
+      assert.ok(Math.abs(mainX - (poignee.x - 15 * Math.cos(posture.angleLame))) < 1e-9);
+      assert.ok(Math.abs(mainY - (poignee.y - 15 * Math.sin(posture.angleLame))) < 1e-9);
+      const epaule = jeu.positionEpaule(scene, posture, jeu.vuesCorps[posture.vue].second);
+      assert.ok(Math.hypot(bras.x - epaule.x, bras.y - epaule.y) < 8);
+      assert.equal(bras.visible, true);
+    }
+    // La planche de dash contient déjà ce bras.
+    scene.joueur.enDash = true;
+    jeu.placerSecondBras(scene, jeu.choisirPosture(scene, 0));
+    assert.equal(bras.visible, false);
   }
 });
 

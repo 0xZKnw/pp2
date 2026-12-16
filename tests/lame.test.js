@@ -28,18 +28,19 @@ function imageDeTest() {
     setPosition(x, y) { this.x = x; this.y = y; return this; },
     setRotation(rotation) { this.rotation = rotation; return this; },
     setScale(echelle) { this.echelle = echelle; return this; },
-    setFrame(numero) { this.numero = numero; return this; },
+    setFlipY(retourne) { this.retourne = retourne; return this; },
+    setTexture(planche, numero) { this.planche = planche; this.numero = numero; return this; },
   };
 }
 
 function sceneDeTest() {
-  // Prépare un joueur avec un ennemi à sa droite et les six images d’entailles.
+  // Prépare un joueur avec un ennemi à sa droite et les deux images d’entailles.
   coups.length = 0;
   const scene = {
     tempsCoup: 0, sensCoup: 1, coupCombo: 0, visee: 0, competences: {},
     joueur: { x: 0, y: 0 }, ennemis: [{ x: 100, y: 0 }], epee: { setDepth: ignorerDessin }, entailles: [],
   };
-  for (let i = 0; i < 6; i++) scene.entailles.push(imageDeTest());
+  for (let i = 0; i < 2; i++) scene.entailles.push(imageDeTest());
   return scene;
 }
 
@@ -77,7 +78,7 @@ test("les trois coups frappent le même secteur que l’épée d’origine", () 
   assert.deepEqual(secteurs[2], secteurs[0]);
 });
 
-test("chaque coup ouvre trois entailles et les referme avant le coup suivant", () => {
+test("chaque coup ouvre une entaille, plus grande au troisième, et la referme avant le coup suivant", () => {
   // Suit chaque milliseconde des trois coups, avec et sans la Lame jumelle.
   for (const jumelle of [0, 1]) {
     const scene = sceneDeTest();
@@ -90,7 +91,8 @@ test("chaque coup ouvre trois entailles et les referme avant le coup suivant", (
         maximum = Math.max(maximum, compterVisibles(scene));
         for (const entaille of scene.entailles) if (entaille.visible) vues.add(entaille.numero);
       }
-      assert.equal(maximum, jumelle ? 6 : 3);
+      assert.equal(maximum, jumelle ? 2 : 1);
+      assert.equal(scene.entailles[0].planche, scene.coupCombo === 2 ? "grande-entaille" : "entaille");
       assert.equal(vues.size, 8);
       assert.equal(compterVisibles(scene), 0);
     }
@@ -100,16 +102,31 @@ test("chaque coup ouvre trois entailles et les referme avant le coup suivant", (
 test("une entaille ouverte garde sa direction et passe au rouge pendant la rage", () => {
   // Change la cible en plein coup, puis active la rage.
   const scene = sceneDeTest();
-  scene.tempsCoup = 130;
+  scene.tempsCoup = 150;
   jeu.animerEntailles(scene);
-  const rotation = scene.entailles[0].rotation;
+  assert.equal(scene.entailles[0].rotation, 0);
+  assert.equal(scene.entailles[0].numero, 0);
   scene.visee = Math.PI;
   scene.rage = 1;
-  scene.tempsCoup = 180;
+  scene.tempsCoup = 220;
   jeu.animerEntailles(scene);
-  assert.equal(scene.entailles[0].rotation, rotation);
+  assert.equal(scene.entailles[0].rotation, 0);
   assert.equal(scene.entailles[0].numero, 8 + 2);
-  assert.ok(scene.entailles[1].x < 0);
+});
+
+test("l’entaille suit le sens de la frappe et s’allonge avec la Grande lame", () => {
+  // L’arc de 63 pixels touche la pointe d’une lame de 89 pixels tenue à bout de bras.
+  const scene = sceneDeTest();
+  scene.tempsCoup = 220;
+  jeu.animerEntailles(scene);
+  assert.equal(scene.entailles[0].retourne, false);
+  assert.equal(scene.entailles[0].echelle, 2);
+  scene.sensCoup = -1;
+  scene.competences["Grande lame"] = 2;
+  jeu.animerEntailles(scene);
+  assert.equal(scene.entailles[0].retourne, true);
+  // Le bras garde 28 pixels et la lame gagne 60 %.
+  assert.ok(Math.abs(scene.entailles[0].echelle - 2 * (28 + 89 * 1.6) / (28 + 89)) < 1e-9);
 });
 
 test("les entailles disparaissent avec Excalibur et pendant le retour dans le temps", () => {
@@ -117,7 +134,7 @@ test("les entailles disparaissent avec Excalibur et pendant le retour dans le te
   const scene = sceneDeTest();
   scene.tempsCoup = 250;
   jeu.animerEntailles(scene);
-  assert.equal(compterVisibles(scene), 3);
+  assert.equal(compterVisibles(scene), 1);
   scene.rembobinage = true;
   jeu.animerEntailles(scene);
   assert.equal(compterVisibles(scene), 0);
