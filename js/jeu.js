@@ -551,7 +551,7 @@ function update(temps, delta) {
   // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
   const grille = preparerCollisions(this);
   const personnages = this.tempsFige ? [] : grille;
-  const proches = this.grilleHorde ? actualiserHorde(this, delta, grille) : this.ennemis;
+  const proches = grille.horde ? actualiserHorde(this, delta, grille) : this.ennemis;
   // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
   if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;

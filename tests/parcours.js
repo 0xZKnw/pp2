@@ -1552,6 +1552,86 @@ async function verifierProgressionArmes() {
   await verifier('!partieTest.tempsFige && partieTest.etatActives.text === ""');
 }
 
+async function mesurerRendu() {
+  // Mesure la boucle Phaser entière sur une foule dense, sans mort ni montée de niveau.
+  await clic("infini");
+  await clic("normal");
+  await verifier("window.partieTest?.joueur && partieTest.cristaux");
+  await lire(`{
+    const scene = partieTest;
+    retirerEnnemisSansXp(scene);
+    scene.vague.total = 1600;
+    scene.prochainSpawnEnnemi = Infinity;
+    scene.joueur.setPosition(0, 0);
+    scene.joueur.prochainDegat = Infinity;
+    const rat = bestiaire.find(type => type.image === "rat");
+    for (let i = 0; i < 1600; i++) {
+      const ennemi = creerEnnemi(scene, rat, (i % 40 - 20) * 26, Math.floor(i / 40) * 26 - 520);
+      ennemi.pv = ennemi.pvMax = 100000;
+    }
+    window.mesures = [];
+    let debut;
+    scene.game.events.on("prestep", () => {
+      // Commence avant les déplacements.
+      debut = performance.now();
+    });
+    scene.game.events.on("postrender", () => {
+      // Termine après le dessin du jeu.
+      if (debut !== undefined) mesures.push([debut, performance.now() - debut]);
+    });
+    true;
+  }`);
+  await verifier("mesures.length >= 200");
+  const mesures = await lire("mesures.slice(30, 200)");
+  const durees = mesures.map(m => m[1]).sort((a, b) => a - b);
+  const fps = 169000 / (mesures[169][0] - mesures[0][0]);
+  assert.equal(await lire("partieTest.ennemis.length"), 1600);
+  assert.deepEqual(erreurs, []);
+  console.log({ fps: +fps.toFixed(1), medianeMs: +durees[85].toFixed(2), p95Ms: +durees[161].toFixed(2) });
+}
+
+async function mesurerFoule() {
+  // Compare le calcul des mêmes déplacements et tirs dans Chrome, sans le coût de l’affichage.
+  await clic("infini");
+  await clic("normal");
+  await verifier("window.partieTest?.joueur && partieTest.cristaux");
+  for (const nombre of [180, 800, 1600, 3200]) {
+    const resultat = await lire(`(() => {
+      // Un groupe compact avance pendant 120 images simulées à 60 images par seconde.
+      const scene = partieTest;
+      retirerEnnemisSansXp(scene);
+      scene.vague.total = ${nombre};
+      scene.joueur.setPosition(0, 0);
+      scene.groupeHorde = 0;
+      scene.tempsSurvie = 0;
+      scene.cameras.main.setZoom(1).centerOn(0, 0);
+      const rat = bestiaire.find(type => type.image === "rat");
+      const largeur = Math.ceil(Math.sqrt(${nombre}));
+      for (let i = 0; i < ${nombre}; i++) {
+        creerEnnemi(scene, rat, (i % largeur - largeur / 2) * 32, Math.floor(i / largeur) * 32 + 40);
+      }
+      const temps = [];
+      const joueur = scene.joueur;
+      const tir = { x: 0, y: -100, rayon: 3 };
+      const trajet = new Phaser.Geom.Line(0, -110, 0, -100);
+      for (let i = 0; i < 140; i++) {
+        const debut = performance.now();
+        const grille = preparerCollisions(scene);
+        const proches = grille.horde ? actualiserHorde(scene, 16.67, grille) : scene.ennemis;
+        deplacerEnnemis(proches, joueur, 16.67, grille, scene, i * 16.67);
+        animerEnnemis(proches, joueur, 16.67);
+        for (let j = 0; j < 32; j++) verifierTrajet(scene, tir, trajet);
+        if (i >= 20) temps.push(performance.now() - debut);
+      }
+      temps.sort((a, b) => a - b);
+      return { ennemis: ${nombre}, medianeMs: +temps[60].toFixed(2), p95Ms: +temps[113].toFixed(2),
+        positions: Math.round(scene.ennemis.reduce((s, e) => s + e.y, 0)) };
+    })()`);
+    console.log(resultat);
+  }
+  assert.deepEqual(erreurs, []);
+}
+
 async function tester() {
   // Ouvre le jeu sans serveur, vérifie les dimensions puis rejoue sur chaque écran.
   const onglet = await envoyer("Target.createTarget", { url: "about:blank" });
@@ -1567,6 +1647,8 @@ async function tester() {
       creerDansLeJeu(scene);
     };`);
   await verifierIntro();
+  if (process.argv.includes("--mesure-rendu")) return mesurerRendu();
+  if (process.argv.includes("--mesure")) return mesurerFoule();
   // Un mouvement de souris affiche la flèche, la navigation au clavier la masque.
   await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", x: 16, y: 80 });
   await verifier('getComputedStyle(accueil).cursor.includes("curseur.svg")');

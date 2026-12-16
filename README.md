@@ -380,6 +380,17 @@ Le jeu suit un compteur de rareté dans [gacha.js](js/gacha.js).
 
 Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
 
+## Mesurer les grandes vagues
+
+Les collisions utilisent une grille de cases de 40 pixels dès 48 ennemis. Les déplacements actualisent uniquement les cases traversées. Le jeu continue de simuler chaque ennemi à chaque image sous le seuil de 2 000, sauf pour les survivants légers des très grandes vagues.
+
+Avec le même navigateur et les autres applications au repos, comparez deux versions en lançant les commandes séparément depuis le dépôt.
+
+- `node tests/parcours.js --mesure` mesure les déplacements, les animations et 32 trajets de tir par image, sans rendu, pour 180, 800, 1 600 et 3 200 ennemis.
+- `node tests/parcours.js --mesure-rendu` mesure les images par seconde et le temps de calcul de Phaser avec le rendu pour 1 600 rats. Le test ignore les 30 premières images et mesure les 170 suivantes.
+
+Les durées sont en millisecondes. La médiane représente le temps d’une image typique. Le seuil p95 indique la durée que seules les 5 % d’images les plus lentes dépassent. Chrome fonctionne ici sans interface graphique, avec les options du parcours automatisé. Les résultats varient selon la machine et ne garantissent pas la même cadence en partie.
+
 ## Vérifier une modification
 
 ### À la main

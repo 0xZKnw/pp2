@@ -1,11 +1,11 @@
 // Les petites vagues coûtent moins cher à parcourir directement.
 const seuilGrille = 48;
-const tailleCase = 64;
+const tailleCase = 40;
 const seuilHorde = 2000;
 
 function preparerCollisions(scene) {
   // Range les ennemis par case, en gardant le joueur et les gros boss toujours accessibles.
-  // Une grande horde conserve ses cases entre deux images.
+  // Les déplacements et les éliminations maintiennent la grille entre deux images.
   if (scene.grilleHorde && scene.grilleHorde.nombre() === scene.ennemis.length) return scene.grilleHorde;
   // Les derniers survivants légers ont encore besoin de leur dessin à l'approche du joueur.
   const horde = scene.ennemis.length >= seuilHorde || scene.ennemis.some(e => e.actifLeger);
@@ -13,7 +13,8 @@ function preparerCollisions(scene) {
   const personnages = scene.ennemis.concat(scene.joueur);
   if (!horde && scene.ennemis.length < seuilGrille) return personnages;
 
-  const cases = new Map();
+  const lignes = new Map();
+  const voisinsMarche = [];
   const positions = new Map();
   const ordre = new Map();
   const toujours = [];
@@ -24,24 +25,34 @@ function preparerCollisions(scene) {
     if (ennemi.estBoss || ennemi === scene.joueur) return;
     const x = Math.floor(ennemi.x / tailleCase);
     const y = Math.floor(ennemi.y / tailleCase);
-    const cle = x + "," + y;
     const ancienne = positions.get(ennemi);
-    if (ancienne === cle) return;
-    if (ancienne !== undefined) retirer(ennemi);
-    if (!cases.has(cle)) cases.set(cle, new Set());
-    cases.get(cle).add(ennemi);
-    positions.set(ennemi, cle);
+    if (ancienne && ancienne.x === x && ancienne.y === y) return;
+    if (ancienne) retirer(ennemi);
+    // Deux indices numériques évitent de fabriquer une chaîne à chaque recherche.
+    let ligne = lignes.get(y);
+    if (!ligne) {
+      ligne = new Map();
+      lignes.set(y, ligne);
+    }
+    let cellule = ligne.get(x);
+    if (!cellule) {
+      cellule = { x, y, groupe: new Set() };
+      ligne.set(x, cellule);
+    }
+    cellule.groupe.add(ennemi);
+    positions.set(ennemi, cellule);
   }
 
   function retirer(ennemi) {
-    // Libère aussi les cases vides quand la horde traverse la carte.
-    const cle = positions.get(ennemi);
-    const groupe = cases.get(cle);
-    if (groupe) {
-      groupe.delete(ennemi);
-      if (!groupe.size) cases.delete(cle);
-    }
+    // Libère les cases et les lignes vides après un déplacement ou une mort.
+    const cellule = positions.get(ennemi);
+    if (!cellule) return;
     positions.delete(ennemi);
+    cellule.groupe.delete(ennemi);
+    if (cellule.groupe.size) return;
+    const ligne = lignes.get(cellule.y);
+    ligne.delete(cellule.x);
+    if (!ligne.size) lignes.delete(cellule.y);
   }
 
   function oublier(ennemi) {
@@ -66,27 +77,39 @@ function preparerCollisions(scene) {
     const droite = Math.floor((carre.x + Math.max(0, dx) + largeur) / tailleCase);
     const haut = Math.floor((carre.y + Math.min(0, dy) - hauteur) / tailleCase);
     const bas = Math.floor((carre.y + Math.max(0, dy) + hauteur) / tailleCase);
-    const proches = chercher(gauche, droite, haut, bas);
+    // Une poussée est récursive. Seule la marche peut partager le tableau.
+    const proches = chercher(gauche, droite, haut, bas, pousse ? [] : voisinsMarche);
     if (pousse) proches.sort((a, b) => ordre.get(a) - ordre.get(b));
     return proches;
   }
 
-  function autour(x, y, rayon) {
+  function autour(x, y, rayon, limitesTir) {
     // Retrouve les cibles locales dans le même ordre que la liste du jeu.
     const proches = chercher(Math.floor((x - rayon) / tailleCase), Math.floor((x + rayon) / tailleCase),
       Math.floor((y - rayon) / tailleCase), Math.floor((y + rayon) / tailleCase));
     const joueur = proches.indexOf(scene.joueur);
     if (joueur !== -1) proches.splice(joueur, 1);
-    proches.sort((a, b) => ordre.get(a) - ordre.get(b));
+    // Les balles ne trient que les ennemis dont le dessin peut croiser leur trajet.
+    if (limitesTir) {
+      let nombre = 0;
+      for (const cible of proches) {
+        if (!loinDuTir(cible, limitesTir)) proches[nombre++] = cible;
+      }
+      proches.length = nombre;
+    }
+    if (proches.length > 1) proches.sort((a, b) => ordre.get(a) - ordre.get(b));
     return proches;
   }
 
-  function chercher(gauche, droite, haut, bas) {
+  function chercher(gauche, droite, haut, bas, proches = []) {
     // Parcourt uniquement les cases traversées par une attaque ou un déplacement.
-    const proches = toujours.slice();
+    proches.length = 0;
+    for (const personnage of toujours) proches.push(personnage);
     for (let y = haut; y <= bas; y++) {
+      const ligne = lignes.get(y);
+      if (!ligne) continue;
       for (let x = gauche; x <= droite; x++) {
-        const groupe = cases.get(x + "," + y);
+        const groupe = ligne.get(x)?.groupe;
         if (!groupe) continue;
         for (const ennemi of groupe) proches.push(ennemi);
       }
@@ -103,8 +126,8 @@ function preparerCollisions(scene) {
       placer(personnage);
     }
   }
-  const grille = { placer, voisins, autour, oublier, nombre };
-  if (horde) scene.grilleHorde = grille;
+  const grille = { placer, voisins, autour, oublier, nombre, horde };
+  scene.grilleHorde = grille;
   return grille;
 }
 
