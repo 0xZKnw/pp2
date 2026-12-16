@@ -31,6 +31,7 @@ function ouvrirPortail(scene) {
 
 function dessinerPortail(ctx, t) {
   // Ouvre le cadran, puis accélère la traversée pendant le dernier tiers.
+  // Le petit côté garde 240 cases en portrait comme en paysage. Chaque case grandit avec la fenêtre.
   const pixel = Math.min(innerWidth, innerHeight) / 240;
   const largeur = Math.round(innerWidth / pixel);
   const hauteur = Math.round(innerHeight / pixel);

@@ -28,19 +28,6 @@ function preparerActives(scene) {
     font: '24px "Jersey 10", monospace', color: "#fff6db",
     stroke: "#161533", strokeThickness: 5, align: "center",
   }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(6);
-  function afficherSorts() {
-    // Attend la fin du déplacement et du dash pour aligner les effets sur la caméra.
-    if (scene.sorts.length || scene.effetsActifs.visible) {
-      scene.effetsActifs.setVisible(scene.sorts.length > 0);
-      dessinerActives(scene);
-    }
-  }
-  scene.events.on("postupdate", afficherSorts);
-  scene.events.once("shutdown", () => {
-    // Libère la texture de cette partie avant de la recréer.
-    scene.events.off("postupdate", afficherSorts);
-    scene.textures.remove("effets-actifs");
-  });
   scene.input.keyboard.on("keydown", (touche) => {
     // Utilise la lettre inscrite sur la touche, y compris en AZERTY.
     if (touche.repeat || scene.estMort || !scene.scene.isActive() || scene.rembobinage) return;
@@ -417,6 +404,26 @@ function detoner(scene, sort, degats) {
   sonImpact(scene);
 }
 
+function avancerEclair(scene, sort) {
+  // Le premier éclair vise devant le joueur. Les suivants partent de la dernière cible, à 320 px maximum.
+  while (sort.age >= sort.prochain && sort.points.length < 6) {
+    const depart = sort.points.at(-1) || sort;
+    let cible;
+    if (depart === sort) {
+      cible = cibleActive(scene, sort, sort.touches, Infinity, sort.angle);
+    } else {
+      cible = cibleActive(scene, depart, sort.touches, 320);
+    }
+    if (!cible) break;
+    sort.points.push({ x: cible.x, y: cible.y, date: sort.prochain });
+    sort.touches.add(cible);
+    blesserEnnemi(cible, 180 * sort.puissance, scene);
+    noteTirage(scene.sound.context, 360 + sort.points.length * 100, 0.18, 0.07, 0, "square");
+    sort.prochain += 145;
+  }
+  return sort.age < sort.prochain + 500;
+}
+
 function avancerSort(scene, sort, delta) {
   // Chaque branche renvoie vrai tant qu’il reste un effet à jouer.
   const age = sort.age;
@@ -434,22 +441,7 @@ function avancerSort(scene, sort, delta) {
       }
       return age < 2100;
     case "Éclair en chaîne":
-      while (age >= sort.prochain && sort.points.length < 6) {
-        const depart = sort.points.at(-1) || sort;
-        let cible;
-        if (depart === sort) {
-          cible = cibleActive(scene, sort, sort.touches, Infinity, sort.angle);
-        } else {
-          cible = cibleActive(scene, depart, sort.touches, 320);
-        }
-        if (!cible) break;
-        sort.points.push({ x: cible.x, y: cible.y, date: sort.prochain });
-        sort.touches.add(cible);
-        blesserEnnemi(cible, 180 * sort.puissance, scene);
-        noteTirage(scene.sound.context, 360 + sort.points.length * 100, 0.18, 0.07, 0, "square");
-        sort.prochain += 145;
-      }
-      return age < sort.prochain + 500;
+      return avancerEclair(scene, sort);
     case "Tornade":
       sort.x += dx * delta * 0.34;
       sort.y += dy * delta * 0.34;
@@ -465,7 +457,10 @@ function avancerSort(scene, sort, delta) {
       for (const ennemi of [...scene.ennemis]) {
         const x = ennemi.x - sort.x;
         const y = ennemi.y - sort.y;
-        if (Math.abs(x * dx + y * dy) > 65 || Math.abs(y * dx - x * dy) > 160 || sort.touches.has(ennemi)) continue;
+        // Mesure la position dans le sens de la marche du troupeau et sur le côté.
+        const avance = x * dx + y * dy;
+        const cote = y * dx - x * dy;
+        if (Math.abs(avance) > 65 || Math.abs(cote) > 160 || sort.touches.has(ennemi)) continue;
         sort.touches.add(ennemi);
         ennemi.reculX = dx * 610;
         ennemi.reculY = dy * 610;

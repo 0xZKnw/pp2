@@ -471,6 +471,21 @@ async function verifierEnfer() {
   for (const [image, fin] of [["rat", 47], ["colosse", 15], ["tireur", 15], ["explosion-tank", 9]]) {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
   }
+  // Contrôle le décodage des PNG locaux et la découpe du gant, y compris après une relance.
+  const tailles = await lire(`[...catalogueArmes.map(arme => arme.id),
+    "balle", "balleRapide", "balleSniper", "missile", "roquette"].map(nom => {
+      // La texture de remplacement de Phaser ne doit pas masquer une image manquante.
+      if (!partieTest.textures.exists(nom)) return null;
+      const image = partieTest.textures.get(nom).getSourceImage();
+      return [nom, image.naturalWidth, image.naturalHeight];
+    })`);
+  for (const [nom, largeur, hauteur] of tailles) {
+    assert.ok(largeur > 0 && hauteur > 0, nom);
+  }
+  assert.deepEqual(await lire(`{
+    const gant = partieTest.textures.getFrame("poings", "gant");
+    [gant.cutX, gant.cutY, gant.cutWidth, gant.cutHeight];
+  }`), [31, 0, 20, 19]);
   const vuesRat = await lire(`(() => {
     // Change la direction sans déplacer le rat pour comparer les lignes à pose égale.
     const sprite = partieTest.add.image(0, 0, "rat", 0);

@@ -5,18 +5,6 @@ function preparerExperience(scene) {
   scene.seuil = 30;
   scene.cristaux = [];
   afficherExperience(scene);
-
-  function apresDeplacement(temps, delta) {
-    // Attend la fin des déplacements et des frappes pour ramasser les cristaux.
-    if (!scene.estMort) {
-      ramasserCristaux(scene, delta);
-    }
-  }
-  scene.events.on("postupdate", apresDeplacement);
-  scene.events.once("shutdown", () => {
-    // Arrête le ramassage quand on quitte la partie.
-    scene.events.off("postupdate", apresDeplacement);
-  });
 }
 
 function deposerCristal(scene, x, y, jaune = false) {
@@ -74,9 +62,7 @@ function ramasserCristaux(scene, delta) {
       // Le flottement ne doit plus changer la hauteur pendant le trajet vers le joueur.
       cristal.flottement.stop();
     }
-    if (!cristal.attire) {
-      continue;
-    }
+    if (!cristal.attire) continue;
 
     const pas = 720 * delta / 1000;
     if (distance <= pas + 8) {
@@ -89,16 +75,15 @@ function ramasserCristaux(scene, delta) {
     }
   }
 
-  if (points > 0) {
-    const gains = gagnerExperience(scene, points);
-    afficherExperience(scene);
-    if (gains > 0) {
-      if (scene.competences?.Secouriste) {
-        const joueur = scene.joueur;
-        joueur.pv = Math.min(joueur.pvMax, joueur.pv + 5 * gains);
-        dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
-      }
-      scene.proposerCompetences(gains);
-    }
+  if (points === 0) return;
+  const gains = gagnerExperience(scene, points);
+  afficherExperience(scene);
+  if (gains === 0) return;
+
+  if (scene.competences?.Secouriste) {
+    const joueur = scene.joueur;
+    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 5 * gains);
+    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
   }
+  scene.proposerCompetences(gains);
 }

@@ -152,9 +152,7 @@ ouvrirCredits.onclick = () => {
   credits.hidden = false;
   retourCredits.focus();
   generique.scrollTop = 0;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return;
-  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const debut = performance.now() + 3000;
   function defiler(temps) {
     // Parcourt la hauteur disponible en vingt secondes, quelle que soit la taille de l’écran.
@@ -220,7 +218,7 @@ document.addEventListener("keydown", (event) => {
 }, true);
 
 document.addEventListener("keydown", (event) => {
-  // Traite la navigation de l’écran ouvert.
+  // Le premier écran visible traite la touche. Les retours empêchent Échap de fermer plusieurs écrans.
   if (menu.inert || partie.inert) return;
   if (!histoire.hidden) {
     naviguerHistoire(event);
@@ -246,9 +244,7 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (document.querySelector("dialog").open || event.target.id === "recap") {
-    return;
-  }
+  if (document.querySelector("dialog").open || event.target.id === "recap") return;
   if (!commandes.hidden || !parametres.hidden) {
     // Échap remonte d’un seul écran, sans fermer la pause ni transmettre la touche à Phaser.
     event.stopPropagation();
@@ -284,9 +280,7 @@ document.addEventListener("keydown", (event) => {
   }
 
   // En partie, on laisse Phaser gérer les flèches pour déplacer le joueur.
-  if (!pause.open && menu.hidden) {
-    return;
-  }
+  if (!pause.open && menu.hidden) return;
   naviguerBoutons(event);
 });
 

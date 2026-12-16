@@ -5,5 +5,5 @@ const mitraillette = {
   delai: 100, // Millisecondes entre deux tirs.
   degats: 10,
   balle: "balleRapide",
-  rayon: 2,
+  rayon: 2, // Marge en pixels autour de la cible lors du test de contact.
 };

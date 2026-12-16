@@ -10,9 +10,18 @@ for (const fichier of ["gacha", "competences"]) {
 for (const fichier of ["pistolet", "mitraillette", "rpg", "progression"]) {
   source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
 }
-const { classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
-  source + "({ classificationGacha, creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
+const { creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
+  source + "({ creerEtatGacha, chanceArmePourcentage, noterNiveauGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, tirerRangArmeDisponible, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
 );
+
+function classificationGacha() {
+  // Réunit les définitions du jeu pour contrôler leurs noms et leurs catégories dans les tests.
+  const entrees = [...catalogue];
+  for (const arme of catalogueArmes) {
+    entrees.push({ ...arme, categorie: "arme", niveauMax: 1 });
+  }
+  return entrees;
+}
 
 function suite(...valeurs) {
   // Fournit les tirages du test dans l’ordre prévu.
