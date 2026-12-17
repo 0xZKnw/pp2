@@ -175,7 +175,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
   if (ennemi.estBoss && ennemi.etat === "enrage") return false;
-  if (ennemi.stanley && !stanleyVulnerable(ennemi, corpsACorps)) {
+  // Un joueur qui n’a que le pistolet peut percer la carapace de Stanley, sinon le combat ne finirait jamais.
+  if (ennemi.stanley && !stanleyVulnerable(ennemi, corpsACorps || pistoletSeul(scene))) {
     ricocherSurStanley(scene, ennemi);
     return false;
   }

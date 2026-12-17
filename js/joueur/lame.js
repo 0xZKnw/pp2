@@ -51,6 +51,15 @@ function positionLame(scene, posture) {
 
 function tenirLame(scene, posture) {
   // Place la lame en main, puis la glisse dans le dos quand les attaques sont suspendues.
+  // Avant le coffre de départ, ou avec le pistolet pour seule arme, aucune lame n’est tenue.
+  const desarme = scene.armesPossedees?.length === 0 || pistoletSeul(scene);
+  scene.epee.setVisible?.(!desarme);
+  if (desarme) {
+    // Les planches complètes contiennent déjà les deux bras.
+    scene.bras.setVisible(false);
+    scene.secondBras.setVisible(false);
+    return;
+  }
   poserLameEnMain(scene, posture);
   if (scene.garde > 0) rangerLame(scene, posture);
 }

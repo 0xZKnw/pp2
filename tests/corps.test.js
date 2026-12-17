@@ -23,7 +23,7 @@ const Phaser = { Math: {
   },
 } };
 
-const source = lireScripts("armes/epee", "joueur/corps", "joueur/lame");
+const source = lireScripts("armes/epee", "armes/pistolet", "joueur/corps", "joueur/lame");
 const jeu = runInNewContext(source + `
   ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot,
     positionEpaule, placerSecondBras })`, { Phaser });
@@ -246,7 +246,7 @@ test("le dash laisse une silhouette tous les 30 pixels environ puis les efface",
 test("le joueur range sa lame, court les bras libres, puis dégaine pour reprendre le combat", () => {
   // Suit une poursuite du Sphinx sans navigateur, jusqu’à la reprise.
   const { avancerRepos, choisirPosture, caseDuCorps, pointRegarde } = runInNewContext(
-    lireScripts("armes/epee", "joueur/corps", "joueur/lame", "joueur/repos") + "\n({ avancerRepos, choisirPosture, caseDuCorps, pointRegarde })", { Phaser });
+    lireScripts("armes/epee", "armes/pistolet", "joueur/corps", "joueur/lame", "joueur/repos") + "\n({ avancerRepos, choisirPosture, caseDuCorps, pointRegarde })", { Phaser });
   const scene = { ...sceneDeTest(), garde: 0, tempsSurvie: 0, boss: { etat: "poursuite", x: 0, y: -500 } };
   scene.joueur.marcheY = 1;
   for (let i = 0; i < 40; i++) avancerRepos(scene, 16);

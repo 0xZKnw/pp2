@@ -1,5 +1,5 @@
 function actualiserCasesArmes(scene) {
-  // La première case montre l’arme tenue en main, la seconde le pistolet, même s’il est verrouillé.
+  // La première case montre l’arme de corps à corps, la seconde le pistolet, même si la famille manque.
   const barre = scene.inventaireArmes;
   barre.removeAll(true);
   const options = choixArmes(scene);
@@ -10,7 +10,7 @@ function actualiserCasesArmes(scene) {
     const x = (i - .5) * 36;
     const fond = scene.add.rectangle(x, 0, 33, 28, 0x211d51);
     fond.setStrokeStyle(2, disponible ? 0xffce52 : arme ? 0x9b8cea : 0x565078);
-    const image = scene.add.image(x, 0, arme?.id || "pistolet");
+    const image = scene.add.image(x, 0, arme?.id || (i === 0 ? "epee" : "pistolet"));
     image.setScale(28 / image.width).setAlpha(arme ? 1 : .35);
     const texte = scene.add.text(x, 11, disponible ? "+" : arme ? "" : "×",
       { font: "bold 16px monospace", color: "#ffdb76", stroke: "#181335", strokeThickness: 3 }).setOrigin(.5);
@@ -61,7 +61,7 @@ function creerCarteRecompense(scene, arme, tableau) {
 }
 
 function ouvrirRecompenseArme(scene) {
-  // Une récompense de boss oblige à choisir avant de reprendre le combat.
+  // Le coffre de départ et les récompenses de boss obligent à choisir avant de reprendre le combat.
   if (scene.estMort || !scene.scene.isActive() || document.querySelector("dialog[open]")) return;
   const choix = choixArmes(scene);
   if (!choix.length) {

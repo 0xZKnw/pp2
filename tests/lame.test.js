@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = lireScripts("armes/epee", "joueur/lame");
+const source = lireScripts("armes/epee", "armes/pistolet", "joueur/lame");
 const coups = [];
 
 function noterCoup(scene, debut, fin) {

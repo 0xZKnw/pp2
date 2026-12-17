@@ -34,7 +34,7 @@ test("une arme de corps à corps chasse l’autre et ramène au début de son ar
   });
   function image(x, y, id) {
     // Retient la texture et sa destruction.
-    return { id, width: 51, setTexture(nom) { this.id = nom; return this; }, setOrigin() { return this; },
+    return { id, width: 51, setTexture(nom) { this.id = nom; return this; }, setOrigin() { return this; }, setScale() { return this; },
       setDepth() { return this; }, setVisible() { return this; }, destroy() { this.detruite = true; } };
   }
   assert.equal(projectile.tirerArmeDepart(() => 0).id, "epee");
@@ -68,6 +68,63 @@ test("une arme de corps à corps chasse l’autre et ramène au début de son ar
     }
     assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === depart));
   }
+});
+
+test("le coffre de départ propose deux des trois armes de base", () => {
+  // Chaque tirage retire une seule famille. La console reprend ensuite l’arme choisie.
+  const projectile = runInNewContext(source + lireScripts("armes/projectile") + `
+    actualiserCasesArmes = Object;
+    ({ preparerArmes, offrirArmeDepart, choixArmes, confirmerArme, optionsArmes, pistoletSeul, armesParId, reinitialiserArmes })`, {
+    document: { querySelector: () => ({ style: { setProperty() {} } }) },
+  });
+  function image() {
+    // Image Phaser réduite à ce que les armes utilisent.
+    return { width: 30, setTexture() { return this; }, setOrigin() { return this; }, setScale() { return this; },
+      setDepth() { return this; }, setVisible() { return this; }, destroy() {} };
+  }
+  const paires = [];
+  for (const hasard of [0, .4, .8]) {
+    const scene = { lots: [] };
+    projectile.offrirArmeDepart(scene, () => hasard);
+    paires.push(scene.lots[0].choix.map(arme => arme.id).join(","));
+    assert.equal(scene.revelerLot, true);
+  }
+  assert.deepEqual(paires, ["batte,pistolet", "epee,pistolet", "epee,batte"]);
+
+  const scene = {
+    armeDepart: null, joueur: {}, epee: image(), fantomes: [], tirsAllies: [], coupLame: 0,
+    textures: { get: () => ({ has: () => true }) },
+    add: { image, container: () => ({ setScrollFactor() { return this; }, setDepth() { return this; } }) },
+  };
+  projectile.preparerArmes(scene);
+  assert.equal(scene.armesPossedees.length, 0);
+  assert.equal(scene.lots[0].type, "depart");
+  const pistolet = projectile.armesParId.get("pistolet");
+  scene.lots[0].choix = [projectile.armesParId.get("epee"), pistolet];
+  assert.ok(projectile.confirmerArme(scene, pistolet));
+  assert.equal(scene.armeDepart, pistolet);
+  assert.equal(scene.lots.length, 0);
+  assert.ok(projectile.pistoletSeul(scene));
+  // Sans arme de corps à corps, l’épée et la batte restent proposées même quand le pistolet est au bout.
+  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,carabine,epee,magnum,mp5");
+  scene.obtenirArme(projectile.armesParId.get("antimateriel"));
+  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,epee");
+  // Dès qu’il tient une lame, il frappe de nouveau au corps à corps.
+  scene.obtenirArme(projectile.armesParId.get("batte"));
+  assert.ok(!projectile.pistoletSeul(scene));
+  projectile.reinitialiserArmes(scene);
+  assert.equal(scene.armesPossedees.map(arme => arme.id).join(), "pistolet");
+});
+
+test("Stanley perd sa carapace face au pistolet seulement si le joueur n’a ni épée ni batte", () => {
+  // Les balles ricochent dès que le joueur porte aussi une arme de corps à corps.
+  const sources = lireScripts("boss/stanley", "armes/pistolet", "ennemis/combat");
+  const jeu = runInNewContext(sources + "\n({ stanleyVulnerable, pistoletSeul })");
+  const boss = { etat: "carapace", pv: 900, pvMax: 2000 };
+  const pistolet = jeu.pistoletSeul({ lameEquipee: null, emplacements: { pistolet: {} } });
+  const avecEpee = jeu.pistoletSeul({ lameEquipee: { id: "epee" }, emplacements: { pistolet: {}, epee: {} } });
+  assert.equal(jeu.stanleyVulnerable(boss, false || pistolet), true);
+  assert.equal(jeu.stanleyVulnerable(boss, false || avecEpee), false);
 });
 
 test("changer d’arme de corps à corps n’est jamais la seule proposition", () => {

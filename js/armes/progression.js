@@ -1,8 +1,9 @@
 const choixMaximum = 2;
 
 function optionsArmes(scene, type = "toutes") {
-  // Propose le pistolet absent et les enfants directs des armes équipées.
+  // Propose les familles absentes et les enfants directs des armes équipées.
   const options = [];
+  const melee = famillesMelee.some(famille => scene.emplacements[famille]);
   if (type === "nouvelle" || type === "toutes") {
     for (const famille of famillesArmes) {
       if (!famillesMelee.includes(famille) && !scene.emplacements[famille]) options.push(armesParId.get(famille));
@@ -17,7 +18,8 @@ function optionsArmes(scene, type = "toutes") {
   }
   // Changer d’arme de corps à corps ramène au début de l’autre arbre.
   // Cet échange n’est jamais la seule proposition : le choix est obligatoire et ferait perdre une arme finale.
-  if (type !== "evolution" && options.length > 0) {
+  // Un joueur qui n’a que le pistolet ne perd rien : les deux armes lui sont toujours proposées.
+  if (type !== "evolution" && (options.length > 0 || !melee)) {
     for (const famille of famillesMelee) {
       if (!scene.emplacements[famille]) options.push(armesParId.get(famille));
     }
@@ -48,6 +50,17 @@ function armeRemplacee(scene, arme) {
   return scene.emplacements[arme.famille];
 }
 
+function offrirArmeDepart(scene, hasard = Math.random) {
+  // Retire une des trois armes de base au hasard et propose les deux autres.
+  const absente = famillesArmes[Math.floor(hasard() * famillesArmes.length)];
+  const choix = [];
+  for (const famille of famillesArmes) {
+    if (famille !== absente) choix.push(armesParId.get(famille));
+  }
+  scene.lots.push({ type: "depart", choix });
+  scene.revelerLot = true;
+}
+
 function offrirArme(scene, type = "toutes") {
   // Prépare un tirage de deux propositions parmi les évolutions, le pistolet et l’autre arme de corps à corps.
   if (!optionsArmes(scene, type).length) return false;
@@ -60,6 +73,7 @@ function choixArmes(scene, hasard = Math.random) {
   // Chaque récompense garde ses propositions une fois tirées.
   if (!scene.lots.length) return [];
   const lot = scene.lots[0];
+  if (lot.type === "depart") return lot.choix;
   let options = optionsArmes(scene, lot.type);
   if (!options.length && lot.type !== "toutes") {
     // La catégorie demandée peut être épuisée depuis le précédent choix.
@@ -85,6 +99,8 @@ function choixArmes(scene, hasard = Math.random) {
 function confirmerArme(scene, arme) {
   // Vérifie de nouveau le chemin avant de consommer une seule récompense.
   if (!choixArmes(scene).includes(arme)) return false;
+  // La console et le partenaire en duo reprennent l’arme choisie au départ.
+  if (scene.lots[0].type === "depart") scene.armeDepart = arme;
   scene.obtenirArme(arme);
   scene.lots.shift();
   scene.revelerLot = scene.lots.length > 0 && choixArmes(scene).length > 0;

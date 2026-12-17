@@ -217,8 +217,8 @@ function touchesJoueur(scene) {
 
 function preparerJoueur(scene) {
   // La caméra et les indicateurs suivent le premier personnage dès la première image.
-  // En duo, le partenaire lit la même arme de départ.
-  scene.armeDepart = tirerArmeDepart();
+  // Hors démo, un coffre propose l’arme de départ après la chute d’arrivée.
+  scene.armeDepart = scene.bossDemo ? tirerArmeDepart() : null;
   creerCombattant(scene);
   scene.cameras.main.startFollow(scene.joueur);
   adapterEcran.call(scene);
@@ -287,6 +287,12 @@ function terminerImage(temps, delta) {
   if (this.pauseImpact > 0 && !this.estMort) {
     delta -= this.pauseImpact;
     if (delta <= 0) return;
+  }
+  if (this.lots?.[0]?.type === "depart" && !this.chuteTemporelle) {
+    // Le combat attend l’arme de départ. Le joueur est déjà dessiné derrière le coffre, les mains vides.
+    dessinerCombattant(this, delta);
+    if (this.autre) dessinerCombattant(this.autre, delta);
+    return ouvrirRecompenseArme(this);
   }
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);

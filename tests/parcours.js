@@ -902,6 +902,31 @@ async function verifierDemoAnubis() {
   await verifier("musiquesPartie.every(musique => musique.son.paused && !musique.son.error)");
 }
 
+async function verifierCoffreDepart() {
+  // Ouvre le vrai coffre, prend le pistolet, puis vérifie qu’aucune lame n’est tenue ni ne frappe.
+  await lire(`window.departEpee = offrirArmeDepart;
+    offrirArmeDepart = scene => coffreDepart(scene, () => .4);
+    true`);
+  await clic("infini");
+  await clic("normal");
+  await verifier('document.querySelectorAll("#arbre[open] #lots button").length === 2');
+  assert.ok(await lire('partieTest.scene.isPaused() && partieTest.armesPossedees.length === 0 && partieTest.lots[0].type === "depart"'));
+  assert.equal(await lire('[...document.querySelectorAll("#lots button")].map(bouton => bouton.dataset.armeId).join()'), "epee,pistolet");
+  await lire(`for (let i = 0; i < 2; i++) document.querySelector('#lots button[data-arme-id="pistolet"]')?.click()`);
+  await verifier("partieTest.scene.isActive() && !partieTest.lots.length");
+  assert.ok(await lire("pistoletSeul(partieTest) && partieTest.armeDepart === pistolet && !partieTest.lameEquipee"));
+  await verifier("partieTest.tirsAllies.length > 0 && !partieTest.epee.visible && !partieTest.bras.visible");
+  assert.equal(await lire("partieTest.coupLame"), 0);
+  // La console rend l’arme choisie dans le coffre, sans le rouvrir.
+  await lire("reinitialiserArmes(partieTest); true");
+  assert.ok(await lire('partieTest.armesPossedees.map(arme => arme.id).join() === "pistolet" && !partieTest.lots.length'));
+  await lire("offrirArmeDepart = departEpee; true");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
@@ -2290,6 +2315,12 @@ async function tester() {
     tirerArmeDepart = function () {
       // Les mesures de l’épée demandent toujours la même arme de départ.
       return epeeMetal;
+    };
+    window.coffreDepart = offrirArmeDepart;
+    offrirArmeDepart = function (scene) {
+      // Seul verifierCoffreDepart ouvre le vrai coffre. Les autres parties commencent avec l’épée.
+      scene.armeDepart = epeeMetal;
+      scene.obtenirArme(epeeMetal);
     };`);
   await verifierIntro();
   if (process.argv.includes("--coop")) return verifierCoop();
@@ -2399,6 +2430,7 @@ async function tester() {
     await envoyer("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await verifier('document.querySelector("#jeu canvas").width === innerWidth && document.querySelector("#jeu canvas").height === innerHeight');
     await verifierEnfer();
+    if (width === ecrans[0][0]) await verifierCoffreDepart();
     if (complet && width === 360) {
       await envoyer("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     }

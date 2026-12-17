@@ -30,7 +30,7 @@ function preparerArmes(scene) {
 }
 
 function tirerArmeDepart(hasard = Math.random) {
-  // Une chance sur deux de commencer avec chacune des deux armes de corps à corps.
+  // Les démos de boss commencent sans coffre, avec une des deux armes de corps à corps.
   return armesParId.get(hasard() < .5 ? "epee" : "batte");
 }
 
@@ -67,11 +67,14 @@ function reinitialiserArmes(scene) {
   // Réinitialise les armes indépendamment des compétences pour la console.
   for (const famille of famillesArmes) retirerFamille(scene, famille);
   scene.emplacements = {};
+  scene.armesPossedees = [];
+  scene.lameEquipee = null;
   scene.lots = [];
   scene.revelerLot = false;
   scene.salvesMinigun = 0;
   scene.salvesSaturation = 0;
-  scene.obtenirArme(scene.armeDepart);
+  if (scene.armeDepart) scene.obtenirArme(scene.armeDepart);
+  else offrirArmeDepart(scene);
 }
 
 function animerArmes(scene, delta) {

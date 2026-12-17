@@ -294,6 +294,8 @@ function animerEpee(scene, delta) {
   const suspendu = attaquesSuspendues(scene);
   if (suspendu || scene.garde > 0) avancerRepos(scene, delta);
   if (scene.corpsJoueur) scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+  // Sans épée ni batte, le joueur ne donne aucun coup. Seul son pistolet tire.
+  if (pistoletSeul(scene)) return;
   if (scene.rage) delta *= 2;
   if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;
   if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;

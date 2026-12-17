@@ -46,7 +46,8 @@ function angleMoulinet(scene, temps = scene.tempsCoup) {
 function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
-  if (scene.garde === 1) return postureLibre(scene);
+  // Sans épée ni batte, le joueur garde les bras libres. Le pistolet apparaît seulement pendant le tir.
+  if (scene.garde === 1 || scene.armesPossedees?.length === 0 || pistoletSeul(scene)) return postureLibre(scene);
   const posture = postureDuCoup(scene, scene.tempsCoup);
   if (scene.frappe && !scene.joueur.enDash && !scene.rembobinage && !scene.lameEquipee?.double) {
     // L’épaule avance au contact puis revient en arrière, sans déplacer les pieds ni la zone de frappe.
