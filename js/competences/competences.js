@@ -53,7 +53,7 @@ const passives = definirCartes("passive", 1, [
 const capacites = definirCartes("capaciteArme", 1, [
   { arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Tous les 3 coups d’épée, une vague part vers l’ennemi le plus proche." },
   { arme: "epee", rang: 2, icone: 27, nom: "Brise-garde", effet: "Un coup de mêlée inflige 20 % de dégâts en plus à une cible qui a tous ses PV." },
-  { arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "Tes armes de mêlée renvoient les tirs qu’elles touchent vers l’ennemi le plus proche." },
+  { arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "Tes épées et battes renvoient les tirs des ennemis ordinaires vers la cible la plus proche." },
   { arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Après un coup de mêlée, les ennemis reculent pendant 0,36 s au lieu de 0,18 s." },
   { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux lames tournent autour de toi et frappent les ennemis sur leur passage." },
   { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "À chaque coup d’épée, une lame frappe derrière toi. Sur une arme double, +20 % de dégâts." },
@@ -101,7 +101,7 @@ const actives = definirCartes("active", 3, [
     effet: "{n} dégâts sur la première cible, puis {perte} de moins par rebond. Jusqu’à {cibles} cibles. Dégâts divisés par deux sur les boss." },
   { rang: 2, icone: 53, nom: "Tornade", recharge: 9,
     paliers: { degats: [22, 30, 40] },
-    effet: "Le tourbillon attire les ennemis et leur inflige {n} dégâts toutes les 0,2 s." },
+    effet: "Le tourbillon inflige {n} dégâts toutes les 0,2 s et attire les ennemis ordinaires." },
   { rang: 3, icone: 54, nom: "Vague de mammouths", recharge: 15,
     paliers: { degats: [140, 190, 240] },
     effet: "{n} dégâts par ennemi touché. Les 3 mammouths chargent et repoussent les ennemis." },

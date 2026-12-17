@@ -340,6 +340,7 @@ function tirerVapeurBoss(scene, boss, attaque) {
     boule.distanceParcourue = 0;
     boule.portee = BOSS_VAPEUR_PORTEE;
     boule.setRotation(Math.atan2(direction.y, direction.x));
+    boule.tirBoss = true;
     scene.projectiles.push(boule);
   }
 }

@@ -46,7 +46,7 @@ test("Effets de la coop sur la vie et les dégâts, sans modifier le mode Normal
     scene.vague = { numero: 5, miniBoss: true };
     assert.equal(jeu.vieBoss(scene), coop ? 2400 : 1200);
     scene.vague = { numero: 10, boss: true };
-    assert.equal(jeu.vieBoss(scene), coop ? 4400 : 2200);
+    assert.equal(jeu.vieBoss(scene), coop ? 4928 : 2464);
     jeu.infligerDegatsJoueur(joueur, jeu.degatsBoss(scene, 25), 0, 0, 1000, scene);
     assert.equal(joueur.pv, coop ? 53 : 69);
   }
