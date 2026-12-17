@@ -706,7 +706,7 @@ async function verifierBossVagues() {
   // L’arrivée de Stanley retire les survivants, puis sa défaite retire ses soldats.
   await lire("partieTest.invincible = true; window.temoins = partieTest.ennemis.slice(); true");
   await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 5100, 0]);
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 4216, 0]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
@@ -731,10 +731,10 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 6900);
+  assert.equal(await lire("partieTest.boss.pvMax"), 6256);
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
-  await lire("blesserEnnemi(partieTest.boss, 2300, partieTest)");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - partieTest.boss.pvMax / 2, partieTest)");
   await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   // Isole la récompense des cristaux laissés au sol par les soldats ou le troupeau.
@@ -1660,7 +1660,7 @@ async function verifierVagues() {
         !cristal.active || scene.totalEliminations !== bilan) throw Error("Arrivée du mini-boss");
     viderCombat(scene.projectiles);
     for (let i = 0; i < 100 && !scene.ennemis.includes(chef); i++) mettreAJourBoss(scene, 100, i * 100);
-    if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1800) throw Error("Colosse absent");
+    if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1200) throw Error("Colosse absent");
     const armeTest = { arme: pistolet, image: scene.add.image(0, 0, "pistolet"), attente: 0 };
     const combat = {
       add: scene.add, boss: chef, ennemis: [chef], joueur: scene.joueur, competences: {},
