@@ -6,9 +6,16 @@ const ANUBIS_ECHELLE = 2;
 const ANUBIS_PIEDS = 110; // Distance entre le centre du corps et les pieds.
 const ANUBIS_ENVOL = 130; // Hauteur à laquelle il apparaît dans le soleil.
 const ANUBIS_DEGATS = { baton: 14, vague: 12, rayon: 14, ankh: 16, piques: 8, jugement: 10 }; // Réglés pour un joueur de niveau 1.
-const ANUBIS_AUBE = { soleil: 500, zenith: 3000, revele: 4400, ankhs: [5000, 5320, 5640], carte: 6050, descente: 8850, pose: 10750, fin: 11550 };
+// La musique part quand le nom se fige sur la carte de titre, 900 ms après son début (ANUBIS_CARTE.forme - 250).
+const ANUBIS_AUBE = { soleil: 500, zenith: 3000, revele: 4400, ankhs: [5000, 5320, 5640], carte: 6050, musique: 6950, descente: 8850, pose: 10750, fin: 11550 };
 const ANUBIS_ANNONCE_VAGUE = 850; // Le sable frémit au bord de l’écran pendant cette durée avant chaque vague.
 const ANUBIS_CYCLE = ["baton", "laterales", "rayons", "baton", "frontales", "rayons", "laterales", "baton", "frontales"];
+// Une salve de vagues continue pendant qu’Anubis enchaîne ses autres attaques. Le premier nombre vaut hors furie, le second en furie.
+// En furie, les vagues restent aussi espacées qu’au début et n’accélèrent qu’un peu.
+const ANUBIS_SALVES = {
+  laterales: { nombre: [4, 6], intervalle: [1050, 1050], vitesse: [310, 330], trou: [215, 190] },
+  frontales: { nombre: [4, 5], intervalle: [1200, 1200], vitesse: [290, 310], trou: [215, 190] },
+};
 // Chaque geste : planche, première image, nombre d’images, durée totale et lecture en boucle.
 const ANUBIS_POSES = {
   levite: ["anubis-corps", 0, 16, 1500, true], garde: ["anubis-corps", 16, 16, 1500, true],
@@ -53,6 +60,7 @@ function demarrerAnubis(scene) {
   scene.cameras.main.setBackgroundColor("#d99a50");
   const boss = scene.add.rectangle(scene.joueur.x, scene.joueur.y - 210, 96, 200).setVisible(false);
   initialiserBoss(scene, boss, "Anubis", ANUBIS_PV);
+  boss.aube = ANUBIS_CINEMATIQUE ? ANUBIS_AUBE_CINE : ANUBIS_AUBE;
   boss.messageVictoire = "ANUBIS VAINCU !";
   boss.avancer = avancerAnubis;
   Object.assign(boss, {
@@ -136,6 +144,7 @@ function changerEtatAnubis(scene, boss, etat, cinematique) {
   // Le retour dans le temps du joueur ne doit pas annuler une scène déjà jouée.
   if (scene.historique) scene.historique.length = 0;
   boss.attaque = null;
+  boss.salve = null;
   boss.cinematique = cinematique;
   const index = scene.ennemis.indexOf(boss);
   const attaquable = etat === "combat" || etat === "jugement";
@@ -331,6 +340,7 @@ function brancherMarionnette(scene, boss) {
     scene.indicateurVague.style.visibility = "";
     document.getElementById("partie").classList.remove("cinematique");
     retirerCarteAnubis(boss);
+    retirerCineAnubis(boss);
   });
 }
 
@@ -385,26 +395,34 @@ function passerHudAuxAnkhs(scene, boss) {
 
 function avancerArriveeAnubis(scene, boss, delta) {
   // Le soleil descend du ciel, illumine le désert, puis dévoile Anubis en son centre.
+  // Avec la cinématique, la même scène se joue aussi vue de dos, par-dessus le jeu, jusqu’à la carte de titre.
+  const aube = boss.aube;
+  if (aube.cinematique && scene.chuteTemporelle) {
+    // La scène attend que le joueur ait atterri.
+    boss.etatTemps = 0;
+    return;
+  }
   const t = boss.etatTemps;
-  if (passeInstant(t, delta, 60)) scene.sonCombat?.("anubisAube");
-  avancerCarteAnubis(scene, boss, t - ANUBIS_AUBE.carte, delta);
+  if (aube.cinematique) avancerCineAnubis(scene, boss, t, delta);
+  if (passeInstant(t, delta, aube.soleil - 440)) scene.sonCombat?.("anubisAube");
+  avancerCarteAnubis(scene, boss, t - aube.carte, delta);
   const centreY = boss.y + ANUBIS_PIEDS - ANUBIS_ENVOL - 165;
-  const descente = adoucir(part(t, ANUBIS_AUBE.descente, ANUBIS_AUBE.pose));
+  const descente = adoucir(part(t, aube.descente, aube.pose));
   boss.cadre = { x: boss.x, y: boss.y - 120 + 110 * descente, lenteur: 380 };
   const soleil = boss.soleil;
-  const chute = adoucir(part(t, ANUBIS_AUBE.soleil, ANUBIS_AUBE.zenith));
-  const jour = part(t, ANUBIS_AUBE.zenith - 900, ANUBIS_AUBE.zenith);
-  const retrait = adoucir(part(t, ANUBIS_AUBE.descente - 200, ANUBIS_AUBE.descente + 900));
+  const chute = adoucir(part(t, aube.soleil, aube.zenith));
+  const jour = part(t, aube.zenith - 900, aube.zenith);
+  const retrait = adoucir(part(t, aube.descente - 200, aube.descente + 900));
   // La nuit recule à mesure que le soleil approche, puis une brume d’or recouvre le désert.
-  boss.voileCouleur = t < ANUBIS_AUBE.zenith ? ANUBIS_NUIT : 0xffb347;
-  boss.voileOpacite = t < ANUBIS_AUBE.zenith ? 0.84 * part(t, 0, 450) * (1 - 0.75 * jour) : 0.26 * (1 - part(t, ANUBIS_AUBE.zenith, ANUBIS_AUBE.pose));
-  soleil.setVisible(t > ANUBIS_AUBE.soleil && retrait < 1);
-  const gonfle = Math.sin(Math.PI * part(t, ANUBIS_AUBE.zenith - 500, ANUBIS_AUBE.zenith + 600));
+  boss.voileCouleur = t < aube.zenith ? ANUBIS_NUIT : 0xffb347;
+  boss.voileOpacite = t < aube.zenith ? 0.84 * part(t, 0, 450) * (1 - 0.75 * jour) : 0.26 * (1 - part(t, aube.zenith, aube.pose));
+  soleil.setVisible(t > aube.soleil && retrait < 1);
+  const gonfle = Math.sin(Math.PI * part(t, aube.zenith - 500, aube.zenith + 600));
   soleil.setPosition(boss.x, centreY - (1 - chute) * scene.scale.height * 0.95);
   soleil.setScale((1.1 + 1.3 * chute + 0.35 * gonfle) * (1 - 0.35 * retrait)).setAlpha(1 - retrait);
   soleil.setFrame(Math.floor(t / 110) % 4);
   dessinerLumiereAube(boss, soleil, t, chute, retrait);
-  if (passeInstant(t, delta, ANUBIS_AUBE.zenith)) {
+  if (passeInstant(t, delta, aube.zenith)) {
     // Le plein jour éclate : une silhouette noire est apparue dans le disque.
     boss.eclair = 1;
     boss.sprite.setVisible(true);
@@ -413,29 +431,29 @@ function avancerArriveeAnubis(scene, boss, delta) {
     scene.sonCombat?.("anubisRayon");
   }
   if (!boss.sprite.visible) return;
-  boss.masqueOpacite = 1 - adoucir(part(t, ANUBIS_AUBE.revele - 100, ANUBIS_AUBE.revele + 700));
+  boss.masqueOpacite = 1 - adoucir(part(t, aube.revele - 100, aube.revele + 700));
   boss.sens = scene.joueur.x < boss.x - 4 ? -1 : 1;
-  for (let i = 0; i < 3; i++) if (passeInstant(t, delta, ANUBIS_AUBE.ankhs[i])) allumerAnkh(scene, boss, i);
-  if (passeInstant(t, delta, ANUBIS_AUBE.revele - 450)) {
+  for (let i = 0; i < 3; i++) if (passeInstant(t, delta, aube.ankhs[i])) allumerAnkh(scene, boss, i);
+  if (passeInstant(t, delta, aube.revele - 450)) {
     // Son regard s’allume avant que ses couleurs ne reviennent.
     const oeilY = boss.y + ANUBIS_PIEDS - boss.hauteurSaut - 266;
     trancher(boss, boss.x + boss.sens * 32, oeilY, 0, 230, 650, 9);
     semerGrains(boss, boss.x + boss.sens * 32, oeilY, 10, { couleurs: ANUBIS_BRAISES, force: 120, duree: 600, etendue: 4 });
     scene.sonCombat?.("anubisGrogne");
   }
-  if (t < ANUBIS_AUBE.pose) {
+  if (t < aube.pose) {
     const flottement = Math.sin(t / 380) * 5 * (1 - descente);
     boss.hauteurSaut = ANUBIS_ENVOL * (1 - descente) + flottement;
     poserAnubis(boss, "levite", t);
-    if (t > ANUBIS_AUBE.revele && Math.random() < delta / 24) {
+    if (t > aube.revele && Math.random() < delta / 24) {
       semerGrains(boss, boss.x, boss.y + ANUBIS_PIEDS - boss.hauteurSaut + 8, 1, { couleurs: ANUBIS_BRAISES, force: 70, angle: Math.PI / 2, ouverture: 1, etendue: 34, duree: 800 });
     }
     return;
   }
   boss.hauteurSaut = 0;
-  if (t < ANUBIS_AUBE.pose + 640) poserAnubis(boss, "atterrit", t - ANUBIS_AUBE.pose);
+  if (t < aube.pose + 640) poserAnubis(boss, "atterrit", t - aube.pose);
   else poserAnubis(boss, "garde", boss.age);
-  if (passeInstant(t, delta, ANUBIS_AUBE.pose)) {
+  if (passeInstant(t, delta, aube.pose)) {
     const pieds = boss.y + ANUBIS_PIEDS;
     scene.cameras.main.shake(380, 0.014);
     boss.eclair = 0.35;
@@ -446,7 +464,7 @@ function avancerArriveeAnubis(scene, boss, delta) {
     boss.hud.setVisible(true).setAlpha(0);
     scene.tweens.add({ targets: boss.hud, alpha: 1, duration: 420 });
   }
-  if (t < ANUBIS_AUBE.fin) return;
+  if (t < aube.fin) return;
   soleil.setVisible(false);
   boss.masqueOpacite = 0;
   boss.cadre = null;
@@ -478,6 +496,7 @@ function avancerCombatAnubis(scene, boss, delta, temps) {
   // Alterne repos et attaques. Sous la moitié de sa vie, Anubis enchaîne plus vite et plus fort.
   const joueur = scene.joueur;
   const furie = boss.pv <= boss.pvMax / 2;
+  avancerSalveAnubis(scene, boss, delta);
   if (boss.attaque) {
     boss.attaque.temps += delta;
     ANUBIS_ATTAQUES[boss.attaque.type](scene, boss, boss.attaque, delta, temps, furie);
@@ -503,16 +522,50 @@ function avancerCombatAnubis(scene, boss, delta, temps) {
     poserAnubis(boss, "garde", boss.age);
   }
   ecarterJoueurDuBoss(scene, boss);
-  if (boss.attente > 0 || boss.vagues.some((vague) => vagueApproche(vague, joueur))) return;
+  const type = ANUBIS_CYCLE[boss.rang % ANUBIS_CYCLE.length];
+  // Il frappe et tire par-dessus ses vagues, mais n’en lance pas de nouvelles tant que les dernières n’ont pas dépassé le joueur.
+  if (boss.attente > 0) return;
+  if (ANUBIS_SALVES[type] && (boss.salve || boss.vagues.some((vague) => vagueApproche(vague, joueur)))) return;
   boss.hauteurSaut = 0;
   boss.elan = 0;
-  boss.attaque = { type: ANUBIS_CYCLE[boss.rang % ANUBIS_CYCLE.length], temps: 0, coup: 0, compte: 0 };
+  boss.attaque = { type, temps: 0, coup: 0, compte: 0 };
   boss.rang++;
 }
 
 function vagueApproche(vague, joueur) {
-  // Vrai tant que cette vague n’a pas dépassé le joueur. Anubis n’ajoute aucune attaque par-dessus.
+  // Vrai tant que cette vague n’a pas dépassé le joueur.
   return ((vague.horizontale ? joueur.x : joueur.y) - vague.position) * vague.sens > -50;
+}
+
+function lancerSalveAnubis(boss, type, furie) {
+  // Prépare les vagues d’une salve. Elles partiront une à une, même pendant ses autres attaques.
+  const reglage = ANUBIS_SALVES[type];
+  const rang = furie ? 1 : 0;
+  boss.salve = {
+    type, temps: 0, compte: 0, annonces: [], furie, cote: Math.random() < 0.5 ? -1 : 1,
+    nombre: reglage.nombre[rang], intervalle: reglage.intervalle[rang], vitesse: reglage.vitesse[rang], trou: reglage.trou[rang],
+  };
+}
+
+function avancerSalveAnubis(scene, boss, delta) {
+  // Annonce la vague suivante à son heure et fait sortir du sable celles qui sont prêtes.
+  const salve = boss.salve;
+  if (!salve) return;
+  salve.temps += delta;
+  if (salve.compte < salve.nombre && salve.temps >= salve.compte * salve.intervalle) {
+    let direction;
+    if (salve.type === "laterales") {
+      // Hors furie, le côté change toutes les deux vagues. En furie, à chaque vague.
+      const cote = (salve.furie ? salve.compte : Math.floor(salve.compte / 2)) % 2 ? -salve.cote : salve.cote;
+      direction = cote < 0 ? "droite" : "gauche";
+    } else {
+      direction = salve.compte % 2 ? (salve.cote < 0 ? "bas" : "haut") : (salve.cote < 0 ? "haut" : "bas");
+    }
+    annoncerVagueAnubis(scene, boss, salve, direction, salve.vitesse, salve.trou);
+    salve.compte++;
+  }
+  avancerAnnoncesVagues(scene, boss, salve, delta);
+  if (salve.compte >= salve.nombre && !salve.annonces.length) boss.salve = null;
 }
 
 function finirAttaqueAnubis(boss, furie, repos) {
@@ -616,7 +669,7 @@ function porterCoupBaton(scene, boss, attaque, geste, temps) {
   if (distance < 226 && (ecart < 1.5 || distance < 60)) blesserParAnubis(scene, boss, ANUBIS_DEGATS.baton, boss.x, boss.y, temps);
 }
 
-function annoncerVagueAnubis(scene, boss, attaque, direction, vitesse, taille) {
+function annoncerVagueAnubis(scene, boss, salve, direction, vitesse, taille) {
   // Prépare un mur qui naîtra au bord de l’écran, avec deux passages dont un proche du joueur.
   const { width, height } = scene.scale;
   const joueur = scene.joueur;
@@ -626,24 +679,24 @@ function annoncerVagueAnubis(scene, boss, attaque, direction, vitesse, taille) {
   boss.dernierTrou = tirerTrou(boss.dernierTrou, 190, 230);
   const centre = axe + boss.dernierTrou;
   const second = centre + (boss.dernierTrou > 0 ? -1 : 1) * (430 + Math.random() * 120);
-  attaque.annonces.push({
+  salve.annonces.push({
     temps: 0, direction, debut: axe - demi, fin: axe + demi, trous: [{ centre, taille }, { centre: second, taille }],
     vitesse, portee: (horizontale ? width : height) + 320, degats: ANUBIS_DEGATS.vague,
   });
 }
 
-function avancerAnnoncesVagues(scene, boss, attaque, delta) {
+function avancerAnnoncesVagues(scene, boss, salve, delta) {
   // Fait frémir le bord de l’écran là où le sable va sortir. Les passages y sont déjà visibles.
-  for (let i = attaque.annonces.length - 1; i >= 0; i--) {
-    const { temps, ...vague } = attaque.annonces[i];
+  for (let i = salve.annonces.length - 1; i >= 0; i--) {
+    const { temps, ...vague } = salve.annonces[i];
     const horizontale = vague.direction === "droite" || vague.direction === "gauche";
     const sens = vague.direction === "droite" || vague.direction === "bas" ? 1 : -1;
     const bord = (horizontale ? boss.centre.x : boss.centre.y) - sens * (horizontale ? scene.scale.width : scene.scale.height) / 2;
-    attaque.annonces[i].temps += delta;
+    salve.annonces[i].temps += delta;
     if (temps >= ANUBIS_ANNONCE_VAGUE) {
       creerVagueSable(scene, boss, { ...vague, position: bord - sens * 70 });
       scene.sonCombat?.("anubisSable");
-      attaque.annonces.splice(i, 1);
+      salve.annonces.splice(i, 1);
       continue;
     }
     const p = temps / ANUBIS_ANNONCE_VAGUE;
@@ -672,51 +725,34 @@ function dessinerAnnonceVague(boss, horizontale, sens, bord, debut, fin, epaisse
 }
 
 function avancerVaguesLaterales(scene, boss, attaque, delta, temps, furie) {
-  // Plante son bâton : des murs de sable traversent l’écran depuis les côtés, comme une pluie d’épées.
+  // Plante son bâton : des murs de sable vont traverser l’écran depuis les côtés, comme une pluie d’épées.
+  // Il reprend le combat peu après, pendant que la salve continue.
   const t = attaque.temps;
   if (t < 760) poserAnubis(boss, "invoque", t);
   else poserAnubis(boss, "invoqueTenu", t - 760);
-  attaque.annonces ??= [];
   if (passeInstant(t, delta, 40)) scene.sonCombat?.("anubisCri");
   if (passeInstant(t, delta, 620)) {
     scene.sonCombat?.("anubisImpact");
     scene.cameras.main.shake(260, 0.01);
     ondeAnubis(boss, boss.x + boss.sens * 82, boss.y + ANUBIS_PIEDS, 330, 600);
-    attaque.cote = Math.random() < 0.5 ? -1 : 1;
+    lancerSalveAnubis(boss, "laterales", furie);
   }
-  const nombre = furie ? 5 : 3;
-  const intervalle = furie ? 800 : 1000;
-  if (attaque.compte < nombre && t >= 700 + attaque.compte * intervalle) {
-    const cote = furie && attaque.compte % 2 ? -attaque.cote : attaque.cote;
-    annoncerVagueAnubis(scene, boss, attaque, cote < 0 ? "droite" : "gauche", furie ? 350 : 310, furie ? 190 : 215);
-    attaque.compte++;
-  }
-  avancerAnnoncesVagues(scene, boss, attaque, delta);
-  if (attaque.compte >= nombre && !attaque.annonces.length) finirAttaqueAnubis(boss, furie, 1200);
+  if (t >= 1150) finirAttaqueAnubis(boss, furie, 600);
 }
 
 function avancerVaguesFrontales(scene, boss, attaque, delta, temps, furie) {
-  // Abat son bâton plusieurs fois. Chaque choc lève une vague au loin, en haut puis en bas de l’écran.
+  // Abat son bâton d’un grand coup : le choc réveille des vagues en haut et en bas de l’écran, l’une après l’autre.
   const duree = furie ? 950 : 1200;
-  const nombre = furie ? 4 : 3;
-  const mesure = attaque.temps - attaque.compte * duree;
-  attaque.annonces ??= [];
-  avancerAnnoncesVagues(scene, boss, attaque, delta);
-  if (attaque.compte >= nombre) {
-    poserAnubis(boss, "garde", boss.age);
-    if (!attaque.annonces.length) finirAttaqueAnubis(boss, furie, 1200);
-    return;
-  }
-  attaque.depart ??= Math.random() < 0.5 ? 0 : 1;
-  poserAnubis(boss, "abat", frapperEnTroisTemps(mesure, duree * 0.52, 100, duree * 0.36) * 1.25);
-  if (passeInstant(mesure, delta, duree * 0.56)) {
+  poserAnubis(boss, "abat", frapperEnTroisTemps(attaque.temps, duree * 0.52, 100, duree * 0.36) * 1.25);
+  if (passeInstant(attaque.temps, delta, duree * 0.56)) {
     const pied = { x: boss.x + boss.sens * 60, y: boss.y + ANUBIS_PIEDS };
-    semerGrains(boss, pied.x, pied.y, 22, { force: 260, duree: 600, taille: 8 });
-    scene.cameras.main.shake(180, 0.01);
+    semerGrains(boss, pied.x, pied.y, 30, { force: 300, duree: 650, taille: 8 });
+    ondeAnubis(boss, pied.x, pied.y, 300, 560, 0xd99a50);
+    scene.cameras.main.shake(220, 0.012);
     scene.sonCombat?.("anubisImpact");
-    annoncerVagueAnubis(scene, boss, attaque, (attaque.compte + attaque.depart) % 2 ? "haut" : "bas", furie ? 330 : 290, furie ? 190 : 215);
+    lancerSalveAnubis(boss, "frontales", furie);
   }
-  if (mesure >= duree) attaque.compte++;
+  if (attaque.temps >= duree) finirAttaqueAnubis(boss, furie, 600);
 }
 
 function avancerSoleilAnubis(scene, boss, attaque, delta, temps, furie) {
@@ -799,6 +835,7 @@ function nettoyerAnubis(scene, boss) {
   if (boss.arene) viderCombat(boss.arene.piliers);
   retirerSphinx(boss);
   retirerCarteAnubis(boss);
+  retirerCineAnubis(boss);
   boss.marionnette = null;
   boss.cinematique = false; // Le joueur peut bouger pendant que les cristaux le rejoignent.
   scene.cameras.main.setZoom(1);

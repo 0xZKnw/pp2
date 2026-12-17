@@ -15,7 +15,7 @@ function creerMusiques() {
   };
   return runInNewContext(lireScripts("musiques") + `
     ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2 })`,
-  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_AUBE: { zenith: 3000 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150 });
+  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150 });
 }
 
 function creerPartie(sol, boss = null) {
@@ -36,12 +36,12 @@ test("la musique d’Anubis suit les étapes de son combat", () => {
   const jeu = creerMusiques();
   const { musiqueAnubis1: un, musiqueAnubis2: deux } = jeu;
   for (const [etat, etatTemps, attendue] of [
-    ["arrivee", 2999, null], ["arrivee", 3000, un], ["combat", 0, un],
+    ["arrivee", 3000, null], ["arrivee", 6949, null], ["arrivee", 6950, un], ["combat", 0, un],
     ["fausseMort", 6349, null], ["fausseMort", 6350, deux], ["venueSphinx", 0, deux], ["poursuite", 0, deux],
     ["effondrement", 0, deux], ["saisie", 0, deux], ["exil", 0, deux], ["jugement", 0, deux], ["expulsion", 0, deux],
     ["execution", 0, null],
   ]) {
-    assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { anubis: true, etat, etatTemps })), attendue, etat);
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { anubis: true, etat, etatTemps, aube: { musique: 6950 } })), attendue, etat);
   }
 });
 

@@ -41,7 +41,8 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
 }
 
 /* La carte de titre d’Anubis cache le jeu et ses indicateurs. Ses pixels restent nets quand le navigateur l’agrandit. */
-#carte-anubis {
+#carte-anubis,
+#cine-anubis {
   position: fixed;
   z-index: 4;
   inset: 0;

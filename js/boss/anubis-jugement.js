@@ -128,12 +128,14 @@ function soufflerVagues(scene, boss, delta) {
     const second = boss.dernierTrou + (boss.dernierTrou > 0 ? -1 : 1) * arene.demi;
     if (boss.manche === 0 && Math.abs(second) < limite) trous.push({ centre: arene.x + second, taille: manche.trou });
     const portee = Math.min(2900, distance + scene.scale.height * 0.55);
-    creerVagueSable(scene, boss, {
+    const vague = creerVagueSable(scene, boss, {
       direction: "bas", position: boss.y + 170, debut: arene.x - arene.demi - 30, fin: arene.x + arene.demi + 30,
       trous, vitesse: manche.vitesse, portee, degats: ANUBIS_DEGATS.jugement,
     });
     semerGrains(boss, boss.x, boss.y + ANUBIS_PIEDS, 18, { force: 260, duree: 600 });
+    // Projeté très loin, le joueur ne voit pas encore Anubis : il entend la vague quand elle entre à l’écran.
     if (distance < 1300) scene.sonCombat?.("anubisSable");
+    else vague.sonEnAttente = true;
   }
   if (boss.souffle >= 620) boss.souffle = 0;
 }
