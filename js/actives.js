@@ -41,6 +41,11 @@ function equiperActive(scene, carte, place) {
   const avant = scene.equipees.indexOf(carte);
   if (avant >= 0) scene.equipees[avant] = scene.equipees[place];
   scene.equipees[place] = carte;
+  actualiserCasesActives(scene);
+}
+
+function actualiserCasesActives(scene) {
+  // Met à jour les icônes et les recharges après équipement ou retrait.
   for (let i = 0; i < 3; i++) {
     const caseSort = scene.casesActives[i];
     const active = scene.equipees[i];

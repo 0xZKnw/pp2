@@ -2,7 +2,6 @@ const agrandissementElite = 1.35;
 const espace = 2;
 const chargeTank = 1100;
 const rayonExplosion = 72;
-const dureeVague = 22000; // En millisecondes de jeu, hors pause.
 
 const typesEnnemis = [
   { nom: "Standard", danger: 10, image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 540 },
@@ -128,6 +127,12 @@ function avancerEnfer(scene, delta) {
   }
 }
 
+function dureeVague(numero) {
+  // Après chaque duel, laisse cinq secondes de plus avant les renforts, jusqu’à une minute.
+  const duelsPasses = Math.floor((numero - 1) / 5);
+  return Math.min(60, 22 + 5 * duelsPasses) * 1000;
+}
+
 function dangerVague(numero) {
   // Accélère la progression après les vagues 5 et 15 sans changer les points déjà gagnés.
   if (numero <= 5) return 30 + 5 * (numero - 1);
@@ -146,26 +151,14 @@ function epoqueVague(numero, mondes, hasard) {
   return mondes[tranche];
 }
 
-const ordreBoss = ["colosse", "foreuse", "mammouth", "stanley", "chevalier"];
-
-function bossDeVague(numero) {
-  // Le numéro suffit pour retrouver le bon combat, même après un saut de vague.
-  if (numero % 5 !== 0) return null;
-  return ordreBoss[(numero / 5 - 1) % ordreBoss.length];
-}
-
-function duelDeBoss(nom) {
-  // Ces deux boss affrontent le joueur sans les survivants de la vague précédente.
-  return nom === "mammouth" || nom === "chevalier";
-}
-
 function creerVague(numero, hasard = Math.random, mondes = []) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
-  const adversaire = bossDeVague(numero);
-  if (adversaire) {
-    const boss = duelDeBoss(adversaire);
-    return { numero, epoque, adversaire, boss, miniBoss: !boss, danger: 0, total: 1, restants: [] };
+  if (numero % 10 === 0) {
+    return { numero, epoque, boss: true, danger: 0, total: 1, restants: [] };
+  }
+  if (numero % 10 === 5) {
+    return { numero, epoque, miniBoss: true, danger: 0, total: 1, restants: [] };
   }
   const especes = bestiaire.filter(type => type.epoque === epoque);
   const danger = dangerVague(numero);
@@ -265,7 +258,7 @@ function faireEntrerVague(scene, hasard = Math.random) {
   const restants = scene.vague.restants;
   const nombre = restants.length;
   // Le délai reste une limite si des ennemis de cette vague survivent.
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague;
+  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague(scene.vague.numero);
 
   const pas = 48;
   const decalage = 10;
@@ -538,8 +531,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     }
   }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
-  // Même un coup énorme ne saute pas la seconde phase du colonnel.
-  if (ennemi.stanley && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  // Même un coup énorme ne saute pas la transformation à mi-vie.
+  if ((ennemi.stanley || ennemi.spinosaure) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
   if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
@@ -1164,7 +1157,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
-  if (scene.invincible) return;
+  if (scene.invincible || scene.invincibleTerminal) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);

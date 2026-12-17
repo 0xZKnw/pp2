@@ -1,4 +1,4 @@
-// La Foreuse titan arrive aux vagues 10, 35, 60… Elle passe par les mêmes états
+// La Foreuse titan peut apparaître en Industrie et en Antiquité. Elle passe par les mêmes états
 // (arrivee, demarrage, repos, attaque, enrage, vaincu) et partage sa barre de vie et ses effets.
 // Les distances sont en pixels, les durées en millisecondes et les angles en radians.
 const FOREUSE_LARGEUR = 180;

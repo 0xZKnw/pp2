@@ -91,6 +91,14 @@ test("Les rats peuvent arriver sur un côté, deux voisins, deux opposés ou tou
   }
 });
 
+test("Infini ajoute cinq secondes après chaque duel sans dépasser une minute", () => {
+  // Vérifie aussi les sauts de vague depuis le terminal.
+  const dureeVague = runInNewContext(source + "\ndureeVague");
+  for (const [numero, secondes] of [[1, 22], [4, 22], [6, 27], [9, 27], [11, 32], [21, 42], [39, 57], [41, 60], [999, 60]]) {
+    assert.equal(dureeVague(numero), secondes * 1000);
+  }
+});
+
 test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
   // Vérifie que même une vague entière d’un seul côté tient hors de la caméra.
   const lancer = simulerApparition();
@@ -103,7 +111,7 @@ test("Infini place toute la vague hors champ en une fois, sans superposition", (
   scene.vague.total = 1440;
   lancer(scene, () => 0.3);
   assert.equal(scene.ennemis.length, 1440);
-  assert.equal(scene.prochainSpawnEnnemi, 22500);
+  assert.equal(scene.prochainSpawnEnnemi, 60500);
   const places = new Set();
   for (const { x, y } of scene.ennemis) {
     assert.ok(Math.abs(x - 120) >= 180 + 96 || Math.abs(y + 70) >= 320 + 96);
@@ -201,7 +209,7 @@ test("Les élites restent dans le budget et les combats de boss remplacent la va
   for (let monde = 0; monde < 6; monde++) {
     for (let numero = 91; numero <= 110; numero++) {
       const vague = creerVague(numero, () => (monde + 0.5) / 6);
-      if (numero % 25 === 15 || numero % 25 === 0) {
+      if (numero % 10 === 0) {
         assert.ok(vague.boss && vague.total === 1 && vague.restants.length === 0);
         continue;
       }

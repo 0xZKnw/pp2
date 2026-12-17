@@ -44,11 +44,7 @@ const JUGEMENT_PLUIE = 4200;
 const ABRI_RAYON = 84;
 
 function demarrerChevalier(scene) {
-  // Met la vague de la démo de côté et prépare le chevalier au-dessus de son point de chute.
-  if (scene.chevalierDemo && scene.vague) {
-    for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
-  }
-  retirerEnnemisSansXp(scene);
+  // Prépare le chevalier au-dessus de son point de chute.
   scene.prochainSpawnEnnemi = Infinity;
   const x = scene.joueur.x + Math.min(245, Math.max(150, scene.scale.width / 4));
   const y = scene.joueur.y;

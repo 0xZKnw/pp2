@@ -14,9 +14,39 @@ function remplirInventaire(scene) {
   return "Inventaire complet · Échap puis I pour le consulter.";
 }
 
+function viderInventaire(scene) {
+  // Retire les bonus sans toucher au niveau, à la vague ou aux PV déjà perdus.
+  const joueur = scene.joueur;
+  const vitalite = catalogue.find(carte => carte.nom === "Vitalité");
+  joueur.pvMax -= (scene.competences.Vitalité || 0) * vitalite.gain;
+  joueur.pv = Math.min(joueur.pv, joueur.pvMax);
+  dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+  // Les menus utilisent encore ce même objet pour consulter les niveaux.
+  for (const nom of Object.keys(scene.competences)) delete scene.competences[nom];
+  scene.secondeVieUtilisee = false;
+  scene.equipees.length = 0;
+  scene.sorts.length = 0;
+  scene.recharges = {};
+  scene.rage = scene.invincible = scene.tempsFige = scene.rembobinage = false;
+  actualiserCasesActives(scene);
+  for (const lame of scene.fantomes) lame.destroy();
+  scene.fantomes.length = 0;
+  scene.coupCombo = scene.coupsOnde = 0;
+  scene.ageExcalibur = null;
+  reinitialiserArmes(scene);
+}
+
 function donnerObjet(scene, commande) {
   // Recherche une carte du jeu sans exécuter le texte saisi comme du JavaScript.
   const [action, id] = commande.toLowerCase().split(/\s+/);
+  if (action === "/invincible") {
+    scene.invincibleTerminal = !scene.invincibleTerminal;
+    return scene.invincibleTerminal ? "Invincibilité activée." : "Invincibilité désactivée.";
+  }
+  if (action === "/deny") {
+    viderInventaire(scene);
+    return "Compétences retirées. Seule l’épée de départ reste équipée.";
+  }
   if (action === "/resetarmes") {
     reinitialiserArmes(scene);
     return "Épée de départ restaurée.";
@@ -71,6 +101,8 @@ function aideTerminal() {
   // Construit l’aide depuis les mêmes cartes que /give pour inclure les futurs ajouts.
   const lignes = [
     "/help — Affiche les commandes",
+    "/invincible — Active ou désactive l’invincibilité pour cette partie",
+    "/deny — Retire les compétences et garde uniquement l’épée de départ",
     "Vague — Entre un numéro de 1 à 999 puis clique sur Aller à la vague.",
     "/roll · /nouvelle · /evolution · /resetarmes",
     "/arme <id> — " + [...armesParId.keys()].join(", "),
