@@ -171,10 +171,13 @@ test("Stanley ne se coupe pas la parole et change de phrase", () => {
 
 test("les durées des voix sont celles des fichiers", () => {
   // Les fichiers WAV contiennent 44 octets d’en-tête puis 22 050 échantillons de deux octets par seconde.
-  const noms = lireScripts("sons").matchAll(/(stanley\w+): document\.getElementById\("([\w-]+)"\)/g);
-  const fichiers = new Map([...noms].map((ligne) => [ligne[1], ligne[2]]));
+  const page = readFileSync("index.html", "utf8");
+  const fichiers = new Map();
+  for (const [, chemin, nom] of page.matchAll(/src="([^"]+)" data-combat="(stanley\w+)"/g)) {
+    fichiers.set(nom, chemin);
+  }
   for (const [voix, duree] of Object.entries(jeu.STANLEY_VOIX)) {
-    const octets = readFileSync("assets/audio/" + fichiers.get(voix) + ".wav").length - 44;
+    const octets = readFileSync(fichiers.get(voix)).length - 44;
     assert.ok(Math.abs(octets / 44.1 - duree) < 10, voix);
   }
 });
