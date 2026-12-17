@@ -199,9 +199,7 @@ function animerEpee(scene, delta) {
   if (scene.lameEquipee?.incendie) avancerIncendies(scene, delta);
   // Oriente la frappe vers l’ennemi le plus proche après les impacts des tirs précédents.
   const joueur = scene.joueur;
-  if (scene.tirsAllies) {
-    avancerTirs(scene, delta);
-  }
+  if (scene.tirsAllies) avancerTirs(scene, delta);
   const direction = directionEnnemiProche(scene, joueur);
   const tourComplet = scene.competences?.Excalibur;
   if (tourComplet && scene.ageExcalibur == null) {
@@ -211,20 +209,14 @@ function animerEpee(scene, delta) {
   if (direction !== undefined) {
     joueur.flipX = Math.cos(direction) < 0;
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
-    if (!tourComplet) {
-      scene.visee = direction;
-    }
+    if (!tourComplet) scene.visee = direction;
   }
   if (scene.corpsJoueur) scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
   if (scene.rage) delta *= 2;
-  if (scene.competences?.Agilité) {
-    delta *= 1 + 0.2 * scene.competences.Agilité;
-  }
+  if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;
   if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;
   scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
-  if (scene.competences?.["Lames fantômes"]) {
-    tournerFantomes(scene, delta);
-  }
+  if (scene.competences?.["Lames fantômes"]) tournerFantomes(scene, delta);
   avancerCombo(scene, delta, tourComplet);
   placerEpees(scene, tourComplet);
 }
@@ -247,9 +239,7 @@ function avancerCombo(scene, delta, tourComplet) {
         toucherEnnemis(scene, angleDebut + Math.PI, angleFin + Math.PI, false, null, scene.joueur, 1, positions, true);
       }
     }
-    if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) {
-      lancerVagues(scene);
-    }
+    if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) lancerVagues(scene);
     scene.tempsCoup = apres;
     if (apres < dureeCoup) break;
     delta -= dureeCoup - avant;
@@ -406,9 +396,7 @@ function renvoyerTir(scene, tir) {
     return;
   }
   tir.setRotation(direction);
-  if (tir.texture?.key === "balleSniper") {
-    tir.setTexture("balle").setScale(1);
-  }
+  if (tir.texture?.key === "balleSniper") tir.setTexture("balle").setScale(1);
   lancerTir(scene, tir, direction, 5);
 }
 
@@ -488,9 +476,7 @@ function verifierTrajet(scene, tir, trajet) {
     }
     appliquerImpact(scene, tir, ennemi);
     if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
-    if (!tir.traverses) {
-      return true;
-    }
+    if (!tir.traverses) return true;
     tir.traverses.add(ennemi);
   }
   return false;

@@ -15,6 +15,7 @@ const commandes = document.getElementById("commandes");
 const retourCommandes = document.getElementById("retour-commandes");
 const pleinEcranMenu = document.getElementById("plein-ecran-menu");
 const etatEcran = pleinEcranMenu.querySelector("span");
+const degatsMenu = document.getElementById("degats-menu");
 const reinitialiser = document.getElementById("reinitialiser");
 const infini = document.getElementById("infini");
 const difficulte = document.getElementById("difficulte");
@@ -68,9 +69,34 @@ if (document.fullscreenEnabled) {
   etatEcran.textContent = "Indisponible";
 }
 
+function reglerDegats(actif) {
+  // Applique le choix aux prochains coups, l’indique sur le bouton et le mémorise.
+  affichageDegats = actif;
+  degatsMenu.setAttribute("aria-pressed", actif);
+  degatsMenu.querySelector("span").textContent = actif ? "Activé" : "Désactivé";
+  try {
+    localStorage.setItem("time-travel-degats", actif);
+  } catch {
+    // Sans stockage, le réglage reste actif jusqu’à la fermeture de la page.
+  }
+}
+
+degatsMenu.onclick = () => {
+  // Inverse le réglage, depuis le menu ou pendant une pause.
+  reglerDegats(!affichageDegats);
+};
+
+try {
+  // Le stockage contient du texte. Sans choix enregistré, les dégâts sont affichés.
+  reglerDegats(localStorage.getItem("time-travel-degats") !== "false");
+} catch {
+  // Si le navigateur refuse le stockage en local, garder l’affichage par défaut.
+}
+
 reinitialiser.onclick = () => {
-  // Restaure les volumes et le mode fenêtré.
+  // Restaure les volumes, l’affichage des dégâts et le mode fenêtré.
   reinitialiserVolumes();
+  reglerDegats(true);
   if (document.fullscreenElement) {
     basculerPleinEcran();
   }
@@ -163,9 +189,7 @@ ouvrirCredits.onclick = () => {
     // Parcourt la hauteur disponible en vingt secondes, quelle que soit la taille de l’écran.
     const progression = Math.max(0, (temps - debut) / 20000);
     generique.scrollTop = progression * (generique.scrollHeight - generique.clientHeight);
-    if (progression < 1) {
-      animationCredits = requestAnimationFrame(defiler);
-    }
+    if (progression < 1) animationCredits = requestAnimationFrame(defiler);
   }
   animationCredits = requestAnimationFrame(defiler);
 };
@@ -334,9 +358,7 @@ function afficherFinPartie(scene) {
   document.getElementById("niveau-fin").textContent = scene.niveau;
   const liste = document.getElementById("competences-fin");
   scene.afficherRecap(liste);
-  if (!liste.childElementCount) {
-    liste.textContent = "Aucune compétence obtenue";
-  }
+  if (!liste.childElementCount) liste.textContent = "Aucune compétence obtenue";
   finPartie.returnValue = "menu";
   finPartie.onclose = () => {
     // Échap conserve la valeur par défaut. Rejouer garde le même mode.
@@ -348,6 +370,13 @@ function afficherFinPartie(scene) {
   };
   finPartie.showModal();
   liste.scrollTop = 0;
+}
+
+function reprendrePartie(scene, debutPause) {
+  // Décompte la pause et attend la fermeture du dernier menu avant de reprendre.
+  scene.dureePauses += performance.now() - debutPause;
+  scene.input.keyboard.resetKeys();
+  if (!document.querySelector("dialog[open]")) scene.scene.resume();
 }
 
 function preparerPause(scene) {
@@ -368,12 +397,23 @@ function preparerPause(scene) {
       scene.scene.start("menu");
       return;
     }
-    scene.dureePauses += performance.now() - debutPause;
-    scene.input.keyboard.resetKeys();
-    if (!document.querySelector("dialog[open]")) {
-      scene.scene.resume();
-    }
+    reprendrePartie(scene, debutPause);
   };
+}
+
+function jouerDecor() {
+  // Conserve l’image fixe si les animations sont réduites ou la lecture refusée.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    decor.play().catch(() => decor.load());
+  }
+}
+
+function revenirAccueil(ecran, bouton) {
+  // Rétablit le décor et la sélection après l’histoire ou l’arsenal.
+  ecran.hidden = true;
+  accueil.hidden = false;
+  jouerDecor();
+  bouton.focus();
 }
 
 function creerMenu() {
@@ -382,12 +422,7 @@ function creerMenu() {
   partie.hidden = true;
   menu.hidden = false;
   lancerMusiqueMenu();
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    decor.play().catch(() => {
-      // Si le navigateur refuse la lecture, conserver l’image fixe du menu.
-      decor.load();
-    });
-  }
+  jouerDecor();
   ouvrirHistoire.focus();
   infini.disabled = false;
   for (const bouton of [normal, enfer, ...demos]) {

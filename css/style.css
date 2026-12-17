@@ -13,14 +13,10 @@ body {
   text-align: center;
 }
 
-body.au-clavier {
-  cursor: none;
-}
+body.au-clavier { cursor: none; }
 
 /* Les contrôles et les fenêtres de Phaser gardent le curseur du jeu. */
-body *, dialog::backdrop {
-  cursor: inherit;
-}
+body *, dialog::backdrop { cursor: inherit; }
 
 /* Le point de clic de la main est au bout de l’index. */
 body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) {
@@ -84,9 +80,7 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
 }
 
 /* Garder la bande du bas libre pour le passage des monuments. */
-#accueil {
-  font-size: clamp(16px, min(3.12dvh, 6vw), 48px);
-}
+#accueil { font-size: clamp(16px, min(3.12dvh, 6vw), 48px); }
 
 h1 {
   margin: 0 0 2.6dvh;
@@ -104,9 +98,7 @@ h1 img {
   font-size: 1.2em;
 }
 
-#accueil button[hidden] {
-  display: none;
-}
+#accueil button[hidden] { display: none; }
 
 #titre-difficulte {
   margin-bottom: 2.5dvh;
@@ -137,9 +129,7 @@ button {
   text-transform: uppercase;
 }
 
-button + button {
-  margin-top: max(14px, 2.5dvh);
-}
+button + button { margin-top: max(14px, 2.5dvh); }
 
 @media (max-height: 510px) {
   h1 {
@@ -147,18 +137,14 @@ button + button {
     padding-top: 2.2dvh;
   }
 
-  h1 img {
-    width: min(85vw, 35dvh);
-  }
+  h1 img { width: min(85vw, 35dvh); }
 
   #accueil button {
     font-size: 1.05em;
     padding: .22em 0;
   }
 
-  #accueil button + button {
-    margin-top: 8px;
-  }
+  #accueil button + button { margin-top: 8px; }
 }
 
 #menu button:focus, #pause button:focus, #fin-partie button:focus {
@@ -169,25 +155,17 @@ button + button {
   background: #ffcd56;
 }
 
-button:disabled {
-  opacity: .6;
-}
+button:disabled { opacity: .6; }
 
 /* Le bouton grandit autour de son centre sans déplacer les autres. */
 @media (prefers-reduced-motion: no-preference) {
-  button {
-    transition: scale 150ms ease-out;
-  }
+  button { transition: scale 150ms ease-out; }
 
   body.au-clavier button:focus,
-  body:not(.au-clavier) button:enabled:hover {
-    scale: 1.05;
-  }
+  body:not(.au-clavier) button:enabled:hover { scale: 1.05; }
 }
 
-button:active {
-  transform: translateY(3px);
-}
+button:active { transform: translateY(3px); }
 
 button svg {
   position: absolute;
@@ -228,8 +206,8 @@ kbd {
 }
 
 #accueil #ouvrir-credits {
-  position: absolute;
   right: max(16px, 2vw);
+  position: absolute;
   bottom: max(16px, 2.5dvh);
   width: auto;
   padding: .48em 1em;
@@ -335,9 +313,7 @@ kbd {
 #generique a { color: #ffda71; }
 #generique p:last-child { padding-bottom: .7em; }
 
-#menu #parametres, #menu #commandes {
-  padding-top: 4dvh;
-}
+#menu #parametres, #menu #commandes { padding-top: 4dvh; }
 
 #commandes dl {
   box-sizing: border-box;
@@ -406,9 +382,7 @@ h2 {
   fill: #78ffdb;
 }
 
-#volumes output {
-  color: #ffda71;
-}
+#volumes output { color: #ffda71; }
 
 /* La piste reste fine, mais toute la hauteur du curseur réagit au toucher. */
 #volumes input {
@@ -422,18 +396,14 @@ h2 {
   --poignee: #fff6db;
 }
 
-#volumes input:first-of-type {
-  margin-bottom: .6em;
-}
+#volumes input:first-of-type { margin-bottom: .6em; }
 
 #volumes input:focus-visible {
   outline: 2px solid #ffcd56;
   outline-offset: 3px;
 }
 
-#volumes input:hover, #volumes input:focus {
-  --poignee: #ffcd56;
-}
+#volumes input:hover, #volumes input:focus { --poignee: #ffcd56; }
 
 #volumes input::-webkit-slider-thumb {
   appearance: none;
@@ -467,11 +437,9 @@ h2 {
   fill: currentColor;
 }
 
-#volumes button span {
-  float: right;
-}
+#volumes button span { float: right; }
 
-#plein-ecran-menu[aria-pressed="true"]:not(:focus) span {
+#volumes button[aria-pressed="true"]:not(:focus) span {
   color: #78ffdb;
 }
 
@@ -492,6 +460,7 @@ h2 {
 @media (max-height: 490px) {
   #menu #parametres, #menu #commandes { padding-top: 2dvh; }
   #volumes { padding: .5em .8em; }
+  #volumes button { margin-top: .4em; padding-block: .3em; }
   #parametres p { display: none; }
   #commandes dl {
     display: grid;
@@ -524,9 +493,7 @@ h2 {
 
 /* Phaser doit pouvoir mesurer la fenêtre même pendant le menu. */
 #partie[hidden] + #jeu,
-#partie[inert] {
-  visibility: hidden;
-}
+#partie[inert] { visibility: hidden; }
 
 header {
   position: fixed;
@@ -571,14 +538,10 @@ header h2, #chrono-vague, #alerte-vague {
 #chrono-vague.boss, #alerte-vague.boss { color: #d592ff; }
 
 @media (max-width: 700px) {
-  header h2 {
-    font-size: 16px;
-  }
+  header h2 { font-size: 16px; }
 }
 
-canvas {
-  display: block;
-}
+canvas { display: block; }
 
 dialog {
   box-sizing: border-box;
@@ -633,9 +596,7 @@ dialog {
   line-height: 1.2;
 }
 
-dialog::backdrop {
-  background: #100d2bc9;
-}
+dialog::backdrop { background: #100d2bc9; }
 
 dialog h2 {
   margin-bottom: .7em;
@@ -662,9 +623,7 @@ dialog h2 {
   pointer-events: none;
 }
 
-#niveau {
-  color: #78ffdb;
-}
+#niveau { color: #78ffdb; }
 
 #experience {
   flex: 1;
@@ -675,18 +634,14 @@ dialog h2 {
   background: #393376;
 }
 
-#experience::-webkit-progress-bar {
-  background: #393376;
-}
+#experience::-webkit-progress-bar { background: #393376; }
 
 #experience::-webkit-progress-value {
   background: #32e2bc;
   box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
 }
 
-#experience::-moz-progress-bar {
-  background: #32e2bc;
-}
+#experience::-moz-progress-bar { background: #32e2bc; }
 
 #fin-partie {
   width: min(94vw, 620px);
@@ -699,13 +654,9 @@ dialog h2 {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  #fin-partie[open] {
-    animation: apparition-bilan 460ms cubic-bezier(.2, .75, .25, 1);
-  }
+  #fin-partie[open] { animation: apparition-bilan 460ms cubic-bezier(.2, .75, .25, 1); }
 
-  #fin-partie[open]::backdrop {
-    animation: fondu-bilan 400ms ease-out;
-  }
+  #fin-partie[open]::backdrop { animation: fondu-bilan 400ms ease-out; }
 }
 
 @keyframes apparition-bilan {
@@ -825,13 +776,9 @@ dialog h2 {
 }
 
 /* Masque la barre blanche sans bloquer le défilement du bilan. */
-#fin-partie, #competences-fin, #pause, #recap {
-  scrollbar-width: none;
-}
+#fin-partie, #competences-fin, #pause, #recap { scrollbar-width: none; }
 
-#competences-fin {
-  max-height: 22dvh;
-}
+#competences-fin { max-height: 22dvh; }
 
 @media (max-height: 490px) {
   #fin-partie { padding: .65em; }
@@ -870,9 +817,7 @@ dialog footer button {
   font-size: 1em;
 }
 
-dialog footer button[hidden] {
-  display: none;
-}
+dialog footer button[hidden] { display: none; }
 
 dialog footer button:hover, dialog footer button:focus-visible {
   background: #494288;
@@ -884,9 +829,7 @@ dialog footer button:hover, dialog footer button:focus-visible {
 }
 
 @media (max-width: 700px) {
-  #progression {
-    bottom: 76px;
-  }
+  #progression { bottom: 76px; }
 }
 
 @media (max-width: 560px) {
@@ -900,12 +843,11 @@ dialog footer button:hover, dialog footer button:focus-visible {
     gap: 6px;
   }
 
-  dialog {
-    padding: .85em;
-  }
+  dialog { padding: .85em; }
 }
 
 /* Le terrain reste visible dans les espaces entre les trois machines. */
+#arbre,
 dialog:has(#choix:not([hidden])) {
   --nuit: #140f2b;
   width: min(46em, 98vw);
@@ -918,14 +860,15 @@ dialog:has(#choix:not([hidden])) {
   box-shadow: none;
 }
 
+#partie:has(#arbre[open]) > :is(header, #actives, #progression),
 #partie:has(dialog[open] #choix:not([hidden])) > :is(header, #actives, #progression) {
   visibility: hidden;
 }
 
-dialog:has(#choix:not([hidden]))::backdrop {
-  background: #100d293d;
-}
+#arbre::backdrop,
+dialog:has(#choix:not([hidden]))::backdrop { background: #100d293d; }
 
+#arbre h2,
 dialog:has(#choix:not([hidden])) #titre {
   margin: 0 0 .2em;
   font-size: 1.85em;
@@ -943,27 +886,19 @@ dialog:has(#montee-niveau:not([hidden])) {
   outline: 0;
 }
 
-dialog:has(#montee-niveau:not([hidden]))::backdrop {
-  background: #100d293d;
-}
+dialog:has(#montee-niveau:not([hidden]))::backdrop { background: #100d293d; }
 
 /* Le titre et les boutons habituels restent cachés pendant l’annonce. */
-dialog:has(#montee-niveau:not([hidden])) > :is(#titre, footer) {
-  visibility: hidden;
-}
+dialog:has(#montee-niveau:not([hidden])) > :is(#titre, footer) { visibility: hidden; }
 
 /* Pendant le fondu, les cartes et leurs commandes apparaissent sous l’annonce. */
-dialog:has(#montee-niveau.sortie) > :is(#titre, footer) {
-  visibility: visible;
-}
+dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
 
 #partie:has(dialog[open] #montee-niveau:not([hidden])) > :is(header, #actives, #progression) {
   visibility: hidden;
 }
 
-#montee-niveau[hidden] {
-  display: none;
-}
+#montee-niveau[hidden] { display: none; }
 
 #montee-niveau {
   position: fixed;
@@ -984,9 +919,7 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) {
   transition: opacity .22s ease-in;
 }
 
-#montee-niveau.sortie {
-  opacity: 0;
-}
+#montee-niveau.sortie { opacity: 0; }
 
 @keyframes apparition-niveau {
   from { opacity: 0; translate: 0 .4em; }
@@ -996,13 +929,16 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) {
 #choix:not([hidden]) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#lots, #choix:not([hidden]) {
   gap: 1.3em;
   padding: .9em 0;
   animation: apparition-choix .28s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #montee-niveau,
+  #montee-niveau, #lots,
   #choix:not([hidden]) {
     animation: none;
     transition: none;

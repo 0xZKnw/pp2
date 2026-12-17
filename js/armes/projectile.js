@@ -73,21 +73,15 @@ function animerArmes(scene, delta) {
     if (objet.direction !== undefined) objet.age += delta;
     const arme = objet.arme;
     let delai = arme.delai;
-    if (arme.balle) {
-      delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
-    }
-    if (angle === undefined) {
-      objet.attente = Math.max(0, objet.attente);
-    }
+    if (arme.balle) delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
+    if (angle === undefined) objet.attente = Math.max(0, objet.attente);
     // Une image lente peut couvrir plusieurs tirs. Ajouter le délai conserve le retard restant.
     while (objet.attente <= 0 && angle !== undefined) {
       objet.attente += delai;
       objet.direction = angle;
       objet.sens = -(objet.sens || -1);
       objet.age = delai - objet.attente;
-      if (arme.balle) {
-        tirerSalve(scene, arme, angle);
-      }
+      if (arme.balle) tirerSalve(scene, arme, angle);
     }
     if (objet.direction === undefined) continue;
     // Le geste finit même quand le dernier ennemi vient de disparaître.

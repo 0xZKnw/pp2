@@ -419,7 +419,7 @@ function commencerFuiteStanley(scene, boss) {
 function deplacerStanley(scene, boss, distance, delta) {
   // Avance vers sa destination et choisit l’image du corps. Il recule en gardant le joueur en joue.
   const joueur = scene.joueur;
-  const { type, sens, angle, temps } = boss.manoeuvre;
+  const { type, sens, angle } = boss.manoeuvre;
   const loin = distance > STANLEY_TROP_LOIN;
   let vitesse = STANLEY_MANOEUVRES[type].vitesse;
   let dx = 0;
@@ -446,6 +446,12 @@ function deplacerStanley(scene, boss, distance, delta) {
   const pas = vitesse * delta / 1000;
   deplacerCarre(boss, dx * pas, dy * pas, [joueur]);
   const parcouru = Math.hypot(boss.x - avantX, boss.y - avantY);
+  animerPasStanley(scene, boss, dx, parcouru, course, delta);
+}
+
+function animerPasStanley(scene, boss, dx, parcouru, course, delta) {
+  // Les pieds suivent la distance réellement parcourue, même si un obstacle freine Stanley.
+  const { type, temps } = boss.manoeuvre;
   if (parcouru < 0.05) {
     boss.imageCombat = type === "genou" ? imageGenouStanley(temps) : Math.floor(boss.age / 140) % 8;
     return;
@@ -592,24 +598,28 @@ function vitesseRoquetteStanley(tir) {
   return 260 + 0.5 * (tir.age - STANLEY_ALLUMAGE);
 }
 
-function avancerRoquetteStanley(scene, tir, delta) {
-  // Suit le joueur jusqu’au contact. Un dash proche coupe le guidage : elle finit au point de départ du dash.
+function viserRoquetteStanley(scene, tir) {
+  // Une esquive proche fige la cible à la dernière position connue avant le dash.
   const joueur = scene.joueur;
+  const distance = Math.hypot(joueur.x - tir.x, joueur.y - tir.y);
+  if (!joueur.enDash || distance > STANLEY_FENETRE_DASH) {
+    tir.cibleX = joueur.x;
+    tir.cibleY = joueur.y;
+    return;
+  }
+
+  tir.verrouillee = false;
+  // La roquette met encore 0,3 seconde à atteindre le point visé.
+  const reste = Math.hypot(tir.cibleX - tir.x, tir.cibleY - tir.y);
+  tir.vitesseFinale = reste / 0.3;
+  animerCercle(scene, joueur.x, joueur.y, 20, 90, 0xbdfff0);
+}
+
+function avancerRoquetteStanley(scene, tir, delta) {
+  // Dirige la roquette vers sa cible et signale son explosion.
   tir.age += delta;
   tir.setFrame(Math.floor(tir.age / 45) % 8);
-  if (tir.verrouillee) {
-    const distance = Math.hypot(joueur.x - tir.x, joueur.y - tir.y);
-    if (joueur.enDash && distance <= STANLEY_FENETRE_DASH) {
-      // La cible mémorisée date de l’image précédente, donc d’avant le dash.
-      tir.verrouillee = false;
-      // Elle met toujours 300 ms à finir sa course : le joueur a quitté le cercle, même si elle était tout près.
-      tir.vitesseFinale = Math.hypot(tir.cibleX - tir.x, tir.cibleY - tir.y) / 0.3;
-      animerCercle(scene, joueur.x, joueur.y, 20, 90, 0xbdfff0);
-    } else {
-      tir.cibleX = joueur.x;
-      tir.cibleY = joueur.y;
-    }
-  }
+  if (tir.verrouillee) viserRoquetteStanley(scene, tir);
   const versCible = Math.atan2(tir.cibleY - tir.y, tir.cibleX - tir.x);
   const reste = Math.hypot(tir.cibleX - tir.x, tir.cibleY - tir.y);
   const allumee = tir.age >= STANLEY_ALLUMAGE;
@@ -622,7 +632,8 @@ function avancerRoquetteStanley(scene, tir, delta) {
   tir.setRotation(tir.angleVol);
   const pas = vitesseRoquetteStanley(tir) * delta / 1000;
   const contact = tir.verrouillee && allumee && reste <= STANLEY_CONTACT_ROQUETTE;
-  if (contact || (!tir.verrouillee && pas >= reste)) {
+  const arriveeApresEsquive = !tir.verrouillee && pas >= reste;
+  if (contact || arriveeApresEsquive) {
     if (!contact) tir.setPosition(tir.cibleX, tir.cibleY);
     exploserMissile(scene, tir);
     return true;

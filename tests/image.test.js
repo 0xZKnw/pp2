@@ -9,7 +9,7 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
   const contexte = { window: {}, document: { querySelector: Object } };
   const combat = ["animerEpee", "animerArmes", "dessinerTirs", "animerImpacts"];
   const suite = ["ramasserCristaux", "animerMarche", "choisirPosture", "dessinerCorps", "tenirLame", "animerEntailles"];
-  for (const nom of [...combat, "dessinerActives", ...suite]) {
+  for (const nom of ["animerDecors", ...combat, "dessinerActives", "animerDegats", ...suite]) {
     contexte[nom] = () => {
       // Note un appel, même si une erreur entraîne deux passages sur la même image.
       appels.push(nom);
@@ -35,8 +35,10 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
           };
           terminer.call(scene, 100, 16);
           const attendus = [];
+          if (!estMort) attendus.push("animerDecors");
           if (!estMort && !rembobinage) attendus.push(...combat);
           if (actif || visible) attendus.push("dessinerActives");
+          attendus.push("animerDegats");
           if (!estMort) attendus.push(...suite);
           assert.deepEqual(appels, attendus);
           assert.equal(effetsActifs.visible, actif);

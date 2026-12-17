@@ -103,3 +103,98 @@ test("le cercle reste sur le joueur, grandit sans recul et dépasse les quatre c
     }
   }
 });
+
+const herbes = readFileSync("js/herbes.js", "utf8");
+const decors = runInNewContext(herbes + readFileSync("js/decors.js", "utf8") + `
+  ({ premierMotif, preparerDecors, animerDecors })`, {
+  matchMedia() {
+    // Démarre avec toutes les animations activées.
+    return { matches: false };
+  },
+});
+
+test("le premier motif reste aligné sur deux répétitions du sol dans chaque sens", () => {
+  // Essaie tous les décalages entiers, y compris les dessins à cheval sur le bord gauche.
+  for (let ecart = -4096; ecart <= 4096; ecart++) {
+    const x = decors.premierMotif(100, 100 - ecart);
+    assert.ok(x >= -64 && x < 1984);
+    assert.ok(Number.isInteger((x - ecart) / 2048));
+  }
+});
+
+test("les décors de chaque sol bougent, se figent et libèrent la zone du joueur", () => {
+  // Simule uniquement les images Phaser, sans moteur de collision ni liste de cibles.
+  const scene = {
+    joueur: { x: 0, y: 0 },
+    prairie: { tilePositionX: -600, tilePositionY: -360, width: 1200, height: 720 },
+    add: {
+      image() {
+        // Enregistre les changements visibles sur chaque dessin.
+        return {
+          setScrollFactor() {
+            // Conserve l’enchaînement des réglages de Phaser.
+            return this;
+          },
+          setDepth() {
+            // Le parcours dans Chrome vérifie la profondeur réelle.
+            return this;
+          },
+          setScale: Object,
+          setTexture(texture, pose) {
+            // Retient la planche et le numéro du dessin.
+            this.texture = texture;
+            this.pose = pose;
+            return this;
+          },
+          setPosition(x, y) {
+            // Mémorise le centre du dessin à l’écran.
+            this.x = x;
+            this.y = y;
+            return this;
+          },
+          setAlpha(alpha) {
+            // Relève l’opacité près du joueur.
+            this.alpha = alpha;
+            return this;
+          },
+          setVisible(visible) {
+            // Distingue les dessins actifs de ceux en réserve.
+            this.visible = visible;
+          },
+        };
+      },
+    },
+  };
+  decors.preparerDecors(scene);
+  const images = scene.decors.images;
+  for (const epoque of ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"]) {
+    scene.prairie.texture = { key: "sol-" + epoque };
+    decors.animerDecors(scene, 350);
+    const visibles = images.filter(image => image.visible && image.alpha > 0);
+    assert.ok(visibles.length > 0, epoque);
+    const poses = visibles.map(image => image.pose);
+    scene.tempsFige = true;
+    decors.animerDecors(scene, 200);
+    assert.deepEqual(visibles.map(image => image.pose), poses);
+    scene.tempsFige = false;
+    decors.animerDecors(scene, 200);
+    for (const [i, image] of visibles.entries()) {
+      assert.notEqual(image.pose, poses[i]);
+      const limite = image.texture === "herbes" ? 3072 : 224;
+      assert.ok(image.pose >= 0 && image.pose < limite);
+    }
+    const avecHerbe = ["moyen-age", "prehistoire", "jurassique"].includes(epoque);
+    assert.equal(visibles.some(image => image.texture === "herbes"), avecHerbe);
+  }
+  const arbre = images.find(image => image.visible && image.texture === "decors" && image.pose < 96);
+  scene.joueur.x = arbre.x - 600;
+  scene.joueur.y = arbre.y + 48 - 360;
+  decors.animerDecors(scene, 16);
+  assert.equal(arbre.alpha, 0);
+  scene.decors.mouvementReduit.matches = true;
+  decors.animerDecors(scene, 350);
+  assert.ok(images.every(image => !image.visible || image.texture !== "herbes"));
+  scene.prairie.texture.key = "sol-industrie";
+  decors.animerDecors(scene, 350);
+  assert.ok(images.every(image => !image.visible));
+});

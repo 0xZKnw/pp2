@@ -190,3 +190,38 @@ test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
   assert.equal(cible.pv, 28);
   assert.equal(cible.incendie, null);
 });
+
+test("la console ne propose que les récompenses disponibles pour chaque équipement", () => {
+  // Essaie chaque arme de chaque famille, y compris une case vide.
+  const terminal = readFileSync("js/terminal.js", "utf8");
+  const donner = runInNewContext(source + terminal + "\ndonnerObjet");
+  const familles = jeu.famillesArmes.map(famille => [
+    null, ...jeu.catalogueArmes.filter(arme => arme.famille === famille),
+  ]);
+  for (const epee of familles[0]) {
+    for (const batte of familles[1]) {
+      for (const pistolet of familles[2]) {
+        const armes = [epee, batte, pistolet];
+        const nouvelle = armes.includes(null);
+        const evolution = armes.some(arme => arme && arme.suites.length > 0);
+        for (const [commande, type, possible] of [
+          ["/roll", "toutes", nouvelle || evolution],
+          ["/nouvelle", "nouvelle", nouvelle],
+          ["/evolution", "evolution", evolution],
+        ]) {
+          const scene = { emplacements: { epee, batte, pistolet }, lots: [], revelerLot: false };
+          const message = donner(scene, commande);
+          assert.equal(scene.revelerLot, possible);
+          assert.equal(scene.lots.length, possible ? 1 : 0);
+          if (possible) {
+            assert.equal(scene.lots[0].type, type);
+            assert.equal(scene.lots[0].choix, null);
+            assert.match(message, /^1 récompense/);
+          } else {
+            assert.equal(message, "Aucune option disponible.");
+          }
+        }
+      }
+    }
+  }
+});

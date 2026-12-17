@@ -8,15 +8,17 @@ const sonImpactSol = document.getElementById("son-impact");
 const sonDash = document.getElementById("son-dash");
 
 const sonParadoxe = document.getElementById("son-paradoxe");
+const sonsChevalier = {};
+for (const nom of [
+  "annonce", "estocade", "taillade-1", "taillade-2", "taillade-3", "lames", "bond", "impact", "cyclone",
+  "cri", "titan", "titan-tour", "epees", "charge", "explosion", "touche", "defaite",
+]) {
+  // Deux copies laissent finir l’écho d’un coup pendant que le suivant commence.
+  const son = document.getElementById("chevalier-" + nom);
+  sonsChevalier[nom] = [son, son.cloneNode()];
+}
+
 const sonsCombat = {
-  rafale: document.getElementById("combat-rafale"),
-  balle: document.getElementById("combat-balle"),
-  roquette: document.getElementById("combat-roquette"),
-  explosion: document.getElementById("combat-explosion"),
-  impact: document.getElementById("combat-impact"),
-  acier: document.getElementById("combat-acier"),
-  lame: document.getElementById("combat-lame"),
-  boss: document.getElementById("combat-boss"),
   foreuseApproche: document.getElementById("foreuse-approche"),
   foreuseJaillit: document.getElementById("foreuse-jaillit"),
   foreuseCorne: document.getElementById("foreuse-corne"),
@@ -55,14 +57,8 @@ const sonsCombat = {
   stanleyAie: document.getElementById("stanley-aie"),
   stanleyMort: document.getElementById("stanley-mort"),
 };
-const sonsChevalier = {};
-for (const nom of [
-  "annonce", "estocade", "taillade-1", "taillade-2", "taillade-3", "lames", "bond", "impact", "cyclone",
-  "cri", "titan", "titan-tour", "epees", "charge", "explosion", "touche", "defaite",
-]) {
-  // Deux copies laissent finir l’écho d’un coup pendant que le suivant commence.
-  const son = document.getElementById("chevalier-" + nom);
-  sonsChevalier[nom] = [son, son.cloneNode()];
+for (const nom of ["rafale", "balle", "roquette", "explosion", "impact", "acier", "lame", "boss"]) {
+  sonsCombat[nom] = document.getElementById("combat-" + nom);
 }
 
 function preparerParadoxe(scene) {
@@ -176,9 +172,7 @@ for (const curseur of [volumeMusique, volumeSons]) {
   };
   curseur.onchange = () => {
     // Fait écouter le nouveau volume des bruitages et mémorise le réglage choisi.
-    if (curseur === volumeSons) {
-      jouerSon(sonClic);
-    }
+    if (curseur === volumeSons) jouerSon(sonClic);
     try {
       localStorage.setItem(cle, curseur.value);
     } catch {
@@ -202,9 +196,7 @@ function reinitialiserVolumes() {
 
 async function jouerSon(son, reprendre = false) {
   // Un deuxième survol peut arriver avant la fin du premier bruitage.
-  if (son !== musiqueMenu && !reprendre) {
-    son.currentTime = 0;
-  }
+  if (son !== musiqueMenu && !reprendre) son.currentTime = 0;
   try {
     await son.play();
   } catch (erreur) {
@@ -217,9 +209,7 @@ async function jouerSon(son, reprendre = false) {
 
 function lancerMusiqueMenu() {
   // Le menu est verrouillé pendant l’intro et masqué pendant une partie.
-  if (!menu.inert && !menu.hidden && musiqueMenu.paused) {
-    jouerSon(musiqueMenu);
-  }
+  if (!menu.inert && !menu.hidden && musiqueMenu.paused) jouerSon(musiqueMenu);
 }
 
 // Certains navigateurs exigent un clic ou une touche avant d'autoriser le son.
@@ -277,9 +267,7 @@ function sonVague(audio, palier) {
   // Deux notes montantes annoncent la vague, puis une troisième marque chaque dizaine.
   noteTirage(audio, 392, 0.24, 0.18, 0, "triangle");
   noteTirage(audio, 587, 0.38, 0.16, 0.1, "triangle");
-  if (palier) {
-    noteTirage(audio, 784, 0.65, 0.2, 0.2, "triangle");
-  }
+  if (palier) noteTirage(audio, 784, 0.65, 0.2, 0.2, "triangle");
 }
 
 function sonCran(audio, cran) {

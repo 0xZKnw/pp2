@@ -20,9 +20,7 @@ function lancerIntro() {
 
 function passerIntro() {
   // Ignore la première demi-seconde pour qu’un double-clic ne coupe pas l’intro.
-  if (videoIntro.currentTime > 0.5) {
-    fermerIntro();
-  }
+  if (videoIntro.currentTime > 0.5) fermerIntro();
 }
 
 function fermerIntro() {
