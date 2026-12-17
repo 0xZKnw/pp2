@@ -818,6 +818,9 @@ async function verifierEnfer() {
     await verifier("!partieTest.chuteTemporelle && partieTest.corpsJoueur.visible && partieTest.epee.visible");
     // Les parties suivantes commencent sans chute pour garder le rythme des autres vérifications.
     await lire("window.chuteVerifiee = true; lancerChuteTemporelle = scene => { scene.chuteTemporelle = false; }; true");
+    // Enfer a déjà ajouté des renforts pendant la chute. La relance repart de la horde initiale de 100 ennemis.
+    await lire("partieTest.scene.restart({ enfer: true, bossDemo: null }); true");
+    await verifier("partieTest.scene.isActive() && partieTest.tempsEnfer < 1000 && partieTest.ennemis.length === 100");
   }
   assert.equal(await lire('partieTest.textures.exists("prairie")'), false);
   await verifierDecors("moderne");
