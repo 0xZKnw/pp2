@@ -1,4 +1,4 @@
-const dureeReanimation = 3000;
+const dureeReanimation = 2500;
 const rayonReanimation = 90;
 
 function cibleDuo(scene, origine) {
@@ -29,8 +29,9 @@ function preparerDuo(scene) {
   scene.joueur.numero = 1;
   scene.barreVie.setVisible(false);
   scene.membres = [scene.joueur, autre.joueur];
-  scene.centreDuo = new Phaser.Math.Vector2(39, 0);
+  scene.centreDuo = new Phaser.Math.Vector2(0, 0);
   scene.cameras.main.startFollow(scene.centreDuo);
+  scene.vueInvite = { largeur: scene.scale.width, hauteur: scene.scale.height };
   scene.secours = 0;
   // Les éliminations des deux joueurs font avancer une seule vague.
   for (const nom of ["totalEliminations", "prochainSpawnEnnemi", "arretImpact", "prochainChoc", "flashs"]) {
@@ -60,7 +61,7 @@ function preparerDuo(scene) {
 function preparerMouvementDuo(scene, temps, bloque) {
   // Une perte de commandes arrête le mouvement et annule une réanimation.
   const autre = scene.autre;
-  autre.joueur.avant = { x: autre.joueur.x, y: autre.joueur.y };
+  autre.bloque = bloque;
   const touches = scene.coop.commandes;
   if (performance.now() - touches.date > 500) {
     touches.x = touches.y = 0;
@@ -153,21 +154,16 @@ function actualiserDuo(scene, delta, temps, bloque) {
     }
   }
   un.touche = deux.touche = false;
-  // Le cadre commun suit le survivant après une deuxième chute définitive.
-  const centre = scene.centreDuo;
-  if (un.aTerre && un.releve) centre.set(deux.x, deux.y);
-  else if (deux.aTerre && deux.releve) centre.set(un.x, un.y);
-  else {
-    for (const axe of ["x", "y"]) {
-      const taille = axe === "x" ? scene.scale.width : scene.scale.height;
-      const limite = Math.max(115, taille - 190);
-      const ecart = deux[axe] - un[axe];
-      if (Math.abs(ecart) > limite) {
-        const exces = ecart - Math.sign(ecart) * limite;
-        if (un.aTerre || (!deux.aTerre && deux[axe] !== deux.avant[axe])) deux[axe] -= exces;
-        else un[axe] += exces;
-      }
-    }
-    centre.set((un.x + deux.x) / 2, (un.y + deux.y) / 2);
-  }
+  // J1 peut s’éloigner librement. Après élimination définitive, il suit J2.
+  const suivi = un.aTerre && un.releve ? deux : un;
+  scene.centreDuo.set(suivi.x, suivi.y);
+}
+
+function dansVueInvite(scene, objet, marge = 128) {
+  // Conserve les dessins et les collisions autour de J2 même hors du champ de J1.
+  const vue = scene.vueInvite;
+  const [un, deux] = scene.membres;
+  const suivi = deux.aTerre && deux.releve ? un : deux;
+  return Math.abs(objet.x - suivi.x) <= vue.largeur / 2 + marge &&
+    Math.abs(objet.y - suivi.y) <= vue.hauteur / 2 + marge;
 }

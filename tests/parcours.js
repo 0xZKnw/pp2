@@ -2069,6 +2069,72 @@ async function mesurerFoule() {
   assert.deepEqual(erreurs, []);
 }
 
+async function verifierVotesDuo(hote, invite) {
+  // Deux niveaux successifs, un accord puis un désaccord avec l’autre ordre de vote.
+  await lire(`window.tirageSolo = tirerCompetences;
+    tirerCompetences = () => catalogue.filter(carte => ["Sprint", "Vitalité", "Puissance"].includes(carte.nom));
+    duoTest.proposerCompetences(2);`);
+  const cartes = '[...document.querySelectorAll("#choix button strong")].map(b => b.textContent)';
+  for (const id of [hote, invite]) {
+    sessionId = id;
+    await verifier('liaison.vote?.id === 1 && !document.querySelector("#choix").classList.contains("tirage")');
+    assert.deepEqual(await lire(cartes), ["Sprint", "Vitalité", "Puissance"]);
+  }
+  await lire('document.querySelector("#choix").children[1].click()');
+  sessionId = hote;
+  await verifier('document.querySelector("#choix").children[1].querySelector(".vote-j2") !== null');
+  await lire('document.querySelector("#choix").children[1].click()');
+  sessionId = invite;
+  await verifier('document.querySelector("#statut-vote").textContent === "Choix commun · Vitalité"');
+  for (const id of [invite, hote]) {
+    sessionId = id;
+    await verifier('liaison.vote?.id === 2 && !document.querySelector("#choix").classList.contains("tirage")');
+  }
+  assert.deepEqual(await lire("duoTest.membres.map(m => m.pvMax)"), [110, 110]);
+  await lire('document.querySelector("#choix").children[0].click()');
+  sessionId = invite;
+  await verifier('document.querySelector("#choix").children[0].querySelector(".vote-j1") !== null');
+  await lire('document.querySelector("#choix").children[2].click()');
+  await verifier('document.querySelector("#choix .retenue") !== null');
+  const resultat = await lire("liaison.vote.resultat");
+  assert.ok([0, 2].includes(resultat));
+  sessionId = hote;
+  assert.equal(await lire("liaison.vote.resultat"), resultat);
+  await verifier("!liaison.vote && duoTest.scene.isActive()");
+  await lire("tirerCompetences = tirageSolo");
+  const bonus = resultat === 0 ? "Sprint" : "Puissance";
+  assert.deepEqual(await lire("duoTest.competences"), { "Vitalité": 1, [bonus]: 1 });
+  assert.ok(await lire("duoTest.autre.competences === duoTest.competences"));
+}
+
+async function verifierCamerasDuo(hote, invite) {
+  // Le monstre et le cristal de J2 sont loin de l’écran de J1.
+  await lire(`duoTest.autre.joueur.setPosition(1700, 600);
+    window.ratDuo = creerEnnemi(duoTest, rat, 1900, 600);
+    ratDuo.vitesse = 0;
+    deposerCristal(duoTest, 1700, 800);`);
+  await verifier("duoTest.cameras.main.midPoint.x === 0 && ratDuo.sprite.visible");
+  sessionId = invite;
+  await verifier("liaison.scene.cameras.main.midPoint.x === 1700");
+  await verifier('liaison.scene.imagesDuo.some(o => o.visible && o.texture.key === "cristal")');
+  await lire(`window.flashSurRat = false;
+    void liaison.scene.events.on("postupdate", () => {
+      // Capture le flash même s’il dure moins que l’intervalle entre deux contrôles.
+      for (const f of liaison.scene.flashs) {
+        if (f.image.visible && f.cible?.texture.key === "rat" && f.image.x === f.cible.x && f.image.y === f.cible.y) {
+          window.flashSurRat = true;
+        }
+      }
+    });`);
+  sessionId = hote;
+  await lire("blesserEnnemi(ratDuo, 1, duoTest)");
+  sessionId = invite;
+  await verifier("flashSurRat");
+  await verifier("liaison.scene.flashs.every(f => !f.image.visible)");
+  sessionId = hote;
+  await lire("retirerEnnemisSansXp(duoTest); void duoTest.autre.joueur.setPosition(78, 0)");
+}
+
 async function verifierCoop() {
   // Les deux fichiers locaux utilisent le même salon public, même quand WebRTC est indisponible.
   const relaisSeul = process.argv.includes("--relais");
@@ -2106,13 +2172,15 @@ async function verifierCoop() {
   }
   await lire(`window.duoTest = liaison.scene;
     retirerEnnemisSansXp(duoTest);
-    duoTest.prochainSpawnEnnemi = Infinity;
-    duoTest.joueur.pv = 0;`);
+    duoTest.prochainSpawnEnnemi = Infinity;`);
+  await verifierCamerasDuo(hote, invite.sessionId);
+  await verifierVotesDuo(hote, invite.sessionId);
+  await lire("duoTest.joueur.pv = 0");
   await verifier("duoTest.joueur.aTerre");
   sessionId = invite.sessionId;
   await verifier('messageDuo.textContent.includes("Maintiens F")');
   await envoyer("Input.dispatchKeyEvent", { type: "keyDown", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
-  await verifier('viesDuo[0].lastElementChild.value === 30');
+  await verifier('viesDuo[0].lastElementChild.value === 33');
   await envoyer("Input.dispatchKeyEvent", { type: "keyUp", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open");
@@ -2136,7 +2204,12 @@ async function verifierCoop() {
     await verifier("liaison.dernierRecu > " + (image + 3));
     sessionId = hote;
   }
-  await lire("duoTest.joueur.pv = duoTest.autre.joueur.pv = 0");
+  // Après sa dernière chute, J2 regarde J1 sans déplacer la silhouette restée au sol.
+  await lire("duoTest.autre.joueur.releve = true; duoTest.autre.joueur.pv = 0");
+  sessionId = invite.sessionId;
+  await verifier('liaison.scene.cameras.main.midPoint.x === 0 && liaison.scene.imagesDuo.some(o => o.visible && o.texture.key === "joueur-genou" && o.x === 78)');
+  sessionId = hote;
+  await lire("duoTest.joueur.pv = 0");
   await verifier("finPartie.open && !boutonsFin[0].offsetWidth");
   sessionId = invite.sessionId;
   await verifier('finPartie.open && document.querySelector("#mode-fin").textContent === "Infini · Coop"');
@@ -2147,7 +2220,7 @@ async function verifierCoop() {
   await verifier("!menu.hidden && !liaison");
   assert.deepEqual(erreurs, []);
   console.log(relaisSeul ? "Relais seul validé." : "WebRTC puis retour au relais validés.");
-  console.log("Salon, réanimation, pause et bilan à deux validés.");
+  console.log("Caméras, flash, votes, réanimation, pause et bilan à deux validés.");
 }
 
 async function tester() {

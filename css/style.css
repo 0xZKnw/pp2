@@ -1402,3 +1402,32 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
 #vies-duo progress { width: min(10vw, 100px); height: .7em; accent-color: currentColor; }
 #message-duo { top: 20%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; }
 #message-duo:empty { display: none; }
+
+#statut-vote:not([hidden]) {
+  margin: .25em auto;
+  padding: .2em .7em;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: #181335;
+  color: #fff1ba;
+  text-align: center;
+}
+#partie:has(dialog[open] #statut-vote:not([hidden])) #duo { visibility: hidden; }
+#choix[hidden] ~ #statut-vote { display: none; }
+#choix:has(button:disabled) ~ footer { visibility: hidden; }
+#choix button:disabled { opacity: 1; pointer-events: none; }
+#choix button.retenue { outline: 4px solid #fff1ba; outline-offset: 3px; }
+#choix .vote-j1, #choix .vote-j2 {
+  position: absolute;
+  z-index: 3;
+  top: -.25em;
+  padding: .1em .45em;
+  border: 2px solid #181335;
+  font-size: 1.15em;
+  color: #181335;
+  text-shadow: none;
+  background: #ffcd56;
+}
+#choix .vote-j1 { left: .25em; }
+#choix .vote-j2 { right: .25em; background: #78ffdb; }

@@ -140,6 +140,7 @@ function create(options) {
   this.autre = null;
   this.membres = null;
   this.centreDuo = null;
+  this.vueInvite = null;
   preparerPause(this);
   this.boss = null;
   this.bossDemo = options.bossDemo;

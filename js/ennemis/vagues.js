@@ -198,7 +198,7 @@ function retirerAuHasard(places, hasard) {
 function faireEntrerVague(scene, hasard = Math.random) {
   // Réserve des places hors champ à plusieurs distances du joueur.
   const camera = scene.cameras.main;
-  const joueur = scene.centreDuo || scene.joueur;
+  const [un, deux] = scene.membres || [scene.joueur];
   const restants = scene.vague.restants;
   const nombre = restants.length;
   // Le délai reste une limite si des ennemis de cette vague survivent.
@@ -207,8 +207,8 @@ function faireEntrerVague(scene, hasard = Math.random) {
   const pas = 48;
   const decalage = 10;
   const marge = 96 + decalage;
-  const largeur = Math.ceil((camera.width / camera.zoom / 2 + marge) / pas);
-  const hauteur = Math.ceil((camera.height / camera.zoom / 2 + marge) / pas);
+  const largeur = Math.ceil((Math.max(camera.width / camera.zoom, scene.vueInvite?.largeur || 0) / 2 + marge) / pas);
+  const hauteur = Math.ceil((Math.max(camera.height / camera.zoom, scene.vueInvite?.hauteur || 0) / 2 + marge) / pas);
   // Conserve les directions de la vague si le boss interrompt le combat.
   if (!scene.vague.cotesRats) scene.vague.cotesRats = choisirCotesRats(hasard);
   const cotes = scene.vague.cotesRats;
@@ -242,8 +242,17 @@ function faireEntrerVague(scene, hasard = Math.random) {
   for (let i = 0; i < nombre; i++) {
     const espece = retirerAuHasard(restants, hasard);
     const place = espece.nom === "Rapide" ? retirerAuHasard(places, hasard) : tireurs.pop();
-    const x = joueur.x + place.x * pas + Math.round((2 * hasard() - 1) * decalage);
-    const y = joueur.y + place.y * pas + Math.round((2 * hasard() - 1) * decalage);
+    // Alterne les deux zones de jeu et pousse les apparitions hors de la seconde caméra si nécessaire.
+    const autourDeDeux = deux && !deux.aTerre && (un.aTerre || i % 2 === 1);
+    const centre = autourDeDeux ? deux : un;
+    const autre = autourDeDeux ? un : deux;
+    let x = centre.x + place.x * pas + Math.round((2 * hasard() - 1) * decalage);
+    let y = centre.y + place.y * pas + Math.round((2 * hasard() - 1) * decalage);
+    if (autre && !(autre.aTerre && autre.releve) &&
+        Math.abs(x - autre.x) < largeur * pas && Math.abs(y - autre.y) < hauteur * pas) {
+      if (place.cote % 2) x += autre.x - centre.x;
+      else y += autre.y - centre.y;
+    }
     creerEnnemi(scene, espece, x, y);
   }
 }

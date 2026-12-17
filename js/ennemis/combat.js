@@ -822,9 +822,10 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);
-  if (joueur.pv === 0 && scene.competences?.["Seconde vie"] && !scene.secondeVieUtilisee) {
+  const titulaire = scene.coop ? joueur : scene;
+  if (joueur.pv === 0 && scene.competences?.["Seconde vie"] && !titulaire.secondeVieUtilisee) {
     joueur.pv = joueur.pvMax;
-    scene.secondeVieUtilisee = true;
+    titulaire.secondeVieUtilisee = true;
   }
   joueur.prochainDegat = temps + (scene.competences?.Réflexes ? 1000 : 500);
 
@@ -836,7 +837,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
     });
   }
 
-  if (scene.cameras && scene.cameras.main) {
+  if (scene.cameras && scene.cameras.main && joueur.numero !== 2) {
     if (typeof scene.cameras.main.shake === "function") {
       scene.cameras.main.shake(150, 0.012);
     }
