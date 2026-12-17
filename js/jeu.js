@@ -38,6 +38,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
+    "joueur-genou",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -139,6 +140,7 @@ function create(options) {
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
   preparerDecors(this);
+  lancerChuteTemporelle(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -246,7 +248,7 @@ function terminerImage(temps, delta) {
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
-  if (!this.estMort && !this.rembobinage) {
+  if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
     animerEpee(this, delta);
     animerArmes(this, delta);
@@ -261,7 +263,8 @@ function terminerImage(temps, delta) {
   }
   // Même après la mort du joueur, les derniers nombres finissent de s’effacer.
   animerDegats(this, delta);
-  if (this.estMort) return;
+  // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
+  if (this.estMort || this.chuteTemporelle) return;
   if (this.revelerLot && !document.querySelector("dialog[open]")) {
     ouvrirRecompenseArme(this);
     return;
@@ -570,8 +573,9 @@ function update(temps, delta) {
 
   const etatBoss = this.boss?.etat;
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage";
+  const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, bossBloque);
+  actualiserDash(this, temps, x, y, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
 
@@ -589,8 +593,8 @@ function update(temps, delta) {
   const grille = preparerCollisions(this);
   const personnages = this.tempsFige ? [] : grille;
   const proches = grille.horde ? actualiserHorde(this, delta, grille) : this.ennemis;
-  // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
-  if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
+  // Les survivants ne blessent pas le joueur immobilisé par le Colosse ou par sa chute d’arrivée.
+  if (joueurBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;
   if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
@@ -599,7 +603,7 @@ function update(temps, delta) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
   const enMouvement = x !== 0 || y !== 0;
-  if (!bossBloque && (enMouvement || this.dashRestant > 0)) {
+  if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;
