@@ -40,7 +40,7 @@ function distancePoignee(angle) {
 
 function longueurLame(scene, arme = scene.lameEquipee) {
   // Utilise la même portée pour le dessin et les collisions.
-  return (arme?.onde || arme?.portee || portee) * (1 + 0.3 * (scene.competences?.["Grande lame"] || 0));
+  return arme?.onde || arme?.portee || portee;
 }
 
 function degatsLame(scene, arme = scene.lameEquipee) {

@@ -33,7 +33,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Aux vagues 5, 15, 25…, un mini-boss tiré au sort rejoint les survivants : le Colosse de cuivre, la Foreuse titan ou le Colonnel Stanley. Le Mammouth alpha occupe les vagues 10, 20, 30… |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Le Colosse arrive à la vague 5, la Foreuse à la 10, le Mammouth à la 15, Stanley à la 20 et le Chevalier à la 25. Ce cycle se répète toutes les 25 vagues. |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Colosse (démo) | Duel contre le Colosse de cuivre. |
 | Mammouth alpha (démo) | Duel contre le boss de fin de monde. |
@@ -183,7 +183,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Mammouth alpha, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
+Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues 5, 10 et 20 de chaque cycle, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
 En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
@@ -200,7 +200,7 @@ En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineur
 
 Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
 
-Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Mammouth alpha, la couleur passe au violet.
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Mammouth alpha et le Chevalier écarlate, la couleur passe au violet.
 
 Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À la vague 5, par exemple, les ennemis encore en vie et leurs tirs restent en jeu avec le mini-boss. Dès la fin de son animation de défaite, la vague 6 rejoint les survivants.
 
@@ -218,9 +218,9 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
-**Mini-boss** — `tirerMiniBoss` choisit au hasard entre le Colosse de cuivre, la Foreuse titan et le Colonnel Stanley, sans reprendre celui du passage précédent. Tous ont 1 200 PV à la vague 5 et 2 100 à la vague 15. Le total augmente de 900 PV à chaque nouveau mini-boss. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+**Mini-boss** — Le Colosse de cuivre arrive avec 1 200 PV à la vague 5, la Foreuse titan avec 2 100 PV à la vague 10 et le Colonnel Stanley avec 3 000 PV à la vague 20. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
 
-**Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 10 et gagne 1 350 PV à chaque retour. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
+**Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 15 et gagne 1 350 PV par tranche de 10 vagues après la première. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
 Toutes les dix vagues, les attaques des mini-boss et du Mammouth alpha gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
@@ -234,7 +234,7 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
-**Chevalier écarlate** — Ce boss de 2 400 PV se combat seulement dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
+**Chevalier écarlate** — Ce boss de 2 400 PV se combat à la vague 25 de chaque cycle et dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
 
 | Coup | Dégâts | Comment l’éviter |
 |---|---:|---|
@@ -269,7 +269,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 
 #### La Foreuse titan
 
-[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle peut sortir à chaque vague de mini-boss. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
+[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle arrive aux vagues 10, 35, 60…. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **10** ou **35** dans **Vague**, puis cliquez sur **Aller à la vague**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
@@ -297,7 +297,7 @@ Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger,
 
 ### Armes et récompenses spéciales
 
-Chaque partie commence avec l’épée. En Normal, un mini-boss et le Mammouth alpha alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Chaque partie commence avec l’épée. En Normal, un combat de boss a lieu toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
 Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
 
@@ -342,7 +342,7 @@ Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme 
 
 1. Dans [catalogue.js](js/armes/catalogue.js), copiez une définition proche et donnez-lui un `id` unique. Conservez sa `famille`. Réglez le nom, les dégâts, le délai en millisecondes, le rang visuel de 0 à 5 et la description `effet`. Indiquez `suites: []` pour une forme finale.
 2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple du Minigun.
-3. Ajoutez le PNG correspondant dans `assets/images`. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
+3. Ajoutez le PNG correspondant dans `assets/images`. Chaque arme simple utilise son propre PNG nommé selon son identifiant. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
 4. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
 
 Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)` une fois. [progression.js](js/armes/progression.js) détermine les options proposées. La fonction `creerVague` de [ennemis.js](js/ennemis.js) fixe les vagues de boss. La scène ouvre le tirage au prochain moment disponible.
@@ -357,20 +357,20 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Grande lame.
+Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Dash prolongé.
 
 À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus. Grande lame et Dash prolongé sont limités à trois prises chacun (+90 % de portée et 300 px de dash au total). Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Chaque prise ajoute le même bonus. Dash prolongé est limité à trois prises (300 px de dash au total). La portée dépend de l’arme équipée. L’épée longue atteint 161 px, la claymore 193 px et l’espadon colossal 225 px. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
 | Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par projectile de la famille pistolet) |
 | Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
-| Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
+| Rare, épée | Tranchant (+15 dégâts), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
@@ -390,9 +390,9 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
+En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give tranchant` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
-Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
+Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Tranchant. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
 
 Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
 

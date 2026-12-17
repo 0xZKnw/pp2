@@ -147,14 +147,26 @@ function epoqueVague(numero, mondes, hasard) {
   return mondes[tranche];
 }
 
+const ordreBoss = ["colosse", "foreuse", "mammouth", "stanley", "chevalier"];
+
+function bossDeVague(numero) {
+  // Le numéro suffit pour retrouver le bon combat, même après un saut de vague.
+  if (numero % 5 !== 0) return null;
+  return ordreBoss[(numero / 5 - 1) % ordreBoss.length];
+}
+
+function duelDeBoss(nom) {
+  // Ces deux boss affrontent le joueur sans les survivants de la vague précédente.
+  return nom === "mammouth" || nom === "chevalier";
+}
+
 function creerVague(numero, hasard = Math.random, mondes = []) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
-  if (numero % 10 === 0) {
-    return { numero, epoque, boss: true, danger: 0, total: 1, restants: [] };
-  }
-  if (numero % 10 === 5) {
-    return { numero, epoque, miniBoss: true, danger: 0, total: 1, restants: [] };
+  const adversaire = bossDeVague(numero);
+  if (adversaire) {
+    const boss = duelDeBoss(adversaire);
+    return { numero, epoque, adversaire, boss, miniBoss: !boss, danger: 0, total: 1, restants: [] };
   }
   const especes = bestiaire.filter(type => type.epoque === epoque);
   const danger = dangerVague(numero);

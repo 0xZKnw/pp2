@@ -45,7 +45,7 @@ const ABRI_RAYON = 84;
 
 function demarrerChevalier(scene) {
   // Met la vague de la démo de côté et prépare le chevalier au-dessus de son point de chute.
-  if (scene.vague) {
+  if (scene.chevalierDemo && scene.vague) {
     for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
   }
   retirerEnnemisSansXp(scene);

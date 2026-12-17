@@ -28,18 +28,17 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
   }
 });
 
-test("Grande lame et Dash prolongé quittent le tirage à trois prises", () => {
-  // Parcourt le tirage rare pour retrouver les deux cartes avant le plafond uniquement.
-  for (const nom of ["Grande lame", "Dash prolongé"]) {
-    for (const niveau of [2, 3, 4]) {
-      const offres = new Set();
-      for (let i = 0; i < 100; i++) {
-        const valeurs = [0.8, i / 100];
-        const cartes = tirer("epee", { [nom]: niveau }, () => valeurs.shift() ?? 0);
-        offres.add(cartes[0].nom);
-      }
-      assert.equal(offres.has(nom), niveau < 3);
+test("Dash prolongé quitte le tirage à trois prises", () => {
+  // Contrôle le plafond du dash dans les tirages rares.
+  const nom = "Dash prolongé";
+  for (const niveau of [2, 3, 4]) {
+    const offres = new Set();
+    for (let i = 0; i < 100; i++) {
+      const valeurs = [0.8, i / 100];
+      const cartes = tirer("epee", { [nom]: niveau }, () => valeurs.shift() ?? 0);
+      offres.add(cartes[0].nom);
     }
+    assert.equal(offres.has(nom), niveau < 3);
   }
 });
 
@@ -474,7 +473,8 @@ test("chaque compétence a une icône distincte dans la planche de 24 px", () =>
     assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 65);
     indices.add(carte.icone);
   }
-  assert.equal(indices.size, 65);
+  assert.equal(indices.size, 64);
+  assert.ok(!cartes.some(carte => carte.nom === "Grande lame"));
   assert.equal(cartes.length, indices.size);
 });
 
@@ -484,8 +484,8 @@ test("les cartes affichent leur catégorie et leur arme liée, sans symbole déc
   const parNom = new Map(catalogue.map((carte) => [carte.nom, carte]));
   assert.equal(familleCarte(parNom.get("Sprint")), "Boosts de stats");
   assert.equal(lienCarte(parNom.get("Sprint")), "");
-  assert.equal(familleCarte(parNom.get("Grande lame")), "Boosts de stats");
-  assert.equal(lienCarte(parNom.get("Grande lame")), "Épée");
+  assert.equal(familleCarte(parNom.get("Tranchant")), "Boosts de stats");
+  assert.equal(lienCarte(parNom.get("Tranchant")), "Épée");
   assert.equal(familleCarte(parNom.get("Onde de choc")), "Capacités d'armes");
   assert.equal(lienCarte(parNom.get("Onde de choc")), "Épée");
   assert.equal(familleCarte(parNom.get("Réflexes")), "Capacités passives");

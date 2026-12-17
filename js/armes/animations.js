@@ -1,44 +1,37 @@
 function dessinerTextureArme(toile, arme, source) {
-  // Teinte l’épée aiguisée ou assemble deux lames autour d’une poignée.
+  // Assemble deux lames autour d’une poignée.
   const g = toile.getContext("2d");
   g.imageSmoothingEnabled = false;
-  if (arme.double) {
-    g.translate(50, Math.floor(toile.height / 2));
-    for (let i = 0; i < 2; i++) {
-      g.drawImage(source, 7, 0, source.width - 7, source.height, 5, -Math.floor(source.height / 2), 45, source.height);
-      g.rotate(Math.PI);
-    }
-    // Deux bagues de cuivre entourent le cœur de la poignée commune.
-    g.fillStyle = "#191437";
-    g.fillRect(-7, -4, 14, 8);
-    for (const x of [-6, 4]) {
-      g.fillStyle = "#ac432e";
-      g.fillRect(x, -3, 2, 6);
-      g.fillStyle = "#ffca52";
-      g.fillRect(x, -3, 2, 4);
-      g.fillStyle = "#fff4b8";
-      g.fillRect(x, -2, 2, 1);
-    }
-    g.fillStyle = arme.id === "laser" ? "#38deff" : "#b18cff";
-    g.fillRect(-2, -1, 4, 2);
-    g.fillRect(-1, -2, 2, 4);
-    g.fillStyle = "#fff6db";
-    g.fillRect(-1, -1, 2, 2);
-  } else {
-    g.drawImage(source, 0, 0);
-    g.globalCompositeOperation = "source-atop";
-    g.fillStyle = arme.teinte || "#ffb71988";
-    g.fillRect(arme.teinte ? 0 : 17, 0, source.width, source.height);
+  g.translate(50, Math.floor(toile.height / 2));
+  for (let i = 0; i < 2; i++) {
+    g.drawImage(source, 7, 0, source.width - 7, source.height, 5, -Math.floor(source.height / 2), 45, source.height);
+    g.rotate(Math.PI);
   }
+  // Deux bagues de cuivre entourent le cœur de la poignée commune.
+  g.fillStyle = "#191437";
+  g.fillRect(-7, -4, 14, 8);
+  for (const x of [-6, 4]) {
+    g.fillStyle = "#ac432e";
+    g.fillRect(x, -3, 2, 6);
+    g.fillStyle = "#ffca52";
+    g.fillRect(x, -3, 2, 4);
+    g.fillStyle = "#fff4b8";
+    g.fillRect(x, -2, 2, 1);
+  }
+  g.fillStyle = arme.id === "laser" ? "#38deff" : "#b18cff";
+  g.fillRect(-2, -1, 4, 2);
+  g.fillRect(-1, -2, 2, 4);
+  g.fillStyle = "#fff6db";
+  g.fillRect(-1, -1, 2, 2);
 }
 
 function creerTexturesArmes(scene) {
   // Assemble les variantes en pixels à partir des PNG chargés par Phaser.
   for (const arme of catalogueArmes) {
-    if (!arme.modele || scene.textures.exists(arme.id)) continue;
+    if (!arme.double || scene.textures.exists(arme.id)) continue;
     const source = scene.textures.get(arme.modele).getSourceImage();
     const toile = document.createElement("canvas");
-    toile.width = arme.double ? 100 : source.width;
+    toile.width = 100;
     toile.height = source.height;
     // La texture est créée avant le dessin : Phaser lit la toile encore vide sans erreur.
     const texture = scene.textures.addCanvas(arme.id, toile);

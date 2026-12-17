@@ -114,7 +114,7 @@ test("une entaille ouverte garde sa direction et passe au rouge pendant la rage"
   assert.equal(scene.entailles[0].numero, 8 + 2);
 });
 
-test("l’entaille suit le sens de la frappe et s’allonge avec la Grande lame", () => {
+test("l’entaille suit le sens de la frappe et s’allonge avec la claymore", () => {
   // L’arc de 63 pixels touche la pointe d’une lame de 89 pixels tenue à bout de bras.
   const scene = sceneDeTest();
   scene.tempsCoup = 220;
@@ -122,11 +122,11 @@ test("l’entaille suit le sens de la frappe et s’allonge avec la Grande lame"
   assert.equal(scene.entailles[0].retourne, false);
   assert.equal(scene.entailles[0].echelle, 2);
   scene.sensCoup = -1;
-  scene.competences["Grande lame"] = 2;
+  scene.lameEquipee = { portee: 193 };
   jeu.animerEntailles(scene);
   assert.equal(scene.entailles[0].retourne, true);
-  // Le bras garde 28 pixels et la lame gagne 60 %.
-  assert.ok(Math.abs(scene.entailles[0].echelle - 2 * (28 + 89 * 1.6) / (28 + 89)) < 1e-9);
+  // Le bras garde 28 pixels et la lame atteint 193 pixels.
+  assert.ok(Math.abs(scene.entailles[0].echelle - 2 * (28 + 193) / (28 + 89)) < 1e-9);
 });
 
 test("les entailles disparaissent avec Excalibur et pendant le retour dans le temps", () => {

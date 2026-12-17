@@ -8,7 +8,7 @@ const raretes = [
 ];
 
 function definirCartes(categorie, niveauMax, cartes) {
-  // La famille fixe le plafond par défaut. Une carte peut préciser le sien, comme Grande lame.
+  // La famille fixe le plafond par défaut. Une carte peut préciser le sien, comme Dash prolongé.
   for (const carte of cartes) {
     carte.categorie = categorie;
     if (carte.niveauMax === undefined) carte.niveauMax = niveauMax;
@@ -26,7 +26,6 @@ const boosts = definirCartes("boostStat", null, [
   { rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, effet: "+{n} % de vitesse de recharge du dash." },
   { rang: 2, icone: 6, nom: "Agilité", gain: 20, effet: "+{n} % de cadence pour l’épée et les armes à distance." },
   { niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, effet: "Ton dash parcourt {n} px de plus." },
-  { niveauMax: 3, rang: 2, arme: "epee", icone: 8, nom: "Grande lame", gain: 30, effet: "+{n} % de portée pour les armes de mêlée." },
   { rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, effet: "+{n} dégâts par coup d’épée et par vague." },
   { rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, effet: "Les coups de mêlée repoussent les ennemis {n} % plus vite." },
   { rang: 1, icone: 62, nom: "Concentration", gain: 10, effet: "+{n} % de vitesse de recharge pour tes compétences actives." },
