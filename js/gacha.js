@@ -63,12 +63,8 @@ function poidsGachaCompetence(competence, origine, niveaux, etat) {
   // puis les bonus de Bénédiction (légendaire et mythique) et de pitié épique.
   const categorie = categorieDeCompetence(competence, origine);
   let poids = raretes[competence.rang].poids * (poidsCategoriesGacha[categorie] / 10);
-  if (competence.rang >= 4) {
-    poids *= 1 + (niveaux["Bénédiction"] || 0);
-  }
-  if (competence.rang >= 3) {
-    poids *= multiplicateurEpicGacha(etat);
-  }
+  if (competence.rang >= 4) poids *= 1 + (niveaux["Bénédiction"] || 0);
+  if (competence.rang >= 3) poids *= multiplicateurEpicGacha(etat);
   return { poids, categorie };
 }
 

@@ -182,15 +182,12 @@ function preparerCoupChevalier(scene, boss, type) {
   scene.sonChevalier?.("annonce");
 }
 
-function choisirCoupChevalier(boss, distance) {
-  // De loin, il fonce ou tire. De près, il peut aussi trancher ou tourner. Il ne répète jamais le même coup.
-  let coups = ["taillade", "cyclone", "estocade", "lames", "chute"];
-  if (distance > 330) coups = ["estocade", "lames", "chute"];
-  let choix = boss.dernierCoup;
-  while (choix === boss.dernierCoup) {
-    choix = coups[Math.floor(Math.random() * coups.length)];
-  }
-  return choix;
+function choisirCoupChevalier(boss, distance, hasard = Math.random) {
+  // Retire les coups hors de portée et le dernier coup joué avant de tirer au sort.
+  const coups = ["estocade", "lames", "chute"];
+  if (distance <= 330) coups.push("taillade", "cyclone");
+  const disponibles = coups.filter((coup) => coup !== boss.dernierCoup);
+  return disponibles[Math.floor(hasard() * disponibles.length)];
 }
 
 function dureeCoupChevalier(boss) {
