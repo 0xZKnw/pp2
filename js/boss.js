@@ -53,9 +53,7 @@ function degatsBoss(scene, base) {
 function dureesAttaqueBoss(boss, type) {
   // Raccourcit les annonces et les retours en phase 2 pour enchaîner les attaques.
   const base = BOSS_DUREES[type];
-  if (!boss.phase2) {
-    return base;
-  }
+  if (!boss.phase2) return base;
   return {
     annonce: Math.round(base.annonce * 0.68),
     actif: Math.max(120, Math.round(base.actif * 0.85)),
@@ -70,12 +68,8 @@ function delaiReposBoss(boss) {
 
 function extensionPoingBoss(avancement) {
   // Le poing sort vite, reste tendu un court instant puis revient vers l’épaule.
-  if (avancement < 0.25) {
-    return avancement / 0.25;
-  }
-  if (avancement < 0.6) {
-    return 1;
-  }
+  if (avancement < 0.25) return avancement / 0.25;
+  if (avancement < 0.6) return 1;
   return Math.max(0, 1 - (avancement - 0.6) / 0.4);
 }
 
@@ -669,9 +663,7 @@ function ecarterJoueurDuBoss(scene, boss) {
     return;
   }
   let sens = Math.sign(dx);
-  if (sens === 0) {
-    sens = boss.dernierCote || 1;
-  }
+  if (sens === 0) sens = boss.dernierCote || 1;
   boss.dernierCote = sens;
   joueur.x = boss.x + sens * demiLargeur;
 }
@@ -780,9 +772,7 @@ function mettreAJourReposBoss(scene, boss, delta) {
     const avantX = boss.x;
     const avantY = boss.y;
     let vitesse = boss.phase2 ? BOSS_VITESSE_PHASE2 : BOSS_VITESSE;
-    if (scene.competences && scene.competences.Chronos) {
-      vitesse /= 2;
-    }
+    if (scene.competences && scene.competences.Chronos) vitesse /= 2;
     const pas = Math.min((vitesse * delta) / 1000, distance - BOSS_DISTANCE_ARRET);
     const personnages = scene.ennemis.concat(joueur);
     deplacerCarre(boss, (dx / distance) * pas, (dy / distance) * pas, personnages);
@@ -792,9 +782,7 @@ function mettreAJourReposBoss(scene, boss, delta) {
     ecarterJoueurDuBoss(scene, boss);
   }
   boss.reposTemps += delta;
-  if (boss.reposTemps >= delaiReposBoss(boss)) {
-    demarrerAttaqueBoss(scene, boss);
-  }
+  if (boss.reposTemps >= delaiReposBoss(boss)) demarrerAttaqueBoss(scene, boss);
   return false;
 }
 
@@ -991,9 +979,7 @@ function mettreAJourEntreeBoss(scene, boss, delta) {
   }
   const facteur = 0.8 + 0.2 * progression;
   dessinerOmbreBoss(boss, 0.22 + 0.08 * progression, 200 * facteur, 52 * facteur);
-  if (progression >= 1) {
-    atterrirBoss(scene, boss);
-  }
+  if (progression >= 1) atterrirBoss(scene, boss);
 }
 
 function chaufferMoteur(scene, boss) {
@@ -1094,41 +1080,36 @@ function mettreAJourDemarrageBoss(scene, boss, delta) {
     boss.jitterX = 0;
     boss.jitterY = 0;
     boss.solide = true;
-    if (scene.ennemis.indexOf(boss) === -1) {
-      scene.ennemis.push(boss);
-    }
+    if (scene.ennemis.indexOf(boss) === -1) scene.ennemis.push(boss);
   }
+}
+
+function interrompreAttaqueBoss(scene, boss) {
+  // Coupe le saut et les tirs avant la transformation ou la défaite.
+  boss.attaque = null;
+  boss.hauteurSaut = 0;
+  boss.jitterX = 0;
+  boss.jitterY = 0;
+  boss.dessin?.clear();
+  boss.bras?.clear();
+  scene.telegraphes?.clear();
+  viderCombat(scene.projectiles);
 }
 
 function demarrerEnrageBoss(scene, boss) {
   // Interrompt le combat à la moitié de la vie et lance le cri qui ouvre la phase 2.
-  if (boss.phase2 || boss.etat === "vaincu") {
-    return;
-  }
+  if (boss.phase2 || boss.etat === "vaincu") return;
   boss.phase2 = true;
   boss.etat = "enrage";
   boss.enrageTemps = 0;
   boss.fumeeTemps = 0;
-  boss.attaque = null;
   boss.reposTemps = 0;
   boss.solide = true;
-  boss.hauteurSaut = 0;
-  boss.jitterX = 0;
-  boss.jitterY = 0;
   boss.brasExtension = 0;
   boss.frappeTemps = 0;
   boss.impactTemps = 0;
-  viderCombat(scene.projectiles);
-  if (boss.dessin) {
-    boss.dessin.clear();
-  }
-  if (boss.bras) {
-    boss.bras.clear();
-    boss.poing?.setVisible(false);
-  }
-  if (scene.telegraphes) {
-    scene.telegraphes.clear();
-  }
+  interrompreAttaqueBoss(scene, boss);
+  if (boss.bras) boss.poing?.setVisible(false);
   boss.sprite.clearTint();
   noteBoss(scene, 75, 1, 0.22, 0, "sawtooth", 280);
   noteBoss(scene, 160, 0.9, 0.13, 0.1, "triangle", 680);
@@ -1140,9 +1121,7 @@ function repousserJoueurEnrage(scene, boss, delta, limite = BOSS_DISTANCE_RECUL_
   const dx = joueur.x - boss.x;
   const dy = joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
-  if (distance >= limite) {
-    return;
-  }
+  if (distance >= limite) return;
   const directionX = distance > 1 ? dx / distance : boss.dernierCote || 1;
   const directionY = distance > 1 ? dy / distance : 0;
   const pas = Math.min((520 * delta) / 1000, limite - distance);
@@ -1191,9 +1170,7 @@ function mettreAJourEnrageBoss(scene, boss, delta) {
     emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE_ENRAGE, true);
   }
   repousserJoueurEnrage(scene, boss, delta);
-  if (progression < 1) {
-    return;
-  }
+  if (progression < 1) return;
   if (boss.sprite) {
     boss.sprite.clearTint();
     boss.sprite.setScale(BOSS_ECHELLE);
@@ -1212,27 +1189,18 @@ function demarrerDefaiteBoss(scene, boss) {
   // Stoppe les attaques, nettoie les tirs ennemis et lance la surchauffe du boss.
   if (boss.etat === "vaincu") return;
   boss.etat = "vaincu";
-  boss.attaque = null;
   boss.solide = false;
-  boss.hauteurSaut = 0;
-  boss.jitterX = 0;
-  boss.jitterY = 0;
   boss.vaincuTemps = 0;
   boss.explose = false;
   boss.prochaineEtincelle = 0;
-  boss.dessin?.clear();
-  boss.bras?.clear();
+  interrompreAttaqueBoss(scene, boss);
   boss.poing?.setVisible(false);
-  scene.telegraphes?.clear();
   // Repart d’une teinte normale avant la surchauffe, même si un coup venait d’éclaircir le boss.
-  if (boss.sprite?.active) {
-    boss.sprite.clearTint();
-  }
+  if (boss.sprite?.active) boss.sprite.clearTint();
   if (boss.aeronef) {
     boss.aeronef.destroy();
     boss.aeronef = null;
   }
-  viderCombat(scene.projectiles);
   if (boss.mammouthAlpha) {
     boss.brume.destroy();
     boss.cretes.destroy();
@@ -1367,9 +1335,7 @@ function mettreAJourBoss(scene, delta, temps) {
   dessinerBarreBoss(boss);
   if (boss.frappeTemps > 0) {
     boss.frappeTemps -= delta;
-    if (boss.frappeTemps <= 0 && boss.sprite?.active) {
-      boss.sprite.clearTint();
-    }
+    if (boss.frappeTemps <= 0 && boss.sprite?.active) boss.sprite.clearTint();
   }
   boss.impactTemps = Math.max(0, boss.impactTemps - delta);
 
@@ -1388,9 +1354,7 @@ function mettreAJourBoss(scene, delta, temps) {
   if (boss.phase2 && (boss.etat === "repos" || boss.etat === "attaque")) {
     emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE, false);
   }
-  if (!boss.attaque || boss.attaque.type !== "punch") {
-    boss.brasExtension = 0;
-  }
+  if (!boss.attaque || boss.attaque.type !== "punch") boss.brasExtension = 0;
   const ombre = boss.hauteurSaut > 0 ? Math.max(0.55, 1 - boss.hauteurSaut / 360) : 1;
   dessinerOmbreBoss(boss, 0.3 * ombre, 200 * ombre, 52 * ombre);
   appliquerPositionBoss(boss);

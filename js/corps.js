@@ -59,12 +59,8 @@ function postureDuCoup(scene, temps) {
 
   // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
   let direction = scene.faceCorps;
-  if (enMarche) {
-    direction = Math.atan2(joueur.marcheY, joueur.marcheX);
-  }
-  if (!tourComplet) {
-    direction += 0.35 * balayage + moulinet;
-  }
+  if (enMarche) direction = Math.atan2(joueur.marcheY, joueur.marcheX);
+  if (!tourComplet) direction += 0.35 * balayage + moulinet;
   const { vue, retourne } = vueVers(direction);
 
   const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps / 50))];

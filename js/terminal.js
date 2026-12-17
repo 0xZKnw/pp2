@@ -22,14 +22,8 @@ function donnerObjet(scene, commande) {
     return "Épée de départ restaurée.";
   }
   if (action === "/roll" || action === "/evolution" || action === "/nouvelle") {
-    const type = action.slice(1);
-    if (type === "roll") {
-      if (!optionsArmes(scene).length) return "Aucune option disponible.";
-      offrirArme(scene);
-    } else if (optionsArmes(scene, type).length) {
-      scene.lots.push({ type, choix: null });
-      scene.revelerLot = true;
-    } else return "Aucune option disponible.";
+    const type = action === "/roll" ? "toutes" : action.slice(1);
+    if (!offrirArme(scene, type)) return "Aucune option disponible.";
     return scene.lots.length + " récompense(s). Ferme la console avec Échap pour choisir.";
   }
   if (action === "/arme") {
@@ -155,9 +149,6 @@ function preparerTerminal(scene) {
   };
   terminal.onclose = () => {
     // Reprend les minuteurs et oublie les touches maintenues pendant la saisie.
-    scene.dureePauses += performance.now() - debutPause;
-    scene.input.keyboard.resetKeys();
-    // Une ouverture rapide de l’inventaire doit garder la partie en pause.
-    if (!document.querySelector("dialog[open]")) scene.scene.resume();
+    reprendrePartie(scene, debutPause);
   };
 }

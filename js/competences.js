@@ -205,8 +205,7 @@ function preparerCompetences(scene) {
   const basculer = document.querySelector("#basculer");
   const fermer = document.querySelector("#fermer");
   const annonceNiveau = document.querySelector("#montee-niveau");
-  let minuterieNiveau = null;
-  let minuterieSortieNiveau = null;
+  let minuterieAnnonce;
   let annonceNiveauEnCours = false;
   annonceNiveau.hidden = true;
   choix.replaceChildren();
@@ -280,14 +279,16 @@ function preparerCompetences(scene) {
     }
   }
 
+  function ouvrirMenu() {
+    // Garde la partie en pause quand on change de vue.
+    if (menu.open) return;
+    scene.scene.pause();
+    menu.showModal();
+  }
+
   function annoncerMonteeNiveau() {
     // Affiche « Niveau supérieur » puis s’efface vers les cartes en rotation.
-    if (minuterieNiveau !== null) {
-      window.clearTimeout(minuterieNiveau);
-    }
-    if (minuterieSortieNiveau !== null) {
-      window.clearTimeout(minuterieSortieNiveau);
-    }
+    window.clearTimeout(minuterieAnnonce);
     annonceNiveauEnCours = true;
     annonceNiveau.classList.remove("sortie");
     // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
@@ -299,19 +300,15 @@ function preparerCompetences(scene) {
     acquises.hidden = true;
     basculer.hidden = true;
     fermer.hidden = true;
-    if (!menu.open) {
-      scene.scene.pause();
-      menu.showModal();
-    }
+    ouvrirMenu();
     const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    minuterieNiveau = window.setTimeout(() => {
+    minuterieAnnonce = window.setTimeout(() => {
       // Lance les cartes pendant que l’annonce s’efface.
-      minuterieNiveau = null;
       annonceNiveau.classList.add("sortie");
       annonceNiveauEnCours = false;
       afficher(false);
-      minuterieSortieNiveau = window.setTimeout(() => {
-        minuterieSortieNiveau = null;
+      minuterieAnnonce = window.setTimeout(() => {
+        // Masque le texte après la transition vers les cartes.
         annonceNiveau.hidden = true;
         annonceNiveau.classList.remove("sortie");
       }, reduit ? 120 : 220);
@@ -369,10 +366,7 @@ function preparerCompetences(scene) {
       afficherChoix();
       titre.textContent = "Choisis une compétence";
     }
-    if (!menu.open) {
-      scene.scene.pause();
-      menu.showModal();
-    }
+    ouvrirMenu();
     if (voirInventaire) {
       document.querySelector("#collection").scrollTop = 0;
       acquises.querySelector("button").focus({ preventScroll: true });
@@ -410,9 +404,7 @@ function preparerCompetences(scene) {
   };
   menu.onclose = () => {
     // La pause peut déjà être ouverte quand le navigateur signale la fermeture.
-    if (!document.querySelector("dialog[open]")) {
-      scene.scene.resume();
-    }
+    if (!document.querySelector("dialog[open]")) scene.scene.resume();
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
@@ -427,15 +419,13 @@ function preparerCompetences(scene) {
     }
     const suivant = event.key === "ArrowRight" || event.key === "ArrowDown";
     const precedent = event.key === "ArrowLeft" || event.key === "ArrowUp";
-    if (!acquises.hidden && (suivant || precedent)) {
+    if ((suivant || precedent) && (!acquises.hidden || !choix.hidden)) {
       event.preventDefault();
       event.stopPropagation();
-      parcourirInventaire(event.key);
-      return;
-    }
-    if (!choix.hidden && (suivant || precedent)) {
-      event.preventDefault();
-      event.stopPropagation();
+      if (!acquises.hidden) {
+        parcourirInventaire(event.key);
+        return;
+      }
       if (event.repeat) return;
       if (choix.classList.contains("tirage")) passerTirage();
       document.body.classList.add("au-clavier");
@@ -445,10 +435,10 @@ function preparerCompetences(scene) {
       return;
     }
     if (event.repeat) return;
-    if (!acquises.hidden && touchesActives.includes(event.key.toUpperCase())) {
+    const place = touchesActives.indexOf(event.key.toUpperCase());
+    if (!acquises.hidden && place !== -1) {
       // L’inventaire permet d’équiper le sort sélectionné sans le lancer.
       event.stopPropagation();
-      const place = touchesActives.indexOf(event.key.toUpperCase());
       acquises.querySelectorAll(".affectation button")[place]?.click();
       return;
     }
@@ -467,14 +457,7 @@ function preparerCompetences(scene) {
   };
   scene.events.once("shutdown", () => {
     // Annule l’annonce si la partie se termine pendant son affichage.
-    if (minuterieNiveau !== null) {
-      window.clearTimeout(minuterieNiveau);
-      minuterieNiveau = null;
-    }
-    if (minuterieSortieNiveau !== null) {
-      window.clearTimeout(minuterieSortieNiveau);
-      minuterieSortieNiveau = null;
-    }
+    window.clearTimeout(minuterieAnnonce);
     annonceNiveauEnCours = false;
     annonceNiveau.classList.remove("sortie");
     annonceNiveau.hidden = true;
