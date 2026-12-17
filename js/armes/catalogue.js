@@ -2,7 +2,7 @@
 const famillesArmes = ["epee", "batte", "pistolet"];
 const epeeMetal = {
   id: "epee", nom: "Épée", famille: "epee", rang: 0, degats: 30, delai: 500,
-  effet: "Balayage alterné vers la cible la plus proche.", suites: ["aiguisee", "givre", "longue"]
+  effet: "Balayage alterné vers la cible la plus proche.", suites: ["aiguisee", "elementaire", "longue"]
 };
 
 const catalogueArmes = [
@@ -15,8 +15,13 @@ const catalogueArmes = [
     modele: "katana", double: true, effet: "Deux extrémités opposées, une seule touche par cible et par coup.", suites: ["laser"] },
   { id: "laser", nom: "Épée laser double", famille: "epee", rang: 5, degats: 62, delai: 320,
     modele: "laserBase", double: true, portee: 112, effet: "Deux faisceaux de longue portée sur le même axe.", suites: [] },
-  { id: "givre", nom: "Lame de givre", famille: "epee", rang: 3, degats: 66, delai: 550,
-    portee: 131, givre: 2000, effet: "Balayage lent et long. Ralentit les ennemis ordinaires pendant 2 s.", suites: ["banquise"] },
+  { id: "elementaire", nom: "Lame élémentaire", famille: "epee", rang: 3, degats: 60, delai: 500,
+    modele: "epee", teinte: "#b561ff88", portee: 110, effet: "Ouvre le choix entre le givre et le feu.", suites: ["givre", "feu"] },
+  { id: "givre", nom: "Lame de givre", famille: "epee", rang: 4, degats: 85, delai: 510,
+    portee: 150, givre: 3000, effet: "Ralentit les ennemis ordinaires pendant 3 s à longue portée.", suites: [] },
+  { id: "feu", nom: "Lame de feu", famille: "epee", rang: 4, degats: 72, delai: 450,
+    modele: "epee", teinte: "#ff3b00cc", portee: 110, incendie: 18,
+    effet: "Inflige 18 dégâts toutes les 0,5 s pendant 2 s. Les coups renouvellent la durée sans cumul.", suites: [] },
   { id: "batte", nom: "Batte", famille: "batte", rang: 0, degats: 26, delai: 550,
     arc: .96, recul: 1.5, effet: "Balayage avec 50 % de recul supplémentaire.", suites: ["hache", "masse", "tonfa"] },
   { id: "hache", nom: "Hache", famille: "batte", rang: 2, degats: 44, delai: 475,
@@ -25,12 +30,6 @@ const catalogueArmes = [
     arc: .2, recul: 2, effet: "Frappes frontales rapprochées, recul doublé.", suites: [] },
   { id: "marteau", nom: "Marteau sismique", famille: "batte", rang: 3, degats: 92, delai: 950,
     recul: 2.5, onde: 115, effet: "Onde circulaire autour du joueur. Recul multiplié par 2,5.", suites: [] },
-  { id: "banquise", nom: "Lame de banquise", famille: "epee", rang: 4, degats: 77, delai: 540,
-    modele: "givre", teinte: "#298fff77", portee: 140, givre: 2400,
-    effet: "Ralentit les ennemis ordinaires pendant 2,4 s.", suites: ["blizzard"] },
-  { id: "blizzard", nom: "Blizzard", famille: "epee", rang: 5, degats: 85, delai: 510,
-    modele: "givre", teinte: "#dcffff88", portee: 150, givre: 3000,
-    effet: "Balayage glacé qui ralentit les ennemis ordinaires pendant 3 s.", suites: [] },
   { id: "longue", nom: "Épée longue", famille: "epee", rang: 2, degats: 65, delai: 650,
     modele: "epee", teinte: "#aabbff88", portee: 114, effet: "Frappe lourde à distance.", suites: ["claymore"] },
   { id: "claymore", nom: "Claymore", famille: "epee", rang: 3, degats: 98, delai: 700,

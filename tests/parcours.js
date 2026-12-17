@@ -1904,7 +1904,7 @@ async function tester() {
   assert.equal(await lire('document.querySelectorAll("#arbres-armes .carte-arsenal").length'), await lire("catalogueArmes.length"));
   await verifier('document.querySelectorAll("#arbres-armes .icone-arme.chargee").length === catalogueArmes.length');
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=epee] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["epee", "aiguisee", "katana", "double", "laser", "givre", "banquise", "blizzard", "longue", "claymore", "espadon"]);
+    ["epee", "aiguisee", "katana", "double", "laser", "elementaire", "givre", "feu", "longue", "claymore", "espadon"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=batte] .carte-arsenal")].map(carte => carte.dataset.arme)'),
     ["batte", "hache", "bipenne", "berserker", "masse", "massue", "marteau", "tonfa", "matraque", "poings"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=pistolet] .carte-arsenal")].map(carte => carte.dataset.arme)'),

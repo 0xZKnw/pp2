@@ -305,7 +305,7 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 
 | Famille | Chemins possibles |
 | --- | --- |
-| Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame de givre → Lame de banquise → Blizzard · Épée longue → Claymore → Espadon colossal |
+| Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame élémentaire → Lame de givre ou Lame de feu · Épée longue → Claymore → Espadon colossal |
 | Batte | Hache → Hache bipenne → Hache berserker · Masse → Masse de guerre → Marteau sismique · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
@@ -317,7 +317,7 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
-| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. Le givre atteint 120 dès le premier choix et ralentit les groupes. |
+| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La lame élémentaire atteint 120, puis le givre atteint 167 avec ralentissement ou le feu 160 avec 36 dégâts supplémentaires par seconde de brûlure. |
 | Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
 | Pistolet | 100 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 

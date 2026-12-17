@@ -21,7 +21,7 @@ function partie() {
 }
 
 test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee, givre et longue.
+  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee, elementaire et longue.
   const scene = partie();
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
@@ -40,7 +40,7 @@ test("les chances d’un rang restent proportionnelles à sa rareté", () => {
   assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,pistolet");
   const tresRare = partie();
   jeu.offrirArme(tresRare);
-  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "givre,longue");
+  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "elementaire,longue");
 });
 
 test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout est terminé", () => {
@@ -48,10 +48,10 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   const scene = partie();
   jeu.offrirArme(scene);
   jeu.choixArmes(scene, () => .99);
-  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("givre")));
-  assert.equal(scene.emplacements.epee.id, "givre");
+  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")));
+  assert.equal(scene.emplacements.epee.id, "elementaire");
   assert.equal(scene.lots.length, 0);
-  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("givre")), false);
+  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")), false);
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene).map(arme => arme.id);
   assert.equal(choix.includes("katana"), false);
@@ -161,4 +161,32 @@ test("les dégâts et les deux effets visuels utilisent le rayon de chaque explo
     explosion({}, {}, 1, arme.degats, arme.zone);
   }
   assert.deepEqual(rayons, [58, 58, 58, 90, 90, 90]);
+});
+
+test("le tirage élémentaire permet de choisir chacune des deux lames", () => {
+  for (const id of ["feu", "givre"]) {
+    const scene = partie();
+    scene.emplacements.epee = jeu.armesParId.get("elementaire");
+    jeu.offrirArme(scene);
+    assert.equal(jeu.choixArmes(scene, () => .999).map(a => a.id).join(","), "givre,feu");
+    assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get(id)));
+    assert.equal(scene.emplacements.epee.id, id);
+  }
+});
+
+test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
+  const { enflammer, avancerIncendies } = runInNewContext(source + "({enflammer, avancerIncendies})", {
+    blesserEnnemi(cible, degats) { cible.pv -= degats; return false; }
+  });
+  const cible = { pv: 100 };
+  const scene = { ennemis: [cible] };
+  enflammer(cible, 18);
+  avancerIncendies(scene, 450);
+  assert.equal(cible.pv, 100);
+  enflammer(cible, 18);
+  avancerIncendies(scene, 50);
+  assert.equal(cible.pv, 82);
+  avancerIncendies(scene, 2000);
+  assert.equal(cible.pv, 28);
+  assert.equal(cible.incendie, null);
 });

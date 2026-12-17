@@ -52,6 +52,7 @@ function creerTexturesArmes(scene) {
 const couleursCoups = {
   epee: [0x1467d4, 0x66faff], batte: [0xbf5521, 0xffdf83],
   hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
+  feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
   balle: [0xd75b18, 0xffdb55], balleRapide: [0xb43b14, 0xffac40],
@@ -335,7 +336,7 @@ function dessinerTirs(scene) {
 
 function noterImpact(scene, cible, angle, id, rayon) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
-  if (["epee", "aiguisee", "katana", "double", "givre", "hache", "laser"].includes(id)) {
+  if (["epee", "aiguisee", "katana", "double", "elementaire", "feu", "givre", "hache", "laser"].includes(id)) {
     scene.sonCombat?.("lame");
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
     scene.sonCombat?.(id === "marteau" ? "acier" : "impact");

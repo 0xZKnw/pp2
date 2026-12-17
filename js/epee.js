@@ -143,7 +143,11 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         noterImpact(scene, ennemi, direction, profil?.id || "epee");
       }
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
+      const pvAvant = ennemi.pv;
       const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true);
+      if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
+        enflammer(ennemi, profil.incendie);
+      }
       if (!elimine && !ennemi.estBoss && scene.joueur) {
         const dx = ennemi.x - origine.x;
         const dy = ennemi.y - origine.y;
@@ -170,7 +174,29 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   }
 }
 
+function enflammer(ennemi, degats) {
+  // Conserver le prochain impact même si la lame frappe plus vite que la brûlure.
+  ennemi.incendie = { degats, restant: 4, attente: ennemi.incendie?.attente ?? 500 };
+}
+
+function avancerIncendies(scene, delta) {
+  // Parcours inverse car les dégâts peuvent retirer une cible de la liste.
+  for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+    const cible = scene.ennemis[i];
+    const feu = cible.incendie;
+    if (!feu) continue;
+    feu.attente -= delta;
+    while (feu.attente <= 0) {
+      feu.attente += 500;
+      if (scene.impacts) noterImpact(scene, cible, -Math.PI / 2, "feu");
+      if (--feu.restant === 0) cible.incendie = null;
+      if (blesserEnnemi(cible, feu.degats, scene, true) || !feu.restant) break;
+    }
+  }
+}
+
 function animerEpee(scene, delta) {
+  if (scene.lameEquipee?.incendie) avancerIncendies(scene, delta);
   // Oriente la frappe vers l’ennemi le plus proche après les impacts des tirs précédents.
   const joueur = scene.joueur;
   if (scene.tirsAllies) {
