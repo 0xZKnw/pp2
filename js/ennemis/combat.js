@@ -171,12 +171,19 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
-  if (degats > 0) {
+  // Hors de sa première phase, seul Anubis décide de ce que produit un coup.
+  const protege = ennemi.anubis && ennemi.etat !== "combat";
+  if (degats > 0 && !protege) {
     if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
     if (impact && scene.impacts) {
       const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
       noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
     }
+  }
+  if (ennemi.anubis) {
+    // Anubis ne meurt jamais d’un simple coup : chaque phase décide de l’effet.
+    blesserAnubis(scene, ennemi, degats);
+    return false;
   }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.

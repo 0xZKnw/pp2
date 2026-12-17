@@ -37,7 +37,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
-    "joueur-genou", "epine-spinosaure", "brume-spinosaure",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -82,6 +82,18 @@ function preload() {
   planche("stanley-balle", 20, 10);
   planche("stanley-roquette", 32, 16);
   planche("parachute", 72, 80);
+  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-epuise"]) planche(nom, 280, 236);
+  planche("anubis-rage", 210, 177);
+  planche("anubis-sable", 64, 72);
+  planche("anubis-soleil", 240, 240);
+  planche("anubis-bouclier", 180, 180);
+  planche("anubis-ankh", 30, 40);
+  planche("anubis-ankh-geant", 120, 150);
+  planche("anubis-membres", 150, 150);
+  planche("sphinx-patte", 76, 118);
+  planche("sphinx-piques", 20, 30);
+  planche("sphinx-tete", 54, 39);
+  planche("sphinx-debris", 22, 22);
   for (const type of bestiaire) {
     if (!["rat", "colosse", "tireur", "fantassin"].includes(type.image)) {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
@@ -311,7 +323,7 @@ function update(temps, delta) {
   this.tempsSurvie += delta;
 
   const etatBoss = this.boss?.etat;
-  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage";
+  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
   const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
   actualiserDash(this, temps, x, y, joueurBloque);

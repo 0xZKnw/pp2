@@ -30,7 +30,7 @@ function preparerActives(scene) {
   }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(6);
   scene.input.keyboard.on("keydown", (touche) => {
     // Utilise la lettre inscrite sur la touche, y compris en AZERTY.
-    if (touche.repeat || scene.estMort || !scene.scene.isActive() || scene.rembobinage) return;
+    if (touche.repeat || scene.estMort || !scene.scene.isActive() || scene.rembobinage || scene.boss?.cinematique) return;
     const carte = scene.equipees[touchesActives.indexOf(touche.key.toUpperCase())];
     if (carte) lancerActive(scene, carte);
   });
