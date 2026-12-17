@@ -11,7 +11,7 @@ const vuesCorps = {
 // Les huit directions, dans le sens des aiguilles d’une montre à partir de la droite.
 const vuesParDirection = ["cote", "bas-cote", "bas", "bas-cote", "cote", "haut-cote", "haut", "haut-cote"];
 
-// Une valeur toutes les 50 ms. 0 garde le personnage debout, 5 à 7 sont les images de la fente.
+// Dix valeurs réparties sur la durée du coup. 0 garde le personnage debout, 5 à 7 sont les images de la fente.
 const fenteSimple = [0, 5, 6, 7, 7, 7, 7, 6, 5, 0];
 const fenteFinale = [0, 0, 0, 0, 6, 7, 7, 7, 7, 6];
 const vitessePivot = 0.012; // En radians par milliseconde, soit un demi-tour en 260 ms.
@@ -62,8 +62,11 @@ function postureDuCoup(scene, temps) {
   // Réunit le dessin du corps, son inclinaison et son élan pour cet instant du coup.
   const joueur = scene.joueur;
   const tourComplet = scene.competences?.Excalibur;
-  const balayage = scene.sensCoup * angleDuCoup(temps, tourComplet);
+  // L’épée laser a ses propres angles. Le corps suit alors le bras, pas la lame qui tourne dans la main.
+  const laser = comboLaser(scene) ? anglesLaser(scene, temps) : null;
+  const balayage = laser ? laser.bras : scene.sensCoup * angleDuCoup(temps, tourComplet);
   const moulinet = angleMoulinet(scene, temps);
+  const duree = dureeCoupActuel(scene);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
 
@@ -73,7 +76,7 @@ function postureDuCoup(scene, temps) {
   if (!tourComplet) direction += 0.35 * balayage + moulinet;
   const { vue, retourne } = vueVers(direction);
 
-  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps / 50))];
+  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -91,12 +94,12 @@ function postureDuCoup(scene, temps) {
   const force = final ? 6 : 5;
   let elan = 0;
   if (!tourComplet) {
-    elan = (final ? 6 : 4) * Math.sin(Math.PI * temps / dureeCoup);
+    elan = (final ? 6 : 4) * Math.sin(Math.PI * temps / duree);
   }
   const posture = {
     vue, retourne, planche, image,
-    angleBras: scene.visee + balayage * (tourComplet ? 1 : 0.75) + moulinet,
-    angleLame: scene.visee + balayage + moulinet,
+    angleBras: scene.visee + (laser ? laser.bras : balayage * (tourComplet ? 1 : 0.75)) + moulinet,
+    angleLame: scene.visee + (laser ? laser.lame : balayage) + moulinet,
     teteX: Math.round(force * Math.cos(angleTete)),
     teteY: Math.round(Math.max(-2, force * Math.sin(angleTete))),
     elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
