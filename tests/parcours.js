@@ -695,7 +695,7 @@ async function verifierBossVagues() {
   await verifier("partieTest.ennemis.length > 0");
   // L’arrivée de Stanley retire les survivants, puis sa défaite retire ses soldats.
   await lire("partieTest.invincible = true; window.temoins = partieTest.ennemis.slice(); true");
-  await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[1] = "moderne"; commencerVague(partieTest, 15); true');
+  await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); true');
   assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 3400, 0]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
@@ -714,7 +714,7 @@ async function verifierBossVagues() {
     const survivants = scene.ennemis.slice();
     const cristaux = scene.cristaux.length;
     const bilan = scene.totalEliminations;
-    scene.mondes[1] = "prehistoire";
+    scene.mondes[3] = "prehistoire";
     commencerVague(scene, 20);
     survivants.every(e => !e.active) && scene.cristaux.length === cristaux &&
       scene.totalEliminations === bilan && scene.prochainSpawnEnnemi === Infinity;
@@ -1655,7 +1655,7 @@ async function verifierVagues() {
     if (scene.joueur.pv !== scene.joueur.pvMax || scene.xp <= xp || scene.xp >= xp + 28) throw Error("Collecte");
     mettreAJourBoss(scene, 600, 4300);
     avancerApparitions(scene, 0);
-    scene.vague.numero === 6 && scene.ennemis.length === scene.vague.total &&
+    scene.vague.numero === 6 && scene.vague.epoque !== epoque && scene.ennemis.length === scene.vague.total &&
       scene.xp === xp + 28 && !bonus.coeur.active && bonus.orbes.every(o => !o.dessin.active);
   }`));
   await lire("tirerBoss = tirage; true");
@@ -1663,9 +1663,9 @@ async function verifierVagues() {
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {
     if (numero === 101) {
-      // La première transition de décor se produit à la vague 11.
+      // La première transition de décor se produit à la vague 6.
       await verifier('partieTest.cartes.epoque === partieTest.vague.epoque && !partieTest.cartes.destination');
-      await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 11); true");
+      await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 6); true");
       await verifier("partieTest.cartes.destination === partieTest.vague.epoque && partieTest.cartes.image.visible");
       assert.ok(await lire('partieTest.cartes.image.depth < partieTest.trace.depth && partieTest.cartes.toile.width === innerWidth'));
       await verifier("sonPassageEpoque.currentTime > 0 && !sonPassageEpoque.error");

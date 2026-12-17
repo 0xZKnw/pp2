@@ -85,8 +85,8 @@ function dangerVague(numero) {
 }
 
 function epoqueVague(numero, mondes, hasard) {
-  // Mémorise chaque tranche de dix vagues, même si le terminal saute des tranches.
-  const tranche = Math.floor((numero - 1) / 10);
+  // Mémorise chaque tranche de cinq vagues, même si le terminal saute des tranches.
+  const tranche = Math.floor((numero - 1) / 5);
   while (mondes.length <= tranche) {
     const precedente = mondes.at(-1);
     const choix = epoquesVagues.filter(epoque => epoque !== precedente);
