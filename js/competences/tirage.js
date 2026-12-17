@@ -22,22 +22,21 @@ function creerCarte(carte, scene) {
   // Réserve la place du résultat final avant de faire tourner les symboles.
   const bouton = document.createElement("button");
   const rarete = raretes[carte.rang];
-  if (carte.id) bouton.className = "carte-arme";
   if (carte.rang >= 4) bouton.classList.add("jackpot");
   bouton.dataset.rang = carte.rang;
-  bouton.dataset.categorie = carte.id ? "arme" : categorieDeCompetence(carte, carte.arme || "universelle");
+  bouton.dataset.categorie = categorieDeCompetence(carte, carte.arme || "universelle");
   bouton.style.setProperty("--couleur", rarete.couleur);
   const prises = scene?.competences?.[carte.nom] || 0;
   let cumul = "";
   if (carte.recharge) {
     cumul = "Niveau " + (prises + 1) + "/" + carte.niveauMax;
-  } else if (!carte.id && carte.niveauMax) {
+  } else if (carte.niveauMax) {
     cumul = "Max : " + carte.niveauMax;
   } else if (carte.gain) {
     cumul = prises ? "cumulable sans plafond" : "Cumulable sans plafond";
   }
   if (carte.gain && prises) cumul = "Déjà ×" + prises + " · " + cumul;
-  let effet = carte.id ? detailsArme(scene, carte) : decrireEffet(carte, prises + 1);
+  let effet = decrireEffet(carte, prises + 1);
   if (carte.gain && prises) effet = "Après ce choix, " + effet[0].toLowerCase() + effet.slice(1);
   const arme = carte.arme ? " · " + lienCarte(carte) : "";
   bouton.innerHTML = `
@@ -54,14 +53,8 @@ function creerCarte(carte, scene) {
   // Un symbole de chaque côté reste visible dans la partie courbe du rouleau.
   for (let i = -1; i <= nombre + 1; i++) {
     const dessin = document.createElement("span");
-    if (carte.id) {
-      dessin.style.backgroundImage = "none";
-      const position = (catalogueArmes.indexOf(carte) + i + catalogueArmes.length) % catalogueArmes.length;
-      dessin.append(dessinerArme(scene, catalogueArmes[position]));
-    } else {
-      const index = ((carte.icone ?? 0) + i * 17 + catalogue.length) % catalogue.length;
-      placerIcone(dessin, index);
-    }
+    const index = ((carte.icone ?? 0) + i * 17 + catalogue.length) % catalogue.length;
+    placerIcone(dessin, index);
     bande.append(dessin);
   }
   return bouton;

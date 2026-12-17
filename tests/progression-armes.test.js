@@ -6,9 +6,9 @@ const { runInNewContext } = require("node:vm");
 
 const source = lireScripts(
   "competences/gacha", "competences/competences", "armes/epee",
-  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression"
+  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression", "armes/tableaux"
 );
-const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal})");
+const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal, tableauxArmes, couchesTableau})");
 
 function partie() {
   // Remplace les objets graphiques par leurs définitions pour isoler les décisions.
@@ -101,6 +101,19 @@ test("chaque famille possède au moins deux branches jouables et des images exis
     const texte = jeu.detailsArme({ competences: {} }, arme);
     assert.ok(texte.includes("dégâts"), "Description invalide pour " + arme.id);
   }
+});
+
+test("chaque arme a son propre décor de récompense, fait de couches existantes", () => {
+  // Une arme ajoutée au catalogue sans tableau bloquerait l’ouverture du coffre.
+  const decors = new Set();
+  for (const arme of jeu.catalogueArmes) {
+    const tableau = jeu.tableauxArmes[arme.id];
+    assert.ok(tableau, "Décor absent pour " + arme.id);
+    for (const [nom] of tableau.couches) assert.ok(jeu.couchesTableau[nom], "Couche inconnue : " + nom);
+    decors.add(JSON.stringify(tableau));
+  }
+  assert.equal(decors.size, jeu.catalogueArmes.length);
+  assert.equal(Object.keys(jeu.tableauxArmes).length, jeu.catalogueArmes.length);
 });
 
 test("le tirage de compétences exclut les armes et conserve les compatibilités après évolution", () => {

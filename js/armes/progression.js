@@ -96,7 +96,7 @@ function degatsArme(scene, arme) {
 }
 
 function detailsArme(scene, arme, multiplicateur = 1) {
-  // Le tirage montre les dégâts habituels, l’inventaire ajoute les bonus en cours.
+  // L’inventaire affiche les dégâts avec les bonus en cours.
   const degats = degatsArme(scene, arme) * multiplicateur;
   if (arme.incendie) return degats + " dégâts par coup + " + arme.incendie * multiplicateur + " toutes les 0,5 s pendant 2 s.";
   if (!arme.balle) return degats + " dégâts par coup.";

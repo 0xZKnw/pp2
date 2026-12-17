@@ -1777,7 +1777,7 @@ async function verifierProgressionArmes() {
   for (const id of ["aiguisee", "katana", "double", "laser"]) {
     const hasard = id === "aiguisee" ? .65 : .9999;
     await lire(`offrirArme(partieTest); choixArmes(partieTest, () => ${hasard}); true`);
-    await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && document.querySelector("#lots .rarete").textContent.length > 0 && getComputedStyle(document.querySelector("#arbre")).backgroundColor === "rgba(0, 0, 0, 0)" && !document.querySelector("#arbre > button")');
+    await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && [...document.querySelectorAll("#lots button")].every(b => b.textContent === armesParId.get(b.dataset.armeId).nom) && document.querySelectorAll("#lots .decor-arme").length === 2');
     // Échap et T ne ferment pas une récompense en attente.
     await appuyer("Escape", "Escape", 27);
     await appuyer("t", "KeyT", 84);

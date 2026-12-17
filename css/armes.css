@@ -1,8 +1,220 @@
-/* Le tirage des armes peut proposer moins de trois cartes. */
-#arbre { margin: auto; color: #fff6db; text-align: center; }
-#lots { display: flex; justify-content: center; flex-wrap: wrap; margin: 0; }
-#lots button { width: min(13em, 80vw); }
+/* Récompense de boss : un coffre s’ouvre, puis les armes se présentent chacune devant son décor. */
+#arbre {
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 2dvh 1em;
+  overflow: hidden;
+  font-size: clamp(15px, min(2.78dvh, 2.4vw), 30px);
+  color: #fff6db;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+#arbre[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2dvh;
+}
+#arbre::backdrop { background: #0b0621d9; }
+
+#coffre-boss {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#arbre h2 {
+  position: relative;
+  margin: 0;
+  font-size: 2.3em;
+  color: #ffe487;
+  text-transform: uppercase;
+  text-shadow: 0 .06em #e58337, 0 .13em #281333;
+  -webkit-text-stroke: 5px #1b122b;
+  paint-order: stroke fill;
+}
+#arbre h2:has(+ .tirage) { opacity: 0; }
+
+#lots {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(.6em, 5vw, 4em);
+}
+
+.lot-arme {
+  --largeur: min(19em, 43vw, 50dvh);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--largeur);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  text-transform: none;
+  color: var(--couleur);
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 .5em color-mix(in srgb, var(--couleur) 55%, transparent));
+}
+.lot-arme:active { transform: none; }
+
+/* Chaque famille a son contour : pointe de lame, tête de marteau ou cartouche. */
+.lot-arme[data-famille="epee"] {
+  --contour: polygon(50% 0, 58% 4%, 66% 7%, 78% 11%, 90% 15%, 100% 18%, 100% 100%, 0 100%, 0 18%, 10% 15%, 22% 11%, 34% 7%, 42% 4%);
+}
+.lot-arme[data-famille="batte"] {
+  --contour: polygon(0 11%, 7% 11%, 7% 0, 31% 0, 31% 7%, 69% 7%, 69% 0, 93% 0, 93% 11%, 100% 11%, 100% 100%, 0 100%);
+}
+.lot-arme[data-famille="pistolet"] {
+  --contour: polygon(0 100%, 0 28%, 3% 28%, 3% 19%, 8% 19%, 8% 12%, 15% 12%, 15% 6%, 25% 6%, 25% 2%, 38% 2%, 38% 0,
+    62% 0, 62% 2%, 75% 2%, 75% 6%, 85% 6%, 85% 12%, 92% 12%, 92% 19%, 97% 19%, 97% 28%, 100% 28%, 100% 100%);
+}
+.cadre {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .42em;
+  background: linear-gradient(105deg, #fffbe6, var(--couleur) 22% 62%, color-mix(in srgb, var(--couleur) 45%, #1b122b));
+  clip-path: var(--contour);
+}
+.tableau {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  clip-path: var(--contour);
+}
+.decor-arme {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 120 / 132;
+  image-rendering: pixelated;
+}
+.arme-offerte {
+  --angle: -50deg;
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  height: auto;
+  translate: -50% -50%;
+  rotate: var(--angle);
+  image-rendering: pixelated;
+  filter: drop-shadow(-.2em .28em #0b0621a8);
+}
+[data-famille="pistolet"] .arme-offerte { --angle: -14deg; }
+
+.embleme {
+  width: 4.2em;
+  height: 4.2em;
+  margin-top: -2.5em;
+  z-index: 1;
+  background: url("../assets/images/familles-armes.png") 0 0 / 300% 100% no-repeat;
+  image-rendering: pixelated;
+}
+[data-famille="batte"] .embleme { background-position-x: 50%; }
+[data-famille="pistolet"] .embleme { background-position-x: 100%; }
+
+/* Une amélioration rappelle en petit l’arme qu’elle remplace. */
+.origine {
+  position: absolute;
+  top: calc(var(--largeur) * 1.1 - 3.1em);
+  right: .9em;
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  padding: .3em .45em;
+  background: #140f2bd9;
+  z-index: 1;
+}
+.origine canvas { width: 3.2em; height: auto; image-rendering: pixelated; }
+.origine::after {
+  content: "";
+  width: .55em;
+  height: .9em;
+  background: var(--couleur);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.gemmes { display: flex; gap: .5em; height: .75em; margin: .15em 0 .3em; }
+.gemmes b {
+  width: .55em;
+  height: .55em;
+  rotate: 45deg;
+  background: linear-gradient(135deg, #fff 0 35%, var(--couleur) 35%);
+  box-shadow: 0 0 0 .14em #1b122b;
+}
+.lot-arme strong {
+  min-height: 1em;
+  font-size: 2.3em;
+  font-weight: normal;
+  line-height: .95;
+  text-wrap: balance;
+  -webkit-text-stroke: 5px #1b122b;
+  paint-order: stroke fill;
+}
+
+.lot-arme:focus { outline: none; }
+body:not(.au-clavier) #lots:not(.tirage, .choisi) .lot-arme:hover,
+#lots:not(.tirage, .choisi) .lot-arme:focus-visible,
+body.au-clavier #lots:not(.tirage, .choisi) .lot-arme:focus {
+  z-index: 1;
+  scale: 1.05;
+  filter: drop-shadow(0 0 .25em #fff6db) drop-shadow(0 0 1em var(--couleur));
+}
+:is(.lot-arme:hover, .lot-arme:focus-visible, .au-clavier .lot-arme:focus) .arme-offerte { scale: 1.1; }
+
+#lots.tirage .lot-arme { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lot-arme { transition: scale .14s ease-out; }
+  .arme-offerte { transition: scale .14s ease-out; animation: flottement 2.4s steps(8) infinite alternate; }
+  #arbre h2:has(+ :not(.tirage)) { animation: titre-arme .3s .5s ease-out backwards; }
+
+  /* Les cartes partent du coffre, au centre, et rejoignent leur place l’une après l’autre. */
+  #lots:not(.tirage) .lot-arme { animation: sortie-coffre .52s cubic-bezier(.2, 1.35, .45, 1) backwards; }
+  .lot-arme:first-child:not(:only-child) { --depart: 60%; }
+  .lot-arme:last-child:not(:only-child) { --depart: -60%; }
+  #lots:not(.tirage, .choisi) .lot-arme:last-child:not(:only-child) { animation-delay: .22s; }
+
+  #lots.choisi .lot-arme { animation: carte-ecartee .4s ease-in forwards; }
+  #lots.choisi .retenue { z-index: 2; animation: carte-retenue .65s ease-out forwards; }
+}
+
+@keyframes flottement {
+  from { margin-top: -2.5%; }
+  to { margin-top: 2.5%; }
+}
+@keyframes titre-arme {
+  from { opacity: 0; translate: 0 -1em; }
+}
+@keyframes sortie-coffre {
+  from { opacity: 0; translate: var(--depart, 0) 10%; scale: .08; filter: brightness(5); }
+  35% { opacity: 1; filter: brightness(3); }
+}
+@keyframes carte-ecartee {
+  to { opacity: 0; translate: 0 18%; scale: .8; }
+}
+@keyframes carte-retenue {
+  0% { scale: 1.05; filter: brightness(4); }
+  25% { scale: 1.16; filter: brightness(1.3) drop-shadow(0 0 1.2em var(--couleur)); }
+  75% { opacity: 1; scale: 1.12; translate: 0 0; filter: brightness(1) drop-shadow(0 0 1.2em var(--couleur)); }
+  100% { opacity: 0; scale: .5; translate: 0 30%; filter: brightness(3); }
+}
 
 @media (max-width: 700px) {
-  #lots button { width: 90%; }
+  #arbre { padding-inline: .5em; }
+  .lot-arme strong { font-size: 1.7em; }
+  .origine canvas { width: 2.3em; }
+  .origine { right: .4em; padding: .2em .3em; }
 }

@@ -256,24 +256,41 @@ function sonCran(audio, cran) {
   noteTirage(audio, 1220 + cran % 3 * 115, 0.026, 0.045, 0.002, "square");
 }
 
-function sonRevelation(audio, rang) {
+function sonCoffre(audio, cran) {
+  // Le premier cran est le choc au sol. Les suivants montent pour annoncer une arme plus rare.
+  noteTirage(audio, cran ? 92 : 58, 0.22, cran ? 0.3 : 0.6, 0, "triangle");
+  if (!cran) return;
+  const note = 262 * 2 ** (cran / 4);
+  noteTirage(audio, note, 0.26, 0.16, 0, "triangle");
+  noteTirage(audio, note * 1.5, 0.2, 0.09, 0.05, "sine");
+}
+
+function sonArmeChoisie(audio) {
+  // Un choc grave puis un accord clair valident l’arme.
+  noteTirage(audio, 82, 0.3, 0.5, 0, "triangle");
+  for (const [i, note] of [523, 784, 1047, 1568].entries()) {
+    noteTirage(audio, note, 0.5, 0.15, 0.03 + i * 0.05, "triangle");
+  }
+}
+
+function sonRevelation(audio, rang, attente = 0) {
   // Allonge l’arpège selon la rareté et ajoute une basse aux deux derniers rangs.
-  noteTirage(audio, 116, 0.17, 0.33, 0, "triangle");
-  noteTirage(audio, 74, 0.14, 0.19, 0.035, "triangle");
+  noteTirage(audio, 116, 0.17, 0.33, attente, "triangle");
+  noteTirage(audio, 74, 0.14, 0.19, attente + 0.035, "triangle");
   const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
   const nombre = [1, 2, 3, 4, 5, 7][rang];
   const hauteur = rang === 5 ? 1.5 : 1;
   if (rang >= 4) {
     for (let i = 0; i < (rang === 5 ? 7 : 4); i++) {
       const note = notes[3 + i % 4];
-      noteTirage(audio, note, 0.18, 0.11, 0.18 + i * 0.085, "sine");
-      noteTirage(audio, note * 1.98, 0.075, 0.05, 0.19 + i * 0.085, "sine");
+      noteTirage(audio, note, 0.18, 0.11, attente + 0.18 + i * 0.085, "sine");
+      noteTirage(audio, note * 1.98, 0.075, 0.05, attente + 0.19 + i * 0.085, "sine");
     }
-    noteTirage(audio, 98 * hauteur, 0.85, 0.55, 0, "sine");
-    noteTirage(audio, 196 * hauteur, 0.6, 0.22, 0, "triangle");
+    noteTirage(audio, 98 * hauteur, 0.85, 0.55, attente, "sine");
+    noteTirage(audio, 196 * hauteur, 0.6, 0.22, attente, "triangle");
   }
   for (let i = 0; i < nombre; i++) {
-    const retard = i * (rang >= 4 ? 0.072 : 0.045);
+    const retard = attente + i * (rang >= 4 ? 0.072 : 0.045);
     noteTirage(audio, notes[i] * hauteur, 0.24 + rang * 0.08, 0.22, retard, "triangle");
     if (rang >= 4) noteTirage(audio, notes[i], 0.75, 0.085, retard + 0.15, "sine");
   }

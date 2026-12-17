@@ -42,7 +42,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
-    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
