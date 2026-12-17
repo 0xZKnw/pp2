@@ -206,6 +206,27 @@ test("la percée de phase 2 frappe et repousse dès la sortie des crocs", () => 
   }
 });
 
+test("la gerbe se fait entendre une fois à la sortie de l’eau dans chaque phase", () => {
+  // Un pas irrégulier vérifie que le son ne dépend pas d’une image précise.
+  for (const phase2 of [false, true]) {
+    const { boss, scene } = combatSpino(300, 0);
+    boss.phase2 = phase2;
+    boss.sprite.scaleY = 3;
+    boss.dessin.fillCircle = boss.dessin.lineStyle = boss.dessin.strokeCircle = Object;
+    const sons = [];
+    scene.sonCombat = nom => {
+      // Relève l’instant du son par rapport au début de la plongée.
+      sons.push([nom, boss.age]);
+    };
+    viserSpinosaure(scene, boss, "plongee");
+    const sortie = phase2 ? 720 : 1070;
+    for (boss.age = 17; boss.age < (phase2 ? 1320 : 1490); boss.age += 17) {
+      plongeeSpinosaure(scene, boss, boss.age, 17);
+    }
+    assert.deepEqual(sons, [["spino-plongee", 0], ["spino-percee", Math.ceil(sortie / 17) * 17]]);
+  }
+});
+
 test("chaque phase garde son cycle sans double morsure", () => {
   // Place le joueur à portée et demande au boss deux cycles complets.
   for (const phase2 of [false, true]) {

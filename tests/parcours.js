@@ -69,7 +69,8 @@ async function verifier(expression) {
 }
 
 async function clic(id) {
-  // Clique sur un bouton visible et actif.
+  // Les combats individuels se lancent depuis leur propre écran.
+  if (id.endsWith("-demo")) await clic("ouvrir-tests-boss");
   const bouton = 'document.getElementById("' + id + '")';
   await verifier(bouton + '?.offsetWidth && !' + bouton + '.disabled');
   await lire(bouton + '.click()');
@@ -582,6 +583,7 @@ async function verifierDemoSpinosaure() {
   assert.ok(await lire('partieTest.textures.get("attaques-spinosaure").has(59) && partieTest.textures.exists("epine-spinosaure")'));
   await verifier('partieTest.boss.eau.visible && !partieTest.ennemis.includes(partieTest.boss)');
   await verifier('partieTest.boss.age > 3850 && partieTest.boss.retardCorps > 45 && partieTest.boss.sprite.isCropped');
+  await verifier('document.getElementById("spino-percee").currentTime > 0');
   await verifier('document.getElementById("spinosaure-cri").currentTime > 0');
   await verifier('partieTest.boss.attaque?.type === "morsure" && !partieTest.boss.effet.visible');
   await verifier("partieTest.joueur.pv < partieTest.joueur.pvMax");
@@ -2265,24 +2267,15 @@ async function tester() {
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
-  await verifier('document.activeElement.id === "ouvrir-anubis-demo"');
-  await appuyer("ArrowLeft", "ArrowLeft", 37);
-  await verifier('document.activeElement.id === "ouvrir-mammouth-demo"');
-  await appuyer("ArrowLeft", "ArrowLeft", 37);
-  await verifier('document.activeElement.id === "ouvrir-colosse-demo"');
-  await appuyer("ArrowLeft", "ArrowLeft", 37);
-  await verifier('document.activeElement === bossDemo');
-  await appuyer("ArrowLeft", "ArrowLeft", 37);
-  await verifier('document.activeElement === chevalierDemo');
-  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier("document.activeElement === ouvrirTestsBoss");
+  await appuyer("Enter", "Enter", 13);
+  await verifier("accueil.hidden && !testsBoss.hidden && document.activeElement === demos[0]");
+  await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement.id === "ouvrir-stanley-demo"');
-  await appuyer("ArrowRight", "ArrowRight", 39);
-  await verifier('document.activeElement === chevalierDemo');
-  await appuyer("ArrowRight", "ArrowRight", 39);
-  await verifier('document.activeElement === bossDemo');
-  await appuyer("ArrowRight", "ArrowRight", 39);
-  await appuyer("ArrowRight", "ArrowRight", 39);
-  await appuyer("ArrowRight", "ArrowRight", 39);
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement.id === "ouvrir-boss-demo"');
+  await appuyer("Escape", "Escape", 27);
+  await verifier("testsBoss.hidden && document.activeElement === ouvrirTestsBoss");
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === ouvrirCredits');
   assert.equal(await lire("getComputedStyle(ouvrirCredits).cursor"), "none");
@@ -2384,7 +2377,7 @@ async function tester() {
           return pv - boss.pv;
         })()`), 30);
         await verifier('partieTest.boss.attaque.souffle');
-        await verifier('partieTest.boss.etat === "repos" && partieTest.boss.dernierCoup === "glace"');
+        await verifier('partieTest.boss.etat === "repos" && partieTest.boss.attaque.type === "glace"');
         await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 1350, partieTest)");
         await verifier('partieTest.boss.etat === "enrage" && partieTest.boss.attaque.type === "appel"');
         assert.ok(await lire(`{
