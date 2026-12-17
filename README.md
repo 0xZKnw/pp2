@@ -535,6 +535,19 @@ Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
 
 Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com) en boucle, sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). La musique s’arrête au lancement d’une partie. Si le navigateur bloque le son, cliquez dans le décor ou utilisez les flèches du clavier.
 
+## Droits et crédits
+
+© 2026 Les auteurs de Time Travel. [Tous droits réservés](LICENSE) sur le code et les créations originales du projet.
+
+Les éléments de tiers conservent leurs propres conditions.
+
+| Élément | Licence ou conditions |
+| --- | --- |
+| [Phaser 4.3.0](https://phaser.io/) | [MIT](https://github.com/phaserjs/phaser/blob/v4.3.0/LICENSE.md) |
+| Police Jersey 10 | [SIL Open Font License 1.1](assets/fonts/OFL.txt) |
+| [Sardana de Kevin MacLeod](#musique-du-menu) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Gunshots de kurt](https://opengameart.org/content/gunshots), [T-Rex Calls de CaveboyTup](https://freesound.org/people/CaveboyTup/sounds/529462/) et [G12-47-Lions Roaring de craigsmith](https://freesound.org/people/craigsmith/sounds/437980/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
 ## Contribuer avec Git Flow
 
 `main` accueille les versions stables. `develop` rassemble le travail en cours. Pour une nouvelle fonctionnalité, partez de `develop` et créez une branche `feature/` dédiée. Avec Git déjà disponible, voici un exemple pour travailler sur les déplacements.
