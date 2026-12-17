@@ -214,6 +214,7 @@ function creerInvite(options) {
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial());
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   preparerDecors(this);
+  preparerMusiquesPartie(this);
   this.vagueInvite = this.pvInvite = this.dashInvite = null;
   this.indicateurDash = creerIndicateurDash(this);
   document.getElementById("actives").replaceChildren();

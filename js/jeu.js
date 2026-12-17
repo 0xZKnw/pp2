@@ -152,6 +152,7 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
+  preparerMusiquesPartie(this);
   preparerSonSynchronise(this, sonParadoxe);
   for (const son of sonsAttaques) preparerSonSynchronise(this, son);
   preparerSonSynchronise(this, sonsCombat.spinoCri);

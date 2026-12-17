@@ -68,7 +68,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update`. Suivez un seul exemple, comme le déplacement vers la droite. Revenez ensuite à `create` pour voir d’où viennent les valeurs de départ.
 
-Dans `js/`, [jeu.js](js/jeu.js) coordonne la partie et [sons.js](js/sons.js) gère les sons communs. Les autres scripts sont regroupés par rôle.
+Dans `js/`, [jeu.js](js/jeu.js) coordonne la partie et [sons.js](js/sons.js) gère les sons communs et [musiques.js](js/musiques.js) les musiques de la partie. Les autres scripts sont regroupés par rôle.
 
 | Dossier | Ce qu’on y trouve |
 | --- | --- |
@@ -86,6 +86,7 @@ Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa ba
 | Question | Fichiers et points de départ |
 | --- | --- |
 | Comment passe-t-on du menu au terrain ? | [intro.js](js/interface/intro.js), [menu.js](js/interface/menu.js) → `creerMenu`, [portail.js](js/interface/portail.js), [histoire.js](js/interface/histoire.js) |
+| Où choisir la musique jouée en partie ? | [musiques.js](js/musiques.js) → `choisirMusiquePartie` |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
 | Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…` |
@@ -581,6 +582,18 @@ Les fichiers `.gitkeep` permettent à Git de conserver les dossiers vides.
 ## Musique du menu
 
 Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin MacLeod](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400055) (incompetech.com) en boucle, sous [licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). La musique s’arrête au lancement d’une partie. Si le navigateur bloque le son, cliquez dans le décor ou utilisez les flèches du clavier.
+
+## Musiques en partie
+
+[musiques.js](js/musiques.js) choisit la musique à chaque image. Les autres époques restent sans musique.
+
+| Moment | Fichier |
+| --- | --- |
+| Antiquité, hors combat d’Anubis | `musique-desert.m4a` |
+| Anubis, de son apparition dans le soleil à sa fausse mort | `musique-anubis-1.m4a` |
+| Anubis, du titre fendu en deux à son exécution | `musique-anubis-2.m4a` |
+
+La fausse mort et l’exécution se jouent sans musique. Le curseur **Musique** des paramètres règle aussi ces trois morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
 
 ## Droits et crédits
 
