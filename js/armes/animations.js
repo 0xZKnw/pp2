@@ -380,9 +380,10 @@ function animerFlashs(scene, delta) {
       continue;
     }
     const pose = cible.frame;
-    if (flash.pose !== pose) {
+    // Le Spinosaure et la trompe du Mammouth changent de dessin sur la même toile.
+    if (flash.pose !== pose || pose.source?.image?.getContext) {
       const { cutX, cutY, cutWidth, cutHeight } = pose;
-      toile.setSize(cutWidth, cutHeight);
+      if (toile.width !== cutWidth || toile.height !== cutHeight) toile.setSize(cutWidth, cutHeight);
       const g = toile.getContext();
       g.clearRect(0, 0, cutWidth, cutHeight);
       g.save();
@@ -400,6 +401,8 @@ function animerFlashs(scene, delta) {
     image.setVisible(true).setAlpha(intensite);
     image.setOrigin(cible.originX, cible.originY).setPosition(cible.x, cible.y);
     image.setScale(cible.scaleX, cible.scaleY).setRotation(cible.rotation).setFlip(cible.flipX, cible.flipY);
+    if (cible.isCropped) image.setCrop(cible._crop);
+    else if (image.isCropped) image.setCrop();
     if (image.depth !== cible.depth + .01) image.setDepth(cible.depth + .01);
     flash.age += delta;
   }

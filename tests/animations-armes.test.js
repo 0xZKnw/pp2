@@ -143,6 +143,33 @@ test("seule une frappe directe acceptée secoue la caméra et suspend le combat"
   assert.equal(cible.pv, 676);
 });
 
+test("le flash du Spinosaure suit deux dessins successifs de la même toile", () => {
+  // Simule une rotation du boss sans changer la référence de son image Phaser.
+  const animer = runInNewContext(source + "\nanimerFlashs");
+  const poses = [];
+  const dessin = { getContext: Object, direction: "profil" };
+  const contexte = {
+    clearRect: Object, save: Object, restore: Object, fillRect: Object,
+    drawImage(image) {
+      // Relève la silhouette copiée pendant chaque image du flash.
+      poses.push(image.direction);
+    },
+  };
+  const toile = { getContext: () => contexte, refresh: Object, width: 224, height: 160 };
+  const image = {
+    setVisible: Object.prototype.valueOf, setAlpha: Object, setSizeToFrame: Object,
+    setOrigin: Object.prototype.valueOf, setPosition: Object, setScale: Object.prototype.valueOf,
+    setRotation: Object.prototype.valueOf, setFlip: Object, setDepth: Object,
+  };
+  const frame = { source: { image: dessin }, cutWidth: 224, cutHeight: 160 };
+  const cible = { frame, active: true, visible: true, depth: 0 };
+  const scene = { flashs: [{ cible, toile, image, age: 0 }] };
+  animer(scene, 16);
+  dessin.direction = "dos";
+  animer(scene, 16);
+  assert.deepEqual(poses, ["profil", "dos"]);
+});
+
 test("le flash reste lisible après les éclats et une rafale ne le prolonge pas", () => {
   // Suit la même silhouette à chaque milliseconde avec et sans réduction des animations.
   const { eclairerEnnemi, animerFlashs } = runInNewContext(source + "\n({ eclairerEnnemi, animerFlashs })");

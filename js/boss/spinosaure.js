@@ -1,10 +1,10 @@
 // L’avance est la distance en pixels visée devant un joueur en mouvement.
 const attaquesSpino = {
-  morsure: { jouer: morsureSpinosaure, avance: 145 },
-  griffes: { jouer: griffesSpinosaure, avance: 145 },
-  plongee: { jouer: plongeeSpinosaure, avance: 205 },
-  tourbillon: { jouer: tourbillonSpinosaure, avance: 0 },
-  etau: { jouer: etauSpinosaure, avance: 0 },
+  morsure: { son: "spino-morsure", jouer: morsureSpinosaure, avance: 145 },
+  griffes: { son: "spino-griffes", jouer: griffesSpinosaure, avance: 145 },
+  plongee: { son: "spino-percee", jouer: plongeeSpinosaure, avance: 205 },
+  tourbillon: { son: "spino-morsure", jouer: tourbillonSpinosaure, avance: 0 },
+  etau: { son: "spino-epines", jouer: etauSpinosaure, avance: 0 },
 };
 const cycleSpinoNormal = ["morsure", "griffes", "plongee"];
 const cycleSpinoEnrage = ["tourbillon", "griffes", "etau", "plongee", "morsure"];
@@ -111,7 +111,8 @@ function impactSpinosaure(scene, attaque) {
   if (attaque?.impact) return false;
   if (attaque) attaque.impact = true;
   scene.cameras.main.shake(150, 0.008);
-  noteBoss(scene, 108, 0.4, 0.28, 0, "triangle", 28);
+  if (attaque) scene.sonCombat?.(attaquesSpino[attaque.type].son);
+  noteBoss(scene, 108, 0.4, 0.20, 0, "triangle", 28);
   return true;
 }
 
@@ -142,7 +143,9 @@ function viserSpinosaure(scene, boss, type, numero = 0) {
     dx: Math.cos(angle), dy: Math.sin(angle), distance: Math.hypot(x - boss.x, y - boss.y),
   };
   changerEtatSpino(boss, "attaque");
-  noteBoss(scene, 72, 0.55, 0.12, 0, "sawtooth", 165);
+  if (type === "plongee") scene.sonCombat?.("spino-plongee");
+  else if (type === "tourbillon") scene.sonCombat?.("spino-tourbillon");
+  else noteBoss(scene, 72, 0.55, 0.12, 0, "sawtooth", 165);
 }
 
 function effetCoupSpino(boss, image, taille, hauteur = taille, angle = 0) {
@@ -238,6 +241,7 @@ function plongeeSpinosaure(scene, boss, temps, delta) {
   }
   repousserSpino(scene, boss, delta);
   if (age < atterrissage) return touche;
+  if (age - delta < atterrissage) scene.sonCombat?.("spino-epines");
   const distanceEpines = rayon + (age - atterrissage) * 0.39;
   return projeterEpinesSpino(scene, boss, temps, distanceEpines) || touche;
 }

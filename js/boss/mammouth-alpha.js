@@ -69,7 +69,7 @@ const PREPARATION_SAUT_ALPHA = 380;
 const PREPARATION_GIVRE_ALPHA = 720;
 
 function viserAlpha(scene, boss) {
-  // Fige la direction et la cible au début de l’annonce pour permettre une esquive.
+  // Prépare la cible du coup. Seul le souffle peut encore pivoter après l’annonce.
   const dx = scene.joueur.x - boss.x;
   const dy = scene.joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
@@ -89,7 +89,7 @@ function viserAlpha(scene, boss) {
   if (type === "charge") attaque.demiLargeur = 105;
   if (type === "saut") attaque.directions = directionsAlpha(angle);
   if (type === "glace") {
-    // La visée reste fixe pendant le souffle, indépendamment du frémissement.
+    // Le cône reste fixe pendant la préparation, même si le joueur bouge.
     attaque.inclinaison = Math.atan2(dx, dy);
     const vue = Math.min(attaque.direction, 8 - attaque.direction);
     const sens = dx < 0 ? -1 : 1;
@@ -124,10 +124,7 @@ function crierAlpha(scene, boss) {
   boss.ondes = null;
   boss.cretes.setVisible(false);
   scene.cameras.main.shake(300, 0.005, true);
-  noteBoss(scene, 74, 1.18, 0.28, 0.32, "sine", 31);
   noteBoss(scene, 90, 0.38, 0.18, 0, "triangle", 260);
-  noteBoss(scene, 330, 1.05, 0.16, 0.31, "sawtooth", 74);
-  noteBoss(scene, 165, 1.15, 0.22, 0.34, "triangle", 37);
 }
 
 function animerCriAlpha(scene, boss, p) {
@@ -136,6 +133,7 @@ function animerCriAlpha(scene, boss, p) {
   if (boss.age < 320) return;
   if (!a.cri) {
     a.cri = true;
+    scene.sonCombat?.("alpha-appel");
     scene.cameras.main.shake(980, 0.016, true);
     for (let i = 0; i < 16; i++) {
       const angle = i * Math.PI / 8;
@@ -254,9 +252,31 @@ function animerTrompeAlpha(boss, levee, vibration) {
   g.restore();
 }
 
-function soufflerGlaceAlpha(scene, boss, temps) {
-  // Annonce le cône au sol puis souffle sans suivre le joueur.
+function suivreSouffleAlpha(boss, joueur, delta) {
+  // Seul le temps écoulé depuis la sortie de la glace compte pour la rotation.
+  const temps = Math.min(delta, boss.age - PREPARATION_GIVRE_ALPHA);
+  if (temps <= 0) return;
   const a = boss.attaque;
+  const cible = Math.atan2(joueur.y - a.y, joueur.x - a.x);
+  const ecart = cible - a.angle;
+  const rotation = Math.atan2(Math.sin(ecart), Math.cos(ecart));
+  const limite = 25 * Math.PI / 180 * temps / 1000;
+  const pas = Math.max(-limite, Math.min(limite, rotation));
+  a.angle += pas;
+
+  // De face et de trois quarts, la trompe est dessinée depuis la verticale.
+  if (a.direction === 0 || a.direction === 1 || a.direction === 7) {
+    a.inclinaison -= pas;
+    const bout = courbeTrompeAlpha(boss, a, 1, 0).at(-1);
+    a.x = bout.x;
+    a.y = bout.y;
+  }
+}
+
+function soufflerGlaceAlpha(scene, boss, temps, delta) {
+  // Le cône annoncé, la brume et les dégâts utilisent la même visée.
+  const a = boss.attaque;
+  suivreSouffleAlpha(boss, scene.joueur, delta);
   const g = boss.dessin;
   g.setDepth(-0.5);
   const age = boss.age - PREPARATION_GIVRE_ALPHA;
@@ -281,7 +301,7 @@ function soufflerGlaceAlpha(scene, boss, temps) {
   }
   if (!a.souffle) {
     a.souffle = true;
-    noteBoss(scene, 380, 1.5, 0.09, 0, "sawtooth", 55);
+    scene.sonCombat?.("alpha-glace");
   }
   // Trois courants de brume s’élargissent en roulant sur eux-mêmes.
   boss.brume.setVisible(true);
@@ -293,7 +313,7 @@ function soufflerGlaceAlpha(scene, boss, temps) {
     if (!nuage.visible) continue;
     const t = distance / PORTEE_SOUFFLE;
     const ecart = distance * (voie * 0.29 + 0.085 * Math.sin(i * 42 + age / 220));
-    // Seule la naissance du jet tremble. La zone annoncée reste fixe.
+    // Le frémissement de la trompe ne modifie pas la zone de dégâts.
     nuage.setPosition(Math.round(a.x + (a.boutX - a.x) * (1 - t) + dx * distance - dy * ecart),
       Math.round(a.y + (a.boutY - a.y) * (1 - t) + dy * distance + dx * ecart));
     nuage.setScale(0.68 + t * (3.9 + Math.sin(i) * 0.7));
@@ -405,6 +425,7 @@ function avancerSautAlpha(scene, boss, fin) {
   const hauteur = 245 * 4 * vol * (1 - vol);
   boss.sprite.setPosition(boss.x, boss.y - hauteur);
   if (fin) {
+    scene.sonCombat?.("alpha-choc");
     chocAlpha(scene, boss);
     boss.ondes = { x: attaque.x, y: attaque.y, distance: 0, directions: attaque.directions };
   }
@@ -413,6 +434,7 @@ function avancerSautAlpha(scene, boss, fin) {
 function avancerChargeAlpha(scene, boss, temps) {
   // Vérifie tout le trajet depuis l’image précédente pour ne pas traverser le joueur sans le toucher.
   const attaque = boss.attaque;
+  if (attaque.avance === undefined) scene.sonCombat?.("alpha-charge");
   const debut = attaque.avance || 0;
   attaque.avance = Math.min(attaque.distanceCharge, (boss.age - attaque.duree) * 1.15);
   boss.x = attaque.departX + Math.cos(attaque.angle) * attaque.avance;
@@ -438,7 +460,7 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
     animerCriAlpha(scene, boss, progression);
     if (attaque.cri) repousserJoueurEnrage(scene, boss, delta, 360);
   } else if (attaque.type === "glace") {
-    touche = soufflerGlaceAlpha(scene, boss, temps);
+    touche = soufflerGlaceAlpha(scene, boss, temps, delta);
   } else if (attaque.type === "charge") {
     dessinerCouloirRuee(boss, progression);
     if (progression < 1) return false;
@@ -451,6 +473,7 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
     if (saut) {
       avancerSautAlpha(scene, boss, fin);
     } else if (progression > 0.72) {
+      if (boss.age - delta <= attaque.duree * 0.72) scene.sonCombat?.("alpha-defenses");
       boss.sprite.x += (attaque.x - boss.x) * 0.28;
       boss.sprite.y += (attaque.y - boss.y) * 0.28;
     }
@@ -492,7 +515,7 @@ function entreeAlpha(scene, boss, avant) {
   }
   if (avant < 1080) {
     chocAlpha(scene, boss);
-    noteBoss(scene, 330, 0.32, 0.09, 0, "sawtooth", 55);
+    scene.sonCombat?.("alpha-entree");
   }
   const p = Math.min(1, (age - 1080) / 820);
   boss.sprite.setFrame(8 + Math.min(7, Math.floor(p * 9)));
@@ -507,7 +530,6 @@ function entreeAlpha(scene, boss, avant) {
   dessinerEclatsBoss(boss.dessin, boss.x, boss.y + 74, p, 240, 0xe9b264);
   if (avant < 1410 && age >= 1410) {
     boss.hud.setVisible(true).setAlpha(1);
-    noteBoss(scene, 220, 0.8, 0.15, 0, "sawtooth", 69);
   }
   if (age >= 1950) {
     scene.ennemis.push(boss);
@@ -518,11 +540,8 @@ function entreeAlpha(scene, boss, avant) {
 function briserGlaceAlpha(scene, boss) {
   // Les fragments retombent selon leur vitesse et la gravité, avec une ombre au sol.
   boss.sprite.setVisible(false);
+  scene.sonCombat?.("alpha-bris");
   scene.cameras.main.shake(310, 0.012, true);
-  noteBoss(scene, 124, 0.55, 0.26, 0, "triangle", 32);
-  for (let i = 0; i < 6; i++) {
-    noteBoss(scene, 820 + i * 155, 0.28, 0.055, i * 0.036, "sine", 310);
-  }
   for (let i = 0; i < 12; i++) {
     const cap = i * Math.PI / 6;
     souffleBoss(scene, boss.x, boss.y + 44, 22, 0xb9faff,
@@ -570,23 +589,39 @@ function defaiteAlpha(scene, boss, delta) {
     return;
   }
   if (avant < 320) boss.sprite.setTexture("mammouth-alpha-defaite").setFlipX(false);
-  const pose = Math.min(31, Math.floor((age - 320) / 68));
-  boss.sprite.setFrame(pose);
+  // Les 20 premières images gardent la chute initiale. Le gel prend ensuite 8 images.
+  const gel = 320 + 20 * 68;
+  const fissures = gel + 800;
+  const rupture = fissures + 1500;
   if (avant < 796 && age >= 796) chocAlpha(scene, boss);
-  if (avant < 1408 && age >= 1408) {
-    chocAlpha(scene, boss);
-    noteBoss(scene, 510, 0.85, 0.09, 0.2, "sine", 1350);
+  if (avant < 1408 && age >= 1408) chocAlpha(scene, boss);
+  if (avant < gel && age >= gel) scene.sonCombat?.("alpha-gel");
+  if (avant < fissures && age >= fissures) scene.sonCombat?.("alpha-fissures");
+
+  if (age < gel) {
+    boss.sprite.setFrame(Math.floor((age - 320) / 68));
+  } else if (age < fissures) {
+    boss.sprite.setFrame(20 + Math.floor((age - gel) / 100));
+  } else if (age < rupture) {
+    // Les trois fissures grandissent au rythme des craquements, puis la glace blanchit.
+    const temps = age - fissures;
+    let pose = 28;
+    if (temps >= 530) pose = 29;
+    if (temps >= 960) pose = 30;
+    if (temps >= 1320) pose = 31;
+    boss.sprite.setFrame(pose);
+    boss.sprite.x += Math.round(Math.sin(temps / 17) * (pose - 27));
   }
-  if (pose >= 26 && !boss.explose) boss.sprite.x += Math.round(Math.sin(age / 13) * 3);
-  if (age < 2496) return;
+  if (age < rupture) return;
   if (!boss.explose) {
     boss.explose = true;
     briserGlaceAlpha(scene, boss);
     creerRecompenseBoss(scene, boss);
   }
-  dessinerDebrisAlpha(boss, Math.min(1, (age - 2496) / 1000));
-  if (avant < 3200 && age >= 3200) afficherBanniereVictoire(scene);
-  if (age >= 3700) terminerBoss(scene, boss);
+  const depuisRupture = age - rupture;
+  dessinerDebrisAlpha(boss, Math.min(1, depuisRupture / 1000));
+  if (avant < rupture + 700 && depuisRupture >= 700) afficherBanniereVictoire(scene);
+  if (depuisRupture >= 1200) terminerBoss(scene, boss);
 }
 
 function avancerAlpha(scene, boss, delta, temps) {

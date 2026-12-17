@@ -332,6 +332,33 @@ test("La caméra cadre les charges de l’Alpha comme celles de la Foreuse", () 
   assert.deepEqual(trajet(true), trajet(false));
 });
 
+test("Le cône reste fixe puis le jet pivote de 25 degrés en une seconde", () => {
+  // Le joueur passe à droite pendant l’annonce, avant la sortie de la glace.
+  const source = lireScripts("boss/mammouth-alpha");
+  const jeu = runInNewContext(source + "\n({ viserAlpha, suivreSouffleAlpha })", {
+    noteBoss: Object, RUEE_DISTANCE: 500
+  });
+  for (const images of [30, 60]) {
+    const alpha = { x: 0, y: 0, age: 0, cycle: 1, direction: 0 };
+    const joueur = { x: 0, y: 300 };
+    jeu.viserAlpha({ joueur }, alpha);
+    const jet = alpha.attaque;
+    joueur.x = 300;
+    joueur.y = 0;
+    alpha.age = 720;
+    jeu.suivreSouffleAlpha(alpha, joueur, 720);
+    assert.equal(jet.angle, Math.PI / 2);
+    assert.equal(jet.inclinaison, 0);
+    for (let i = 1; i <= images; i++) {
+      alpha.age = 720 + i * 1000 / images;
+      jeu.suivreSouffleAlpha(alpha, joueur, 1000 / images);
+    }
+    assert.ok(Math.abs(jet.angle - 65 * Math.PI / 180) < 0.001);
+    assert.ok(jet.x > 0 && jet.inclinaison > 0);
+    assert.equal(alpha.direction, 0);
+  }
+});
+
 test("Le givre peut toucher à nouveau après 800 ms uniquement dans le cône", () => {
   // Contrôle une sortie et un retour dans le souffle.
   const source = lireScripts("boss/mammouth-alpha");
