@@ -2,7 +2,15 @@
 // Arrivée et démarrage précèdent le combat. Repos et attaque alternent jusqu’à la défaite.
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
-const MINI_BOSS = ["colosse", "foreuse", "stanley"];
+const BOSS_PAR_EPOQUE = {
+  jurassique: ["spinosaure"],
+  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier"],
+  moderne: ["stanley"],
+  prehistoire: ["mammouth"],
+  industrie: ["foreuse", "colosse"],
+  "moyen-age": ["chevalier"],
+};
+
 // La zone solide bloque le passage au sol. La zone des coups suit le dessin dans les airs.
 const BOSS_LARGEUR = 192;
 const BOSS_HAUTEUR = 238;
@@ -186,10 +194,11 @@ function explosionFinaleBoss(scene, x, y) {
 function afficherBanniereVictoire(scene) {
   // Affiche un court bandeau de victoire au centre de l’écran.
   const { width: largeur, height: hauteur } = scene.scale;
-  const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
+  const bandeau = scene.add.container(largeur / 2, hauteur * 0.14).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
   let message = "COLOSSE VAINCU !";
   if (scene.boss?.chevalier) message = "CHEVALIER VAINCU !";
+  if (scene.boss?.spinosaure) message = "SPINOSAURE VAINCU !";
   if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
   if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
   if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
@@ -254,7 +263,7 @@ function cadrerBoss(scene, delta) {
   // Sur un écran étroit, rapproche le cadre du boss sans masquer le joueur pendant le combat.
   const camera = scene.cameras.main;
   const boss = scene.boss;
-  if (!boss) {
+  if (!boss || boss.recompense) {
     camera.setFollowOffset(0, 0);
     return;
   }
@@ -297,6 +306,7 @@ function creerHudBoss(scene, boss) {
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
   let titre = "Colosse de cuivre";
+  if (boss.spinosaure) titre = "Spinosaure des marais";
   if (boss.mammouthAlpha) titre = "Mammouth alpha";
   if (boss.foreuse) titre = "Foreuse titan";
   if (boss.chevalier) titre = "Chevalier écarlate";
@@ -420,34 +430,46 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
+  if (boss.spinosaure) return;
   if (!boss.chevalier && !boss.stanley && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
 
-function tirerMiniBoss(scene, hasard = Math.random) {
-  // Donne la même chance à chaque mini-boss, sauf à celui qui vient de passer.
-  const choix = MINI_BOSS.filter((nom) => nom !== scene.dernierMiniBoss);
+function tirerBoss(epoque, hasard = Math.random) {
+  // Chaque combat repart de la liste de son époque.
+  const choix = BOSS_PAR_EPOQUE[epoque];
   return choix[Math.floor(hasard() * choix.length)];
 }
 
 function demarrerBoss(scene) {
-  // Lance le duel de fin de monde ou fait arriver un mini-boss parmi les survivants.
+  // Chaque duel commence sans les ennemis ni les tirs des vagues précédentes.
   if (scene.boss) return;
-  if (scene.vague.boss) return demarrerAlpha(scene);
-  // La démo interrompt la première vague pour le duel et la reprend après la victoire.
-  if (!scene.vague.miniBoss) {
+  const demo = !scene.vague.boss && !scene.vague.miniBoss;
+  if (demo) {
+    // La démo reprend la première vague après la victoire.
     for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
-    retirerEnnemisSansXp(scene);
+  }
+  retirerEnnemisSansXp(scene);
+  if (demo) {
+    if (scene.bossDemo === "ouvrir-spinosaure-demo") return demarrerSpinosaure(scene);
+    if (scene.chevalierDemo) return demarrerChevalier(scene);
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
-    if (scene.bossDemo !== "ouvrir-colosse-demo") return demarrerForeuse(scene);
-  } else {
-    scene.dernierMiniBoss = tirerMiniBoss(scene);
-    if (scene.dernierMiniBoss === "foreuse") return demarrerForeuse(scene);
-    if (scene.dernierMiniBoss === "stanley") return demarrerStanley(scene);
+    if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
+    return demarrerForeuse(scene);
   }
-  // Le reste de cette fonction fait arriver le Colosse.
+  const nom = tirerBoss(scene.vague.epoque);
+  if (nom === "spinosaure") return demarrerSpinosaure(scene);
+  if (nom === "mammouth") return demarrerAlpha(scene);
+  if (nom === "chevalier") return demarrerChevalier(scene);
+  if (nom === "foreuse") return demarrerForeuse(scene);
+  if (nom === "stanley") return demarrerStanley(scene);
+  return demarrerColosse(scene);
+}
+
+function demarrerColosse(scene) {
+  // Prépare le Colosse et son arrivée en aéronef.
   scene.prochainSpawnEnnemi = Infinity;
 
   const joueur = scene.joueur;
@@ -1233,10 +1255,21 @@ function demarrerDefaiteBoss(scene, boss) {
     boss.aeronef = null;
   }
   viderCombat(scene.projectiles);
+  if (boss.spinosaure) {
+    boss.age = 0;
+    noteBoss(scene, 155, 1.25, 0.18, 0, "sawtooth", 32);
+    return;
+  }
   if (boss.mammouthAlpha) {
     boss.brume.destroy();
     boss.cretes.destroy();
-    retirerEnnemisSansXp(scene);
+    // Seuls les renforts de l’Alpha disparaissent avec lui.
+    for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+      if (scene.ennemis[i].espece?.troupeauAlpha) {
+        scene.ennemis[i].destroy();
+        scene.ennemis.splice(i, 1);
+      }
+    }
     noteBoss(scene, 195, 1.1, 0.18, 0, "sawtooth", 44);
     return;
   }
@@ -1287,6 +1320,7 @@ function faireExploserBoss(scene, boss) {
   boss.sprite.clearTint();
   boss.sprite.setVisible(false);
   explosionFinaleBoss(scene, boss.x, boss.y);
+  creerRecompenseBoss(scene, boss);
   if (scene.cameras && scene.cameras.main) {
     scene.cameras.main.shake(520, 0.03);
     scene.cameras.main.flash(240, 255, 224, 160);
@@ -1318,7 +1352,8 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
 }
 
 function terminerBoss(scene, boss) {
-  // Libère les dessins, offre la récompense et rend la main aux apparitions normales.
+  // Garde le duel ouvert pendant la collecte pour retarder la vague suivante.
+  if (!boss.recompense) creerRecompenseBoss(scene, boss);
   for (const nom of ["sprite", "dessin", "bras", "poing", "ombre", "hud"]) {
     if (boss[nom]) {
       boss[nom].destroy();
@@ -1326,7 +1361,103 @@ function terminerBoss(scene, boss) {
     }
   }
   if (boss.active) boss.destroy();
+}
+
+function creerCoeurVictoire(scene) {
+  // Dessine un cœur en pixels avec un reflet blanc et un bord sombre.
+  const pixels = [
+    "  ##   ##  ",
+    " #rr# #rr# ",
+    "#rbrrrrrrr#",
+    "#brrrrrrrr#",
+    "#rrrrrrrrs#",
+    " #rrrrrss# ",
+    "  #rrrss#  ",
+    "   #rss#   ",
+    "    #s#    ",
+    "     #     ",
+  ];
+  const couleurs = { "#": 0x321427, r: 0xff384e, s: 0xb31543, b: 0xfff5dc };
+  const coeur = scene.add.graphics().setDepth(10);
+  for (let y = 0; y < pixels.length; y++) {
+    for (let x = 0; x < pixels[y].length; x++) {
+      const couleur = couleurs[pixels[y][x]];
+      if (couleur) coeur.fillStyle(couleur).fillRect(x * 4 - 22, y * 4 - 20, 4, 4);
+    }
+  }
+  return coeur;
+}
+
+function creerRecompenseBoss(scene, boss) {
+  // À la disparition du corps, des éclats et les 48 cristaux partent du même point.
+  const x = boss.x;
+  const y = boss.y;
+  const coeur = creerCoeurVictoire(scene);
+  coeur.setPosition(scene.joueur.x, scene.joueur.y - 155);
+  const orbes = [];
+  const valeur = scene.vague.boss ? 1 : 0.5;
+  for (let i = 0; i < 48; i++) {
+    const jaune = i % 6 === 0;
+    const image = jaune ? "cristal-jaune" : "cristal";
+    const dessin = scene.add.image(x, y, image).setDepth(9);
+    const angle = (i + Math.random() * 0.6) * 2 * Math.PI / 48;
+    const rayon = 0.64 + Math.random() * 0.36;
+    const dx = Math.cos(angle) * rayon;
+    const dy = Math.sin(angle) * rayon;
+    if (i % 2 === 0) {
+      const eclat = scene.add.rectangle(x, y, 9, 9, jaune ? 0xffda73 : 0xb5faff).setDepth(8);
+      dissiperEffet(scene, eclat, 420, { x: x + dx * 155, y: y + dy * 155, scale: 0.2, ease: "Cubic.easeOut" });
+    }
+    orbes.push({ dessin, points: jaune ? valeur * 2 : valeur, dx, dy, hauteur: 35 + Math.random() * 90 });
+  }
+  boss.recompense = { coeur, orbes, x, y, temps: 0, niveaux: 0 };
+}
+
+function animerRecompenseBoss(scene, boss, delta) {
+  // Le cœur suit le joueur pendant sa chute et le soigne au contact de sa tête.
+  const bonus = boss.recompense;
+  const joueur = scene.joueur;
+  const avant = bonus.temps;
+  bonus.temps += delta;
+  const dureeChute = 950;
+  const chute = Math.min(1, bonus.temps / dureeChute);
+  const rebond = Math.min(1, Math.max(0, (bonus.temps - dureeChute) / 450));
+  bonus.coeur.setPosition(joueur.x, joueur.y - 155 + 95 * chute ** 2 - 22 * Math.sin(Math.PI * rebond));
+  bonus.coeur.setAlpha(1 - rebond);
+  if (avant < dureeChute && bonus.temps >= dureeChute) {
+    joueur.pv = joueur.pvMax;
+    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+  }
+
+  // Les cristaux jaillissent en arc, entourent le joueur puis sont aspirés.
+  const vue = scene.cameras.main.worldView;
+  const rayon = Math.min(185, vue.width * 0.42, vue.height * 0.27);
+  const trajet = Math.min(1, bonus.temps / 720);
+  const sortie = 1 - (1 - trajet) ** 3;
+  const centreX = bonus.x + (joueur.x - bonus.x) * trajet;
+  const centreY = bonus.y + (joueur.y - bonus.y) * trajet;
+  const arc = 4 * trajet * (1 - trajet);
+  for (let i = 0; i < bonus.orbes.length; i++) {
+    const orbe = bonus.orbes[i];
+    if (!orbe.dessin.active) continue;
+    const vol = Math.max(0, (bonus.temps - 800 - i * 15) / 550);
+    if (vol >= 1) {
+      orbe.dessin.destroy();
+      const points = scene.competences.Savoir ? orbe.points * 1.2 : orbe.points;
+      bonus.niveaux += gagnerExperience(scene, points);
+      afficherExperience(scene);
+      continue;
+    }
+    const distance = rayon * sortie * (1 - vol ** 2);
+    orbe.dessin.setPosition(centreX + orbe.dx * distance, centreY + orbe.dy * distance - arc * orbe.hauteur);
+    orbe.dessin.setScale(Math.min(2.5, rayon / 65) * (0.5 + sortie * 0.5));
+  }
+  if (boss.active || bonus.orbes.at(-1).dessin.active) return;
+
+  // Attend le dernier orbe avant d’ouvrir les choix de niveau puis d’arme.
+  bonus.coeur.destroy();
   scene.boss = null;
+  if (bonus.niveaux) scene.proposerCompetences(bonus.niveaux);
   if (scene.lots) offrirArme(scene);
   scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
@@ -1335,10 +1466,16 @@ function mettreAJourBoss(scene, delta, temps) {
   // Fait avancer l’arrivée, le combat ou la défaite du boss à chaque image.
   const boss = scene.boss;
   if (!boss) return false;
+  if (boss.recompense) {
+    // Les débris et la mèche de la Foreuse continuent de tomber pendant le vol.
+    animerRecompenseBoss(scene, boss, delta);
+    if (!boss.active) return false;
+  }
   boss.dessin?.clear();
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.spinosaure) return avancerSpinosaure(scene, boss, delta, temps);
   if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
   if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
   if (boss.stanley) return avancerStanley(scene, boss, delta, temps);

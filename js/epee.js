@@ -58,6 +58,11 @@ function zoneTouchee(cible) {
   } else if (cible.sprite && (cible.espece || cible.estBoss)) {
     let largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
     let hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    if (cible.spinosaure) {
+      // La mâchoire dépasse du corps et la voile est plus basse que les boss debout.
+      largeur = 134 * cible.sprite.scaleX;
+      hauteur = 72 * cible.sprite.scaleY;
+    }
     if (cible.chevalier) {
       // Son corps est bien plus mince que celui des autres boss. Sa lame ne compte pas.
       largeur = 64 * cible.sprite.scaleX;

@@ -9,6 +9,9 @@ const sonDash = document.getElementById("son-dash");
 
 const sonParadoxe = document.getElementById("son-paradoxe");
 const sonsCombat = {
+  spinoCri: document.getElementById("spinosaure-cri"),
+  spinoMue: document.getElementById("spinosaure-mue"),
+  spinoRage: document.getElementById("spinosaure-rage"),
   rafale: document.getElementById("combat-rafale"),
   balle: document.getElementById("combat-balle"),
   roquette: document.getElementById("combat-roquette"),
@@ -65,17 +68,17 @@ for (const nom of [
   sonsChevalier[nom] = [son, son.cloneNode()];
 }
 
-function preparerParadoxe(scene) {
-  // Garde le son synchronisé avec le sort pendant les pauses de la scène.
+function preparerSonSynchronise(scene, son) {
+  // Garde le son synchronisé avec son animation pendant les pauses de la scène.
   let reprendre = false;
   function suspendre() {
     // Mémorise si une lecture était en cours.
-    reprendre = !sonParadoxe.paused;
-    sonParadoxe.pause();
+    reprendre = !son.paused;
+    son.pause();
   }
   function continuer() {
     // Reprend à la position mémorisée par le navigateur.
-    if (reprendre) jouerSon(sonParadoxe, true);
+    if (reprendre) jouerSon(son, true);
     reprendre = false;
   }
   scene.events.on("pause", suspendre);
@@ -84,7 +87,7 @@ function preparerParadoxe(scene) {
     // Évite de reprendre le son dans la partie suivante.
     scene.events.off("pause", suspendre);
     scene.events.off("resume", continuer);
-    sonParadoxe.pause();
+    son.pause();
   });
 }
 

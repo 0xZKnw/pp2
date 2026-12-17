@@ -57,6 +57,10 @@ function preload() {
   this.load.spritesheet("mammouth-alpha-face", "assets/images/mammouth-alpha-face.png", { frameWidth: 112, frameHeight: 96 });
   this.load.spritesheet("onde-alpha", "assets/images/onde-alpha.png", { frameWidth: 48, frameHeight: 48 });
   this.load.spritesheet("brume-alpha", "assets/images/brume-alpha.png", { frameWidth: 48, frameHeight: 48 });
+  this.load.spritesheet("attaques-spinosaure", "assets/images/attaques-spinosaure.png", { frameWidth: 192, frameHeight: 128 });
+  this.load.image("epine-spinosaure", "assets/images/epine-spinosaure.png");
+  this.load.image("brume-spinosaure", "assets/images/brume-spinosaure.png");
+  this.load.spritesheet("spinosaure", "assets/images/spinosaure.png", { frameWidth: 96, frameHeight: 96 });
   this.load.spritesheet("mammouth-alpha", "assets/images/mammouth-alpha.png", { frameWidth: 112, frameHeight: 96 });
   this.load.spritesheet("chevalier-ecarlate", "assets/images/chevalier-ecarlate.png", { frameWidth: 272, frameHeight: 240 });
   this.load.spritesheet("chevalier-ecarlate-rage", "assets/images/chevalier-ecarlate-rage.png", { frameWidth: 272, frameHeight: 240 });
@@ -109,7 +113,6 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
-  this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
@@ -119,7 +122,10 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
-  preparerParadoxe(this);
+  preparerSonSynchronise(this, sonParadoxe);
+  preparerSonSynchronise(this, sonsCombat.spinoCri);
+  preparerSonSynchronise(this, sonsCombat.spinoMue);
+  preparerSonSynchronise(this, sonsCombat.spinoRage);
   creerTexturesArmes(this);
   preparerJoueur(this);
   preparerCompetences(this);
@@ -223,12 +229,10 @@ function preparerEnnemis(scene, enfer) {
     }
     scene.prochainSpawnEnnemi = 1000;
   } else {
-    scene.mondes = [];
+    scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.chevalierDemo) {
-      demarrerChevalier(scene);
-    } else if (scene.bossDemo) {
+    if (scene.bossDemo) {
       demarrerBoss(scene);
     }
   }

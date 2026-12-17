@@ -1,5 +1,13 @@
 // Les identifiants sont ceux du bestiaire. L’ordre suit les six boutons du mode histoire.
 const epoquesCartes = ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"];
+const epoquesDemos = {
+  "ouvrir-spinosaure-demo": "jurassique",
+  "ouvrir-stanley-demo": "moderne",
+  "ouvrir-chevalier-demo": "moyen-age",
+  "ouvrir-boss-demo": "industrie",
+  "ouvrir-colosse-demo": "industrie",
+  "ouvrir-mammouth-demo": "prehistoire",
+};
 const dureePassage = 1350;
 
 function carteDeVague(vague) {
@@ -9,9 +17,9 @@ function carteDeVague(vague) {
 }
 
 function preparerCartes(scene) {
-  // Seul le mode Normal voyage dans le temps. La première carte apparaît tout de suite.
+  // Affiche immédiatement le sol de la première vague ou du boss de démonstration.
   scene.cartes = null;
-  if (scene.enfer || scene.bossDemo) return;
+  if (scene.enfer) return;
   const epoque = carteDeVague(scene.vague);
   scene.prairie.setTexture("sol-" + epoque);
   const toile = scene.textures.createCanvas("passage-epoque", 1, 1);
