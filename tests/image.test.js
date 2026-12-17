@@ -48,6 +48,47 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
   }
 });
 
+test("la pause de choc est retirée une fois à la survie et au mouvement de l’épée", () => {
+  // Répartit la pause sur des images de 1 à 50 ms, notamment quand la reprise tombe en pleine image.
+  const contexte = {
+    window: {}, document: { querySelector: Object },
+    preparerCollisions: Array, repousserJoueur: Object, animerEnnemis: Object,
+    verifierContactEnnemis: aucunDegat, mettreAJourProjectiles: aucunDegat,
+    animerDecors: Object, animerArmes: Object, dessinerTirs: Object, animerImpacts: Object,
+    animerDegats: Object, ramasserCristaux: Object, animerMarche: Object, choisirPosture: Object,
+    dessinerCorps: Object, tenirLame: Object, animerEntailles: Object,
+    animerEpee(scene, delta) {
+      // Mesure la durée réellement transmise à l’arme.
+      scene.tempsCoup += delta;
+    },
+  };
+  function aucunDegat() {
+    // Aucune attaque adverse pendant la mesure.
+    return false;
+  }
+  const jeu = runInNewContext(readFileSync("js/jeu.js", "utf8") + `
+    lireDirection = Object;
+    actualiserDash = Object;
+    ({ update, terminerImage })`, contexte);
+  for (const duree of [22, 30]) {
+    for (let pas = 1; pas <= 50; pas++) {
+      const scene = {
+        tempsSurvie: 0, tempsCoup: 0, dureePauses: 17, arretImpact: duree, tempsFige: true,
+        touches: { x: 0, y: 0 }, joueur: {}, prairie: {}, trace: { clear: Object }, etincelles: { clear: Object },
+        effetsActifs: {}, sorts: [],
+      };
+      for (let temps = pas; temps <= 100; temps += pas) {
+        jeu.update.call(scene, temps, pas);
+        jeu.terminerImage.call(scene, temps, pas);
+        assert.equal(scene.tempsSurvie, Math.max(0, temps - duree));
+        assert.equal(scene.tempsCoup, scene.tempsSurvie);
+        assert.equal(scene.dureePauses, 17 + Math.min(duree, temps));
+        assert.equal(scene.arretImpact, Math.max(0, duree - temps));
+      }
+    }
+  }
+});
+
 test("une zone touche son bord et ne saute aucune cible éliminée", () => {
   // Trois ennemis meurent pendant la boucle. Celui placé juste après la limite doit rester intact.
   const source = readFileSync("js/ennemis.js", "utf8");

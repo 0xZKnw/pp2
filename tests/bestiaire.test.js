@@ -256,6 +256,32 @@ test("le mammouth s’élève de 88 pixels sans blesser en vol et retombe au sol
   assert.equal(verifierContactEnnemis(scene.joueur, scene.ennemis, 950, scene), false);
 });
 
+test("la bascule après un impact laisse la cible au sol et revient au repos", () => {
+  // Suit le dessin et la position de collision à chaque milliseconde dans les deux sens.
+  for (const sens of [-1, 1]) {
+    for (const lourd of [false, true]) {
+      const { ennemi, scene } = rencontre("cromagnon", 100);
+      scene.joueur.scene = scene;
+      ennemi.choc = { debut: 0, angle: sens === 1 ? 0 : Math.PI, lourd };
+      for (let t = 0; t <= 170; t++) {
+        scene.tempsSurvie = t;
+        animerEnnemis([ennemi], scene.joueur, 1);
+        assert.equal(ennemi.x, 0);
+        assert.equal(ennemi.y, 0);
+        assert.equal(ennemi.hauteur, 0);
+        assert.ok(ennemi.sprite.y <= 0 && ennemi.sprite.y >= -12);
+        if (t === 35) {
+          assert.ok(ennemi.sprite.angle * sens > 20);
+          assert.ok(ennemi.sprite.y < 0);
+        }
+      }
+      assert.equal(ennemi.choc, null);
+      assert.equal(ennemi.sprite.y, 0);
+      assert.equal(ennemi.sprite.angle, 0);
+    }
+  }
+});
+
 test("les ailes battent à l’arrêt et les marcheurs suivent leur déplacement réel", () => {
   // Le scarabée regarde à gauche quand il avance à gauche, même si sa cible passe à droite.
   const { ennemi } = rencontre("scarabee", 100);
