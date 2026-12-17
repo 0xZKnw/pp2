@@ -432,7 +432,8 @@ test("les PV augmentent à chaque duel, même entre deux cycles", () => {
     for (let i = 0; i < bases.length; i++) {
       const numero = cycle * 25 + (i + 1) * 5;
       const pv = vieBoss({ vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 } }, 0);
-      assert.equal(pv, bases[i] + 5500 * cycle);
+      const multiplicateur = (100 + 12 * (cycle * bases.length + i)) / 100;
+      assert.equal(pv, Math.round((bases[i] + 5500 * cycle) * multiplicateur));
       assert.ok(pv > precedent);
       precedent = pv;
     }

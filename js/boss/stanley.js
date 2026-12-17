@@ -514,6 +514,7 @@ function tirerMitrailleuseStanley(scene, boss, delta) {
   balle.vapeurBoss = true;
   balle.premiereImage = 0;
   balle.rayonNoyau = 12;
+  balle.tirBoss = true;
   scene.projectiles.push(balle);
   scene.sonCombat?.("stanleyTir");
   ejecterDouille(scene, boss);
@@ -581,6 +582,7 @@ function lancerRoquetteStanley(scene, boss, arme) {
   roquette.prochaineFumee = 0;
   roquette.degats = degatsBoss(scene, STANLEY_DEGATS.roquette);
   roquette.distanceParcourue = 0;
+  roquette.tirBoss = true;
   scene.projectiles.push(roquette);
   boss.ageRoquette = 0;
   scene.sonCombat?.("stanleyRoquette");

@@ -560,6 +560,7 @@ function tirerForets(scene, boss) {
     foret.degats = degatsBoss(scene, FORET_DEGATS);
     foret.distanceParcourue = 0;
     foret.portee = FORET_PORTEE;
+    foret.tirBoss = true;
     scene.projectiles.push(foret);
   }
 }

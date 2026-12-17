@@ -197,10 +197,11 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
       }
     }
   }
-  if (scene.competences?.["Contre-attaque"]) {
+  const famille = profil?.famille ?? "epee";
+  if (!fantome && !jumelle && (famille === "epee" || famille === "batte") && scene.competences?.["Contre-attaque"]) {
     for (let i = scene.projectiles.length - 1; i >= 0; i--) {
       const projectile = scene.projectiles[i];
-      if (touche(projectile)) {
+      if (!projectile.tirBoss && touche(projectile)) {
         renvoyerTir(scene, projectile);
         scene.projectiles.splice(i, 1);
       }

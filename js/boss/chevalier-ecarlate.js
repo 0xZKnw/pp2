@@ -351,6 +351,7 @@ function tirerLames(scene, boss) {
     lame.vapeurBoss = true;
     lame.premiereImage = 0;
     lame.rayonNoyau = 26;
+    lame.tirBoss = true;
     scene.projectiles.push(lame);
   }
 }

@@ -21,12 +21,14 @@ const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
 
 function vieBoss(scene, pvDemo) {
-  // L’époque choisit le boss et le rang du duel fixe sa vie, même après un saut de vague.
+  // Applique la progression par vague aux PV de base du duel, sans modifier les démos.
   if (!scene.vague?.boss && !scene.vague?.miniBoss) return pvDemo;
   const pv = [1200, 2200, 3400, 4600, 6200];
   const duel = scene.vague.numero / 5 - 1;
   const cycle = Math.floor(duel / pv.length);
-  return pv[duel % pv.length] + cycle * 5500;
+  const base = pv[duel % pv.length] + cycle * 5500;
+  const pourcentage = 100 + 12 * duel;
+  return Math.round(base * pourcentage / 100);
 }
 
 function degatsBoss(scene, base) {
