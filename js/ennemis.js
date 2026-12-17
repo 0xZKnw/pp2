@@ -1133,7 +1133,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
-  if (scene.invincible) return;
+  if (scene.invincible || scene.invincibleTerminal) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);

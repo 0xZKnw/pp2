@@ -1340,6 +1340,8 @@ async function verifierTerminal() {
   assert.match(aide, /\/help/);
   const noms = await lire('[...catalogueArmes, ...catalogue].map(carte => carte.nom.toLowerCase())');
   assert.ok(aide.includes("/give all —"));
+  assert.ok(aide.includes("/deny —"));
+  assert.ok(aide.includes("/invincible —"));
   const commandes = aide.split("\n").filter(ligne => ligne.startsWith("/give ") && !ligne.startsWith("/give <") && !ligne.startsWith("/give all —"));
   assert.deepEqual(commandes.map(ligne => ligne.split("·")[0].trim().slice(6)).sort(), noms.sort());
   assert.ok(await lire(`{
@@ -1394,6 +1396,42 @@ async function verifierTerminal() {
   assert.ok(await lire('document.querySelectorAll(".affectation button").length === touchesActives.length'));
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
+  await verifierRetraitInventaire();
+}
+
+async function verifierRetraitInventaire() {
+  // Vérifie que la lame de départ attaque encore après deux remises à zéro.
+  await appuyer("c", "KeyC", 67);
+  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+  await envoyer("Input.insertText", { text: "/invincible" });
+  await appuyer("Enter", "Enter", 13);
+  assert.ok(await lire("partieTest.invincibleTerminal"));
+  const progression = await lire("[partieTest.niveau, partieTest.xp, partieTest.vague.numero]");
+  for (const commande of ["/deny", "/deny"]) {
+    await envoyer("Input.insertText", { text: commande });
+    await appuyer("Enter", "Enter", 13);
+    assert.deepEqual(await lire("[partieTest.armesPossedees.map(arme => arme.id), partieTest.competences, partieTest.equipees, partieTest.sorts, partieTest.recharges]"), [["epee"], {}, [], [], {}]);
+    assert.deepEqual(await lire("[partieTest.niveau, partieTest.xp, partieTest.vague.numero]"), progression);
+    assert.equal(await lire("partieTest.joueur.pvMax"), 100);
+  }
+  await appuyer("Escape", "Escape", 27);
+  await verifier("partieTest.scene.isActive() && partieTest.epee.visible");
+  await attendre(200);
+  assert.ok(await lire("partieTest.tempsCoup > 0 && !partieTest.tirsAllies.length && !partieTest.fantomes.length"));
+  await appuyer("c", "KeyC", 67);
+  await verifier('document.activeElement.id === "commande"');
+  const impact = "infligerDegatsJoueur(partieTest.joueur, 5, 0, 0, partieTest.tempsSurvie, partieTest); partieTest.joueur.pv";
+  const pv = await lire("partieTest.joueur.pv");
+  assert.equal(await lire(impact), pv);
+  await envoyer("Input.insertText", { text: "/invincible" });
+  await appuyer("Enter", "Enter", 13);
+  assert.equal(await lire(impact), pv - 5);
+  await envoyer("Input.insertText", { text: "/arme pistolet" });
+  await appuyer("Enter", "Enter", 13);
+  await appuyer("Escape", "Escape", 27);
+  await verifier("partieTest.scene.isActive() && partieTest.armesActives.length === 1 && partieTest.epee.visible");
+  await lire('donnerObjet(partieTest, "/resetarmes")');
+  await verifier("partieTest.epee.visible && partieTest.lameEquipee === epeeMetal");
 }
 
 async function verifierLimitesCartes() {

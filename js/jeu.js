@@ -150,6 +150,7 @@ function preparerJoueur(scene) {
   scene.joueur = scene.add.sprite(0, 0, "joueur-attente");
   scene.joueur.setScale(2);
   scene.joueur.pvMax = 100;
+  scene.invincibleTerminal = false;
   scene.joueur.pv = 100;
   scene.joueur.prochainDegat = 0;
   scene.joueur.anims.create({
