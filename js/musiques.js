@@ -16,8 +16,8 @@ function choisirMusiquePartie(scene) {
   if (scene.estMort || scene.coop?.fin) return null;
   const boss = scene.boss;
   if (boss?.anubis) {
-    // Elle part quand sa silhouette apparaît, se tait à sa fausse mort, puis change quand il fend le titre.
-    if (boss.etat === "arrivee") return boss.etatTemps < ANUBIS_AUBE.zenith ? null : musiqueAnubis1;
+    // Elle part quand son nom se fige sur la carte de titre, se tait à sa fausse mort, puis change quand il fend le titre.
+    if (boss.etat === "arrivee") return boss.etatTemps < boss.aube.musique ? null : musiqueAnubis1;
     if (boss.etat === "combat") return musiqueAnubis1;
     if (boss.etat === "fausseMort" && boss.etatTemps < ANUBIS_FAUX.coupe) return null;
     return boss.etat === "execution" ? null : musiqueAnubis2;

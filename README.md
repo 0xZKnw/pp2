@@ -335,7 +335,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 
 | Étape | Ce qu’il fait | Comment répondre |
 |---|---|---|
-| Phase 1 | Frappe au bâton, lève des vagues de sable aux bords de l’écran et tire des rayons annoncés par un trait fin | Sortir de l’arc orange, rejoindre le passage déjà visible au bord de l’écran et quitter les traits avant qu’ils s’allument |
+| Phase 1 | Frappe au bâton, lève des salves de vagues de sable aux bords de l’écran et tire des rayons annoncés par un trait fin. Une salve continue pendant qu’il frappe ou tire : `ANUBIS_SALVES` règle le nombre de vagues, leur écart et leur vitesse | Sortir de l’arc orange, rejoindre le passage déjà visible au bord de l’écran et quitter les traits avant qu’ils s’allument |
 | Fausse mort | Fend en deux le titre « Anubis vaincu ! » et s’enfuit | Le joueur ne contrôle plus rien jusqu’au retour du combat |
 | Phase 2 | Debout sur son Sphinx, il est intouchable pendant 45 secondes. Le Sphinx descend de plus en plus vite et atteint la vitesse du joueur pour les 15 dernières secondes | Fuir vers le bas, sortir des couloirs des ankhs géants et éviter les piques |
 | Passage à la phase 3 | Il enfonce son poing dans le ventre du joueur, l’emporte à travers le désert en passant deux fois le mur du son, puis l’abat au sol | Scène sans contrôle ni dégâts |
@@ -345,12 +345,13 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 |---|---|
 | [anubis.js](js/boss/anubis.js) | Arrivée, phase 1, caméra et indicateurs |
 | [anubis-titre.js](js/boss/anubis-titre.js) | Carte de titre en sable, affichée avant sa descente |
+| [anubis-cinematique.js](js/boss/anubis-cinematique.js) | Entrée vue de dos : le soleil descend, éblouit le joueur et révèle Anubis. `ANUBIS_CINEMATIQUE` la coupe, `ANUBIS_AUBE_CINE` donne l’heure de chaque moment |
 | [anubis-sphinx.js](js/boss/anubis-sphinx.js) | Fausse mort, poursuite et chute du Sphinx. `SPHINX_ATTAQUES` donne l’heure de chaque attaque |
 | [anubis-charge.js](js/boss/anubis-charge.js) | Passage à la phase 3 : coup de poing dans le ventre, charge à travers le désert et coup de bâton. `ANUBIS_CHARGE` donne l’heure de chaque moment, `CHARGE_VITESSES` les trois vitesses |
 | [anubis-jugement.js](js/boss/anubis-jugement.js) | Phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
 | [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
 
-Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
+Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. `joueur-dos.png` reprend son sprite de dos pour la cinématique d’entrée : debout, tête levée, puis bras levé, de nuit puis en contre-jour. `anubis-eclot.png` montre Anubis roulé en boule dans le soleil, puis qui se déplie jusqu’à sa lévitation : 4 images de souffle et 16 de dépli. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
 
 #### La Foreuse titan
 
@@ -607,7 +608,7 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 | Moment | Fichier |
 | --- | --- |
 | Antiquité, hors combats d’Anubis, de Stanley et du Chevalier | `musique-desert.m4a` |
-| Anubis, de son apparition dans le soleil à sa fausse mort | `musique-anubis-1.m4a` |
+| Anubis, de la carte de titre à sa fausse mort | `musique-anubis-1.m4a` |
 | Anubis, du titre fendu en deux à son exécution | `musique-anubis-2.m4a` |
 | Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
 | Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |

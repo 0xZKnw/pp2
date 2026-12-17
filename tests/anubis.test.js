@@ -4,12 +4,12 @@ const { existsSync, readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { lireScripts } = require("./sources.js");
 
-const code = lireScripts("boss/anubis-effets", "boss/anubis-titre", "boss/anubis", "boss/anubis-sphinx", "boss/anubis-charge", "boss/anubis-jugement");
+const code = lireScripts("boss/anubis-effets", "boss/anubis-titre", "boss/anubis-cinematique", "boss/anubis", "boss/anubis-sphinx", "boss/anubis-charge", "boss/anubis-jugement");
 const jeu = runInNewContext(code + `
   // Le test suit les règles du combat sans dessin ni son.
   ({
     tirerTrou, vagueTouche, vagueApproche, rayonTouche, vitesseSphinx, vueSphinx, frapperAnubisEpuise,
-    SPHINX_ATTAQUES, SPHINX_DUREE, SPHINX_PLEINE_VITESSE, ANUBIS_MANCHES, ANUBIS_ELANS, VAGUE_EPAISSEUR, VAGUE_TOLERANCE,
+    SPHINX_ATTAQUES, SPHINX_DUREE, SPHINX_PLEINE_VITESSE, ANUBIS_MANCHES, ANUBIS_SALVES, ANUBIS_AUBE, ANUBIS_AUBE_CINE, ANUBIS_CARTE, ANUBIS_ELANS, VAGUE_EPAISSEUR, VAGUE_TOLERANCE,
   })`);
 const VITESSE_JOUEUR = 240;
 
@@ -49,7 +49,25 @@ test("une vague blesse dans le sable et jamais dans son passage", () => {
   assert.equal(jeu.vagueTouche({ ...vague, age: 100 }, -300, 500), false);
 });
 
-test("Anubis attend que chaque vague ait dépassé le joueur", () => {
+test("la musique d’Anubis démarre quand son nom se fige sur la carte de titre", () => {
+  // Le son de pose du titre et le début de la musique tombent au même instant.
+  for (const aube of [jeu.ANUBIS_AUBE, jeu.ANUBIS_AUBE_CINE]) {
+    assert.equal(aube.musique, aube.carte + jeu.ANUBIS_CARTE.forme - 250);
+    // Après la carte, la descente et la pose gardent le même rythme avec ou sans cinématique.
+    for (const cle of ["descente", "pose", "fin"]) assert.equal(aube[cle] - aube.carte, jeu.ANUBIS_AUBE[cle] - jeu.ANUBIS_AUBE.carte, cle);
+  }
+});
+
+test("en phase 1, un joueur qui marche a le temps de rejoindre le passage suivant d’une salve", () => {
+  // Deux passages voisins sont tirés à moins de 190 pixels l’un de l’autre, et la furie garde le même écart.
+  for (const salve of Object.values(jeu.ANUBIS_SALVES)) {
+    for (const intervalle of salve.intervalle) assert.ok(190 / VITESSE_JOUEUR * 1000 < intervalle * 0.85, intervalle + " ms");
+    assert.equal(salve.intervalle[1], salve.intervalle[0]);
+    assert.ok(salve.vitesse[1] > salve.vitesse[0] && salve.vitesse[1] <= salve.vitesse[0] * 1.08);
+  }
+});
+
+test("Anubis ne relance des vagues qu’une fois les précédentes passées derrière le joueur", () => {
   // La même vague est devant, puis derrière le joueur, dans les deux sens.
   const joueur = { x: 0, y: 500 };
   assert.equal(jeu.vagueApproche({ horizontale: false, sens: 1, position: 100 }, joueur), true);

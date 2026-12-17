@@ -106,6 +106,10 @@ function avancerVagues(scene, boss, delta, temps) {
     vague.parcours += pas;
     vague.position += pas * vague.sens;
     placerVagueSable(vague);
+    if (vague.sonEnAttente && Math.abs((vague.horizontale ? joueur.x : joueur.y) - vague.position) < scene.scale.height * 0.8) {
+      vague.sonEnAttente = false;
+      scene.sonCombat?.("anubisSable");
+    }
     if (!vague.touche && vagueTouche(vague, joueur.x, joueur.y + 14)) {
       const sourceX = vague.horizontale ? vague.position - vague.sens * 60 : joueur.x;
       const sourceY = vague.horizontale ? joueur.y : vague.position - vague.sens * 60;
