@@ -334,6 +334,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | Phase 1 | Frappe au bâton, lève des vagues de sable aux bords de l’écran et tire des rayons annoncés par un trait fin | Sortir de l’arc orange, rejoindre le passage déjà visible au bord de l’écran et quitter les traits avant qu’ils s’allument |
 | Fausse mort | Fend en deux le titre « Anubis vaincu ! » et s’enfuit | Le joueur ne contrôle plus rien jusqu’au retour du combat |
 | Phase 2 | Debout sur son Sphinx, il est intouchable pendant 45 secondes. Le Sphinx descend de plus en plus vite et atteint la vitesse du joueur pour les 15 dernières secondes | Fuir vers le bas, sortir des couloirs des ankhs géants et éviter les piques |
+| Passage à la phase 3 | Il enfonce son poing dans le ventre du joueur, l’emporte à travers le désert en passant deux fois le mur du son, puis l’abat au sol | Scène sans contrôle ni dégâts |
 | Phase 3 | Épuisé au bout d’un couloir, il envoie des vagues de plus en plus serrées. Son bouclier renvoie les coups donnés de loin | Remonter le couloir et le frapper de près, trois fois. Chaque coup détruit un ankh et le projette plus loin |
 
 | Fichier | Contenu |
@@ -341,10 +342,11 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | [anubis.js](js/boss/anubis.js) | Arrivée, phase 1, caméra et indicateurs |
 | [anubis-titre.js](js/boss/anubis-titre.js) | Carte de titre en sable, affichée avant sa descente |
 | [anubis-sphinx.js](js/boss/anubis-sphinx.js) | Fausse mort, poursuite et chute du Sphinx. `SPHINX_ATTAQUES` donne l’heure de chaque attaque |
-| [anubis-jugement.js](js/boss/anubis-jugement.js) | Course folle, phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
+| [anubis-charge.js](js/boss/anubis-charge.js) | Passage à la phase 3 : coup de poing dans le ventre, charge à travers le désert et coup de bâton. `ANUBIS_CHARGE` donne l’heure de chaque moment, `CHARGE_VITESSES` les trois vitesses |
+| [anubis-jugement.js](js/boss/anubis-jugement.js) | Phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
 | [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
 
-Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. Ses 23 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
+Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
 
 #### La Foreuse titan
 

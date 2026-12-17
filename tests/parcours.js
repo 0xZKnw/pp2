@@ -878,6 +878,7 @@ async function verifierDemoAnubis() {
   await verifier("partieTest.boss.sphinx.y > departSphinx + 40");
   await lire("partieTest.touches.DOWN.isDown = false; partieTest.boss.rangAttaque = 99; partieTest.boss.etatTemps = 44900");
   await verifier('partieTest.boss.etat === "saisie"');
+  await verifier('partieTest.boss.etat === "exil"');
   await verifier('partieTest.boss.etat === "jugement"');
   assert.equal(await lire("partieTest.boss.ankhsRestants"), 3);
   // De loin, le bouclier renvoie le coup. De près, chaque coup coûte un ankh.

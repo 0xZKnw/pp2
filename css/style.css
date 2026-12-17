@@ -1431,3 +1431,8 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
 }
 #choix .vote-j1 { left: .25em; }
 #choix .vote-j2 { right: .25em; background: #78ffdb; }
+
+/* Pendant une scène, rien ne doit cacher l’action. */
+#partie.cinematique :is(#vague, #actives, #progression) {
+  visibility: hidden;
+}

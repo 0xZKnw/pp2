@@ -87,7 +87,8 @@ function preload() {
   planche("stanley-balle", 20, 10);
   planche("stanley-roquette", 32, 16);
   planche("parachute", 72, 80);
-  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-epuise"]) planche(nom, 280, 236);
+  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-charge", "anubis-epuise"]) planche(nom, 280, 236);
+  planche("joueur-malmene", 64, 64);
   planche("anubis-rage", 210, 177);
   planche("anubis-sable", 64, 72);
   planche("anubis-soleil", 240, 240);

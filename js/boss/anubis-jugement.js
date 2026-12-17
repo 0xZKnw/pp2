@@ -1,6 +1,5 @@
-// Fin du combat d’Anubis : il emporte le joueur à travers le désert, s’épuise, perd ses trois ankhs, puis est exécuté.
+// Fin du combat d’Anubis : à bout de forces, il s’entoure d’un bouclier, perd ses trois ankhs, puis est exécuté.
 // boss.arene décrit le couloir de la dernière phase : son axe x, sa demi-largeur et les obélisques qui le bordent.
-const ANUBIS_SAISIE = { contact: 300, obelisques: [800, 1350, 1850], jet: 2500, depose: 3700 };
 const ANUBIS_EXIL = { leve: 900, vue: 1000, bouclier: 2100, murs: 2500, retour: 3900, fin: 4700 };
 const ANUBIS_ELANS = [1700, 2200]; // Distance du vol plané après le premier puis le deuxième coup.
 const ANUBIS_EXPULSION = { vol: 1250, releve: 1500, bouclier: 2050, fin: 2700 };
@@ -15,147 +14,16 @@ const ANUBIS_SANG = [0xffe07a, 0xff8a2e, 0xc0281c, 0x2a0a18, 0x7a1420];
 const ANUBIS_COUPES = [1500, 2250, 2850, 3350]; // Bras du bâton, autre bras, puis les deux jambes.
 const ANUBIS_MORT = { supplie: 3900, tete: 5900, fontaine: 6350, poussiere: 8300, banniere: 8900, fin: 11300 };
 
-function commencerSaisie(scene, boss) {
-  // Anubis plonge du visage brisé vers le joueur.
-  changerEtatAnubis(scene, boss, "saisie", true);
-  boss.sprite.setDepth(2.6);
-  boss.masque.setDepth(2.65);
-  boss.avance = 0;
-  boss.depart = { x: boss.x, y: boss.y };
-  boss.sens = 1;
-  boss.prises = 0;
-  scene.sonCombat?.("anubisBond");
-  semerGrains(boss, boss.x, boss.y + ANUBIS_PIEDS, 30, { force: 420, duree: 700 });
-}
-
-function avancerSaisie(scene, boss, delta) {
-  // Percute le joueur, le traîne à travers la carte en brisant tout, puis le jette au loin.
-  const t = boss.etatTemps;
-  const joueur = scene.joueur;
-  const hauteur = scene.scale.height;
-  if (t < ANUBIS_SAISIE.contact) {
-    const p = Math.pow(t / ANUBIS_SAISIE.contact, 1.6);
-    boss.x = boss.depart.x + (joueur.x - boss.depart.x) * p;
-    boss.y = boss.depart.y + (joueur.y - 130 - boss.depart.y) * p;
-    boss.hauteurSaut = 70 * Math.sin(Math.PI * p);
-    boss.rotation = 0.52;
-    poserAnubis(boss, "plonge", t);
-    placerSphinx(boss);
-    return;
-  }
-  if (passeInstant(t, delta, ANUBIS_SAISIE.contact)) {
-    boss.gel = 230;
-    boss.eclair = 1;
-    boss.sansOmbre = false;
-    boss.prise = { x: boss.x, y: boss.y, vitesse: 0 };
-    scene.cameras.main.shake(700, 0.028);
-    scene.sonCombat?.("anubisSaisie");
-    for (const angle of [0.5, -0.5]) trancher(boss, joueur.x, joueur.y, angle, 620, 420, 26);
-    ondeAnubis(boss, joueur.x, joueur.y, 480, 420, 0xffffff, 1);
-  }
-  if (t < ANUBIS_SAISIE.jet) return trainerJoueur(scene, boss, t, delta);
-  jeterJoueur(scene, boss, t - ANUBIS_SAISIE.jet, delta);
-  if (boss.etatTemps < ANUBIS_SAISIE.depose) return;
-  changerEtatAnubis(scene, boss, "exil", true);
-  boss.vueBasse = joueur.y - hauteur * 0.26;
-}
-
-function trainerJoueur(scene, boss, temps, delta) {
-  // Garde le joueur plaqué sous lui et creuse un sillon dans le sable à toute vitesse.
-  const joueur = scene.joueur;
-  const prise = boss.prise;
-  const course = temps - ANUBIS_SAISIE.contact;
-  if (passeInstant(course, delta, 80)) scene.sonCombat?.("anubisTraine");
-  prise.vitesse += (2700 - prise.vitesse) * (1 - Math.exp(-delta / 260));
-  boss.y += prise.vitesse * delta / 1000;
-  boss.hauteurSaut = 0;
-  boss.rotation = 0.52 + 0.04 * Math.sin(temps / 45);
-  boss.jitterX = Math.round(Math.sin(temps / 23) * 5);
-  poserAnubis(boss, "plonge", temps);
-  joueur.x = boss.x + boss.jitterX;
-  joueur.y = boss.y + 150;
-  boss.marionnette = { rotation: -0.35 + 0.12 * Math.sin(temps / 38), hauteur: 4 * Math.sin(temps / 30), profondeur: 2.7 };
-  boss.traits = part(course, 100, 500);
-  boss.cadre = { x: boss.x, y: boss.y - 20 + 60 * part(course, 0, 600), lenteur: 70 };
-  if (passeInstant(course, delta, 700)) retirerSphinx(boss);
-  else if (boss.sphinx) placerSphinx(boss);
-  // Le sillon part du point de contact et s’élargit derrière eux.
-  const debut = Math.max(prise.y + 140, boss.y - 900);
-  for (const [largeur, couleur, opacite] of [[96, 0x8a4f2c, 0.4], [52, 0x5f3122, 0.5]]) {
-    boss.ombre.fillStyle(couleur, opacite);
-    boss.ombre.fillRect(Math.round(boss.x - largeur / 2), debut, largeur, boss.y + 150 - debut);
-  }
-  for (const cote of [-1, 1]) {
-    semerGrains(boss, joueur.x + cote * 36, joueur.y + 20, 5, { force: 760, angle: -Math.PI / 2 + cote * 0.85, ouverture: 0.7, duree: 620, taille: 12, etendue: 18 });
-  }
-  if (Math.random() < delta / 30) semerGrains(boss, joueur.x, joueur.y + 34, 2, { couleurs: ANUBIS_BRAISES, force: 620, angle: -Math.PI / 2, ouverture: 2, duree: 380 });
-  briserObelisquesEnCourse(scene, boss, temps, delta);
-}
-
-function briserObelisquesEnCourse(scene, boss, temps, delta) {
-  // Dresse un obélisque sur leur chemin juste avant l’impact, puis le fait voler en éclats.
-  for (const instant of ANUBIS_SAISIE.obelisques) {
-    if (passeInstant(temps, delta, instant - 300)) {
-      const distance = boss.prise.vitesse * 0.3 + 190;
-      boss.obstacle = scene.add.image(boss.x, boss.y + distance, "anubis-obelisque").setOrigin(0.5, 0.94).setScale(2).setDepth(1.4);
-    }
-    if (!passeInstant(temps, delta, instant)) continue;
-    const { x, y } = boss.obstacle;
-    boss.obstacle.destroy();
-    boss.gel = 70;
-    boss.eclair = 0.45;
-    scene.cameras.main.shake(360, 0.024);
-    scene.sonCombat?.("anubisImpact");
-    briserPierre(scene, boss, x, y - 60, 20, 760);
-    ondeAnubis(boss, x, y, 420, 420, 0xffe6b0, 1);
-  }
-}
-
-function jeterJoueur(scene, boss, temps, delta) {
-  // Freine dans une gerbe de sable et projette le joueur loin devant lui, en tournoyant.
-  const joueur = scene.joueur;
-  if (passeInstant(temps, delta, 0)) {
-    boss.rotation = 0;
-    boss.jitterX = 0;
-    boss.lancer = { x: joueur.x, y: joueur.y };
-    boss.gel = 90;
-    boss.eclair = 0.5;
-    scene.cameras.main.shake(420, 0.02);
-    scene.sonCombat?.("anubisBaton");
-    scene.sonCombat?.("anubisImpact");
-    briserPierre(scene, boss, boss.x, boss.y + ANUBIS_PIEDS, 12, 460);
-    semerGrains(boss, boss.x, boss.y + ANUBIS_PIEDS, 80, { force: 700, angle: Math.PI / 2, ouverture: 2.2, duree: 900, taille: 10 });
-  }
-  poserAnubis(boss, "jette", temps);
-  const vol = part(temps, 60, 900);
-  const lisse = 1 - Math.pow(1 - vol, 1.7);
-  joueur.x = boss.lancer.x;
-  joueur.y = boss.lancer.y + 1180 * lisse;
-  const rebond = part(temps, 900, 1160);
-  boss.marionnette = {
-    rotation: vol < 1 ? -0.35 + vol * (4 * Math.PI + Math.PI / 2 + 0.35) : Math.PI / 2,
-    hauteur: 230 * Math.sin(Math.PI * vol) + 34 * Math.sin(Math.PI * rebond), profondeur: 1.6,
-  };
-  boss.traits = 1 - vol;
-  boss.cadre = { x: boss.x, y: joueur.y - scene.scale.height * 0.1, lenteur: 110 };
-  if (vol < 1) semerGrains(boss, joueur.x, joueur.y - boss.marionnette.hauteur, 1, { force: 90, duree: 420 });
-  if (passeInstant(temps, delta, 900)) {
-    scene.cameras.main.shake(320, 0.016);
-    jouerSon(sonImpactSol);
-    ondeAnubis(boss, joueur.x, joueur.y + 34, 240, 460, 0xe8b468);
-    semerGrains(boss, joueur.x, joueur.y + 30, 44, { force: 360, duree: 800, taille: 8 });
-  }
-}
-
 function avancerExil(scene, boss, delta) {
   // Le joueur se relève. Au loin, Anubis à bout de forces s’entoure de son dernier soleil et ferme les côtés.
   const t = boss.etatTemps;
   const joueur = scene.joueur;
   // Il tombe à genoux pendant que la caméra ne le regarde pas.
   poserAnubis(boss, "epuise", boss.age);
-  boss.marionnette = t < ANUBIS_EXIL.leve ? { rotation: Math.PI / 2 * (1 - adoucir(part(t, 520, ANUBIS_EXIL.leve))), hauteur: 0, profondeur: 1.6 } : null;
+  boss.marionnette = t < ANUBIS_EXIL.leve ? { image: t < 480 ? MALMENE.etale : MALMENE.genou } : null;
   joueur.regardX = 0;
   joueur.regardY = -1;
+  if (boss.cratere) dessinerCratere(boss, 1, 1 - part(t, 600, 3900));
   const enHaut = t > ANUBIS_EXIL.vue && t < ANUBIS_EXIL.retour;
   boss.cadre = { x: boss.x, y: enHaut ? boss.y + 60 : boss.vueBasse, lenteur: 230 };
   if (passeInstant(t, delta, 1500)) scene.sonCombat?.("anubisSoupir");

@@ -21,7 +21,7 @@ const ANUBIS_POSES = {
   rage: ["anubis-rage", 0, 16, 900, true], lance: ["anubis-rage", 16, 16, 900],
   arme: ["anubis-rage", 32, 8, 480], armeTenue: ["anubis-rage", 40, 8, 640, true],
   elanCri: ["anubis-ruee", 0, 8, 520], cri: ["anubis-ruee", 8, 8, 560, true],
-  plonge: ["anubis-ruee", 16, 8, 360, true], jette: ["anubis-ruee", 24, 8, 640],
+  armePoing: ["anubis-charge", 0, 8, 420], poing: ["anubis-charge", 8, 8, 360, true], marteau: ["anubis-charge", 16, 8, 800],
   epuise: ["anubis-epuise", 0, 16, 1700, true], souffleSable: ["anubis-epuise", 16, 8, 620],
   recul: ["anubis-epuise", 24, 16, 1050], releve: ["anubis-epuise", 40, 8, 620], debout: ["anubis-epuise", 48, 8, 900],
   sansBaton: ["anubis-epuise", 56, 8, 560], sansBras: ["anubis-epuise", 64, 8, 480],
@@ -315,6 +315,7 @@ function tenirMarionnette() {
     this.marionnetteTenue = { profondeur: corps.depth, armes: armes.filter(Boolean).map((arme) => [arme, arme.visible]) };
   }
   for (const arme of armes) arme?.setVisible(false);
+  dessinerMalmene(this, pose);
   corps.setRotation(pose.rotation || 0).setPosition(this.joueur.x, this.joueur.y - (pose.hauteur || 0));
   ajusterProfondeur(corps, pose.profondeur ?? 1.6);
 }
@@ -328,6 +329,7 @@ function brancherMarionnette(scene, boss) {
     // La scène sert aussi à la partie suivante : ce rappel ne doit pas s’accumuler.
     scene.events.off("postupdate", tenirMarionnette, scene);
     scene.indicateurVague.style.visibility = "";
+    document.getElementById("partie").classList.remove("cinematique");
     retirerCarteAnubis(boss);
   });
 }

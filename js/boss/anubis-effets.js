@@ -368,9 +368,9 @@ function briserPierre(scene, boss, x, y, nombre, force) {
   semerGrains(boss, x, y, nombre * 4, { force: force * 1.1, etendue: 46, taille: 9, duree: 800 });
 }
 
-function ondeAnubis(boss, x, y, rayon, duree, couleur = ANUBIS_OR, aplat = 0.42) {
+function ondeAnubis(boss, x, y, rayon, duree, couleur = ANUBIS_OR, aplat = 0.42, angle = 0) {
   // Ajoute un anneau au sol qui s’élargit et pâlit.
-  boss.ondes.push({ x, y, rayon, duree, couleur, aplat, age: 0 });
+  boss.ondes.push({ x, y, rayon, duree, couleur, aplat, angle, age: 0 });
 }
 
 function avancerOndesAnubis(boss, delta) {
@@ -385,10 +385,27 @@ function avancerOndesAnubis(boss, delta) {
     }
     const taille = onde.rayon * (1 - (1 - p) * (1 - p));
     boss.dessin.lineStyle(16 * (1 - p) + 2, onde.couleur, (1 - p) * 0.9);
-    boss.dessin.strokeEllipse(onde.x, onde.y, 2 * taille, 2 * taille * onde.aplat);
+    tracerAnneau(boss.dessin, onde, taille);
     boss.dessin.lineStyle(5 * (1 - p) + 1, ANUBIS_BLANC, 1 - p);
-    boss.dessin.strokeEllipse(onde.x, onde.y, 1.7 * taille, 1.7 * taille * onde.aplat);
+    tracerAnneau(boss.dessin, onde, 0.85 * taille);
   }
+}
+
+function tracerAnneau(dessin, onde, taille) {
+  // Trace l’anneau à plat, ou point par point quand il est incliné : Phaser ne sait pas pencher une ellipse.
+  if (!onde.angle) {
+    dessin.strokeEllipse(onde.x, onde.y, 2 * taille, 2 * taille * onde.aplat);
+    return;
+  }
+  const cos = Math.cos(onde.angle);
+  const sin = Math.sin(onde.angle);
+  const points = [];
+  for (let i = 0; i < 32; i++) {
+    const x = Math.cos(i / 16 * Math.PI) * taille;
+    const y = Math.sin(i / 16 * Math.PI) * taille * onde.aplat;
+    points.push({ x: onde.x + x * cos - y * sin, y: onde.y + x * sin + y * cos });
+  }
+  dessin.strokePoints(points, true);
 }
 
 function trancher(boss, x, y, angle, longueur, duree = 260, largeur = 16) {
@@ -466,7 +483,18 @@ function dessinerEcranAnubis(scene, boss, delta) {
 }
 
 function dessinerTraitsVitesse(boss, largeur, hauteur) {
-  // Fait filer des traits verticaux sur les bords pendant la course folle d’Anubis.
+  // Fait filer des traits sur les côtés : verticaux pendant la poursuite, inclinés dans le sens de la charge.
+  const incline = typeof boss.traitsAngle === "number";
+  if (incline) {
+    boss.ecran.save();
+    boss.ecran.translateCanvas(largeur / 2, hauteur / 2);
+    boss.ecran.rotateCanvas(boss.traitsAngle - Math.PI / 2);
+    // Un carré aussi grand que la diagonale couvre tout l’écran une fois tourné.
+    const cote = Math.hypot(largeur, hauteur) / Math.min(1, boss.scene.cameras.main.zoom);
+    boss.ecran.translateCanvas(-cote / 2, -cote / 2);
+    largeur = cote;
+    hauteur = cote;
+  }
   for (let i = 0; i < 46; i++) {
     const cote = i % 2 ? 1 : -1;
     const x = largeur / 2 + cote * (largeur * 0.13 + (i * 97 % 100) / 100 * largeur * 0.38);
@@ -475,6 +503,7 @@ function dessinerTraitsVitesse(boss, largeur, hauteur) {
     boss.ecran.fillStyle(i % 3 ? 0xffe9b0 : 0xffffff, 0.55 * boss.traits);
     boss.ecran.fillRect(x, y, 2 + 2 * (i % 4), longueur);
   }
+  if (incline) boss.ecran.restore();
 }
 
 function fendreVitre(boss, x, y) {
