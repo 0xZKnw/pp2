@@ -131,6 +131,7 @@ function devantLeJoueur(origine, angle, ennemi) {
 function lancerActive(scene, carte) {
   // Fige la direction au lancement, même si le joueur tourne ensuite.
   if (scene.recharges[carte.nom] > 0) return;
+  carte = activeAuNiveau(carte, scene.competences[carte.nom]);
   const joueur = scene.joueur;
   const touches = new Set();
   const nom = carte.nom;
@@ -167,10 +168,26 @@ function lancerActive(scene, carte) {
   sonActive(scene, carte);
 }
 
+function frapperParSort(scene, sort, cible, base) {
+  // Additionne les impacts d’un même lancement, y compris les doubles de Time Travel.
+  let degats = base * sort.puissance;
+  if (!cible.estBoss) return blesserEnnemi(cible, degats, scene);
+  if (sort.bossTouche !== cible) {
+    sort.bossTouche = cible;
+    sort.degatsBoss = 0;
+  }
+  const reste = Math.floor(cible.pvMax * 0.3) - sort.degatsBoss;
+  if (reste <= 0) return;
+  degats = Math.min(degats, reste / multiplicateurJoueur(scene));
+  const avant = cible.pv;
+  blesserEnnemi(cible, degats, scene);
+  sort.degatsBoss += avant - cible.pv;
+}
+
 function explosion(scene, sort, centre, rayon, degats) {
   // Parcourt une copie car un ennemi éliminé quitte la liste immédiatement.
   for (const ennemi of [...scene.ennemis]) {
-    if (distanceSort(ennemi, centre) <= rayon) blesserEnnemi(ennemi, degats * sort.puissance, scene);
+    if (distanceSort(ennemi, centre) <= rayon) frapperParSort(scene, sort, ennemi, degats);
   }
 }
 
@@ -218,7 +235,7 @@ function avancerFeu(scene, sort, delta) {
   }
   const fin = sort.impact + sort.carte.brulures * 500;
   while (sort.age >= sort.prochain && sort.prochain <= fin) {
-    for (const cible of sort.touches) blesserEnnemi(cible, sort.carte.brulure * sort.puissance, scene);
+    for (const cible of sort.touches) frapperParSort(scene, sort, cible, sort.carte.brulure);
     sort.prochain += 500;
   }
   return sort.age < fin;
@@ -312,10 +329,10 @@ function avancerOmbres(scene, sort, delta) {
     while (ombre.attente <= 0) {
       ombre.frappe = sort.age;
       if (!arme.balle) {
-        toucherEnnemis(scene, ombre.angle - Math.PI / 4, ombre.angle + Math.PI / 4, true, arme, ombre, sort.puissance);
+        toucherEnnemis(scene, ombre.angle - Math.PI / 4, ombre.angle + Math.PI / 4, true, arme, ombre, sort.puissance * sort.carte.partOmbre);
         ombre.attente += arme.delai || dureeCoup;
       } else {
-        tirerSalve(scene, arme, ombre.angle, ombre, sort.puissance);
+        tirerSalve(scene, arme, ombre.angle, ombre, sort.puissance * sort.carte.partOmbre);
         ombre.attente += arme.delai;
       }
     }
@@ -399,7 +416,7 @@ function avancerTemps(scene, sort) {
     if (age >= sort.prochain && !retour) {
       ombre.cible = cibleActive(scene, ombre, sort.touches, 520);
       if (ombre.cible) {
-        blesserEnnemi(ombre.cible, sort.carte.degatsDouble * sort.puissance, scene);
+        frapperParSort(scene, sort, ombre.cible, sort.carte.degatsDouble);
         ombre.flash = age;
       }
     }
@@ -421,7 +438,7 @@ function detoner(scene, sort, degats) {
   sort.y = scene.joueur.y;
   for (const ennemi of [...scene.ennemis]) {
     if (Math.abs(ennemi.x - sort.x) <= scene.scale.width / 2 && Math.abs(ennemi.y - sort.y) <= scene.scale.height / 2) {
-      blesserEnnemi(ennemi, degats * sort.puissance, scene);
+      frapperParSort(scene, sort, ennemi, degats);
     }
   }
   sonImpact(scene);
@@ -429,7 +446,7 @@ function detoner(scene, sort, degats) {
 
 function avancerEclair(scene, sort) {
   // Le premier éclair vise devant le joueur. Les suivants partent de la dernière cible, à 320 px maximum.
-  while (sort.age >= sort.prochain && sort.points.length < 6) {
+  while (sort.age >= sort.prochain && sort.points.length < sort.carte.ciblesMax) {
     const depart = sort.points.at(-1) || sort;
     let cible;
     if (depart === sort) {
@@ -440,7 +457,9 @@ function avancerEclair(scene, sort) {
     if (!cible) break;
     sort.points.push({ x: cible.x, y: cible.y, date: sort.prochain });
     sort.touches.add(cible);
-    blesserEnnemi(cible, sort.carte.degats * sort.puissance, scene);
+    const rebonds = sort.points.length - 1;
+    const degats = sort.carte.degats - rebonds * sort.carte.perteRebond;
+    frapperParSort(scene, sort, cible, cible.estBoss ? degats / 2 : degats);
     noteTirage(scene.sound.context, 360 + sort.points.length * 100, 0.18, 0.07, 0, "square");
     sort.prochain += 145;
   }
@@ -459,10 +478,10 @@ function avancerSort(scene, sort, delta) {
       if (!sort.impact) {
         sort.impact = age;
         for (const ennemi of scene.ennemis) {
-          if (distanceSort(sort, ennemi) <= 265) ennemi.gelFin = scene.tempsSurvie + 2000;
+          if (distanceSort(sort, ennemi) <= 265) ennemi.gelFin = scene.tempsSurvie + sort.carte.duree;
         }
       }
-      return age < 2100;
+      return age < sort.carte.duree + 100;
     case "Éclair en chaîne":
       return avancerEclair(scene, sort);
     case "Tornade":
@@ -488,15 +507,15 @@ function avancerSort(scene, sort, delta) {
         ennemi.reculX = dx * 610;
         ennemi.reculY = dy * 610;
         ennemi.reculRestant = 350;
-        blesserEnnemi(ennemi, sort.carte.degats * sort.puissance, scene);
+        frapperParSort(scene, sort, ennemi, sort.carte.degats);
       }
       return age < 2100;
     case "Pluie de météorites":
       return avancerMeteores(scene, sort);
     case "Berserker":
-      return age < 5000;
+      return age < sort.carte.duree;
     case "Égide":
-      return age < 3000;
+      return age < sort.carte.duree;
     case "Trou noir":
       if (age < 3000) aspirer(scene, sort, delta, 340, 310);
       else if (!sort.impact) {
@@ -508,7 +527,7 @@ function avancerSort(scene, sort, delta) {
     case "Armée d’ombres":
       return avancerOmbres(scene, sort, delta);
     case "Arrêt du temps":
-      return age < 5000;
+      return age < sort.carte.duree;
     case "Apocalypse":
       if (age >= 2300 && !sort.impact) detoner(scene, sort, sort.carte.degats);
       return age < 3400;
@@ -532,7 +551,7 @@ function avancerActives(scene, delta) {
   scene.rage = scene.invincible = scene.tempsFige = false;
   // Déterminer le bonus avant de calculer les dégâts évite que l’ordre des sorts change le résultat.
   for (const sort of scene.sorts) {
-    if (sort.nom === "Berserker" && sort.age + delta < 5000) scene.rage = true;
+    if (sort.nom === "Berserker" && sort.age + delta < sort.carte.duree) scene.rage = true;
   }
   for (let i = scene.sorts.length - 1; i >= 0; i--) {
     const sort = scene.sorts[i];

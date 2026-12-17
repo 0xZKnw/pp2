@@ -179,11 +179,11 @@ test("XP des vagues, des élites et du mode Enfer", () => {
   const ennemis = readFileSync("js/ennemis.js", "utf8");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
   const scene = nouvellePartie();
-  for (const [numero, elite, valeur] of [[0, false, 10], [24, false, 2], [25, false, 1], [26, true, 5]]) {
+  for (const [numero, elite, valeurs] of [[0, false, [20, 10, 10]], [24, false, [10, 1, 5]], [26, true, [15, 6, 10]], [50, false, [5, 1, 3]]]) {
     scene.vague = numero ? { numero, elimines: 0, total: 10 } : null;
     const bilan = [];
     for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
-      const cible = { x: 0, y: 0, pv: 10, typeNom, espece: { elite } };
+      const cible = { x: 0, y: 0, pv: 10, typeNom, espece: { elite, danger: { Standard: 10, Rapide: 1, Tireur: 5 }[typeNom] } };
       scene.ennemis = [cible];
       if (elite) {
         scene.competences = { Exécution: 1 };
@@ -198,7 +198,7 @@ test("XP des vagues, des élites et du mode Enfer", () => {
       const cristal = scene.cristaux.pop();
       bilan.push([cristal.image, cristal.points]);
     }
-    assert.deepEqual(bilan, [["cristal-jaune", 2 * valeur], ["cristal", valeur], ["cristal", valeur]]);
+    assert.deepEqual(bilan, [["cristal-jaune", valeurs[0]], ["cristal", valeurs[1]], ["cristal", valeurs[2]]]);
   }
 });
 

@@ -50,8 +50,17 @@ const BOSS_FIN_SEQUENCE = 2200;
 const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
 
+function vieBoss(scene, pvDemo) {
+  // L’époque choisit le boss et le rang du duel fixe sa vie, même après un saut de vague.
+  if (!scene.vague?.boss && !scene.vague?.miniBoss) return pvDemo;
+  const pv = [1200, 2200, 3400, 4600, 6200];
+  const duel = scene.vague.numero / 5 - 1;
+  const cycle = Math.floor(duel / pv.length);
+  return pv[duel % pv.length] + cycle * 5500;
+}
+
 function degatsBoss(scene, base) {
-  // Ajoute 20 % des dégâts initiaux à chaque nouvelle époque.
+  // Augmente les dégâts par paliers de dix vagues.
   if (!scene.vague) return base;
   const premiereVague = scene.vague.miniBoss ? 5 : 10;
   const retours = Math.max(0, Math.floor((scene.vague.numero - premiereVague) / 10));
@@ -476,8 +485,7 @@ function demarrerColosse(scene) {
   const boss = scene.add.rectangle(cibleX, cibleY, BOSS_LARGEUR, BOSS_HAUTEUR).setVisible(false);
   boss.estBoss = true;
   boss.solide = true;
-  const rang = scene.vague?.miniBoss ? Math.floor(scene.vague.numero / 10) + 1 : 1;
-  boss.pvMax = BOSS_PV_MAX + (rang - 1) * 900;
+  boss.pvMax = vieBoss(scene, BOSS_PV_MAX);
   boss.pv = boss.pvMax;
   boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";

@@ -4,7 +4,7 @@ function demarrerAlpha(scene) {
   const x = scene.joueur.x;
   const y = scene.joueur.y - scene.scale.height / 2 - 300;
   const boss = scene.add.rectangle(x, y, 196, 176).setVisible(false);
-  const pv = 2700 + 1350 * Math.max(0, Math.floor(scene.vague.numero / 10) - 1);
+  const pv = vieBoss(scene, 2700);
   Object.assign(boss, {
     direction: 0, estBoss: true, mammouthAlpha: true, solide: true, pv, pvMax: pv, pvAffiche: pv,
     departY: y, arretY: scene.joueur.y - 200, etat: "arrivee", age: 0, cycle: 0, dernierCoup: "", troupeauAppele: false, frappeTemps: 0,

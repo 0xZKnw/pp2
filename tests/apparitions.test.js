@@ -87,7 +87,7 @@ test("Les rats peuvent arriver sur un côté, deux voisins, deux opposés ou tou
       else cotes.add(y > 0 ? 2 : 0);
     }
     assert.deepEqual(cotes, new Set(attendus));
-    assert.equal(scene.ennemis.length, 30);
+    assert.equal(scene.ennemis.length, scene.vague.total);
   }
 });
 
@@ -106,6 +106,9 @@ test("Infini place toute la vague hors champ en une fois, sans superposition", (
     ennemis: [], tempsSurvie: 500, vague: creerVague(101, () => 0),
     joueur: { x: 120, y: -70 }, cameras: { main: { width: 360, height: 640, zoom: 1 } },
   };
+  // Conserve un test de charge de 1 440 ennemis malgré les nouveaux coûts.
+  scene.vague.restants = Array(1440).fill(scene.vague.restants[0]);
+  scene.vague.total = 1440;
   lancer(scene, () => 0.3);
   assert.equal(scene.ennemis.length, 1440);
   assert.equal(scene.prochainSpawnEnnemi, 60500);
@@ -145,11 +148,11 @@ test("Infini fait avancer les tireurs hors champ même à portée du joueur", ()
 });
 
 test("30 points permettent des vagues modernes très différentes", () => {
-  // Force plusieurs compositions, des pigeons seuls aux trois tanks.
+  // Force plusieurs compositions, des ennemis de contact aux trois tanks.
   for (const [pointsForts, tirage, rapides, tireurs, tanks] of [
-    [0, 0, 30, 0, 0],
-    [10, 0.9, 20, 0, 1],
-    [20, 0.6, 10, 2, 1],
+    [0, 0, 12, 0, 0],
+    [10, 0.9, 8, 0, 1],
+    [20, 0.6, 4, 2, 1],
     [30, 0, 0, 6, 0],
     [30, 0.99, 0, 0, 3],
   ]) {
@@ -189,8 +192,8 @@ test("Infini augmente les PV et les dégâts sans modifier le modèle de départ
   for (const [numero, tank, rat, sniper] of [
     [1, [360, 25], [15, 6], [70, 15]],
     [10, [619, 28], [23, 7], [108, 17]],
-    [50, [1771, 43], [59, 10], [276, 26]],
-    [101, [3240, 63], [105, 15], [490, 38]],
+    [50, [2347, 43], [83, 10], [388, 26]],
+    [101, [4550, 63], [160, 15], [745, 38]],
   ]) {
     const valeurs = { Standard: tank, Rapide: rat, Tireur: sniper };
     for (const type of types) {
@@ -289,4 +292,22 @@ test("les PV et dégâts progressent sur les 999 vagues accessibles depuis le te
       assert.ok(avant.pvMax > debut.pvMax && avant.degats > debut.degats, type.image);
     }
   }
+});
+
+test("chaque époque contient une seule espèce ordinaire éliminée en un coup au départ", () => {
+  // Compare les PV effectifs aux dégâts de la première épée.
+  const { bestiaire, epoquesVagues } = runInNewContext(source + "\n({ bestiaire, epoquesVagues })");
+  const fragiles = [];
+  for (const epoque of epoquesVagues) {
+    const especes = bestiaire.filter(type => type.epoque === epoque);
+    const faibles = especes.filter(type => statsInfini(type, 1).pvMax <= 30);
+    assert.equal(faibles.length, 1, epoque);
+    assert.equal(faibles[0].danger, 1);
+    fragiles.push(faibles[0].image);
+    for (const type of especes) {
+      assert.ok(statsInfini(type, 25).pvMax > 30);
+      assert.ok(statsInfini(type, 25).pvMax > statsInfini(type, 10).pvMax);
+    }
+  }
+  assert.deepEqual(fragiles, ["pigeon", "rat", "gobelin", "momie", "dodo", "compso"]);
 });

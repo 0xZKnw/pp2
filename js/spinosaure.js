@@ -17,7 +17,7 @@ function demarrerSpinosaure(scene) {
   const y = scene.joueur.y + 12;
   const boss = scene.add.rectangle(x, y, 238, 152).setVisible(false);
   preparerPoseSpinosaure(scene, boss);
-  const pv = (scene.vague.miniBoss ? 2200 : 4200) * (1 + 0.5 * Math.floor((scene.vague.numero - 1) / 10));
+  const pv = vieBoss(scene, 4200);
   Object.assign(boss, {
     estBoss: true, spinosaure: true, solide: true, pv, pvMax: pv, pvAffiche: pv,
     etat: "arrivee", age: 0, base: 0, cycle: 0, phase2: false, frappeTemps: 0,

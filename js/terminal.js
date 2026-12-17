@@ -92,7 +92,7 @@ function donnerObjet(scene, commande) {
   scene.ajouterRecompense(carte);
   if (carte.recharge) {
     const place = scene.equipees.indexOf(carte);
-    return carte.nom + (place === -1 ? " en réserve (inventaire I)" : " sur " + touchesActives[place]);
+    return carte.nom + " · Niveau " + (niveau + 1) + "/" + carte.niveauMax + (place === -1 ? " en réserve (inventaire I)" : " sur " + touchesActives[place]);
   }
   return carte.nom + (carte.gain ? " ×" + (niveau + 1) : " ajouté");
 }

@@ -225,3 +225,38 @@ test("la console ne propose que les récompenses disponibles pour chaque équipe
     }
   }
 });
+
+test("Puissance augmente proportionnellement toutes les armes et chaque évolution gagne en dégâts par seconde", () => {
+  // Compare toutes les branches avec et sans bonus cumulés.
+  const degats = runInNewContext(source + "\ndegatsArme");
+  for (const arme of jeu.catalogueArmes) {
+    assert.equal(degats({ competences: { Puissance: 10 } }, arme), Math.round(arme.degats * 1.7), arme.nom);
+    const scene = { competences: { Puissance: 6, Tranchant: 5, Agilité: 4 } };
+    for (const id of arme.suites) {
+      const suite = jeu.armesParId.get(id);
+      assert.ok(degats(scene, suite) / suite.delai > degats(scene, arme) / arme.delai, id);
+    }
+  }
+});
+
+test("le Minigun ne guide que sa balle principale et réduit les tirs supplémentaires", () => {
+  // Reproduit une dixième salve avec les compétences qui ajoutent des projectiles.
+  const projectile = readFileSync("js/armes/projectile.js", "utf8");
+  const scene = {
+    joueur: { x: 0, y: 0 }, tirsAllies: [], salvesSaturation: 9,
+    competences: { Guidage: 1, Rosace: 1, Saturation: 1, "Tir croisé": 1, "Double détente": 1 },
+    add: {
+      image() {
+        // Remplace uniquement le dessin Phaser par une balle sans texture.
+        return { setRotation() { return this; } };
+      },
+    },
+  };
+  const minigun = runInNewContext(source + projectile + "\n({ tirerSalve, mitraillette })");
+  minigun.tirerSalve(scene, minigun.mitraillette, 0);
+  assert.equal(scene.tirsAllies.length, 24);
+  assert.equal(scene.tirsAllies.filter(tir => tir.guidage).length, 1);
+  assert.equal(scene.tirsAllies[0].degats, 14);
+  assert.equal(scene.tirsAllies.filter(tir => tir.degats === 8).length, 3);
+  assert.equal(scene.tirsAllies.filter(tir => tir.degats === 6).length, 20);
+});
