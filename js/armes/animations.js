@@ -335,7 +335,7 @@ function marquerFrappe(scene, ennemi, impact) {
   if (!ennemi.estBoss) ennemi.choc = frappe;
   if (scene.tempsSurvie < scene.prochainChoc) return;
   scene.frappe = frappe;
-  scene.arretImpact = lourd ? 30 : 22;
+  scene.arretImpact = lourd ? 40 : 35;
   scene.prochainChoc = scene.tempsSurvie + 320;
   const camera = scene.cameras?.main;
   if (camera?.shake && !ennemi.estBoss) {
