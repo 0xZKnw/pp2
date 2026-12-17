@@ -58,9 +58,15 @@ function longueurLame(scene, arme = scene.lameEquipee) {
   return arme?.onde || arme?.portee || portee;
 }
 
+function degatsAvecBonus(scene, degats, tranchant = 0) {
+  // Les bonus s’additionnent sur les dégâts de base, avec un seul arrondi par impact.
+  const puissance = scene.competences?.Puissance || 0;
+  return Math.round(degats * (100 + 7 * puissance + 15 * tranchant) / 100);
+}
+
 function degatsLame(scene, arme = scene.lameEquipee) {
   // Les lames, les ondes et les renvois partagent les mêmes bonus de dégâts.
-  const base = (arme?.degats || 30) + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
+  const base = degatsAvecBonus(scene, arme?.degats || 30, scene.competences?.Tranchant);
   return arme?.double && scene.competences?.["Lame jumelle"] ? Math.round(base * 1.2) : base;
 }
 
@@ -73,6 +79,11 @@ function zoneTouchee(cible) {
   } else if (cible.sprite && (cible.espece || cible.estBoss)) {
     let largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
     let hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    if (cible.spinosaure) {
+      // La mâchoire dépasse du corps et la voile est plus basse que les boss debout.
+      largeur = 134 * cible.sprite.scaleX;
+      hauteur = 72 * cible.sprite.scaleY;
+    }
     if (cible.chevalier) {
       // Son corps est bien plus mince que celui des autres boss. Sa lame ne compte pas.
       largeur = 64 * cible.sprite.scaleX;

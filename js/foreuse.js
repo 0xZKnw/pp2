@@ -1,4 +1,4 @@
-// La Foreuse titan arrive aux vagues 10, 35, 60… Elle passe par les mêmes états
+// La Foreuse titan peut apparaître en Industrie et en Antiquité. Elle passe par les mêmes états
 // (arrivee, demarrage, repos, attaque, enrage, vaincu) et partage sa barre de vie et ses effets.
 // Les distances sont en pixels, les durées en millisecondes et les angles en radians.
 const FOREUSE_LARGEUR = 180;
@@ -55,8 +55,7 @@ function demarrerForeuse(scene) {
   boss.foreuse = true;
   boss.solide = true;
   boss.sousTerre = true;
-  // La vie suit la même progression que celle du Colosse, soit 900 PV de plus toutes les dix vagues.
-  boss.pvMax = BOSS_PV_MAX + 900 * Math.floor(scene.vague.numero / 10);
+  boss.pvMax = vieBoss(scene, BOSS_PV_MAX);
   boss.pv = boss.pvMax;
   boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";

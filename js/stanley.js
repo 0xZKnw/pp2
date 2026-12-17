@@ -119,7 +119,7 @@ function demarrerStanley(scene) {
   boss.stanley = true;
   boss.solide = true;
   // Dans les vagues, sa vie suit la même progression que celle des autres mini-boss.
-  boss.pvMax = scene.vague.miniBoss ? BOSS_PV_MAX + 900 * Math.floor(scene.vague.numero / 10) : STANLEY_PV;
+  boss.pvMax = vieBoss(scene, STANLEY_PV);
   boss.pv = boss.pvMax;
   boss.pvAffiche = boss.pvMax;
   boss.phase2 = false;

@@ -24,7 +24,7 @@ const poidsCategoriesGacha = {
 
 function creerEtatGacha() {
   // Prépare les compteurs de pitié d'une nouvelle partie.
-  return { offresSansEpic: 0 };
+  return { offresSansEpic: 0, derniereOffre: [], seulementStats: false };
 }
 
 function categorieDeCompetence(competence, origine) {
@@ -48,6 +48,8 @@ function multiplicateurEpicGacha(etat) {
 function noterOffreGacha(etat, cartes) {
   // Met à jour la pitié de rareté après une offre : une carte épique ou mieux la remet à zéro.
   if (!etat) return;
+  etat.derniereOffre = cartes.map(carte => carte.nom);
+  etat.seulementStats = cartes.every(carte => carte.categorie === "boostStat");
   for (const carte of cartes) {
     const rang = carte.rang ?? raretes.indexOf(carte.rarete);
     if (rang >= 3) {

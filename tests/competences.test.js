@@ -42,7 +42,7 @@ test("Dash prolongé quitte le tirage à trois prises", () => {
   }
 });
 
-test("les boosts restent cumulables et un tirage peut donner trois stats", () => {
+test("trois bonus restent disponibles une fois tous les plafonds atteints", () => {
   // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
   const { boosts, passives, actives, capacites } = runInNewContext(source + "\n({ boosts, passives, actives, capacites })");
   const prises = {};
@@ -52,10 +52,10 @@ test("les boosts restent cumulables et un tirage peut donner trois stats", () =>
   }
   for (const carte of [...passives, ...actives, ...capacites]) {
     assert.ok(carte.rang >= 2 && carte.rang <= 5 && !carte.gain && carte.effet);
-    prises[carte.nom] = 1;
+    prises[carte.nom] = carte.niveauMax;
   }
   const stat = tirer("epee", prises, hasardFixe(0));
-  assert.deepEqual(Array.from(stat, carte => carte.nom), ["Sprint", "Vitalité", "Puissance"]);
+  assert.deepEqual(Array.from(stat, carte => carte.nom), ["Vitalité", "Puissance", "Amplification"]);
   for (const valeur of [0.5, 0.8, 0.99, 0.99999]) {
     for (const carte of tirer("epee", prises, hasardFixe(valeur))) {
       assert.ok(carte.gain && carte.rang <= 2);
@@ -63,7 +63,7 @@ test("les boosts restent cumulables et un tirage peut donner trois stats", () =>
   }
 });
 
-test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
+test("aucun doublon, aucune capacité au maximum ou d’une autre arme", () => {
   // Teste chaque sous-ensemble d’un rang, avec les autres rangs libres ou déjà acquis.
   const { passives, actives, capacites } = runInNewContext(source + "\n({ passives, actives, capacites })");
   for (const arme of ["epee", "pistolet", "minigun"]) {
@@ -78,7 +78,7 @@ test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
           const prises = {};
           for (const carte of uniques) {
             const index = groupe.indexOf(carte);
-            if (index === -1 ? autresAcquis : masque & (1 << index)) prises[carte.nom] = 1;
+            if (index === -1 ? autresAcquis : masque & (1 << index)) prises[carte.nom] = carte.niveauMax;
           }
           for (const valeur of [0, 0.5, 0.8, 0.96, 0.997, 0.99999]) {
             const choix = tirer(arme, prises, hasardFixe(valeur));
@@ -359,12 +359,15 @@ test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
   }
 });
 
-test("Ruée reste peu commune et cumulable sans plafond", () => {
-  // Sélectionne trois des quatre cartes peu communes, dont Ruée après quatre prises.
-  const choix = tirer("epee", { Ruée: 4 }, hasardFixe(0.46));
-  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 1]);
-  const ruee = choix.find(carte => carte.nom === "Ruée");
-  assert.equal(ruee.gain, 25);
+test("les quatre prises de Sprint deviennent progressivement plus rares", () => {
+  // Le catalogue garde son rang initial pour les nouvelles parties.
+  const groupes = runInNewContext(source + "\nregrouperCompetences");
+  for (const Sprint of [0, 1, 2, 3, 4, 0]) {
+    const rangs = groupes("epee", { Sprint, Ruée: 3 });
+    const carte = rangs.flat().find(c => c.nom === "Sprint");
+    assert.equal(carte?.rang, Sprint === 4 ? undefined : Sprint);
+    assert.ok(!rangs.flat().some(c => c.nom === "Ruée"));
+  }
 });
 
 test("Ruée accélère le dash sans changer sa distance ni sa recharge", () => {
@@ -578,5 +581,54 @@ test("les huit touches de direction se combinent sans doubler la vitesse", () =>
     assert.equal(Math.sign(scene.joueur.y), y);
     const distance = Math.hypot(scene.joueur.x, scene.joueur.y);
     assert.ok(Math.abs(distance - (x || y ? 24 : 0)) < 1e-9);
+  }
+});
+
+test("deux tirages consécutifs varient même avec un hasard constant", () => {
+  // Les trois cartes communes viennent de sortir, le jeu renouvelle les propositions.
+  const { creerEtatGacha, noterOffreGacha } = runInNewContext(source + "\n({ creerEtatGacha, noterOffreGacha })");
+  const etat = creerEtatGacha();
+  const premier = tirer("epee", {}, hasardFixe(0), etat);
+  noterOffreGacha(etat, premier);
+  const suivant = tirer("epee", { Sprint: 1 }, hasardFixe(0), etat);
+  assert.equal(suivant.length, 3);
+  assert.ok(suivant.every(carte => !etat.derniereOffre.includes(carte.nom)));
+  assert.ok(suivant.some(carte => !carte.gain));
+  assert.deepEqual(Array.from(creerEtatGacha().derniereOffre), []);
+});
+
+test("chaque bonus plafonné disparaît dès sa dernière prise", () => {
+  // Les limites s’appliquent à toutes les familles d’armes.
+  const { boosts, regrouperCompetences } = runInNewContext(source + "\n({ boosts, regrouperCompetences })");
+  for (const carte of boosts) {
+    if (!carte.niveauMax) continue;
+    for (const decalage of [-1, 0, 1]) {
+      const niveaux = { [carte.nom]: carte.niveauMax + decalage };
+      const choix = regrouperCompetences(["epee", "pistolet", "minigun"], niveaux).flat();
+      assert.equal(choix.some(c => c.nom === carte.nom), decalage < 0, carte.nom);
+    }
+  }
+});
+
+test("les 13 actives progressent à rareté constante et quittent les tirages au niveau 3", () => {
+  // Vérifie chaque palier et son texte à partir du catalogue utilisé en partie.
+  const jeu = runInNewContext(source + "\n({actives, activeAuNiveau, regrouperCompetences, decrireEffet})");
+  assert.equal(jeu.actives.length, 13);
+  for (const carte of jeu.actives) {
+    const descriptions = new Set();
+    let precedente;
+    for (let niveau = 1; niveau <= 3; niveau++) {
+      const groupes = jeu.regrouperCompetences("epee", { [carte.nom]: niveau - 1 });
+      assert.ok(groupes[carte.rang].includes(carte), carte.nom);
+      const active = jeu.activeAuNiveau(carte, niveau);
+      for (const stat of Object.keys(carte.paliers)) {
+        assert.ok(active[stat] > (precedente?.[stat] ?? 0), carte.nom + " " + stat);
+      }
+      descriptions.add(jeu.decrireEffet(carte, niveau));
+      precedente = active;
+    }
+    assert.equal(descriptions.size, 3, carte.nom);
+    const pool = jeu.regrouperCompetences("epee", { [carte.nom]: 3 }).flat();
+    assert.ok(!pool.some(c => c.nom === carte.nom), carte.nom);
   }
 });
