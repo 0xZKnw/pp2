@@ -91,6 +91,14 @@ test("Les rats peuvent arriver sur un côté, deux voisins, deux opposés ou tou
   }
 });
 
+test("Infini ajoute cinq secondes après chaque duel sans dépasser une minute", () => {
+  // Vérifie aussi les sauts de vague depuis le terminal.
+  const dureeVague = runInNewContext(source + "\ndureeVague");
+  for (const [numero, secondes] of [[1, 22], [4, 22], [6, 27], [9, 27], [11, 32], [21, 42], [39, 57], [41, 60], [999, 60]]) {
+    assert.equal(dureeVague(numero), secondes * 1000);
+  }
+});
+
 test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
   // Vérifie que même une vague entière d’un seul côté tient hors de la caméra.
   const lancer = simulerApparition();
@@ -100,7 +108,7 @@ test("Infini place toute la vague hors champ en une fois, sans superposition", (
   };
   lancer(scene, () => 0.3);
   assert.equal(scene.ennemis.length, 1440);
-  assert.equal(scene.prochainSpawnEnnemi, 22500);
+  assert.equal(scene.prochainSpawnEnnemi, 60500);
   const places = new Set();
   for (const { x, y } of scene.ennemis) {
     assert.ok(Math.abs(x - 120) >= 180 + 96 || Math.abs(y + 70) >= 320 + 96);

@@ -512,7 +512,8 @@ function afficherChronoVague(scene) {
     return;
   }
 
-  const secondes = Math.ceil(reste / 1000);
+  // Arrondit les millisecondes pour éviter une seconde de trop à la première image.
+  const secondes = Math.ceil(Math.round(reste) / 1000);
   if (!chrono.hidden && vague.secondesAffichees === secondes) return;
   vague.secondesAffichees = secondes;
   chrono.hidden = false;

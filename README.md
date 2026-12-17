@@ -199,13 +199,13 @@ Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur 
 
 En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs et 12 ennemis à 1 point. Ces 17 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
 
-Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
+Le jeu répartit les types d’ennemis au hasard autour du joueur. Les renforts rejoignent les survivants après 22 secondes aux vagues 1 à 4. Ce délai augmente de 5 secondes après chaque mini-boss ou boss et atteint son maximum de 60 secondes à la vague 41. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. La fonction `dureeVague` dans [ennemis.js](js/ennemis.js) renvoie le délai en millisecondes.
 
-Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le Mammouth alpha, la couleur passe au violet.
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le boss de fin de monde, la couleur passe au violet.
 
-Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À la vague 5, par exemple, les ennemis encore en vie et leurs tirs restent en jeu avec le mini-boss. Dès la fin de son animation de défaite, la vague 6 rejoint les survivants.
+Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À leur arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
 
-Le Mammouth alpha combat seul. À son arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
+Après la victoire, un cœur tombe sur le personnage et lui rend toute sa vie. À la disparition du boss, 40 cristaux bleus et 8 jaunes jaillissent de sa position, se dispersent autour du joueur puis sont attirés vers lui. Un mini-boss rapporte 28 XP et un boss de fin de monde 56 XP avant le bonus de Savoir. Si le joueur gagne un niveau, il choisit sa compétence avant son arme.
 
 Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
 

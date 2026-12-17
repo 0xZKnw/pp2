@@ -1455,7 +1455,7 @@ async function verifierChronoVague() {
     const alerte = partieTest.alerteVague;
     const scene = { chronoVague: chrono, alerteVague: alerte, tempsSurvie: 0 };
     const lignes = [];
-    for (const [numero, temps] of [[2, 64000], [2, 10000], [4, 10001], [4, 10000], [4, 8000], [9, 10000], [14, 3000]]) {
+    for (const [numero, temps] of [[2, 64000], [2, 57000.00000001], [2, 10000], [4, 10001], [4, 10000], [4, 8000], [9, 10000], [14, 3000]]) {
       if (scene.vague?.numero !== numero) scene.vague = { numero };
       scene.prochainSpawnEnnemi = temps;
       afficherChronoVague(scene);
@@ -1465,7 +1465,7 @@ async function verifierChronoVague() {
     lignes;
   }`);
   assert.deepEqual(affichages, [
-    ["1 : 04", "", ""], ["0 : 10", "", ""], ["0 : 11", "", ""],
+    ["1 : 04", "", ""], ["0 : 57", "", ""], ["0 : 10", "", ""], ["0 : 11", "", ""],
     ["0 : 10", "mini-boss", "Il reste 10 secondes avant le mini-boss"],
     ["0 : 08", "mini-boss", ""],
     ["0 : 10", "boss", "Il reste 10 secondes avant le boss"],

@@ -3,7 +3,6 @@ const agrandissementElite = 1.35;
 const espace = 2;
 const chargeTank = 1100;
 const rayonExplosion = 72;
-const dureeVague = 22000; // En millisecondes de jeu, hors pause.
 
 const typesEnnemis = [
   { nom: "Standard", danger: 10, image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 540 },
@@ -129,6 +128,12 @@ function avancerEnfer(scene, delta) {
   }
 }
 
+function dureeVague(numero) {
+  // Après chaque duel, laisse cinq secondes de plus avant les renforts, jusqu’à une minute.
+  const duelsPasses = Math.floor((numero - 1) / 5);
+  return Math.min(60, 22 + 5 * duelsPasses) * 1000;
+}
+
 function dangerVague(numero) {
   // Accélère la progression après les vagues 5 et 15 sans changer les points déjà gagnés.
   if (numero <= 5) return 30 + 5 * (numero - 1);
@@ -248,7 +253,7 @@ function faireEntrerVague(scene, hasard = Math.random) {
   const restants = scene.vague.restants;
   const nombre = restants.length;
   // Le délai reste une limite si des ennemis de cette vague survivent.
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague;
+  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague(scene.vague.numero);
 
   const pas = 48;
   const decalage = 10;
