@@ -36,7 +36,7 @@ function preload() {
   }
 
   const images = [
-    "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
+    "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
@@ -45,6 +45,8 @@ function preload() {
   for (const arme of catalogueArmes) modeles.set(arme.modele || arme.id, fichierImageArme(arme));
   for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
 
+  planche("decors", 64, 64);
+  planche("herbes", 32, 32);
   planche("boule-vapeur", 64, 32);
   planche("colosse-surchauffe", 128, 128);
   planche("colosse-cuivre", 128, 128);
@@ -120,7 +122,7 @@ function create(options) {
   this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
-  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial(this.bossDemo));
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.estMort = false;
   this.tempsSurvie = 0;
@@ -137,6 +139,7 @@ function create(options) {
   creerLame(this);
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
+  preparerDecors(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -238,6 +241,7 @@ function preparerEnnemis(scene, enfer) {
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
+  if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
   if (!this.estMort && !this.rembobinage) {
     this.trace.clear();

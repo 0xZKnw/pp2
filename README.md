@@ -79,7 +79,7 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 [cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
 
-Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer et la démo du boss gardent la prairie.
+Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer et Stanley utilisent la ville moderne. La Foreuse et le Colosse utilisent le sol industriel, le Chevalier le Moyen Âge et le Mammouth la Préhistoire.
 
 ### Une image de jeu, étape par étape
 

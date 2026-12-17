@@ -535,7 +535,7 @@ async function verifierDemoForeuse() {
   await clic("ouvrir-boss-demo");
   await verifier('partieTest.bossDemo && partieTest.boss?.etat === "arrivee"');
   await lire("partieTest.invincible = true");
-  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "sol-industrie"'));
   assert.ok(await lire('!partieTest.children.getByName("annonce-vague")'));
   assert.ok(await lire("partieTest.vague.restants.length === partieTest.vague.total"));
   await verifier('partieTest.boss?.foreuse && partieTest.boss.etape === "approche" && partieTest.boss.sousTerre');
@@ -669,6 +669,7 @@ async function verifierDemoChevalier() {
   // Joue chaque coup du chevalier, ses deux grandes attaques puis sa défaite en pleine pluie d’épées.
   await clic("ouvrir-chevalier-demo");
   await verifier('partieTest.chevalierDemo && partieTest.boss?.chevalier && partieTest.boss.etat === "arrivee"');
+  assert.equal(await lire("partieTest.prairie.texture.key"), "sol-moyen-age");
   await lire("partieTest.joueur.pv = partieTest.joueur.pvMax = 100000");
   for (const [image, fin] of [["chevalier-ecarlate", 103], ["chevalier-ecarlate-rage", 103], ["croissant-ecarlate", 7], ["entaille-ecarlate", 4], ["lame-titanesque", 3]]) {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`), image);
@@ -710,6 +711,7 @@ async function verifierDemoStanley() {
   // Suit le colonnel de sa pose en V à sa chute, avec sa roquette, son armure et ses parachutistes.
   await clic("ouvrir-stanley-demo");
   await verifier('partieTest.boss?.stanley && partieTest.boss.etat === "arrivee"');
+  assert.equal(await lire("partieTest.prairie.texture.key"), "sol-moderne");
   await lire("partieTest.joueur.pv = partieTest.joueur.pvMax = 100000");
   for (const [image, fin] of [["stanley", 127], ["stanley-combat", 79], ["stanley-mitrailleuse", 51], ["stanley-rpg", 25],
     ["stanley-tube", 25], ["stanley-carapace", 19], ["stanley-armes", 1], ["stanley-balle", 7], ["stanley-roquette", 7], ["parachute", 15], ["fantassin", 47]]) {
@@ -747,6 +749,20 @@ async function verifierDemoStanley() {
   await verifier('!document.querySelector("#menu").hidden');
 }
 
+async function verifierDecors(epoque) {
+  // Vérifie la planche dans Phaser et son ordre de dessin pendant une vraie partie.
+  await verifier(`partieTest.decors.epoque === "${epoque}"`);
+  assert.ok(await lire('partieTest.textures.get("decors").getFrameNames().length === 224'));
+  assert.ok(await lire('partieTest.textures.get("herbes").getFrameNames().length === 3072'));
+  if (await lire("partieTest.decors.mouvementReduit.matches")) return;
+  await verifier(`partieTest.decors.images.some(image => image.visible && image.alpha > 0
+    && image.depth > partieTest.prairie.depth && image.depth < partieTest.trace.depth && !image.body)`);
+  await lire("window.posesTest = partieTest.decors.images.map(image => image.frame.name)");
+  const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : "decors";
+  await verifier(`partieTest.decors.images.some((image, i) => image.visible
+    && image.texture.key === "${texture}" && image.frame.name !== posesTest[i])`);
+}
+
 async function verifierEnfer() {
   // Lance Enfer au clavier et simule les paliers sans attendre une minute.
   await lire('document.querySelector("#ouvrir-parametres").focus()');
@@ -765,8 +781,10 @@ async function verifierEnfer() {
   await verifier("sonSurvol.currentTime > 0");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  assert.equal(await lire('partieTest.textures.exists("prairie")'), false);
+  await verifierDecors("moderne");
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
-  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
+  assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "sol-moderne"'));
   await appuyer("c", "KeyC", 67);
   assert.ok(await lire('!document.querySelector("#terminal").open'));
   await verifier("sonClic.currentTime > 0");
@@ -1063,6 +1081,7 @@ async function partie(nombre) {
   await verifier('partieTest.prairie.width === innerWidth && partieTest.prairie.height === innerHeight');
   assert.ok(await lire('partieTest.prairie.texture.key === "sol-" + partieTest.vague.epoque'));
   assert.ok(await lire('epoquesCartes.every(nom => partieTest.textures.exists("sol-" + nom) && partieTest.textures.get("sol-" + nom).getSourceImage().naturalWidth === 2048)'));
+  await verifierDecors(await lire("partieTest.vague.epoque"));
   assert.deepEqual(await lire('[partieTest.niveau, partieTest.xp, partieTest.cristaux.length]'), [1, 0, 0]);
   assert.ok(await lire('!document.getElementById("ouvrir")'));
   if (nombre === 1) {
@@ -1479,6 +1498,7 @@ async function verifierVagues() {
       assert.ok(await lire('partieTest.cartes.image.depth < partieTest.trace.depth && partieTest.cartes.toile.width === innerWidth'));
       await verifier("sonPassageEpoque.currentTime > 0 && !sonPassageEpoque.error");
       await verifier('partieTest.prairie.texture.key === "sol-" + partieTest.vague.epoque && !partieTest.cartes.image.visible');
+      await verifierDecors(await lire("partieTest.vague.epoque"));
     }
     const fin = await lire(`{
       const scene = partieTest;
@@ -1955,6 +1975,7 @@ async function tester() {
     for (const nom of ["colosse", "mammouth"]) {
       await clic("ouvrir-" + nom + "-demo");
       await verifier('partieTest.boss?.etat === "arrivee"');
+      assert.equal(await lire("partieTest.prairie.texture.key"), nom === "mammouth" ? "sol-prehistoire" : "sol-industrie");
       await lire("partieTest.invincible = true");
       await verifier('partieTest.boss.etat === "attaque"');
       if (nom === "mammouth") {
