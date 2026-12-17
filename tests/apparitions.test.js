@@ -131,6 +131,35 @@ test("Infini place toute la vague hors champ en une fois, sans superposition", (
   assert.ok(Math.max(...distances) - Math.min(...distances) >= 200);
 });
 
+test("Coop répartit les entrées hors des deux écrans autour des joueurs debout", () => {
+  // Croise les deux directions de séparation avec une chute de J1 ou de J2.
+  const lancer = simulerApparition();
+  for (const distance of [-5000, -650, 650, 5000]) {
+    for (const tombe of [0, 1, 2]) {
+      const scene = {
+        ennemis: [], vague: creerVague(1, () => 0),
+        membres: [{ x: 0, y: 0, aTerre: tombe === 1 }, { x: distance, y: 0, aTerre: tombe === 2 }],
+        cameras: { main: { width: 800, height: 600, zoom: 1 } },
+        vueInvite: { largeur: 1200, hauteur: 720 },
+      };
+      lancer(scene, () => .3);
+      assert.equal(scene.ennemis.length, scene.vague.total);
+      for (const joueur of scene.membres) {
+        let proches = 0;
+        for (const ennemi of scene.ennemis) {
+          const dx = Math.abs(ennemi.x - joueur.x);
+          assert.ok(dx >= 600 + 96 || Math.abs(ennemi.y) >= 360 + 96);
+          if (dx < 2000) proches++;
+        }
+        if (Math.abs(distance) === 5000) {
+          const attendus = tombe ? scene.vague.total : scene.vague.total / 2;
+          assert.equal(proches, joueur.aTerre ? 0 : attendus);
+        }
+      }
+    }
+  }
+});
+
 test("Infini fait avancer les tireurs hors champ même à portée du joueur", () => {
   // Sur un écran de 360 px, le bord droit est à 180 px du joueur.
   const avancer = runInNewContext(source + "\ndeplacerEnnemis");

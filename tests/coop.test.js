@@ -8,7 +8,7 @@ const jeu = {
 };
 runInNewContext(lireScripts("ennemis/bestiaire", "ennemis/opti", "ennemis/combat", "boss/boss", "coop/duo", "coop/partie"), jeu);
 
-test("Secours à 90 px inclus, 3 secondes entières et une seule fois par personne", () => {
+test("Secours à 90 px inclus, 2,5 secondes entières et une seule fois par personne", () => {
   // Croise les huit conditions d’interruption avec les deux côtés du seuil de temps.
   for (let masque = 0; masque < 256; masque++) {
     for (const delta of [9, 10, 11]) {
@@ -17,16 +17,16 @@ test("Secours à 90 px inclus, 3 secondes entières et une seule fois par person
         enDash: masque & 4, marcheX: masque & 8, marcheY: masque & 16,
       };
       const cible = { x: masque & 32 ? 91 : 90, y: 0, pv: 0, pvMax: 125, aTerre: true, releve: !!(masque & 64) };
-      const temps = jeu.avancerSecours(aide, cible, !(masque & 128), 2990, delta, 9000);
+      const temps = jeu.avancerSecours(aide, cible, !(masque & 128), 2490, delta, 9000);
       const succes = masque === 0 && delta >= 10;
-      assert.equal(temps, masque === 0 && delta === 9 ? 2999 : 0);
+      assert.equal(temps, masque === 0 && delta === 9 ? 2499 : 0);
       assert.equal(cible.pv, succes ? 38 : 0);
       assert.equal(cible.aTerre, !succes);
       assert.equal(cible.prochainDegat, succes ? 10200 : undefined);
       if (succes) {
         cible.pv = 0;
         cible.aTerre = true;
-        jeu.avancerSecours(aide, cible, true, 0, 3000, 20000);
+        jeu.avancerSecours(aide, cible, true, 0, 2500, 20000);
         assert.equal(cible.pv, 0);
       }
     }
@@ -139,4 +139,71 @@ test("Le passage du relais au direct ne rejoue pas les anciennes commandes", () 
   session.fin = true;
   salon.recevoirDuo(session, '{"type":"touches","numero":11}');
   assert.equal(recus.length, avant);
+});
+
+test("Les deux voix accordent un seul bonus, sans tirage en cas d’accord", () => {
+  // Croise les neuf paires de cartes, les deux ordres d’arrivée et les bords du tirage.
+  const voteDuo = {};
+  runInNewContext(lireScripts("coop/vote"), voteDuo);
+  for (let un = 0; un < 3; un++) {
+    for (let deux = 0; deux < 3; deux++) {
+      for (const premier of [0, 1]) {
+        for (const tirage of [0, .499999, .5, .999999]) {
+          let appels = 0;
+          function hasard() {
+            // Compte les tirages réellement effectués par l’hôte.
+            appels++;
+            return tirage;
+          }
+          const choix = [un, deux];
+          const vote = { cartes: ["Sprint", "Vitalité", "Puissance"], votes: [null, null], resultat: null, appliquer: Object };
+          for (const invalide of [-1, 3, 1.5, "1", null, NaN]) {
+            assert.equal(voteDuo.enregistrerVote(vote, premier, invalide, hasard), false);
+          }
+          assert.ok(voteDuo.enregistrerVote(vote, premier, choix[premier], hasard));
+          assert.equal(vote.resultat, null);
+          assert.equal(voteDuo.enregistrerVote(vote, premier, 2, hasard), false);
+          assert.ok(voteDuo.enregistrerVote(vote, 1 - premier, choix[1 - premier], hasard));
+          assert.equal(vote.resultat, tirage < .5 ? un : deux);
+          assert.equal(voteDuo.enregistrerVote(vote, 0, 1, hasard), false);
+          assert.equal(appels, un === deux ? 0 : 1);
+        }
+      }
+    }
+  }
+});
+
+test("J2 affiche son pas avant la réponse de J1 puis se recale et s’arrête à terre", () => {
+  // Le mouvement diagonal reste à 240 pixels par seconde, sans pouvoir modifier les PV ou la position reçue.
+  const position = { x: 0, y: 0, set(x, y) {
+    // Reproduit le déplacement du point suivi par Phaser.
+    this.x = x;
+    this.y = y;
+  } };
+  const deux = { x: 0, y: 0 };
+  const etat = { joueurs: [{ x: 300, y: 40 }, deux], age: 0, envoi: 500, vitesse: 240 };
+  const scene = { joueur: position, coop: { changement: 550 }, etatInvite: etat, reception: 550 };
+  jeu.anticiperPas(scene, 1, 1, 20, 570);
+  assert.ok(Math.abs(Math.hypot(position.x, position.y) - 4.8) < .001);
+  assert.equal(deux.x, 0);
+  for (let i = 0; i < 20; i++) jeu.anticiperPas(scene, 1, 1, 20, 800 + i * 20);
+  assert.equal(position.x, 0);
+  deux.aTerre = true;
+  jeu.anticiperPas(scene, 1, 1, 16, 1300);
+  assert.equal(position.x, 0);
+  deux.releve = true;
+  jeu.anticiperPas(scene, 1, 1, 16, 1316);
+  assert.equal(position.x, 300);
+});
+
+test("Le bonus Seconde vie est disponible une fois pour chaque membre du duo", () => {
+  // Un coup fatal sur J1 ne consomme pas la protection de J2.
+  const scene = { coop: true, competences: { "Seconde vie": 1 } };
+  for (const numero of [1, 2]) {
+    const membre = { numero, x: 0, y: 0, pv: 30, pvMax: 110 };
+    jeu.infligerDegatsJoueur(membre, 100, 0, 0, 0, scene);
+    assert.equal(membre.pv, 110);
+    jeu.infligerDegatsJoueur(membre, 100, 0, 0, 2000, scene);
+    assert.equal(membre.pv, 0);
+  }
 });

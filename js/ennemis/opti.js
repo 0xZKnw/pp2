@@ -158,6 +158,7 @@ function preparerCollisions(scene) {
 function horsChamp(ennemi, camera) {
   // Laisse une marge pour les grands dessins et continue d'animer les sauts.
   if (!camera || ennemi.espece?.vol || ennemi.ruee > 0) return false;
+  if (camera.scene?.vueInvite && dansVueInvite(camera.scene, ennemi)) return false;
   const vue = camera.worldView;
   return vue && (ennemi.x < vue.left - 128 || ennemi.x > vue.right + 128 ||
     ennemi.y < vue.top - 128 || ennemi.y > vue.bottom + 128);
@@ -243,9 +244,11 @@ function actualiserHorde(scene, delta, personnages) {
   const hauteur = camera.height / (2 * camera.zoom) + 180;
   scene.groupeHorde = ((scene.groupeHorde || 0) + 1) % 8;
   for (const ennemi of scene.ennemis) {
-    const dx = joueur.x - ennemi.x;
-    const dy = joueur.y - ennemi.y;
-    if (ennemi.estBoss || (Math.abs(dx) <= largeur && Math.abs(dy) <= hauteur) ||
+    const cible = scene.vueInvite ? cibleDuo(scene, ennemi) : joueur;
+    const dx = cible.x - ennemi.x;
+    const dy = cible.y - ennemi.y;
+    if (ennemi.estBoss || (Math.abs(joueur.x - ennemi.x) <= largeur && Math.abs(joueur.y - ennemi.y) <= hauteur) ||
+        (scene.vueInvite && dansVueInvite(scene, ennemi, 180)) ||
         ennemi.viseeRestante || ennemi.ballesRestantes || ennemi.ruee || ennemi.galerie || ennemi.tempsMelee ||
         ennemi.reculRestant > 0 || ennemi.givreRestant > 0 || ennemi.incendie || ennemi.arretRestant > 0) {
       if (ennemi.actifLeger && !ennemi.sprite) {

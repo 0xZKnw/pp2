@@ -363,6 +363,7 @@ function eclairerEnnemi(scene, sprite) {
     flash = { toile, image: scene.add.image(0, 0, cle).setVisible(false) };
     scene.flashs.push(flash);
   }
+  if (scene.coop?.hote) sprite.impactDuo = scene.tempsSurvie;
   flash.cible = sprite;
   flash.age = 0;
 }

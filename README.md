@@ -17,9 +17,11 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 
 Ouvrez chacun la même version de `index.html` et choisissez **Infini → Coop**. J1 clique sur **Créer un salon** et partage le code à six chiffres avec J2. J2 choisit **Rejoindre un salon**, saisit le code et valide. Gardez les deux fenêtres ouvertes et au premier plan. Si un joueur quitte la partie, le salon ferme.
 
-Chacun se déplace, esquive et attaque avec son propre personnage. J1 héberge le combat, choisit les améliorations communes et déclenche les capacités actives. Les deux joueurs partagent le niveau et les éliminations. Chacun peut mettre le jeu en pause avec Échap.
+Chaque caméra suit son propre personnage. Le repère de votre allié reste au bord de l’écran si vous vous éloignez. J1 héberge le combat, choisit les armes et déclenche les capacités actives. Les deux joueurs partagent le niveau et les éliminations et peuvent mettre le jeu en pause avec Échap.
 
-Pour relever votre allié, approchez-vous à 90 pixels ou moins et **maintenez F pendant 3 secondes**. Bouger, subir des dégâts ou relâcher F interrompt le secours. Chaque joueur peut être relevé une fois par partie, avec 30 % de ses PV et 1,2 seconde de protection. La partie se termine quand les deux joueurs sont à terre.
+À chaque montée de niveau, chacun vote une fois parmi les mêmes cartes. Les repères J1 et J2 indiquent vos choix. Si vous choisissez la même carte, le duo la gagne une fois. Sinon, le jeu tire au sort une de vos deux cartes à chances égales. Les deux écrans montrent le résultat avant la reprise. Le bonus est commun, y compris Vitalité. Seconde vie peut sauver chacun une fois.
+
+Pour relever votre allié, approchez-vous à 90 pixels ou moins et **maintenez F pendant 2,5 secondes**. Bouger, subir des dégâts ou relâcher F interrompt le secours. Chaque joueur peut être relevé une fois par partie, avec 30 % de ses PV et 1,2 seconde de protection. La partie se termine quand les deux joueurs sont à terre.
 
 En coop, les ennemis et les boss ont deux fois plus de PV et infligent 1,5 fois les dégâts du mode Normal.
 
@@ -550,7 +552,7 @@ node tests/parcours.js --complet
 
 La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les trois démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
 
-Les tests facultatifs suivants ouvrent deux fenêtres locales et contactent le relais en ligne. Ils vérifient la connexion par code, la réanimation, la pause et le bilan commun.
+Les tests facultatifs suivants ouvrent deux fenêtres locales et contactent le relais en ligne. Ils vérifient la connexion par code, les caméras séparées, le flash d’impact, les votes, la réanimation, la pause et le bilan commun.
 
 - `node tests/parcours.js --coop` vérifie le trafic WebRTC dans les deux sens, puis coupe la liaison directe pour tester la reprise par le relais.
 - `node tests/parcours.js --coop --relais` désactive WebRTC dans les deux fenêtres dès le départ.

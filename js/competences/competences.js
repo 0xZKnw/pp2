@@ -256,6 +256,7 @@ function decrireEffet(carte, quantite) {
 function preparerCompetences(scene) {
   // Prépare l’inventaire et les choix gagnés en montant de niveau.
   const niveaux = {};
+  const invite = scene.coop?.hote === false;
   scene.etatGacha = creerEtatGacha();
   scene.secondeVieUtilisee = false;
   scene.competences = niveaux;
@@ -297,7 +298,13 @@ function preparerCompetences(scene) {
       ligne.append(nom);
       if (carte.id) ligne.append(document.createElement("br"));
       let effet = carte.id ? detailsArme(scene, carte) : decrireEffet(carte, niveau);
-      if (carte.nom === "Seconde vie" && scene.secondeVieUtilisee) effet = "Déjà utilisée";
+      if (carte.nom === "Seconde vie") {
+        if (scene.secondeVieUtilisee) effet = "Déjà utilisée";
+        if (scene.membres) {
+          const restants = scene.membres.filter(membre => !membre.secondeVieUtilisee);
+          effet = restants.length ? "Disponible pour " + restants.map(membre => "J" + membre.numero).join(" et ") : "Déjà utilisée";
+        }
+      }
       ligne.append(effet);
       conteneur.append(ligne);
     }
@@ -351,7 +358,7 @@ function preparerCompetences(scene) {
   function ouvrirMenu() {
     // Garde la partie en pause quand on change de vue.
     if (menu.open) return;
-    scene.scene.pause();
+    if (!invite) scene.scene.pause();
     menu.showModal();
   }
 
@@ -393,13 +400,41 @@ function preparerCompetences(scene) {
     }
   };
 
+  if (invite) {
+    scene.ouvrirOffre = message => {
+      // Ne construit les cartes distantes qu’à partir du catalogue local.
+      const cartes = lireOffreDuo(message, niveaux);
+      if (!cartes || message.id <= scene.coop.dernierVote) return;
+      scene.coop.dernierVote = message.id;
+      if (pause.open) pause.close();
+      commencerVote(scene, cartes, message.id);
+      choixRestants = 1;
+      choix.replaceChildren();
+      afficher(false);
+    };
+    scene.fermerOffre = message => {
+      // L’hôte ferme les deux menus après avoir montré le résultat.
+      if (!scene.coop.vote || message.id !== scene.coop.vote.id) return;
+      terminerVote(scene);
+      choixRestants = 0;
+      choix.replaceChildren();
+      menu.close();
+    };
+  }
+
   function afficherChoix() {
     // Conserve les mêmes propositions tant que le joueur n’en a pas choisi une.
     if (choix.childElementCount > 0) return;
     selection = 0;
-    const armes = scene.armesPossedees.flatMap(arme => arme.compatibilites);
-    const cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
-    noterOffreGacha(scene.etatGacha, cartes);
+    let cartes;
+    if (invite) {
+      cartes = scene.coop.vote.cartes;
+    } else {
+      const armes = scene.armesPossedees.flatMap(arme => arme.compatibilites);
+      cartes = tirerCompetences(armes, niveaux, Math.random, scene.etatGacha);
+      noterOffreGacha(scene.etatGacha, cartes);
+      if (scene.coop) commencerVote(scene, cartes, ++scene.coop.dernierVote, apprendre);
+    }
     for (const competence of cartes) {
       const bouton = creerCarte(competence, scene);
       bouton.onfocus = () => {
@@ -412,7 +447,8 @@ function preparerCompetences(scene) {
           passerTirage();
           return;
         }
-        apprendre(competence);
+        if (scene.coop) voterDuo(scene, cartes.indexOf(competence));
+        else apprendre(competence);
       };
       choix.append(bouton);
     }
@@ -423,7 +459,7 @@ function preparerCompetences(scene) {
     // Passe d’une vue à l’autre sans reprendre la partie entre les deux.
     choix.hidden = voirInventaire;
     acquises.hidden = !voirInventaire;
-    basculer.hidden = choixRestants === 0;
+    basculer.hidden = choixRestants === 0 || invite || scene.coop?.vote?.votes[0] != null;
     fermer.hidden = choixRestants > 0;
     if (voirInventaire) {
       if (passerTirage) passerTirage();
@@ -433,7 +469,7 @@ function preparerCompetences(scene) {
     } else {
       basculer.textContent = "Inventaire (I)";
       afficherChoix();
-      titre.textContent = "Choisis une compétence";
+      titre.textContent = scene.coop ? "Vote pour une compétence" : "Choisis une compétence";
     }
     ouvrirMenu();
     if (voirInventaire) {
@@ -446,7 +482,7 @@ function preparerCompetences(scene) {
 
   menu.oncancel = (event) => {
     // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
-    if (annonceNiveauEnCours) {
+    if (annonceNiveauEnCours || (scene.coop?.vote && !choix.hidden)) {
       event.preventDefault();
       return;
     }
@@ -457,7 +493,7 @@ function preparerCompetences(scene) {
   };
   scene.input.keyboard.on("keydown", (event) => {
     // En jeu, I ouvre directement l’inventaire de cette partie.
-    if (event.key.toLowerCase() !== "i" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (invite || event.key.toLowerCase() !== "i" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     if (annonceNiveauEnCours || scene.estMort || !scene.scene.isActive() || document.querySelector("dialog[open]")) return;
     afficher(true);
   });
@@ -473,7 +509,7 @@ function preparerCompetences(scene) {
   };
   menu.onclose = () => {
     // La pause peut déjà être ouverte quand le navigateur signale la fermeture.
-    if (!document.querySelector("dialog[open]")) scene.scene.resume();
+    if (!invite && !document.querySelector("dialog[open]")) scene.scene.resume();
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
@@ -511,6 +547,7 @@ function preparerCompetences(scene) {
       acquises.querySelectorAll(".affectation button")[place]?.click();
       return;
     }
+    if (scene.coop?.vote && (invite || scene.coop.vote.votes[0] !== null)) return;
     if (event.key === "Escape" && choixRestants > 0) {
       event.preventDefault();
       afficher(false);
@@ -526,6 +563,8 @@ function preparerCompetences(scene) {
   };
   scene.events.once("shutdown", () => {
     // Annule l’annonce si la partie se termine pendant son affichage.
+    if (scene.coop?.vote) terminerVote(scene);
+    passerTirage?.();
     window.clearTimeout(minuterieAnnonce);
     annonceNiveauEnCours = false;
     annonceNiveau.classList.remove("sortie");

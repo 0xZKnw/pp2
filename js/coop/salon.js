@@ -5,6 +5,7 @@ const codeSalon = document.getElementById("code-salon");
 const codeHote = document.getElementById("code-hote");
 const etatSalon = document.getElementById("etat-salon");
 const retourSalon = document.getElementById("retour-salon");
+const versionDuo = JSON.stringify({ type: "version", version: 2 });
 let liaison = null;
 let erreurSalon = "";
 
@@ -154,6 +155,17 @@ function connecterSalon(menuScene, code, essai = 1) {
       codeHote.hidden = false;
       etatSalon.textContent = "Partage ce code. La partie démarre dès que ton coéquipier arrive.";
     } else if (evenement.data === "duo") {
+      // L’ancienne version ne sait ni afficher ces images ni répondre au vote.
+      session.attendVersion = true;
+      session.relais.send(versionDuo);
+      clearTimeout(session.delai);
+      session.delai = setTimeout(() => {
+        // Évite de laisser l’hôte en attente avec une version incompatible.
+        echec("Ouvrez tous les deux la même version du jeu.");
+      }, 10000);
+    } else if (session.attendVersion) {
+      if (evenement.data !== versionDuo) return echec("Ouvrez tous les deux la même version du jeu.");
+      session.attendVersion = false;
       lancer();
     } else {
       recevoirDuo(session, evenement.data);
