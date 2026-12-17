@@ -23,6 +23,19 @@ function veutRanger(scene) {
   return boss.etat !== "execution" || Boolean(boss.recompense);
 }
 
+function pointRegarde(boss) {
+  // Donne l’endroit où se passe l’action : le ciel, la terre qui bouge, ou le corps du boss.
+  if (boss.pointAction) return boss.pointAction;
+  if (!boss.sprite?.visible) {
+    if (boss.sphinx) return boss.sphinx.tete;
+    if (boss.soleil?.visible) return boss.soleil;
+    return boss;
+  }
+  // Anubis est posé sur ses pieds, les autres sur leur centre. Le Spinosaure n’a pas de point d’appui à corriger.
+  const { x, y, displayHeight, originY } = boss.sprite;
+  return { x, y: y - (displayHeight * (originY - 0.5) || 0) };
+}
+
 function avancerRepos(scene, delta) {
   // Range ou dégaine la lame, et tourne le joueur vers sa course ou vers le boss qu’il observe.
   const joueur = scene.joueur;
@@ -31,9 +44,10 @@ function avancerRepos(scene, delta) {
   scene.garde = Math.min(1, Math.max(0, (scene.garde || 0) + pas));
   if (!range) return;
   const boss = scene.boss;
+  const regard = pointRegarde(boss);
   let cible;
   if (joueur.marcheX || joueur.marcheY) cible = Math.atan2(joueur.marcheY, joueur.marcheX);
-  else if (boss.etat !== "poursuite" && !boss.recompense) cible = Math.atan2(boss.y - joueur.y, boss.x - joueur.x);
+  else if (boss.etat !== "poursuite" && !boss.recompense) cible = Math.atan2(regard.y - joueur.y, regard.x - joueur.x);
   if (cible !== undefined) scene.visee = Phaser.Math.Angle.RotateTo(scene.visee, cible, vitessePivot * delta);
   // Une fois la lame rangée, il court même sans la compétence Sprint.
   if (scene.garde === 1) joueur.court = true;

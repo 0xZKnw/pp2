@@ -267,7 +267,7 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 
 **Attaques en pause** — Le joueur cesse d’attaquer pendant l’entrée en scène, la transformation et la défaite de chaque boss, pendant les scènes d’Anubis et pendant toute la poursuite du Sphinx. Le coup déjà lancé se termine, puis il range sa lame dans son dos. Dans [epee.js](js/armes/epee.js), `etatsSansAttaque` donne la liste de ces moments. Les compétences actives restent utilisables quand le joueur garde le contrôle.
 
-[repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, il se tourne vers le boss.
+[repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
 
 **Boss par époque** — À chaque combat, `tirerBoss` effectue un nouveau tirage. Le même adversaire peut donc revenir aux vagues 5 et 10.
 
