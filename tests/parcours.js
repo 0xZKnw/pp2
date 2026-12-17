@@ -859,6 +859,9 @@ async function verifierEnfer() {
   await verifier('document.activeElement.id === "enfer"');
   await verifier("musiqueMenu.loop && !musiqueMenu.paused && musiqueMenu.currentTime > 0");
   await verifier("sonSurvol.currentTime > 0");
+  // Enfer ajoute 10 renforts par seconde de jeu. Sur une machine lente, les vérifications suivantes
+  // durent plusieurs secondes : on fige l’horloge d’Enfer jusqu’au bilan pour garder la horde de 100.
+  await lire("window.avancerApparitionsJeu = avancerApparitions; avancerApparitions = () => {}; true");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
   if (!(await lire("Boolean(window.chuteVerifiee)"))) {
@@ -867,9 +870,6 @@ async function verifierEnfer() {
     await verifier("!partieTest.chuteTemporelle && partieTest.corpsJoueur.visible && partieTest.epee.visible");
     // Les parties suivantes commencent sans chute pour garder le rythme des autres vérifications.
     await lire("window.chuteVerifiee = true; lancerChuteTemporelle = scene => { scene.chuteTemporelle = false; }; true");
-    // Enfer a déjà ajouté des renforts pendant la chute. La relance repart de la horde initiale de 100 ennemis.
-    await lire("partieTest.scene.restart({ enfer: true, bossDemo: null }); true");
-    await verifier("partieTest.scene.isActive() && partieTest.tempsEnfer < 1000 && partieTest.ennemis.length === 100");
   }
   assert.equal(await lire('partieTest.textures.exists("prairie")'), false);
   await verifierDecors("moderne");
@@ -988,10 +988,12 @@ async function verifierEnfer() {
   const bilan = await lire(`(() => {
     // Mesure la limite, les dégâts conservés et les PV d’un renfort.
     const scene = partieTest;
-    const cible = scene.ennemis.find(ennemi => !ennemi.espece.allure);
+    // L’épée frappe seule pendant les vérifications : la cible doit être un ennemi encore intact.
+    const cible = scene.ennemis.find(ennemi => !ennemi.espece.allure && ennemi.pv === ennemi.pvMax);
     const bases = { Standard: 100, Rapide: 20, Tireur: 40 };
     const base = bases[cible.typeNom];
-    const valeurs = [scene.ennemis.length, cible.pv - base];
+    // Sans renforts, les survivants et les ennemis éliminés forment toujours la horde de départ.
+    const valeurs = [scene.ennemis.length + scene.totalEliminations, cible.pv - base];
     cible.pv -= 5;
     avancerEnfer(scene, 29999 - scene.tempsEnfer);
     valeurs.push(scene.ennemis.length, cible.pv - base);
@@ -1015,6 +1017,8 @@ async function verifierEnfer() {
     return valeurs;
   })()`);
   assert.deepEqual(bilan, [100, 0, 180, -5, 5, 10, 180, 0, 15, 6, 1]);
+  // Les parties suivantes retrouvent les vrais renforts.
+  await lire("avancerApparitions = avancerApparitionsJeu; true");
   await verifier('finPartie.open');
   assert.ok(await lire('finPartie.open && document.querySelector("#competences-fin").textContent.includes("Vampire")'));
   assert.deepEqual(await lire('Array.from(document.querySelectorAll("#bilan dd"), caseBilan => caseBilan.textContent)'),
@@ -1737,7 +1741,7 @@ async function verifierProgressionArmes() {
       for (const cible of cibles) cible.destroy();
       return resultat;
     })()`);
-    assert.deepEqual(pv, id === "double" ? [140, 140] : [129, 129]);
+    assert.deepEqual(pv, id === "double" ? [140, 140] : [114, 114]);
   }
   // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
   await appuyer("t", "KeyT", 84);

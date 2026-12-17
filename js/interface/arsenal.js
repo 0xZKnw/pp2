@@ -29,10 +29,11 @@ function iconeArsenal(arme, classe) {
   cadre.append(canvas);
   const image = new Image();
   image.onload = () => {
-    // Les lames doubles sont assemblées sur une toile deux fois plus large.
-    canvas.width = arme.double ? 100 : image.width;
+    // Les lames doubles sont assemblées sur une toile deux fois plus large, sauf l’épée laser déjà complète.
+    const assemblee = arme.double && arme.modele !== arme.id;
+    canvas.width = assemblee ? 100 : image.width;
     canvas.height = image.height;
-    if (arme.double) {
+    if (assemblee) {
       dessinerTextureArme(canvas, arme, image);
     } else {
       const g = canvas.getContext("2d");
