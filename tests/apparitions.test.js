@@ -244,22 +244,22 @@ test("Chaque élite résiste à au moins six coups de départ et progresse avec 
   }
 });
 
-test("Les vagues 1 à 30 peuvent enchaîner les mondes 1, 3 puis 1", () => {
+test("Les vagues 1 à 15 peuvent enchaîner les mondes 1, 3 puis 1", () => {
   // Force trois tirages et vérifie aussi les mini-boss et les retours du terminal.
   const mondes = [];
   const attendus = ["moderne", "moyen-age", "moderne"];
-  for (let numero = 1; numero <= 30; numero++) {
-    const tranche = Math.floor((numero - 1) / 10);
+  for (let numero = 1; numero <= 15; numero++) {
+    const tranche = Math.floor((numero - 1) / 5);
     const vague = creerVague(numero, () => tranche === 1 ? 0.25 : 0, mondes);
     assert.equal(vague.epoque, attendus[tranche]);
     assert.ok(vague.restants.every(type => type.epoque === vague.epoque));
     assert.equal(mondes.length, tranche + 1);
   }
-  assert.equal(creerVague(15, () => 0.99, mondes).epoque, "moyen-age");
+  assert.equal(creerVague(10, () => 0.99, mondes).epoque, "moyen-age");
   assert.equal(creerVague(1, () => 0.99, []).epoque, "jurassique");
 });
 
-test("Chaque monde de départ donne accès aux cinq autres à la vague 11", () => {
+test("Chaque monde de départ donne accès aux cinq autres à la vague 6", () => {
   // Parcourt les six départs et les cinq intervalles du second tirage.
   const departs = new Set();
   for (let i = 0; i < 6; i++) {
@@ -267,7 +267,7 @@ test("Chaque monde de départ donne accès aux cinq autres à la vague 11", () =
     for (let j = 0; j < 5; j++) {
       const mondes = [];
       const debut = creerVague(1, () => (i + 0.5) / 6, mondes);
-      const suite = creerVague(11, () => (j + 0.5) / 5, mondes);
+      const suite = creerVague(6, () => (j + 0.5) / 5, mondes);
       assert.notEqual(debut.epoque, suite.epoque);
       departs.add(debut.epoque);
       suivants.add(suite.epoque);

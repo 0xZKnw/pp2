@@ -580,6 +580,8 @@ function terminerBoss(scene, boss) {
   if (boss.active) boss.destroy();
 }
 
+const HAUTEUR_COEUR = 175;
+
 function creerCoeurVictoire(scene) {
   // Dessine un cœur en pixels avec un reflet blanc et un bord sombre.
   const pixels = [
@@ -610,7 +612,7 @@ function creerRecompenseBoss(scene, boss) {
   const x = boss.x;
   const y = boss.y;
   const coeur = creerCoeurVictoire(scene);
-  coeur.setPosition(scene.joueur.x, scene.joueur.y - 155);
+  coeur.setPosition(scene.joueur.x, scene.joueur.y - HAUTEUR_COEUR);
   const orbes = [];
   const valeur = scene.vague.boss ? 1 : 0.5;
   for (let i = 0; i < 48; i++) {
@@ -636,13 +638,17 @@ function animerRecompenseBoss(scene, boss, delta) {
   const joueur = scene.joueur;
   const avant = bonus.temps;
   bonus.temps += delta;
-  const dureeChute = 950;
+  const dureeChute = 1400;
   const chute = Math.min(1, bonus.temps / dureeChute);
   const rebond = Math.min(1, Math.max(0, (bonus.temps - dureeChute) / 450));
-  bonus.coeur.setPosition(joueur.x, joueur.y - 155 + 95 * chute ** 2 - 22 * Math.sin(Math.PI * rebond));
+  const hauteur = HAUTEUR_COEUR - (HAUTEUR_COEUR - 60) * chute ** 2;
+  bonus.coeur.setPosition(joueur.x, joueur.y - hauteur - 22 * Math.sin(Math.PI * rebond));
   bonus.coeur.setAlpha(1 - rebond);
   if (avant < dureeChute && bonus.temps >= dureeChute) {
     joueur.pv = joueur.pvMax;
+    noteBoss(scene, 523, 0.36, 0.19, 0, "sine");
+    noteBoss(scene, 659, 0.42, 0.17, 0.09, "sine");
+    noteBoss(scene, 1047, 0.65, 0.14, 0.18, "sine");
     dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
   }
 

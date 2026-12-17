@@ -87,6 +87,9 @@ for (const nom of ["rafale", "balle", "roquette", "explosion", "impact", "acier"
   sonsCombat[nom] = document.getElementById("combat-" + nom);
 }
 
+const sonsAttaques = document.querySelectorAll("audio[data-attaque]");
+for (const son of sonsAttaques) sonsCombat[son.id] = son;
+
 function preparerSonSynchronise(scene, son) {
   // Garde le son synchronisé avec son animation pendant les pauses de la scène.
   let reprendre = false;

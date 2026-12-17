@@ -143,6 +143,7 @@ function create(options) {
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
   preparerSonSynchronise(this, sonParadoxe);
+  for (const son of sonsAttaques) preparerSonSynchronise(this, son);
   preparerSonSynchronise(this, sonsCombat.spinoCri);
   preparerSonSynchronise(this, sonsCombat.spinoMue);
   preparerSonSynchronise(this, sonsCombat.spinoRage);
