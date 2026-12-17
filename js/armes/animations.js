@@ -267,10 +267,7 @@ function animerRecul(scene, objet, cible) {
   const { arme, image, age, direction } = objet;
   const rapide = arme === mitraillette;
   const lourd = !!arme.zone;
-  if (lourd && objet.attente < 250 && cible !== undefined) {
-    chargerRpg(scene, objet, cible);
-    return;
-  }
+  if (lourd && objet.attente < 250 && cible !== undefined) return chargerRpg(scene, objet, cible);
   const duree = rapide ? 170 : lourd ? 420 : 230;
   image.setVisible(age < duree);
   if (!image.visible) return;

@@ -97,9 +97,7 @@ reinitialiser.onclick = () => {
   // Restaure les volumes, l’affichage des dégâts et le mode fenêtré.
   reinitialiserVolumes();
   reglerDegats(true);
-  if (document.fullscreenElement) {
-    basculerPleinEcran();
-  }
+  if (document.fullscreenElement) basculerPleinEcran();
 };
 
 // Réinitialiser et Retour partagent la dernière ligne.
@@ -249,15 +247,8 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   // Le premier écran visible traite la touche. Les retours empêchent Échap de fermer plusieurs écrans.
   if (menu.inert || partie.inert) return;
-  if (!histoire.hidden) {
-    naviguerHistoire(event);
-    return;
-  }
-  if (!arsenal.hidden) {
-    // Les flèches parcourent les armes et Échap referme l’Arsenal sans déplacer l’accueil.
-    naviguerArsenal(event);
-    return;
-  }
+  if (!histoire.hidden) return naviguerHistoire(event);
+  if (!arsenal.hidden) return naviguerArsenal(event);
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.
     if (event.key === "Escape" && !event.repeat) {

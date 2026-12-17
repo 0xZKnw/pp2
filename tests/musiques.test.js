@@ -1,0 +1,87 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
+const { join } = require("node:path");
+const { runInNewContext } = require("node:vm");
+const { lireScripts } = require("./sources.js");
+
+function creerMusiques() {
+  // Remplace les balises audio par des objets qui retiennent leur lecture.
+  const document = { getElementById: () => ({ paused: true, volume: 0, departs: 0, pause() { this.paused = true; } }) };
+  const jouerSon = (son, reprendre) => {
+    // Compte les départs depuis le début, pas les reprises.
+    son.paused = false;
+    if (!reprendre) son.departs++;
+  };
+  return runInNewContext(lireScripts("musiques") + `
+    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2 })`,
+  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_AUBE: { zenith: 3000 }, ANUBIS_FAUX: { coupe: 6350 } });
+}
+
+function creerPartie(sol, boss = null) {
+  // Réunit ce que la musique regarde dans une partie.
+  return { estMort: false, boss, prairie: { texture: { key: "sol-" + sol } } };
+}
+
+test("le désert a sa musique et les autres époques restent silencieuses", () => {
+  const jeu = creerMusiques();
+  assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite")), jeu.musiqueDesert);
+  assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { stanley: true })), jeu.musiqueDesert);
+  for (const sol of ["moderne", "industrie", "moyen-age", "prehistoire", "jurassique"]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie(sol)), null);
+  }
+});
+
+test("la musique d’Anubis suit les étapes de son combat", () => {
+  const jeu = creerMusiques();
+  const { musiqueAnubis1: un, musiqueAnubis2: deux } = jeu;
+  for (const [etat, etatTemps, attendue] of [
+    ["arrivee", 2999, null], ["arrivee", 3000, un], ["combat", 0, un],
+    ["fausseMort", 6349, null], ["fausseMort", 6350, deux], ["venueSphinx", 0, deux], ["poursuite", 0, deux],
+    ["effondrement", 0, deux], ["saisie", 0, deux], ["exil", 0, deux], ["jugement", 0, deux], ["expulsion", 0, deux],
+    ["execution", 0, null],
+  ]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { anubis: true, etat, etatTemps })), attendue, etat);
+  }
+});
+
+test("une musique s’éteint en fondu, reprend après une coupure et se tait à la mort", () => {
+  const jeu = creerMusiques();
+  const { son } = jeu.musiqueDesert;
+  const partie = creerPartie("antiquite");
+  jeu.avancerMusiquesPartie(partie, 16);
+  assert.deepEqual([son.paused, son.volume, son.departs], [false, 0.25, 1]);
+  // L’onglet masqué suspend le son : il reprend sans repartir du début.
+  son.pause();
+  jeu.avancerMusiquesPartie(partie, 16);
+  assert.deepEqual([son.paused, son.departs], [false, 1]);
+  partie.estMort = true;
+  jeu.avancerMusiquesPartie(partie, 500);
+  assert.deepEqual([son.paused, son.volume], [false, 0.125]);
+  jeu.avancerMusiquesPartie(partie, 500);
+  assert.deepEqual([son.paused, son.volume], [true, 0]);
+});
+
+test("quitter la partie coupe la musique et retire ses écouteurs", () => {
+  const jeu = creerMusiques();
+  const actions = {};
+  const evenements = {
+    on(nom, action) { actions[nom] = action; }, once(nom, action) { actions[nom] = action; }, off(nom) { delete actions[nom]; },
+  };
+  const partie = { ...creerPartie("antiquite"), events: evenements, game: { events: evenements } };
+  jeu.preparerMusiquesPartie(partie);
+  actions.update(0, 16);
+  // Un choix d’arme met la partie en pause sans couper la musique.
+  actions.pause();
+  assert.equal(jeu.musiqueDesert.son.paused, false);
+  actions.shutdown();
+  assert.equal(jeu.musiqueDesert.son.paused, true);
+  assert.equal(jeu.musiqueDesert.presence, 0);
+  assert.deepEqual([actions.update, actions.pause, actions.hidden], [undefined, undefined, undefined]);
+});
+
+test("les trois musiques du jeu sont bien fournies", () => {
+  for (const nom of ["musique-desert", "musique-anubis-1", "musique-anubis-2"]) {
+    assert.ok(existsSync(join(__dirname, "..", "assets", "audio", nom + ".m4a")), nom);
+  }
+});

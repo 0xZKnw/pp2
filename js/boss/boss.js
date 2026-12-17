@@ -31,6 +31,26 @@ function vieBoss(scene, pvDemo) {
   return Math.round(base * pourcentage / 100);
 }
 
+function initialiserBoss(scene, boss, nom, pv) {
+  // Suspend les apparitions et prépare le corps invisible qui sert aux collisions.
+  scene.prochainSpawnEnnemi = Infinity;
+  scene.boss = boss;
+  boss.nom = nom;
+  boss.estBoss = true;
+  boss.solide = true;
+  boss.etat = "arrivee";
+  boss.phase2 = false;
+  boss.attaque = null;
+
+  // La barre suit les dégâts avec un léger retard, mais démarre à pleine vie.
+  boss.pvMax = pv;
+  boss.pv = pv;
+  boss.pvAffiche = pv;
+  boss.frappeTemps = 0;
+  boss.prochainSonImpact = 0;
+  boss.prochaineSecousse = 0;
+}
+
 function degatsBoss(scene, base) {
   // Augmente les dégâts par paliers de dix vagues.
   if (!scene.vague) return base;
@@ -116,14 +136,7 @@ function afficherBanniereVictoire(scene) {
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.14).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  let message = "COLOSSE VAINCU !";
-  if (scene.boss?.chevalier) message = "CHEVALIER VAINCU !";
-  if (scene.boss?.spinosaure) message = "SPINOSAURE VAINCU !";
-  if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
-  if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
-  if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
-  if (scene.boss?.anubis) message = "ANUBIS VAINCU !";
-  const titre = scene.add.text(0, 0, message, {
+  const titre = scene.add.text(0, 0, scene.boss.messageVictoire, {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -133,6 +146,12 @@ function afficherBanniereVictoire(scene) {
   bandeau.setAlpha(0).setScale(0.8);
   scene.tweens.add({ targets: bandeau, alpha: 1, scale: 1, duration: 240, ease: "Back.easeOut" });
   dissiperEffet(scene, bandeau, 420, { delay: 1700 });
+}
+
+function actualiserVieBoss(boss, delta, perteParSeconde) {
+  // La partie orange de la barre descend progressivement jusqu’aux PV restants.
+  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - perteParSeconde * delta / 1000);
+  dessinerBarreBoss(boss);
 }
 
 function dessinerBarreBoss(boss) {
@@ -234,14 +253,7 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  let titre = "Colosse de cuivre";
-  if (boss.spinosaure) titre = "Spinosaure des marais";
-  if (boss.mammouthAlpha) titre = "Mammouth alpha";
-  if (boss.foreuse) titre = "Foreuse titan";
-  if (boss.chevalier) titre = "Chevalier écarlate";
-  if (boss.stanley) titre = "Colonnel Stanley";
-  if (boss.anubis) titre = "Anubis";
-  const nom = scene.add.text(0, -16, titre.toUpperCase(), {
+  const nom = scene.add.text(0, -16, boss.nom.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -304,6 +316,9 @@ function encaisserCoupBoss(scene, boss, degats) {
     } else if (boss.stanley) {
       scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
       gemirStanley(scene, boss);
+    } else if (boss.mammouthAlpha) {
+      scene.sonCombat?.("impact", 0.75);
+      noteBoss(scene, 125 + Math.random() * 15, 0.14, degats >= 24 ? 0.22 : 0.15, 0, "sine", 52);
     } else {
       noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
       noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
@@ -687,6 +702,14 @@ function animerRecompenseBoss(scene, boss, delta) {
   scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
 
+function actualiserImpactBoss(boss, delta) {
+  // Le Colosse et la Foreuse perdent leur teinte à la fin de l’éclair.
+  boss.impactTemps = Math.max(0, boss.impactTemps - delta);
+  if (boss.frappeTemps <= 0) return;
+  boss.frappeTemps -= delta;
+  if (boss.frappeTemps <= 0 && boss.sprite?.active) boss.sprite.clearTint();
+}
+
 function mettreAJourBoss(scene, delta, temps) {
   // Fait avancer l’arrivée, le combat ou la défaite du boss à chaque image.
   const boss = scene.boss;
@@ -700,58 +723,5 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
-  if (boss.spinosaure) return avancerSpinosaure(scene, boss, delta, temps);
-  if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
-  if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
-  if (boss.stanley) return avancerStanley(scene, boss, delta, temps);
-  if (boss.anubis) return avancerAnubis(scene, boss, delta, temps);
-  if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
-  if (boss.etat === "arrivee") {
-    mettreAJourEntreeBoss(scene, boss, delta);
-    return false;
-  }
-  if (boss.etat === "demarrage") {
-    mettreAJourDemarrageBoss(scene, boss, delta);
-    return false;
-  }
-  if (boss.etat === "enrage") {
-    mettreAJourEnrageBoss(scene, boss, delta);
-    dessinerOmbreBoss(boss, 0.3, 200, 52);
-    appliquerPositionBoss(boss);
-    return false;
-  }
-  if (boss.etat === "vaincu") {
-    mettreAJourDefaiteBoss(scene, boss, delta);
-    return false;
-  }
-
-  // Réduit la traînée de la barre de vie et efface l’éclair du dernier impact reçu.
-  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 180 * delta / 1000);
-  dessinerBarreBoss(boss);
-  if (boss.frappeTemps > 0) {
-    boss.frappeTemps -= delta;
-    if (boss.frappeTemps <= 0 && boss.sprite?.active) boss.sprite.clearTint();
-  }
-  boss.impactTemps = Math.max(0, boss.impactTemps - delta);
-
-  boss.hauteurSaut = 0;
-  boss.jitterX = 0;
-  boss.jitterY = 0;
-  let degats = false;
-  if (boss.etat === "repos") {
-    boss.echelleX = BOSS_ECHELLE;
-    boss.echelleY = BOSS_ECHELLE;
-    degats = mettreAJourReposBoss(scene, boss, delta);
-    if (boss.attaque) dessinerAttaqueBoss(boss);
-  } else if (boss.etat === "attaque") {
-    degats = mettreAJourAttaqueBoss(scene, boss, delta, temps);
-  }
-  if (boss.phase2 && (boss.etat === "repos" || boss.etat === "attaque")) {
-    emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE, false);
-  }
-  if (!boss.attaque || boss.attaque.type !== "punch") boss.brasExtension = 0;
-  const ombre = boss.hauteurSaut > 0 ? Math.max(0.55, 1 - boss.hauteurSaut / 360) : 1;
-  dessinerOmbreBoss(boss, 0.3 * ombre, 200 * ombre, 52 * ombre);
-  appliquerPositionBoss(boss);
-  return degats;
+  return boss.avancer(scene, boss, delta, temps);
 }

@@ -142,6 +142,7 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
+  preparerMusiquesPartie(this);
   preparerSonSynchronise(this, sonParadoxe);
   for (const son of sonsAttaques) preparerSonSynchronise(this, son);
   preparerSonSynchronise(this, sonsCombat.spinoCri);
@@ -249,9 +250,7 @@ function preparerEnnemis(scene, enfer) {
     scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.bossDemo) {
-      demarrerBoss(scene);
-    }
+    if (scene.bossDemo) demarrerBoss(scene);
   }
 }
 
@@ -281,10 +280,7 @@ function terminerImage(temps, delta) {
   animerDegats(this, delta);
   // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
   if (this.estMort || this.chuteTemporelle) return;
-  if (this.revelerLot && !document.querySelector("dialog[open]")) {
-    ouvrirRecompenseArme(this);
-    return;
-  }
+  if (this.revelerLot && !document.querySelector("dialog[open]")) return ouvrirRecompenseArme(this);
 
   ramasserCristaux(this, delta);
   animerMarche(this.joueur);
@@ -374,10 +370,7 @@ function update(temps, delta) {
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
   if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
-    if (joueur.pv <= 0) {
-      declencherMort(this);
-      return;
-    }
+    if (joueur.pv <= 0) return declencherMort(this);
   }
 
   positionnerPrairie(this);

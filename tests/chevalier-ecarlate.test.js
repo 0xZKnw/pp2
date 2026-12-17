@@ -11,7 +11,7 @@ const jeu = runInNewContext(source + `
   viderCombat = Object;
   ({
     dureeCoupChevalier, choisirCoupChevalier, joueurDansCouloir, joueurDansEntaille, angleTitan, choisirAbri,
-    preparerCoupChevalier, declencherGrandeAttaque, CHEVALIER_DUREES, ESTOCADE_DEMI_LARGEUR, CHUTE_RAYON,
+    preparerCoupChevalier, declencherGrandeAttaque, COUPS_CHEVALIER, ESTOCADE_DEMI_LARGEUR, CHUTE_RAYON,
     TAILLADE_PORTEE, TAILLADE_DEMI_ANGLE, TITAN_ALLER, TITAN_ARRET, ARENE_RAYON, ABRI_RAYON, JUGEMENT_PLUIE,
   })`);
 const VITESSE_JOUEUR = 240 / 1000;
@@ -32,13 +32,13 @@ test("l’estocade et la chute laissent le temps de sortir de la zone en marchan
   const resteEstocade = jeu.dureeCoupChevalier(boss) * 0.55;
   assert.ok(resteEstocade * VITESSE_JOUEUR > jeu.ESTOCADE_DEMI_LARGEUR);
   boss.attaque.type = "chute";
-  const resteChute = jeu.dureeCoupChevalier(boss) * 0.4 + jeu.CHEVALIER_DUREES.chute.actif;
+  const resteChute = jeu.dureeCoupChevalier(boss) * 0.4 + jeu.COUPS_CHEVALIER.chute.actif;
   assert.ok(resteChute * VITESSE_JOUEUR > jeu.CHUTE_RAYON);
 });
 
 test("la phase 2 accélère les coups ordinaires sans changer les grandes attaques", () => {
   // Mesure la même annonce avant et après la rage.
-  for (const type of Object.keys(jeu.CHEVALIER_DUREES)) {
+  for (const type of Object.keys(jeu.COUPS_CHEVALIER)) {
     const attaque = { type, phase: "annonce", reste: 0, enchaine: false };
     const normale = jeu.dureeCoupChevalier({ phase2: false, attaque });
     const rapide = jeu.dureeCoupChevalier({ phase2: true, attaque });
@@ -113,7 +113,7 @@ test("la lame titanesque tourne, s’arrête, puis revient dans l’autre sens",
 test("le cercle sûr du jugement reste dans l’arène, hors du boss et à portée de marche", () => {
   // Essaie des positions du joueur du contact du boss jusqu’au bord de l’arène.
   const boss = { x: 0, y: 0 };
-  const delai = jeu.CHEVALIER_DUREES.jugement.actif - jeu.JUGEMENT_PLUIE;
+  const delai = jeu.COUPS_CHEVALIER.jugement.actif - jeu.JUGEMENT_PLUIE;
   for (let distance = 85; distance <= jeu.ARENE_RAYON; distance += 5) {
     const joueur = { x: distance, y: 0 };
     const abri = jeu.choisirAbri(joueur, boss);

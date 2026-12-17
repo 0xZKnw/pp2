@@ -47,38 +47,28 @@ const FOREUSE_FIN = 3900;
 
 function demarrerForeuse(scene) {
   // Crée la machine sous terre. Les survivants de la vague précédente restent en jeu.
-  scene.prochainSpawnEnnemi = Infinity;
   const joueur = scene.joueur;
   const x = joueur.x + Math.min(230, Math.max(140, scene.scale.width * 0.25));
   const boss = scene.add.rectangle(x, joueur.y, FOREUSE_LARGEUR, FOREUSE_HAUTEUR).setVisible(false);
-  boss.estBoss = true;
+  initialiserBoss(scene, boss, "Foreuse titan", vieBoss(scene, BOSS_PV_MAX));
+  boss.messageVictoire = "FOREUSE VAINCUE !";
+  boss.avancer = avancerForeuse;
   boss.foreuse = true;
-  boss.solide = true;
   boss.sousTerre = true;
-  boss.pvMax = vieBoss(scene, BOSS_PV_MAX);
-  boss.pv = boss.pvMax;
-  boss.pvAffiche = boss.pvMax;
-  boss.etat = "arrivee";
   boss.etape = "approche";
   boss.tempsEtape = 0;
-  boss.phase2 = false;
   boss.dernieresAttaques = [];
   boss.reposTemps = 0;
-  boss.attaque = null;
   boss.cap = Math.PI; // Vers la gauche, où se trouve le joueur.
   boss.imageMeche = 0;
   boss.distanceTerre = 0;
-  boss.frappeTemps = 0;
   boss.impactTemps = 0;
-  boss.prochainSonImpact = 0;
-  boss.prochaineSecousse = 0;
   boss.prochaineFumee = 0;
   boss.prochainTremblement = 0;
   boss.sprite = scene.add.image(x, boss.y, "foreuse", 72).setScale(FOREUSE_ECHELLE).setDepth(1.5).setVisible(false);
   boss.ombre = scene.add.graphics().setDepth(0.5);
   boss.dessin = scene.add.graphics().setDepth(1);
   boss.bras = scene.add.graphics().setDepth(2.5);
-  scene.boss = boss;
   creerHudBoss(scene, boss);
   scene.sonCombat("foreuseApproche");
 }
@@ -909,13 +899,8 @@ function avancerForeuse(scene, boss, delta, temps) {
     avancerDefaiteForeuse(scene, boss, delta);
     return false;
   }
-  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 180 * delta / 1000);
-  dessinerBarreBoss(boss);
-  boss.impactTemps = Math.max(0, boss.impactTemps - delta);
-  if (boss.frappeTemps > 0) {
-    boss.frappeTemps -= delta;
-    if (boss.frappeTemps <= 0) boss.sprite.clearTint();
-  }
+  actualiserVieBoss(boss, delta, 180);
+  actualiserImpactBoss(boss, delta);
   fumerForeuse(scene, boss, delta);
   if (boss.etat === "enrage") {
     avancerSurchauffeForeuse(scene, boss, delta);

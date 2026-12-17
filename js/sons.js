@@ -18,75 +18,13 @@ for (const nom of [
   sonsChevalier[nom] = [son, son.cloneNode()];
 }
 
-const sonsCombat = {
-  spinoCri: document.getElementById("spinosaure-cri"),
-  spinoMue: document.getElementById("spinosaure-mue"),
-  spinoRage: document.getElementById("spinosaure-rage"),
-  foreuseApproche: document.getElementById("foreuse-approche"),
-  foreuseJaillit: document.getElementById("foreuse-jaillit"),
-  foreuseCorne: document.getElementById("foreuse-corne"),
-  foreuseChoc: document.getElementById("foreuse-choc"),
-  foreuseRegime: document.getElementById("foreuse-regime"),
-  foreuseRuee: document.getElementById("foreuse-ruee"),
-  foreusePlonge: document.getElementById("foreuse-plonge"),
-  foreuseTir: document.getElementById("foreuse-tir"),
-  foreusePanne: document.getElementById("foreuse-panne"),
-  foreusePlantee: document.getElementById("foreuse-plantee"),
-  stanleyReception: document.getElementById("stanley-reception"),
-  stanleyMuscle: document.getElementById("stanley-muscle"),
-  stanleyBisou: document.getElementById("stanley-bisou"),
-  stanleyReflet: document.getElementById("stanley-reflet"),
-  stanleyFanfare: document.getElementById("stanley-fanfare"),
-  stanleyTir: document.getElementById("stanley-tir"),
-  stanleyVerrou: document.getElementById("stanley-verrou"),
-  stanleyRoquette: document.getElementById("stanley-roquette"),
-  stanleyPlaque: document.getElementById("stanley-plaque"),
-  stanleyScelle: document.getElementById("stanley-scelle"),
-  stanleyRicochet: document.getElementById("stanley-ricochet"),
-  stanleyArmure: document.getElementById("stanley-armure"),
-  stanleyRupture: document.getElementById("stanley-rupture"),
-  stanleyParachute: document.getElementById("stanley-parachute"),
-  stanleyVoix1: document.getElementById("stanley-voix-1"),
-  stanleyVoix2: document.getElementById("stanley-voix-2"),
-  stanleyVoix3: document.getElementById("stanley-voix-3"),
-  stanleyVoix4: document.getElementById("stanley-voix-4"),
-  stanleyOrdre: document.getElementById("stanley-ordre"),
-  stanleyOrdre2: document.getElementById("stanley-ordre-2"),
-  stanleyEffort: document.getElementById("stanley-effort"),
-  stanleyEffort2: document.getElementById("stanley-effort-2"),
-  stanleyTendre: document.getElementById("stanley-tendre"),
-  stanleyRire: document.getElementById("stanley-rire"),
-  stanleyCri: document.getElementById("stanley-cri"),
-  stanleyAie: document.getElementById("stanley-aie"),
-  stanleyMort: document.getElementById("stanley-mort"),
-  anubisAube: document.getElementById("anubis-aube"),
-  anubisPose: document.getElementById("anubis-pose"),
-  anubisGrogne: document.getElementById("anubis-grogne"),
-  anubisCri: document.getElementById("anubis-cri"),
-  anubisSoupir: document.getElementById("anubis-soupir"),
-  anubisBaton: document.getElementById("anubis-baton"),
-  anubisImpact: document.getElementById("anubis-impact"),
-  anubisSable: document.getElementById("anubis-sable"),
-  anubisCharge: document.getElementById("anubis-charge"),
-  anubisRayon: document.getElementById("anubis-rayon"),
-  anubisChute: document.getElementById("anubis-chute"),
-  anubisFend: document.getElementById("anubis-fend"),
-  anubisBond: document.getElementById("anubis-bond"),
-  anubisPas: document.getElementById("anubis-pas"),
-  anubisRompt: document.getElementById("anubis-rompt"),
-  anubisAnkh: document.getElementById("anubis-ankh"),
-  anubisSaisie: document.getElementById("anubis-saisie"),
-  anubisTraine: document.getElementById("anubis-traine"),
-  anubisBrise: document.getElementById("anubis-brise"),
-  anubisBouclier: document.getElementById("anubis-bouclier"),
-  anubisTranche: document.getElementById("anubis-tranche"),
-  anubisDecapite: document.getElementById("anubis-decapite"),
-  anubisMort: document.getElementById("anubis-mort"),
-};
-for (const nom of ["rafale", "balle", "roquette", "explosion", "impact", "acier", "lame", "boss"]) {
-  sonsCombat[nom] = document.getElementById("combat-" + nom);
+// Dans index.html, data-combat donne le nom utilisé par le jeu, par exemple « stanleyTir ».
+const sonsCombat = {};
+for (const son of document.querySelectorAll("audio[data-combat]")) {
+  sonsCombat[son.dataset.combat] = son;
 }
 
+// Les attaques utilisent directement leur identifiant et suivent les pauses de leur animation.
 const sonsAttaques = document.querySelectorAll("audio[data-attaque]");
 for (const son of sonsAttaques) sonsCombat[son.id] = son;
 
@@ -176,6 +114,12 @@ function preparerSonsChevalier(scene) {
 const volumeMusique = document.getElementById("volume-musique");
 const volumeSons = document.getElementById("volume-sons");
 
+// Le curseur règle aussi les copies qui permettent au Chevalier de jouer deux coups rapprochés.
+const bruitages = [
+  sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe,
+  ...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat(),
+];
+
 function reglerVolume(curseur) {
   // Affiche le pourcentage et le convertit en volume audio compris entre 0 et 1.
   const volume = curseur.valueAsNumber / 100;
@@ -183,8 +127,9 @@ function reglerVolume(curseur) {
   curseur.style.setProperty("--niveau", curseur.value + "%");
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
+    reglerVolumePartie();
   } else {
-    for (const son of [sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe, ...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat()]) {
+    for (const son of bruitages) {
       son.volume = volume;
     }
     // Conserve le survol un peu plus discret que le clic.
