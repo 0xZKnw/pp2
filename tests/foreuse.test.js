@@ -265,20 +265,18 @@ test("un joueur pris sous la machine glisse vers le bord le plus proche", () => 
 });
 
 test("chaque étape possède ses images et chaque bruitage son fichier WAV", () => {
-  // Lit les dimensions dans les PNG et relie sons.js à index.html.
+  // Lit les dimensions dans les PNG et vérifie les sons déclarés dans index.html.
   for (const [image, largeur, hauteur] of [["foreuse", 1408, 2112], ["foreuse-surchauffe", 1408, 2112],
     ["foret", 384, 48], ["foret-surchauffe", 384, 48], ["meche-foreuse-surchauffe", 768, 96]]) {
     const png = readFileSync("assets/images/" + image + ".png");
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [largeur, hauteur]);
   }
   const page = readFileSync("index.html", "utf8");
-  const sons = lireScripts("sons");
   const demandes = new Set(lireScripts("boss/foreuse").match(/foreuse(?=[A-Z])\w+(?=")/g));
   assert.equal(demandes.size, 10);
   for (const nom of demandes) {
     const id = "foreuse-" + nom.slice(7).toLowerCase();
-    assert.ok(sons.includes(nom + ': document.getElementById("' + id + '")'));
-    assert.ok(page.includes('id="' + id + '" src="assets/audio/' + id + '.wav"'));
+    assert.ok(page.includes(`id="${id}" src="assets/audio/${id}.wav" data-combat="${nom}"`));
     assert.equal(readFileSync("assets/audio/" + id + ".wav").toString("latin1", 0, 4), "RIFF");
   }
 });
