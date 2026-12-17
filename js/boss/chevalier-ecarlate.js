@@ -3,14 +3,15 @@
 // Une attaque a trois phases : l’annonce montre le danger, l’actif blesse, le retour laisse le joueur répliquer.
 // Les distances sont en pixels, les durées en millisecondes et les angles en radians.
 const CHEVALIER_PV = 2400;
-const CHEVALIER_DUREES = {
-  estocade: { annonce: 640, actif: 170, retour: 460 },
-  taillade: { annonce: 560, actif: 150, retour: 450 },
-  lames: { annonce: 620, actif: 160, retour: 420 },
-  chute: { annonce: 1250, actif: 170, retour: 800 },
-  cyclone: { annonce: 600, actif: 3000, retour: 1100 },
-  titan: { annonce: 1300, actif: 8000, retour: 1400 },
-  jugement: { annonce: 900, actif: 6000, retour: 2600 },
+// Chaque coup indique ses trois durées en millisecondes et la fonction qui le joue.
+const COUPS_CHEVALIER = {
+  estocade: { annonce: 640, actif: 170, retour: 460, jouer: avancerEstocade },
+  taillade: { annonce: 560, actif: 150, retour: 450, jouer: avancerTaillade },
+  lames: { annonce: 620, actif: 160, retour: 420, jouer: avancerLames },
+  chute: { annonce: 1250, actif: 170, retour: 800, jouer: avancerChute },
+  cyclone: { annonce: 600, actif: 3000, retour: 1100, jouer: avancerCyclone },
+  titan: { annonce: 1300, actif: 8000, retour: 1400, jouer: avancerTitan },
+  jugement: { annonce: 900, actif: 6000, retour: 2600, jouer: avancerJugement },
 };
 const CHEVALIER_DEGATS = { estocade: 22, taillade: 16, lames: 14, chute: 26, onde: 14, cyclone: 12, titan: 26, epee: 20, jugement: 55 };
 // Ligne de chaque geste dans la planche. Une ligne contient huit images.
@@ -45,31 +46,21 @@ const ABRI_RAYON = 84;
 
 function demarrerChevalier(scene) {
   // Prépare le chevalier au-dessus de son point de chute.
-  scene.prochainSpawnEnnemi = Infinity;
   const x = scene.joueur.x + Math.min(245, Math.max(150, scene.scale.width / 4));
   const y = scene.joueur.y;
   const boss = scene.add.rectangle(x, y, 104, 196).setVisible(false);
-  scene.boss = boss;
-  boss.estBoss = true;
+  initialiserBoss(scene, boss, "Chevalier écarlate", vieBoss(scene, CHEVALIER_PV));
+  boss.messageVictoire = "CHEVALIER VAINCU !";
+  boss.avancer = avancerChevalier;
   boss.chevalier = true;
-  boss.solide = true;
-  boss.pvMax = vieBoss(scene, CHEVALIER_PV);
-  boss.pv = boss.pvMax;
-  boss.pvAffiche = boss.pvMax;
-  boss.prochainSonImpact = 0;
-  boss.prochaineSecousse = 0;
   boss.prochaineBraise = 0;
-  boss.frappeTemps = 0;
   boss.enrageTemps = 0;
   boss.hauteurSaut = 0;
   boss.distanceMarche = 0;
   boss.age = 0;
   boss.ondes = [];
   boss.epees = [];
-  boss.attaque = null;
-  boss.phase2 = false;
   boss.jugementLance = false;
-  boss.etat = "arrivee";
   // Le voile, l’arène et l’ombre passent sous le joueur.
   boss.ombre = scene.add.graphics().setDepth(-1);
   boss.dessin = scene.add.graphics().setDepth(1);
@@ -189,7 +180,7 @@ function choisirCoupChevalier(boss, distance, hasard = Math.random) {
 function dureeCoupChevalier(boss) {
   // Un coup enchaîné se prépare plus vite. En phase 2, tous les coups ordinaires accélèrent.
   const { type, phase, reste, enchaine } = boss.attaque;
-  let duree = CHEVALIER_DUREES[type][phase];
+  let duree = COUPS_CHEVALIER[type][phase];
   if (phase === "actif" || type === "titan" || type === "jugement") return duree;
   if (phase === "retour" && reste > 0) return 130;
   if (phase === "annonce" && enchaine) duree *= 0.8;
@@ -224,13 +215,8 @@ function avancerCoupChevalier(scene, boss, delta, temps) {
     }
   }
   const progression = Math.min(1, attaque.temps / dureeCoupChevalier(boss));
-  if (attaque.type === "estocade") return avancerEstocade(scene, boss, progression, debut, temps);
-  if (attaque.type === "taillade") return avancerTaillade(scene, boss, progression, debut, delta, temps);
-  if (attaque.type === "lames") return avancerLames(scene, boss, progression, debut);
-  if (attaque.type === "chute") return avancerChute(scene, boss, progression, debut, temps);
-  if (attaque.type === "cyclone") return avancerCyclone(scene, boss, progression, debut, delta, temps);
-  if (attaque.type === "titan") return avancerTitan(scene, boss, progression, debut, temps);
-  return avancerJugement(scene, boss, progression, debut, delta, temps);
+  const coup = COUPS_CHEVALIER[attaque.type];
+  return coup.jouer(scene, boss, progression, debut, temps, delta);
 }
 
 function avancerEstocade(scene, boss, progression, debut, temps) {
@@ -289,7 +275,7 @@ function montrerEntaille(scene, boss, remonte) {
   entaille.play("entaille-ecarlate");
 }
 
-function avancerTaillade(scene, boss, progression, debut, delta, temps) {
+function avancerTaillade(scene, boss, progression, debut, temps, delta) {
   // Enchaîne trois taillades. Il avance d’un pas à chacune, donc reculer une seule fois ne suffit pas.
   const { attaque, dessin } = boss;
   const geste = ["balaye", "monte", "descend"][attaque.reste];
@@ -319,7 +305,7 @@ function avancerTaillade(scene, boss, progression, debut, delta, temps) {
       touche = blesserParChevalier(scene, boss, CHEVALIER_DEGATS.taillade, temps);
     }
   }
-  const pas = TAILLADE_PAS * delta / CHEVALIER_DUREES.taillade.actif;
+  const pas = TAILLADE_PAS * delta / COUPS_CHEVALIER.taillade.actif;
   deplacerCarre(boss, Math.cos(attaque.angle) * pas, Math.sin(attaque.angle) * pas, [scene.joueur]);
   poserChevalier(boss, geste, 4 + progression * 3);
   return touche;
@@ -470,7 +456,7 @@ function avancerOndes(scene, boss, delta, temps) {
   return touche;
 }
 
-function avancerCyclone(scene, boss, progression, debut, delta, temps) {
+function avancerCyclone(scene, boss, progression, debut, temps, delta) {
   // Tournoie trois secondes en poursuivant le joueur, puis reste étourdi.
   const { attaque, dessin } = boss;
   const joueur = scene.joueur;
@@ -656,7 +642,7 @@ function assombrirScene(scene, boss, opacite) {
   boss.ombre.fillRect(vue.scrollX - 200, vue.scrollY - 200, vue.width + 400, vue.height + 400);
 }
 
-function avancerJugement(scene, boss, progression, debut, delta, temps) {
+function avancerJugement(scene, boss, progression, debut, temps, delta) {
   // Plonge l’arène dans le noir, fait pleuvoir des épées, puis fait tout exploser sauf un cercle.
   const { attaque, dessin } = boss;
   if (attaque.phase === "annonce") {
@@ -686,7 +672,7 @@ function avancerJugement(scene, boss, progression, debut, delta, temps) {
   }
   // Toute l’arène rougit. Seul le cercle clair reste sûr.
   const { x, y } = attaque.abri;
-  const charge = (attaque.temps - JUGEMENT_PLUIE) / (CHEVALIER_DUREES.jugement.actif - JUGEMENT_PLUIE);
+  const charge = (attaque.temps - JUGEMENT_PLUIE) / (COUPS_CHEVALIER.jugement.actif - JUGEMENT_PLUIE);
   boss.ombre.fillStyle(0xff2d3f, 0.15 + 0.45 * charge);
   boss.ombre.fillCircle(boss.x, boss.y, ARENE_RAYON + 26);
   boss.ombre.fillStyle(0xbdfff0, 0.85);
@@ -728,10 +714,7 @@ function avancerArriveeChevalier(scene, boss, delta) {
     boss.hauteurSaut = 0;
     marquerImpactChevalier(scene, boss);
   }
-  if (temps < 650) {
-    poserChevalier(boss, "chute", 6 + (temps - 200) / 225);
-    return;
-  }
+  if (temps < 650) return poserChevalier(boss, "chute", 6 + (temps - 200) / 225);
   if (temps - delta < 650) scene.sonChevalier?.("cri");
   poserChevalier(boss, "rage", 4 + (temps - 650) / 140);
   if (temps < 1200) return;
@@ -767,10 +750,7 @@ function avancerRageChevalier(scene, boss, delta) {
   // Se replie, puis son armure s’embrase et son cri repousse le joueur. La lame géante suit aussitôt.
   const avant = boss.enrageTemps;
   boss.enrageTemps += delta;
-  if (boss.enrageTemps < 700) {
-    poserChevalier(boss, "rage", boss.enrageTemps / 175);
-    return;
-  }
+  if (boss.enrageTemps < 700) return poserChevalier(boss, "rage", boss.enrageTemps / 175);
   if (avant < 700) {
     boss.sprite.setTexture("chevalier-ecarlate-rage", 0);
     scene.cameras.main.shake(420, 0.017);
@@ -802,11 +782,14 @@ function declencherGrandeAttaque(scene, boss) {
 
 function avancerChevalier(scene, boss, delta, temps) {
   // Met à jour la barre de vie, l’état du boss, puis place son dessin et son ombre.
+  if (boss.etat === "vaincu") {
+    mettreAJourDefaiteBoss(scene, boss, delta);
+    return false;
+  }
   boss.age += delta;
   boss.frappeTemps = Math.max(0, boss.frappeTemps - delta);
   if (!boss.frappeTemps) boss.sprite.clearTint();
-  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 360 * delta / 1000);
-  dessinerBarreBoss(boss);
+  actualiserVieBoss(boss, delta, 360);
 
   let touche = false;
   if (boss.etat === "repos" || boss.etat === "attaque") declencherGrandeAttaque(scene, boss);

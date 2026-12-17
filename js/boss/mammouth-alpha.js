@@ -1,14 +1,14 @@
 function demarrerAlpha(scene) {
   // Prépare l’arrivée du Mammouth au-dessus de la caméra.
-  scene.prochainSpawnEnnemi = Infinity;
   const x = scene.joueur.x;
   const y = scene.joueur.y - scene.scale.height / 2 - 300;
   const boss = scene.add.rectangle(x, y, 196, 176).setVisible(false);
-  const pv = vieBoss(scene, 2700);
+  initialiserBoss(scene, boss, "Mammouth alpha", vieBoss(scene, 2700));
+  boss.messageVictoire = "MAMMOUTH ALPHA VAINCU !";
+  boss.avancer = avancerAlpha;
   Object.assign(boss, {
-    direction: 0, estBoss: true, mammouthAlpha: true, solide: true, pv, pvMax: pv, pvAffiche: pv,
-    departY: y, arretY: scene.joueur.y - 200, etat: "arrivee", age: 0, cycle: 0, dernierCoup: "", troupeauAppele: false, frappeTemps: 0,
-    prochainSonImpact: 0, prochaineSecousse: 0,
+    direction: 0, mammouthAlpha: true,
+    departY: y, arretY: scene.joueur.y - 200, age: 0, cycle: 0, dernierCoup: "", troupeauAppele: false,
     ombre: scene.add.graphics().setDepth(0.5),
     dessin: scene.add.graphics().setDepth(2),
     sprite: scene.add.image(x, y, "mammouth-alpha-face", 0).setScale(2.5).setDepth(1.5)
@@ -23,7 +23,6 @@ function demarrerAlpha(scene) {
   for (let i = 0; i < 45; i++) boss.brume.add(scene.add.image(0, 0, "brume-alpha", i % 8));
   boss.cretes = scene.add.container(0, 0).setDepth(1.9).setVisible(false);
   for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(3));
-  scene.boss = boss;
   creerHudBoss(scene, boss);
   noteBoss(scene, 65, 1, 0.2, 0, "triangle", 230);
 }
@@ -388,10 +387,7 @@ function animerCoupAlpha(boss, progression) {
   const pose = Math.min(7, Math.floor(progression * 8));
   const face = boss.direction === 0;
   const profil = boss.direction === 2 || boss.direction === 6;
-  if (!face && !profil && type !== "appel") {
-    poseDirectionAlpha(boss, pose);
-    return;
-  }
+  if (!face && !profil && type !== "appel") return poseDirectionAlpha(boss, pose);
 
   poseDirectionAlpha(boss, 0);
   if (type === "appel") {

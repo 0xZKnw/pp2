@@ -784,7 +784,7 @@ async function verifierDemoChevalier() {
   assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 100, partieTest); partieTest.boss.pv === pv; }"));
   await verifier('partieTest.boss.attaque?.type === "titan" && partieTest.boss.attaque.phase === "actif" && partieTest.boss.poing.visible');
   assert.equal(await lire("partieTest.boss.sprite.texture.key"), "chevalier-ecarlate-rage");
-  await lire("partieTest.boss.attaque.temps = CHEVALIER_DUREES.titan.actif");
+  await lire("partieTest.boss.attaque.temps = COUPS_CHEVALIER.titan.actif");
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 480, partieTest)");
   await verifier('partieTest.boss.attaque?.type === "jugement" && partieTest.boss.epees.length >= 7');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
