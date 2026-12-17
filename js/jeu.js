@@ -38,7 +38,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
-    "joueur-genou",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -74,6 +74,8 @@ function preload() {
   planche("croissant-ecarlate", 36, 48);
   planche("entaille-ecarlate", 124, 214);
   planche("lame-titanesque", 264, 60);
+  planche("attaques-spinosaure", 192, 128);
+  planche("spinosaure", 96, 96);
   for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
     planche(nom, 128, 117);
   }
@@ -129,7 +131,10 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
-  preparerParadoxe(this);
+  preparerSonSynchronise(this, sonParadoxe);
+  preparerSonSynchronise(this, sonsCombat.spinoCri);
+  preparerSonSynchronise(this, sonsCombat.spinoMue);
+  preparerSonSynchronise(this, sonsCombat.spinoRage);
   creerTexturesArmes(this);
   preparerJoueur(this);
   preparerCompetences(this);
@@ -156,6 +161,7 @@ function preparerJoueur(scene) {
   scene.joueur = scene.add.sprite(0, 0, "joueur-attente");
   scene.joueur.setScale(2);
   scene.joueur.pvMax = 100;
+  scene.invincibleTerminal = false;
   scene.joueur.pv = 100;
   scene.joueur.prochainDegat = 0;
   scene.joueur.anims.create({
@@ -228,12 +234,10 @@ function preparerEnnemis(scene, enfer) {
     }
     scene.prochainSpawnEnnemi = 1000;
   } else {
-    scene.mondes = [];
+    scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.chevalierDemo) {
-      demarrerChevalier(scene);
-    } else if (scene.bossDemo) {
+    if (scene.bossDemo) {
       demarrerBoss(scene);
     }
   }
@@ -521,15 +525,17 @@ function afficherChronoVague(scene) {
     return;
   }
 
-  const secondes = Math.ceil(reste / 1000);
+  // Arrondit les millisecondes pour éviter une seconde de trop à la première image.
+  const secondes = Math.ceil(Math.round(reste) / 1000);
   if (!chrono.hidden && vague.secondesAffichees === secondes) return;
   vague.secondesAffichees = secondes;
   chrono.hidden = false;
   chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
 
-  const prochain = bossDeVague(vague.numero + 1);
+  const prochaine = (vague.numero + 1) % 10;
   let danger = "";
-  if (secondes <= 10 && prochain) danger = duelDeBoss(prochain) ? "boss" : "mini-boss";
+  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
+  if (secondes <= 10 && prochaine === 0) danger = "boss";
   chrono.className = danger;
   alerte.className = danger;
 

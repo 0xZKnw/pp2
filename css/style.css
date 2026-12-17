@@ -261,10 +261,6 @@ kbd {
     padding: .6em .2em;
     white-space: nowrap;
   }
-
-  #accueil #demos button:last-child {
-    grid-column: 1 / -1;
-  }
 }
 
 #credits {
