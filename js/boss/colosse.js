@@ -128,8 +128,6 @@ function appliquerPositionBoss(boss) {
 
 function demarrerColosse(scene) {
   // Prépare le Colosse et son arrivée en aéronef.
-  scene.prochainSpawnEnnemi = Infinity;
-
   const joueur = scene.joueur;
   const { width: largeur, height: hauteur } = scene.scale;
   const ecartX = Math.min(230, Math.max(140, largeur * 0.25));
@@ -138,32 +136,24 @@ function demarrerColosse(scene) {
   const hauteurSurvol = Math.min(170, Math.max(90, hauteur * 0.24));
 
   const boss = scene.add.rectangle(cibleX, cibleY, BOSS_LARGEUR, BOSS_HAUTEUR).setVisible(false);
-  boss.estBoss = true;
-  boss.solide = true;
-  boss.pvMax = vieBoss(scene, BOSS_PV_MAX);
-  boss.pv = boss.pvMax;
-  boss.pvAffiche = boss.pvMax;
-  boss.etat = "arrivee";
+  initialiserBoss(scene, boss, "Colosse de cuivre", vieBoss(scene, BOSS_PV_MAX));
+  boss.messageVictoire = "COLOSSE VAINCU !";
+  boss.avancer = avancerColosse;
   boss.etape = "aeronef";
   boss.tempsEtape = 0;
   boss.hauteurSaut = 0;
   boss.jitterX = 0;
   boss.jitterY = 0;
-  boss.frappeTemps = 0;
   boss.impactTemps = 0;
   boss.impactForce = 0;
   boss.impactX = 0;
   boss.impactY = 0;
-  boss.prochainSonImpact = 0;
-  boss.prochaineSecousse = 0;
   boss.echelleX = BOSS_ECHELLE;
   boss.echelleY = BOSS_ECHELLE;
   boss.distanceMarche = 0;
   boss.marche = false;
   boss.cycleAttaques = -1;
   boss.reposTemps = 0;
-  boss.attaque = null;
-  boss.phase2 = false;
   boss.enrageTemps = 0;
   boss.fumeeTemps = 0;
   boss.brasExtension = 0;
@@ -188,7 +178,6 @@ function demarrerColosse(scene) {
   boss.aeronef = scene.add.image(boss.aeronefDepartX, boss.aeronefDepartY, "aeronef-boss");
   boss.aeronef.setScale(echelleAeronef).setDepth(4);
 
-  scene.boss = boss;
   creerHudBoss(scene, boss);
   noteBoss(scene, 85, 0.85, 0.16, 0, "sawtooth", 120);
   noteBoss(scene, 170, 0.6, 0.06, 0.15, "triangle", 190);
@@ -690,10 +679,7 @@ function lancerRugissement(scene, boss) {
 function mettreAJourDemarrageBoss(scene, boss, delta) {
   // Fait chauffer la machine, fait partir l’aéronef puis déclenche le rugissement.
   boss.tempsEtape += delta;
-  if (boss.etape === "moteur") {
-    chaufferMoteur(scene, boss);
-    return;
-  }
+  if (boss.etape === "moteur") return chaufferMoteur(scene, boss);
   // Rugissement : le boss se redresse et son corps pulse brièvement.
   const progression = Math.min(1, boss.tempsEtape / BOSS_DUREE_RUGISSEMENT);
   const pulsation = Math.sin(Math.PI * progression);
@@ -720,8 +706,7 @@ function mettreAJourEnrageBoss(scene, boss, delta) {
   // Joue le cri de rage : secousses, pulsations, fumée et recul forcé du joueur.
   const avant = boss.enrageTemps;
   boss.enrageTemps += delta;
-  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 180 * delta / 1000);
-  dessinerBarreBoss(boss);
+  actualiserVieBoss(boss, delta, 180);
   const progression = Math.min(1, boss.enrageTemps / BOSS_DUREE_ENRAGE);
   // L’énergie converge pendant une seconde, puis le blindage s’ouvre et libère la pression.
   const charge = Math.min(1, boss.enrageTemps / BOSS_DUREE_CHARGE);
@@ -770,4 +755,51 @@ function mettreAJourEnrageBoss(scene, boss, delta) {
   boss.etat = "repos";
   boss.reposTemps = 0;
   boss.fumeeTemps = 0;
+}
+
+function avancerColosse(scene, boss, delta, temps) {
+  // Joue l’entrée et la surchauffe avant de reprendre le cycle de combat.
+  if (boss.etat === "vaincu") {
+    mettreAJourDefaiteBoss(scene, boss, delta);
+    return false;
+  }
+  if (boss.etat === "arrivee") {
+    mettreAJourEntreeBoss(scene, boss, delta);
+    return false;
+  }
+  if (boss.etat === "demarrage") {
+    mettreAJourDemarrageBoss(scene, boss, delta);
+    return false;
+  }
+  if (boss.etat === "enrage") {
+    mettreAJourEnrageBoss(scene, boss, delta);
+    dessinerOmbreBoss(boss, 0.3, 200, 52);
+    appliquerPositionBoss(boss);
+    return false;
+  }
+
+  // Réduit la traînée de la barre de vie et efface l’éclair du dernier impact reçu.
+  actualiserVieBoss(boss, delta, 180);
+  actualiserImpactBoss(boss, delta);
+
+  boss.hauteurSaut = 0;
+  boss.jitterX = 0;
+  boss.jitterY = 0;
+  let degats = false;
+  if (boss.etat === "repos") {
+    boss.echelleX = BOSS_ECHELLE;
+    boss.echelleY = BOSS_ECHELLE;
+    degats = mettreAJourReposBoss(scene, boss, delta);
+    if (boss.attaque) dessinerAttaqueBoss(boss);
+  } else if (boss.etat === "attaque") {
+    degats = mettreAJourAttaqueBoss(scene, boss, delta, temps);
+  }
+  if (boss.phase2 && (boss.etat === "repos" || boss.etat === "attaque")) {
+    emettreFumeeBoss(scene, boss, delta, BOSS_INTERVALLE_FUMEE, false);
+  }
+  if (!boss.attaque || boss.attaque.type !== "punch") boss.brasExtension = 0;
+  const ombre = boss.hauteurSaut > 0 ? Math.max(0.55, 1 - boss.hauteurSaut / 360) : 1;
+  dessinerOmbreBoss(boss, 0.3 * ombre, 200 * ombre, 52 * ombre);
+  appliquerPositionBoss(boss);
+  return degats;
 }

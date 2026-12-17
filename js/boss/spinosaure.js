@@ -11,17 +11,18 @@ const cycleSpinoEnrage = ["tourbillon", "griffes", "etau", "plongee", "morsure"]
 
 function demarrerSpinosaure(scene) {
   // La silhouette dépasse la zone solide pour laisser passer le joueur sous la queue.
-  scene.prochainSpawnEnnemi = Infinity;
   const taille = Phaser.Math.Clamp(scene.scale.height / 190, 2.4, 3.6);
   const x = scene.joueur.x + Phaser.Math.Clamp(scene.scale.width * 0.3, 175, 285);
   const y = scene.joueur.y + 12;
   const boss = scene.add.rectangle(x, y, 238, 152).setVisible(false);
+  initialiserBoss(scene, boss, "Spinosaure des marais", vieBoss(scene, 4200));
+  boss.messageVictoire = "SPINOSAURE VAINCU !";
+  boss.avancer = avancerSpinosaure;
   preparerPoseSpinosaure(scene, boss);
-  const pv = vieBoss(scene, 4200);
   Object.assign(boss, {
-    estBoss: true, spinosaure: true, solide: true, pv, pvMax: pv, pvAffiche: pv,
-    etat: "arrivee", age: 0, base: 0, cycle: 0, phase2: false, frappeTemps: 0,
-    prochainSonImpact: 0, prochaineSecousse: 0, hauteurSaut: 0,
+    spinosaure: true,
+    age: 0, base: 0, cycle: 0,
+    hauteurSaut: 0,
     sprite: scene.add.image(x, y, "pose-spino").setScale(taille).setDepth(-0.5),
     dessin: scene.add.graphics().setDepth(-0.4),
     nuit: scene.add.rectangle(0, 0, 1, 1, 0x140b21).setOrigin(0).setScrollFactor(0).setDepth(-1.6).setAlpha(0),
@@ -41,7 +42,6 @@ function demarrerSpinosaure(scene) {
     // Rétablit la lumière normale dès que le boss quitte la scène.
     for (const effet of [...boss.fonds, ...boss.effets]) effet.destroy();
   });
-  scene.boss = boss;
   creerHudBoss(scene, boss);
 }
 

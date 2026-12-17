@@ -443,10 +443,7 @@ function preparerCompetences(scene) {
       };
       bouton.onclick = () => {
         // Un premier clic pendant le tirage révèle les trois cartes sans en choisir une.
-        if (choix.classList.contains("tirage")) {
-          passerTirage();
-          return;
-        }
+        if (choix.classList.contains("tirage")) return passerTirage();
         if (scene.coop) voterDuo(scene, cartes.indexOf(competence));
         else apprendre(competence);
       };
@@ -482,10 +479,8 @@ function preparerCompetences(scene) {
 
   menu.oncancel = (event) => {
     // Échap peut quitter l’inventaire mais ne doit pas abandonner un niveau gagné.
-    if (annonceNiveauEnCours || (scene.coop?.vote && !choix.hidden)) {
-      event.preventDefault();
-      return;
-    }
+    const voteVisible = scene.coop?.vote && !choix.hidden;
+    if (annonceNiveauEnCours || voteVisible) return event.preventDefault();
     if (choixRestants > 0) {
       event.preventDefault();
       afficher(false);
@@ -513,24 +508,15 @@ function preparerCompetences(scene) {
   };
   menu.onkeydown = (event) => {
     // Pendant la pause, I alterne entre le choix et l’inventaire.
-    if (annonceNiveauEnCours) {
-      event.preventDefault();
-      return;
-    }
+    if (annonceNiveauEnCours) return event.preventDefault();
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.repeat && (event.key === "Enter" || event.key === " ")) {
-      event.preventDefault();
-      return;
-    }
+    if (event.repeat && (event.key === "Enter" || event.key === " ")) return event.preventDefault();
     const suivant = event.key === "ArrowRight" || event.key === "ArrowDown";
     const precedent = event.key === "ArrowLeft" || event.key === "ArrowUp";
     if ((suivant || precedent) && (!acquises.hidden || !choix.hidden)) {
       event.preventDefault();
       event.stopPropagation();
-      if (!acquises.hidden) {
-        parcourirInventaire(event.key);
-        return;
-      }
+      if (!acquises.hidden) return parcourirInventaire(event.key);
       if (event.repeat) return;
       if (choix.classList.contains("tirage")) passerTirage();
       document.body.classList.add("au-clavier");

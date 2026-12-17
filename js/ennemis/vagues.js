@@ -169,10 +169,7 @@ function commencerVague(scene, numero) {
   scene.vague = creerVague(numero, Math.random, scene.mondes);
   scene.indicateurVague.textContent = "Vague " + numero;
   if (!scene.bossDemo || numero > 1) annoncerVague(scene, numero);
-  if (scene.vague.boss || scene.vague.miniBoss) {
-    demarrerBoss(scene);
-    return;
-  }
+  if (scene.vague.boss || scene.vague.miniBoss) return demarrerBoss(scene);
   faireEntrerVague(scene);
 }
 

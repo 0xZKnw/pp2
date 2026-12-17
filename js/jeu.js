@@ -272,9 +272,7 @@ function preparerEnnemis(scene, enfer) {
     scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
     if (!scene.coop) preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.bossDemo) {
-      demarrerBoss(scene);
-    }
+    if (scene.bossDemo) demarrerBoss(scene);
   }
 }
 
@@ -308,10 +306,7 @@ function terminerImage(temps, delta) {
   animerDegats(this, delta);
   // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
   if (this.estMort || this.chuteTemporelle) return;
-  if (this.revelerLot && !document.querySelector("dialog[open]")) {
-    ouvrirRecompenseArme(this);
-    return;
-  }
+  if (this.revelerLot && !document.querySelector("dialog[open]")) return ouvrirRecompenseArme(this);
 
   ramasserCristaux(this, delta);
   if (!this.joueur.aTerre) dessinerCombattant(this, delta);
@@ -416,10 +411,7 @@ function update(temps, delta) {
     actualiserDuo(this, delta, temps, joueurBloque);
   } else if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
-    if (joueur.pv <= 0) {
-      declencherMort(this);
-      return;
-    }
+    if (joueur.pv <= 0) return declencherMort(this);
   }
 
   positionnerPrairie(this);

@@ -49,16 +49,17 @@ const ANUBIS_ETAPES = {
 
 function demarrerAnubis(scene) {
   // Plonge le désert dans la nuit et prépare Anubis, encore invisible au-dessus du joueur.
-  scene.prochainSpawnEnnemi = Infinity;
   // Une forte secousse découvre le fond au bord de l’écran : il prend la couleur du sable.
   scene.cameras.main.setBackgroundColor("#d99a50");
   const boss = scene.add.rectangle(scene.joueur.x, scene.joueur.y - 210, 96, 200).setVisible(false);
-  scene.boss = boss;
+  initialiserBoss(scene, boss, "Anubis", ANUBIS_PV);
+  boss.messageVictoire = "ANUBIS VAINCU !";
+  boss.avancer = avancerAnubis;
   Object.assign(boss, {
-    estBoss: true, anubis: true, solide: false, etat: "arrivee", age: 0, etatTemps: 0, cinematique: false,
-    pvMax: ANUBIS_PV, pv: ANUBIS_PV, pvAffiche: ANUBIS_PV, attaque: null, attente: 500, rang: 0, elan: 0,
+    anubis: true, solide: false, age: 0, etatTemps: 0, cinematique: false,
+    attente: 500, rang: 0, elan: 0,
     hauteurSaut: ANUBIS_ENVOL, sens: 1, rotation: 0, echelle: ANUBIS_ECHELLE, jitterX: 0, jitterY: 0, gel: 0,
-    frappeTemps: 0, impactTemps: 0, prochainSonImpact: 0, prochaineSecousse: 0, prochainRicochet: 0, dernierTrou: 0,
+    impactTemps: 0, prochainRicochet: 0, dernierTrou: 0,
     vagues: [], rayons: [], ankhsGeants: [], grains: [], eclats: [], ondes: [], tranches: [],
     voileCouleur: ANUBIS_NUIT, voileOpacite: 0, eclair: 0, eclairCouleur: ANUBIS_BLANC, bandes: 0, traits: 0, vitre: null,
     masqueCouleur: "#140a22", masqueOpacite: 1, centre: { x: scene.joueur.x, y: scene.joueur.y }, cadre: null,

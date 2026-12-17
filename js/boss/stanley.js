@@ -110,29 +110,18 @@ const STANLEY_FIN = { rupture: 1000, salut: 2500, tombe: 3300, banniere: 4300, f
 
 function demarrerStanley(scene) {
   // Prépare le colonnel au-dessus de son point de chute. Les survivants de la vague précédente restent en jeu.
-  scene.prochainSpawnEnnemi = Infinity;
   const x = scene.joueur.x + Math.min(260, Math.max(150, scene.scale.width / 4));
   const y = scene.joueur.y;
   const boss = scene.add.rectangle(x, y, 104, 180).setVisible(false);
-  scene.boss = boss;
-  boss.estBoss = true;
+  initialiserBoss(scene, boss, "Colonnel Stanley", vieBoss(scene, STANLEY_PV));
+  boss.messageVictoire = "COLONNEL VAINCU !";
+  boss.avancer = avancerStanley;
   boss.stanley = true;
-  boss.solide = true;
-  // Dans les vagues, sa vie suit la même progression que celle des autres mini-boss.
-  boss.pvMax = vieBoss(scene, STANLEY_PV);
-  boss.pv = boss.pvMax;
-  boss.pvAffiche = boss.pvMax;
-  boss.phase2 = false;
-  boss.attaque = null;
-  boss.etat = "arrivee";
   boss.age = 0;
   boss.hauteurSaut = STANLEY_HAUTEUR_CHUTE;
   boss.jitterX = 0;
   boss.visee = Math.PI;
   boss.imageCombat = 0;
-  boss.frappeTemps = 0;
-  boss.prochainSonImpact = 0;
-  boss.prochaineSecousse = 0;
   boss.prochainRicochet = 0;
   boss.blindageTemps = 0;
   boss.tempsProche = 0;
@@ -221,10 +210,7 @@ function avancerArriveeStanley(scene, boss, delta) {
   }
   temps -= STANLEY_RELEVE;
   for (const pose of STANLEY_INTRO) {
-    if (temps < pose.duree) {
-      jouerPoseStanley(scene, boss, pose, temps, delta);
-      return;
-    }
+    if (temps < pose.duree) return jouerPoseStanley(scene, boss, pose, temps, delta);
     temps -= pose.duree;
   }
   avancerGrandV(scene, boss, temps, delta);
@@ -694,10 +680,7 @@ function suivreRoquetteStanley(scene, boss) {
 
 function avancerCombatStanley(scene, boss, delta, temps) {
   // Première phase : il tourne autour du joueur, mitraille et verrouille une roquette de temps en temps.
-  if (boss.pv <= boss.pvMax / 2) {
-    commencerBlindageStanley(scene, boss);
-    return;
-  }
+  if (boss.pv <= boss.pvMax / 2) return commencerBlindageStanley(scene, boss);
   viserAvecStanley(scene, boss);
   avancerManoeuvreStanley(scene, boss, delta);
   // Pendant l’arrêt du temps, les balles s’entasseraient devant le canon.
@@ -991,10 +974,7 @@ function avancerDefaiteStanley(scene, boss, delta) {
   if (boss.vaincuTemps === 0) eliminerSoldatsStanley(scene, boss);
   boss.vaincuTemps += delta;
   const temps = boss.vaincuTemps;
-  if (temps < STANLEY_FIN.rupture) {
-    affolerCarapace(scene, boss, temps);
-    return;
-  }
+  if (temps < STANLEY_FIN.rupture) return affolerCarapace(scene, boss, temps);
   if (!boss.explose) rompreCarapace(scene, boss);
   if (temps < STANLEY_FIN.salut) {
     poserStanley(boss, "sonne", (temps - STANLEY_FIN.rupture) / 950 % 1);
@@ -1073,8 +1053,7 @@ function avancerStanley(scene, boss, delta, temps) {
   boss.ageTir += delta;
   boss.ageRoquette += delta;
   boss.frappeTemps = Math.max(0, boss.frappeTemps - delta);
-  boss.pvAffiche = Math.max(boss.pv, boss.pvAffiche - 360 * delta / 1000);
-  dessinerBarreBoss(boss);
+  actualiserVieBoss(boss, delta, 360);
   if (boss.etat === "arrivee") {
     avancerArriveeStanley(scene, boss, delta);
   } else if (boss.etat === "combat") {
