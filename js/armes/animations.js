@@ -39,6 +39,7 @@ function creerTexturesArmes(scene) {
     // Sous WebGL, Phaser n’envoie la toile au GPU qu’après ce rafraîchissement.
     texture.refresh();
   }
+  creerTexturesLaser(scene);
 }
 
 // Deux teintes par arme pour garder une silhouette distincte quand les coups se croisent.
@@ -130,7 +131,13 @@ function dessinerTrace(scene, angle) {
   // Suit les tours d’Excalibur et des Lames fantômes. Les entailles des coups simples sont dans lame.js.
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
   const arme = scene.lameEquipee;
-  if (arme?.double || arme?.id === "katana") {
+  const laser = comboLaser(scene);
+  if (laser) {
+    dessinerLaser(scene);
+  } else if (scene.lamesLaser) {
+    rangerLaser(scene);
+  }
+  if (!laser && (arme?.double || arme?.id === "katana")) {
     const rayon = longueurLame(scene);
     for (const decalage of arme.double ? [0, Math.PI] : [0]) {
       const a = scene.epee.rotation + decalage;
@@ -451,6 +458,8 @@ function animerImpacts(scene, delta) {
       continue;
     }
     choc.age += delta;
+    // Les impacts proches du joueur sont déjà dessinés en pixels par dessinerLaser.
+    if (choc.enPixels) continue;
     if (id === "rpg") {
       souffleRpg(scene, x, y, t, choc.rayon);
       continue;

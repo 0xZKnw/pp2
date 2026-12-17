@@ -49,7 +49,7 @@ function tenirLame(scene, posture) {
   // Pose le bras et la lame sur la trajectoire utilisée pour les collisions.
   const joueur = scene.joueur;
   const epee = scene.epee;
-  if (scene.lameEquipee?.double) {
+  if (scene.lameEquipee?.double && !comboLaser(scene)) {
     // Le centre commun est déjà positionné par placerEpees, comme pour les collisions.
     scene.bras.setVisible?.(false);
     scene.secondBras?.setVisible?.(false);

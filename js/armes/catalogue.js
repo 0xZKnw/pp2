@@ -13,8 +13,9 @@ const catalogueArmes = [
     effet: "Coupe rapide avec une traînée violette.", suites: ["double"] },
   { id: "double", nom: "Katana double", famille: "epee", rang: 4, degats: 52, delai: 360,
     modele: "katana", double: true, effet: "Deux extrémités opposées, une seule touche par cible et par coup.", suites: ["laser"] },
-  { id: "laser", nom: "Épée laser double", famille: "epee", rang: 5, degats: 62, delai: 320,
-    modele: "laserBase", double: true, portee: 112, effet: "Deux faisceaux de longue portée sur le même axe.", suites: [] },
+  { id: "laser", nom: "Épée laser double", famille: "epee", rang: 5, degats: 75, delai: 320,
+    modele: "laser", double: true, portee: 130,
+    effet: "Combo en trois coups : grand slash et vague d’énergie, moulinet des deux lames, lames lancées autour du joueur.", suites: [] },
   { id: "elementaire", nom: "Lame élémentaire", famille: "epee", rang: 3, degats: 60, delai: 500,
     modele: "epee", portee: 110, effet: "Ouvre le choix entre le givre et le feu.", suites: ["givre", "feu"] },
   { id: "givre", nom: "Lame de givre", famille: "epee", rang: 4, degats: 85, delai: 510,
@@ -73,9 +74,9 @@ for (const arme of catalogueArmes) {
 }
 
 function fichierImageArme(arme) {
-  // Seules les lames doubles assemblent deux exemplaires du même dessin.
+  // Les lames doubles assemblent deux exemplaires du même dessin. L’épée laser est déjà dessinée en entier.
   const nom = arme.double ? arme.modele : arme.id;
-  return "assets/images/" + (nom === "laserBase" ? "laser" : nom) + ".png";
+  return "assets/images/" + nom + ".png";
 }
 
 function verifierArbres(racines, index) {

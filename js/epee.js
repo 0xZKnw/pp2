@@ -43,6 +43,16 @@ function distancePoignee(angle) {
   return 15 + 11 * Math.abs(Math.cos(angle));
 }
 
+function comboLaser(scene) {
+  // L’épée laser se tient en main pour ses trois coups. Excalibur garde son tour complet autour du joueur.
+  return scene.lameEquipee?.id === "laser" && !scene.competences?.Excalibur && !!scene.corpsJoueur;
+}
+
+function dureeCoupActuel(scene) {
+  // Le troisième coup laser dure comme deux coups : les lames ont le temps de faire le tour du joueur.
+  return comboLaser(scene) && scene.coupCombo === 2 ? 2 * dureeCoup : dureeCoup;
+}
+
 function longueurLame(scene, arme = scene.lameEquipee) {
   // Utilise la même portée pour le dessin et les collisions.
   return arme?.onde || arme?.portee || portee;
@@ -98,18 +108,19 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   const double = profil?.double && (!fantome || arme);
   const lame = new Phaser.Geom.Line();
   const longueur = longueurLame(scene, profil);
-  const etapes = positions && !double ? positions.length - 1 : Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
+  const etapes = positions ? positions.length - 1 : Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
   function touche(cible) {
     // Le corps dessiné peut bouger indépendamment du carré qui bloque les déplacements.
     if (profil?.onde) return Math.hypot(cible.x - origine.x, cible.y - origine.y) <= longueur;
     const zone = zoneTouchee(cible);
     Phaser.Geom.Rectangle.Inflate(zone, 4, 4);
     for (let j = 0; j <= etapes; j++) {
-      if (positions && !double) {
+      if (positions) {
+        // Les segments de l’épée laser donnent aussi leur propre longueur.
         const pose = positions[j];
         const x = jumelle ? 2 * origine.x - pose.x : pose.x;
         const y = jumelle ? 2 * origine.y - pose.y : pose.y;
-        Phaser.Geom.Line.SetToAngle(lame, x, y, pose.angle + (jumelle ? Math.PI : 0), longueur);
+        Phaser.Geom.Line.SetToAngle(lame, x, y, pose.angle + (jumelle ? Math.PI : 0), pose.longueur || longueur);
       } else {
         const angle = debut + (fin - debut) * j / etapes;
         const main = double ? 0 : fantome ? 32 : distancePoignee(angle - scene.visee);
@@ -233,9 +244,13 @@ function avancerCombo(scene, delta, tourComplet) {
   const debutActif = tourComplet ? 0 : debutFrappe;
   const finActive = tourComplet ? dureeCoup : finFrappe;
   while (delta > 0) {
-    const avant = scene.tempsCoup;
-    const apres = Math.min(avant + delta, dureeCoup);
-    if (avant < finActive && apres >= debutActif) {
+    const duree = dureeCoupActuel(scene);
+    // Si Excalibur arrive pendant le long coup laser, le temps déjà écoulé ne doit pas dépasser le coup ordinaire.
+    const avant = Math.min(scene.tempsCoup, duree);
+    const apres = Math.min(avant + delta, duree);
+    if (comboLaser(scene)) {
+      frapperLaser(scene, avant, apres);
+    } else if (avant < finActive && apres >= debutActif) {
       const debut = angleDuCoup(Math.max(avant, debutActif), tourComplet);
       const fin = angleDuCoup(Math.min(apres, finActive), tourComplet);
       const angleDebut = scene.visee + scene.sensCoup * debut;
@@ -246,10 +261,10 @@ function avancerCombo(scene, delta, tourComplet) {
         toucherEnnemis(scene, angleDebut + Math.PI, angleFin + Math.PI, false, null, scene.joueur, 1, positions, true);
       }
     }
-    if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) lancerVagues(scene);
+    if (avant < duree / 2 && apres >= duree / 2) lancerVagues(scene);
     scene.tempsCoup = apres;
-    if (apres < dureeCoup) break;
-    delta -= dureeCoup - avant;
+    if (apres < duree) break;
+    delta -= duree - avant;
     scene.sensCoup *= -1;
     // Les coups 0, 1 et 2 forment un combo qui recommence.
     scene.coupCombo = (scene.coupCombo + 1) % 3;
@@ -270,7 +285,8 @@ function placerEpees(scene, tourComplet) {
   const rotation = scene.visee + scene.sensCoup * angle;
   const main = scene.lameEquipee?.double ? 0 : distancePoignee(angle);
   const poignee = scene.lameEquipee?.id === "epee" || scene.lameEquipee?.modele === "epee" ? 13.5 : 6.5;
-  const demiLargeur = scene.lameEquipee?.double ? scene.epee.width / 2 : (scene.epee.width || 58) - poignee;
+  // Pour une lame double, on mesure le dessin complet : l’épée laser peut n’afficher que sa poignée.
+  const demiLargeur = scene.lameEquipee?.double ? scene.epee.texture.getSourceImage().width / 2 : (scene.epee.width || 58) - poignee;
   scene.epee.scaleX = longueurLame(scene) / demiLargeur;
   scene.epee.x = joueur.x + main * Math.cos(rotation);
   scene.epee.y = joueur.y + main * Math.sin(rotation);
@@ -447,11 +463,14 @@ function avancerTirs(scene, delta) {
     const marge = tir.roquette ? 192 : 64;
     const horsChamp = tir.x < vue.left - marge || tir.x > vue.right + marge ||
       tir.y < vue.top - marge || tir.y > vue.bottom + marge;
-    if (termine || horsChamp) {
+    const tropLoin = tir.porteeMax !== undefined && tir.distanceParcourue >= tir.porteeMax;
+    if (termine || horsChamp || tropLoin) {
       tir.destroy();
       scene.tirsAllies.splice(i, 1);
     } else if (tir.imageOnde !== undefined) {
       dessinerOnde(tir);
+    } else if (tir.vagueLaser) {
+      dessinerVagueLaser(tir);
     }
   }
 }
@@ -499,7 +518,7 @@ function impactMissileRenvoye(scene, tir, ennemi) {
 function appliquerImpact(scene, tir, ennemi) {
   // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
   const degats = degatsImpact(tir, ennemi, scene);
-  const impact = { angle: tir.direction, id: tir.texture?.key, tir };
+  const impact = { angle: tir.direction, id: tir.idImpact || tir.texture?.key, tir };
   const elimine = blesserEnnemi(ennemi, degats, scene, false, impact);
   if (!elimine && !ennemi.estBoss) {
     if (tir.lourde) ennemi.arretRestant = 400;

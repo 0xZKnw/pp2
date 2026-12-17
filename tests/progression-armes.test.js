@@ -134,7 +134,7 @@ test("les outils de l’Arsenal calculent correctement les lignées et écarts",
   assert.match(comparaison, /\+5 dégâts/);
   assert.match(comparaison, /−85 ms de délai/);
   const statsLaser = arsenal.detailsStatsArsenal(jeu.armesParId.get("laser"));
-  assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Portée 112 px"));
+  assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Portée 130 px"));
 });
 
 test("chaque famille offre trois chemins dont les dégâts par seconde augmentent", () => {

@@ -1608,7 +1608,7 @@ async function verifierProgressionArmes() {
       for (const cible of cibles) cible.destroy();
       return resultat;
     })()`);
-    assert.deepEqual(pv, id === "double" ? [133, 133] : [123, 123]);
+    assert.deepEqual(pv, id === "double" ? [133, 133] : [110, 110]);
   }
   // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
   await appuyer("t", "KeyT", 84);
