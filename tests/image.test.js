@@ -70,7 +70,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
     lireDirection = Object;
     actualiserDash = Object;
     ({ update, terminerImage })`, contexte);
-  for (const duree of [22, 30]) {
+  for (const duree of [35, 40]) {
     for (let pas = 1; pas <= 50; pas++) {
       const scene = {
         tempsSurvie: 0, tempsCoup: 0, dureePauses: 17, arretImpact: duree, tempsFige: true,
