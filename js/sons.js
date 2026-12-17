@@ -183,6 +183,7 @@ function reglerVolume(curseur) {
   curseur.style.setProperty("--niveau", curseur.value + "%");
   if (curseur === volumeMusique) {
     musiqueMenu.volume = volume;
+    reglerVolumePartie();
   } else {
     for (const son of [sonClic, sonPortail, sonPassageEpoque, sonChute, sonImpactSol, sonDash, sonParadoxe, ...Object.values(sonsCombat), ...Object.values(sonsChevalier).flat()]) {
       son.volume = volume;

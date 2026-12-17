@@ -863,11 +863,13 @@ async function verifierDemoAnubis() {
   await lire("partieTest.boss.etatTemps = 8700");
   await verifier('!document.querySelector("#carte-anubis")');
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
+  await verifier("!musiqueAnubis1.son.paused && musiqueAnubis1.son.currentTime > 0 && musiqueAnubis2.son.paused && musiqueDesert.son.paused");
   // Sa première barre tombe à zéro : il simule sa mort, fend le titre et revient sur le Sphinx.
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
   await verifier('partieTest.boss.etat === "fausseMort" && partieTest.ennemis.length === 0');
   await verifier('partieTest.boss.etat === "venueSphinx"');
   await verifier('partieTest.boss.etat === "poursuite" && partieTest.boss.sphinx.demi > 0');
+  await verifier("!musiqueAnubis2.son.paused && musiqueAnubis2.son.currentTime > 0 && musiqueAnubis1.son.paused");
   // Le Sphinx avance, et un coup ne peut pas blesser Anubis pendant la poursuite.
   await lire("window.departSphinx = partieTest.boss.sphinx.y; partieTest.touches.DOWN.isDown = true");
   await verifier("partieTest.boss.sphinx.y > departSphinx + 40");
@@ -888,10 +890,12 @@ async function verifierDemoAnubis() {
   await lire("partieTest.boss.etatTemps = 5800");
   await prendreRecompenseBoss();
   await verifier("partieTest.boss === null && partieTest.ennemis.length > 0 && partieTest.cameras.main.zoom === 1");
+  await verifier("!musiqueDesert.son.paused && musiqueAnubis2.son.paused");
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open && partieTest.scene.isPaused()");
   await clic("retour-menu");
   await verifier('!document.querySelector("#menu").hidden');
+  await verifier("musiquesPartie.every(musique => musique.son.paused && !musique.son.error)");
 }
 
 async function verifierEnfer() {
