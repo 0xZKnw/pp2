@@ -153,12 +153,13 @@ async function verifierEpee() {
     cible.espece = bestiaire.find(type => type.image === "rat");
     scene.ennemis = [cible];
     const bilan = [];
-    for (const niveau of [0, 3]) {
-      scene.competences["Grande lame"] = niveau;
+    for (const id of ["epee", "longue", "claymore", "espadon"]) {
+      scene.lameEquipee = armesParId.get(id);
+      scene.epee.setTexture(id).setOrigin(13.5 / scene.epee.width, .5);
       placerEpeesPourTest();
       const pointeX = scene.epee.x + (scene.epee.width - scene.epee.displayOriginX) * scene.epee.scaleX;
       for (const ecart of [10, 48]) {
-        cible.pv = 100;
+        cible.pv = 300;
         scene.coupLame++;
         cible.setPosition(pointeX + ecart, scene.epee.y);
         cible.sprite.setPosition(cible.x, cible.y);
@@ -170,14 +171,15 @@ async function verifierEpee() {
     function placerEpeesPourTest() {
       // Reproduit la posture à mi-coup sans déplacer le joueur de la partie.
       const posture = postureDuCoup(scene, 250);
-      scene.epee.scaleX = 2 * longueurLame(scene) / portee;
+      placerEpees(scene, false);
       tenirLame(scene, posture);
     }
+    scene.epee.setTexture("epee").setOrigin(13.5 / 58, .5).setScale(2);
     cible.sprite.destroy();
     cible.destroy();
     return bilan;
   })()`);
-  assert.deepEqual(pointe, [70, 100, 70, 100]);
+  assert.deepEqual(pointe, [270, 300, 235, 300, 202, 300, 148, 300]);
 
   const tours = await lire(`(() => {
     // Place une cible Phaser à chaque degré, à 90 pixels de la main centrale.
@@ -220,9 +222,10 @@ async function verifierEpee() {
     scene.ennemis.push(cible);
     toucherEnnemis(scene, 0, 0);
     const bilan = [cible.pv];
-    scene.competences["Grande lame"] = 1;
+    scene.lameEquipee = { ...epeeMetal, portee: 115 };
     toucherEnnemis(scene, 0, 0);
     bilan.push(cible.pv);
+    scene.lameEquipee = epeeMetal;
     cible.x = 220;
     scene.competences["Contre-attaque"] = 1;
     scene.competences.Knockback = 3;
@@ -571,12 +574,10 @@ async function verifierDemoForeuse() {
 }
 
 async function verifierBossVagues() {
-  // Suit le Colosse à la vague 5 en Normal, Stanley à la vague 15, puis le Mammouth alpha à la vague 20.
+  // Suit le Colosse à la vague 5 en Normal, Stanley à la vague 20, puis le Mammouth alpha à la vague 15.
   await clic("infini");
   await clic("normal");
   await verifier("!partieTest.bossDemo && Boolean(partieTest.vague)");
-  // Le parcours impose le mini-boss qu’il veut regarder, car le jeu le tire au sort.
-  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   await lire("retirerEnnemisSansXp(partieTest); commencerVague(partieTest, 5); true");
   await verifier('partieTest.boss?.etat === "arrivee" && !partieTest.boss.foreuse');
   await verifier('partieTest.boss.etape === "aeronef" && partieTest.boss.sprite.visible && partieTest.boss.sprite.y > partieTest.boss.aeronef.y');
@@ -626,8 +627,8 @@ async function verifierBossVagues() {
   await lire("partieTest.invincible = true; partieTest.ennemis.splice(3).forEach(ennemi => ennemi.destroy())");
   // L’épée automatique ne doit pas éliminer ces trois témoins pendant le combat.
   await lire("window.temoins = partieTest.ennemis.slice(); temoins.forEach(ennemi => { ennemi.pv = 1000000; })");
-  await lire('partieTest.grilleHorde = null; tirerMiniBoss = () => "stanley"; commencerVague(partieTest, 15); tirerMiniBoss = tirage; true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 2100, 3]);
+  await lire('partieTest.grilleHorde = null; commencerVague(partieTest, 20); true');
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 3000, 3]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 4');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
@@ -636,28 +637,28 @@ async function verifierBossVagues() {
   await verifier('partieTest.boss?.etat === "vaincu" && !partieTest.ennemis.some(ennemi => ennemi.soldatStanley)');
   assert.ok(await lire("partieTest.ennemis.length === 3 && temoins.every(ennemi => partieTest.ennemis.includes(ennemi))"));
   await prendreRecompenseBoss();
-  await verifier("partieTest.vague.numero === 16");
-  // Le deuxième Mammouth alpha remplace toute la vague 20 et sa mort lance la vague 21.
+  await verifier("partieTest.vague.numero === 21");
+  // Un saut à la vague 15 lance le Mammouth, puis la vague 16 reste dans la même époque.
   assert.ok(await lire(`{
     const scene = partieTest;
     const survivants = scene.ennemis.slice();
     const cristaux = scene.cristaux.length;
     const bilan = scene.totalEliminations;
-    commencerVague(scene, 20);
+    commencerVague(scene, 15);
     survivants.every(e => !e.active) && scene.cristaux.length === cristaux &&
       scene.totalEliminations === bilan && scene.prochainSpawnEnnemi === Infinity;
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
-  const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 4050);
+  const epoque15 = await lire("partieTest.vague.epoque");
+  assert.equal(await lire("partieTest.boss.pvMax"), 2700);
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
-  await lire("blesserEnnemi(partieTest.boss, 2025, partieTest)");
+  await lire("blesserEnnemi(partieTest.boss, 1350, partieTest)");
   await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await prendreRecompenseBoss();
-  await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
-  assert.notEqual(await lire("partieTest.vague.epoque"), epoque20);
+  await verifier("partieTest.vague.numero === 16 && partieTest.ennemis.length > 0 && !partieTest.boss");
+  assert.equal(await lire("partieTest.vague.epoque"), epoque15);
   assert.ok(await lire("partieTest.ennemis.every(e => e.espece.epoque === partieTest.vague.epoque)"));
   await appuyer("Escape", "Escape", 27);
   await verifier("pause.open && partieTest.scene.isPaused()");
@@ -1328,16 +1329,16 @@ async function verifierTerminal() {
   await envoyer("Input.insertText", { text: "/resetarmes" });
   await appuyer("Enter", "Enter", 13);
   assert.deepEqual(await lire("partieTest.armesPossedees.map(arme => arme.id)"), ["epee"]);
-  for (const nom of ["mammouths", "katana", "katana", "vitalite", "grande lame", "grande lame", "grande lame", "grande lame"]) {
+  for (const nom of ["mammouths", "katana", "katana", "vitalite", "dash prolongé", "dash prolongé", "dash prolongé", "dash prolongé"]) {
     await envoyer("Input.insertText", { text: "/give " + nom });
     await appuyer("Enter", "Enter", 13);
   }
-  assert.equal(await lire('document.querySelector("#terminal output").textContent'), "Grande lame au maximum.");
+  assert.equal(await lire('document.querySelector("#terminal output").textContent'), "Dash prolongé au maximum.");
   assert.equal(await lire("partieTest.tempsSurvie"), temps);
   // Le test précédent a déjà placé Arrêt du temps sur A.
   assert.deepEqual(await lire("partieTest.equipees.map(c => c.nom)"), ["Arrêt du temps", "Vague de mammouths"]);
   assert.deepEqual(await lire('partieTest.armesPossedees.map(arme => arme.id)'), ["katana"]);
-  assert.deepEqual(await lire('[partieTest.niveau, partieTest.joueur.pvMax, partieTest.competences["Grande lame"]]'), [1, 110, 3]);
+  assert.deepEqual(await lire('[partieTest.niveau, partieTest.joueur.pvMax, partieTest.competences["Dash prolongé"]]'), [1, 110, 3]);
   // Un numéro invalide conserve la pause et la vague en cours.
   await lire('document.getElementById("numero-vague").value = "0"');
   await clic("lancer-vague");
@@ -1360,7 +1361,7 @@ async function verifierTerminal() {
     assert.ok(await lire("famillesArmes.every(id => partieTest.emplacements[id])"));
     assert.ok(await lire("catalogue.every(carte => partieTest.competences[carte.nom] > 0)"));
     assert.ok(await lire("partieTest.armesPossedees.length === 3"));
-    assert.deepEqual(await lire('[partieTest.joueur.pvMax, partieTest.competences["Grande lame"], partieTest.competences.Sprint]'), [110, 3, 1]);
+    assert.deepEqual(await lire('[partieTest.joueur.pvMax, partieTest.competences["Dash prolongé"], partieTest.competences.Sprint]'), [110, 3, 1]);
   }
   await appuyer("Escape", "Escape", 27);
   await verifier("partieTest.scene.isActive()");
@@ -1375,15 +1376,15 @@ async function verifierTerminal() {
 async function verifierLimitesCartes() {
   // Lit la dernière ligne des cartes sans changer les compétences du joueur.
   const limites = await lire(`{
-    const scene = { competences: { "Grande lame": 2 } };
+    const scene = { competences: { "Dash prolongé": 2 } };
     const lignes = [];
-    for (const nom of ["Grande lame", "Dash prolongé", "Sprint", "Carapace"]) {
+    for (const nom of ["Dash prolongé", "Sprint", "Carapace"]) {
       const carte = boosts.concat(passives).find(c => c.nom === nom);
       lignes.push(creerCarte(carte, scene).querySelector(".infos").lastElementChild.textContent);
     }
     lignes;
   }`);
-  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 3", "Cumulable sans plafond", "Max : 1"]);
+  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Cumulable sans plafond", "Max : 1"]);
 }
 
 async function verifierChronoVague() {
@@ -1406,8 +1407,8 @@ async function verifierChronoVague() {
     ["1 : 04", "", ""], ["0 : 10", "", ""], ["0 : 11", "", ""],
     ["0 : 10", "mini-boss", "Il reste 10 secondes avant le mini-boss"],
     ["0 : 08", "mini-boss", ""],
-    ["0 : 10", "boss", "Il reste 10 secondes avant le boss"],
-    ["0 : 03", "mini-boss", "Il reste 3 secondes avant le mini-boss"],
+    ["0 : 10", "mini-boss", "Il reste 10 secondes avant le mini-boss"],
+    ["0 : 03", "boss", "Il reste 3 secondes avant le boss"],
   ]);
 }
 
@@ -1422,7 +1423,6 @@ async function verifierVagues() {
   await verifier('!partieTest.children.getByName("annonce-vague")');
   await verifierChronoVague();
   // Vérifie que les survivants de la vague 3 restent avec le mini-boss de la vague 5, ici le Colosse.
-  await lire('window.tirage = tirerMiniBoss; tirerMiniBoss = () => "colosse"; true');
   assert.ok(await lire(`{
     const scene = partieTest;
     retirerEnnemisSansXp(scene);
@@ -1486,7 +1486,6 @@ async function verifierVagues() {
     scene.vague.numero === 6 && scene.ennemis.length === scene.vague.total + survivants.length &&
       survivants.every(e => scene.ennemis.includes(e));
   }`));
-  await lire("tirerMiniBoss = tirage; true");
   await prendreRecompenseBoss();
   await verifier('!partieTest.children.getByName("annonce-vague")');
   for (const [numero, danger] of [[1, 30], [2, 35], [101, 1440]]) {
@@ -1543,7 +1542,8 @@ async function verifierProgressionArmes() {
   // Parcourt le chemin principal avec une récompense par étape.
   await lire("partieTest.prochainSpawnEnnemi = Infinity; window.ciblesTest = partieTest.ennemis; partieTest.ennemis = []; true");
   for (const id of ["aiguisee", "katana", "double", "laser"]) {
-    await lire("offrirArme(partieTest); choixArmes(partieTest, () => .9999); true");
+    const hasard = id === "aiguisee" ? .65 : .9999;
+    await lire(`offrirArme(partieTest); choixArmes(partieTest, () => ${hasard}); true`);
     await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && document.querySelector("#lots .rarete").textContent.length > 0 && getComputedStyle(document.querySelector("#arbre")).backgroundColor === "rgba(0, 0, 0, 0)" && !document.querySelector("#arbre > button")');
     // Échap et T ne ferment pas une récompense en attente.
     await appuyer("Escape", "Escape", 27);
@@ -1623,7 +1623,7 @@ async function verifierProgressionArmes() {
     return barre.x >= demiLargeur && cases.right <= innerWidth &&
       (cases.right <= barre.x - demiLargeur || cases.left >= barre.x + demiLargeur || cases.bottom <= barre.y - 14);
   })()`));
-  await lire('Object.assign(partieTest.competences, { "Grande lame": 1, Tranchant: 1, "Onde de choc": 1 }); true');
+  await lire('Object.assign(partieTest.competences, { Tranchant: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#armes").textContent.includes("Katana")');
   assert.ok(await lire('document.querySelectorAll("#armes button").length === 3'));
@@ -1635,10 +1635,10 @@ async function verifierProgressionArmes() {
     return dessin.offsetWidth > 0 && dessin.classList.contains(partieTest.armesPossedees[index].id)
       && dessin.width === 16 * 60 && getComputedStyle(dessin).animationName === (reduit ? "none" : "respiration-equipee");
   })`));
-  assert.match(await lire('document.querySelector("#passifs").textContent'), /Grande lame.*Tranchant.*Onde de choc/);
+  assert.match(await lire('document.querySelector("#passifs").textContent'), /Tranchant.*Onde de choc/);
   await lire('document.querySelector("#passifs button").click()');
   assert.ok(await lire('document.querySelector(".silhouette canvas.repos")'));
-  assert.match(await lire('document.querySelector("#fiche").textContent'), /Grande lame.*Épée.*30 %/s);
+  assert.match(await lire('document.querySelector("#fiche").textContent'), /Tranchant.*Épée.*15/s);
   const attente = await lire("partieTest.armesActives[0].attente");
   await attendre(150);
   assert.equal(await lire("partieTest.armesActives[0].attente"), attente);
@@ -1930,11 +1930,11 @@ async function tester() {
   assert.equal(await lire('document.querySelectorAll("#arbres-armes .carte-arsenal").length'), await lire("catalogueArmes.length"));
   await verifier('document.querySelectorAll("#arbres-armes .icone-arme.chargee").length === catalogueArmes.length');
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=epee] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["epee", "aiguisee", "katana", "double", "laser", "givre"]);
+    ["epee", "aiguisee", "katana", "double", "laser", "elementaire", "givre", "feu", "longue", "claymore", "espadon"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=batte] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["batte", "hache", "poings", "marteau"]);
+    ["batte", "hache", "bipenne", "berserker", "masse", "massue", "marteau", "tonfa", "matraque", "poings"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=pistolet] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["pistolet", "minigun", "rpg"]);
+    ["pistolet", "mp5", "assaut", "minigun", "magnum", "grenade", "rpg", "carabine", "precision", "antimateriel"]);
   assert.ok(await lire(`[...document.querySelectorAll("#arbres-armes .carte-arsenal")].every(carte => {
     const arme = armesParId.get(carte.dataset.arme);
     const icone = carte.querySelector("canvas");

@@ -46,7 +46,7 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
     capaciteArme: 24,
     passive: 15,
     active: 13,
-    boostStat: 13,
+    boostStat: 12,
   });
 });
 

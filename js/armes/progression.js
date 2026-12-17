@@ -58,7 +58,14 @@ function choixArmes(scene, hasard = Math.random) {
     scene.lots.length = 0;
     return [];
   }
-  if (!lot.choix) lot.choix = tirerOptions(options, hasard);
+  if (!lot.choix) {
+    lot.choix = tirerOptions(options, hasard);
+    // Si le tirage propose un élément, laisser le joueur choisir entre les deux.
+    const lame = scene.emplacements.epee;
+    if (lame?.id === "elementaire" && lot.choix.some(arme => arme.famille === "epee")) {
+      lot.choix = lame.suites.map(id => armesParId.get(id));
+    }
+  }
   return lot.choix;
 }
 
@@ -91,6 +98,7 @@ function degatsArme(scene, arme) {
 function detailsArme(scene, arme, multiplicateur = 1) {
   // Le tirage montre les dégâts habituels, l’inventaire ajoute les bonus en cours.
   const degats = degatsArme(scene, arme) * multiplicateur;
+  if (arme.incendie) return degats + " dégâts par coup + " + arme.incendie * multiplicateur + " toutes les 0,5 s pendant 2 s.";
   if (!arme.balle) return degats + " dégâts par coup.";
   const bonus = scene.competences || {};
   let nombre = 1;

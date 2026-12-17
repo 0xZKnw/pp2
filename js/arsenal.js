@@ -32,7 +32,7 @@ function iconeArsenal(arme, classe) {
     // Les lames doubles sont assemblées sur une toile deux fois plus large.
     canvas.width = arme.double ? 100 : image.width;
     canvas.height = image.height;
-    if (arme.modele) {
+    if (arme.double) {
       dessinerTextureArme(canvas, arme, image);
     } else {
       const g = canvas.getContext("2d");

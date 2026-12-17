@@ -42,7 +42,7 @@ function preload() {
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
   const modeles = new Map();
-  for (const arme of catalogueArmes) modeles.set(arme.modele || arme.id, fichierImageArme(arme));
+  for (const arme of catalogueArmes) modeles.set(arme.double ? arme.modele : arme.id, fichierImageArme(arme));
   for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
 
   planche("decors", 64, 64);
@@ -119,7 +119,6 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
-  this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
   this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial(this.bossDemo));
@@ -520,10 +519,9 @@ function afficherChronoVague(scene) {
   chrono.hidden = false;
   chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
 
-  const prochaine = (vague.numero + 1) % 10;
+  const prochain = bossDeVague(vague.numero + 1);
   let danger = "";
-  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
-  if (secondes <= 10 && prochaine === 0) danger = "boss";
+  if (secondes <= 10 && prochain) danger = duelDeBoss(prochain) ? "boss" : "mini-boss";
   chrono.className = danger;
   alerte.className = danger;
 
