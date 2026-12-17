@@ -14,8 +14,8 @@ function creerMusiques() {
     if (!reprendre) son.departs++;
   };
   return runInNewContext(lireScripts("musiques") + `
-    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2 })`,
-  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_AUBE: { zenith: 3000 }, ANUBIS_FAUX: { coupe: 6350 } });
+    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2 })`,
+  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_AUBE: { zenith: 3000 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150 });
 }
 
 function creerPartie(sol, boss = null) {
@@ -26,7 +26,7 @@ function creerPartie(sol, boss = null) {
 test("le désert a sa musique et les autres époques restent silencieuses", () => {
   const jeu = creerMusiques();
   assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite")), jeu.musiqueDesert);
-  assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { stanley: true })), jeu.musiqueDesert);
+  assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { spinosaure: true })), jeu.musiqueDesert);
   for (const sol of ["moderne", "industrie", "moyen-age", "prehistoire", "jurassique"]) {
     assert.equal(jeu.choisirMusiquePartie(creerPartie(sol)), null);
   }
@@ -42,6 +42,27 @@ test("la musique d’Anubis suit les étapes de son combat", () => {
     ["execution", 0, null],
   ]) {
     assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { anubis: true, etat, etatTemps })), attendue, etat);
+  }
+});
+
+test("la musique de Stanley change quand son armure se ferme", () => {
+  const jeu = creerMusiques();
+  const { musiqueStanley1: un, musiqueStanley2: deux } = jeu;
+  for (const [etat, blindageTemps, attendue] of [
+    ["arrivee", 0, un], ["combat", 0, un], ["blindage", 4149, null], ["blindage", 4150, deux], ["carapace", 4900, deux], ["vaincu", 4900, null],
+  ]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { stanley: true, etat, blindageTemps })), attendue, etat);
+  }
+});
+
+test("la musique du Chevalier s’emballe avec son cri de mi-vie", () => {
+  const jeu = creerMusiques();
+  const { musiqueChevalier1: un, musiqueChevalier2: deux } = jeu;
+  for (const [etat, phase2, enrageTemps, attendue] of [
+    ["arrivee", false, 0, un], ["repos", false, 0, un], ["attaque", false, 0, un], ["enrage", true, 699, null],
+    ["enrage", true, 700, deux], ["attaque", true, 1700, deux], ["repos", true, 1700, deux], ["vaincu", true, 1700, null],
+  ]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("moyen-age", { chevalier: true, etat, phase2, enrageTemps })), attendue, etat);
   }
 });
 
@@ -80,8 +101,9 @@ test("quitter la partie coupe la musique et retire ses écouteurs", () => {
   assert.deepEqual([actions.update, actions.pause, actions.hidden], [undefined, undefined, undefined]);
 });
 
-test("les trois musiques du jeu sont bien fournies", () => {
-  for (const nom of ["musique-desert", "musique-anubis-1", "musique-anubis-2"]) {
+test("les musiques du jeu sont bien fournies", () => {
+  for (const nom of ["musique-desert", "musique-anubis-1", "musique-anubis-2", "musique-stanley-1", "musique-stanley-2",
+    "musique-chevalier-1", "musique-chevalier-2"]) {
     assert.ok(existsSync(join(__dirname, "..", "assets", "audio", nom + ".m4a")), nom);
   }
 });

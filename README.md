@@ -589,11 +589,15 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 
 | Moment | Fichier |
 | --- | --- |
-| Antiquité, hors combat d’Anubis | `musique-desert.m4a` |
+| Antiquité, hors combats d’Anubis, de Stanley et du Chevalier | `musique-desert.m4a` |
 | Anubis, de son apparition dans le soleil à sa fausse mort | `musique-anubis-1.m4a` |
 | Anubis, du titre fendu en deux à son exécution | `musique-anubis-2.m4a` |
+| Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
+| Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |
+| Chevalier écarlate, de son arrivée à la moitié de sa vie | `musique-chevalier-1.m4a` |
+| Chevalier écarlate, de son cri de mi-vie à sa défaite | `musique-chevalier-2.m4a` |
 
-La fausse mort et l’exécution se jouent sans musique. Le curseur **Musique** des paramètres règle aussi ces trois morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
+La fausse mort et l’exécution d’Anubis se jouent sans musique, comme l’arrivée des plaques de Stanley, le repli du Chevalier avant son cri et la défaite de ces trois boss. Le curseur **Musique** des paramètres règle aussi ces morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
 
 ## Droits et crédits
 
