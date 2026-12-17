@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/epee.js", "utf8") + "\n" + readFileSync("js/lame.js", "utf8");
+const source = lireScripts("armes/epee", "joueur/lame");
 const coups = [];
 
 function noterCoup(scene, debut, fin) {

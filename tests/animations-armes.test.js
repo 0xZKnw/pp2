@@ -1,12 +1,12 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const fichiers = ["gacha", "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression",
-  "armes/animations", "armes/projectile"];
-let source = "";
-for (const fichier of fichiers) source += readFileSync("js/" + fichier + ".js", "utf8") + "\n";
+const source = lireScripts(
+  "competences/gacha", "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression",
+  "armes/animations", "armes/projectile"
+);
 const jeu = runInNewContext(source + "({ catalogueArmes, gesteMelee, noterImpact, animerImpacts })");
 
 test("chaque mêlée secondaire atteint l’axe à 120 ms et disparaît à 240 ms", () => {
@@ -93,7 +93,7 @@ test("les impacts restent bornés et disparaissent après la dernière image", (
 
 test("seule une frappe directe acceptée secoue la caméra et suspend le combat", () => {
   // Teste les protections, les attaques indirectes et les deux côtés du délai entre les chocs.
-  const blesser = runInNewContext(source + readFileSync("js/ennemis.js", "utf8") + "\nblesserEnnemi", {
+  const blesser = runInNewContext(source + lireScripts("ennemis/combat") + "\nblesserEnnemi", {
     stanleyVulnerable() {
       // Simule la phase où son armure arrête la lame.
       return false;
@@ -180,7 +180,7 @@ test("le flash reste lisible après les éclats et une rafale ne le prolonge pas
 
 test("le sillage d’Excalibur reste visible à chaque inversion et suit les deux lames", () => {
   // Contrôle le dessin à l’instant exact où le compteur de tour repasse à zéro.
-  const dessiner = runInNewContext(source + readFileSync("js/epee.js", "utf8") + "\ndessinerTrace");
+  const dessiner = runInNewContext(source + lireScripts("armes/epee") + "\ndessinerTrace");
   for (const sens of [-1, 1]) {
     const arcs = [];
     const scene = {
@@ -269,7 +269,7 @@ test("chaque contact choisit son bruitage et le RPG laisse sonner son explosion 
 
 test("les sons de combat regroupent les contacts simultanés et respectent le silence", () => {
   // Vérifie chaque milliseconde jusqu’au délai le plus long, y compris les huit limites.
-  const sourceSons = readFileSync("js/sons.js", "utf8");
+  const sourceSons = lireScripts("sons");
   const code = sourceSons.slice(sourceSons.indexOf("function preparerSonsCombat"), sourceSons.indexOf("const volumeMusique"));
   const sonsCombat = {};
   const lectures = [];
@@ -307,7 +307,7 @@ test("les sons de combat regroupent les contacts simultanés et respectent le si
 
 test("une salve sonne au départ même sans cible et sans doubler les tirs bonus", () => {
   // Essaie toutes les combinaisons de projectiles supplémentaires des deux armes.
-  const armes = runInNewContext(source + readFileSync("js/epee.js", "utf8") +
+  const armes = runInNewContext(source + lireScripts("armes/epee") +
     "\n({ tirerSalve, pistolet, mitraillette })");
   for (const arme of [armes.pistolet, armes.mitraillette]) {
     const pistolet = arme === armes.pistolet;
@@ -331,7 +331,7 @@ test("une salve sonne au départ même sans cible et sans doubler les tirs bonus
 
 test("la transformation suspend les tirs sans accumuler de salves à la reprise", () => {
   // Simule chaque milliseconde du cri avec un autre ennemi encore à portée.
-  const armes = runInNewContext(source + readFileSync("js/epee.js", "utf8") + `
+  const armes = runInNewContext(source + lireScripts("armes/epee") + `
     animerRecul = Object;
     ({ animerArmes, lancerVagues, catalogueArmes })`);
   for (const arme of armes.catalogueArmes) {

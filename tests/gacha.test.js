@@ -1,15 +1,12 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-let source = "";
-for (const fichier of ["gacha", "competences"]) {
-  source += readFileSync("js/" + fichier + ".js", "utf8") + "\n";
-}
-for (const fichier of ["pistolet", "mitraillette", "rpg", "catalogue", "progression"]) {
-  source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
-}
+const source = lireScripts(
+  "competences/gacha", "competences/competences",
+  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression"
+);
 const { creerEtatGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue } = runInNewContext(
   source + "({ creerEtatGacha, multiplicateurEpicGacha, noterOffreGacha, poidsGachaCompetence, tirerRang, catalogueArmes, estAuMaximum, nomsCategoriesGacha, catalogue })"
 );

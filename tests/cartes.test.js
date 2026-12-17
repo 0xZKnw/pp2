@@ -1,11 +1,11 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 const passages = [];
 const sonPassageEpoque = {};
-const source = readFileSync("js/cartes.js", "utf8");
+const source = lireScripts("monde/cartes");
 const { carteDeVague, avancerCartes } = runInNewContext(source + `
   dessinerPassage = Object;
   ({ carteDeVague, avancerCartes })`, {
@@ -104,8 +104,8 @@ test("le cercle reste sur le joueur, grandit sans recul et dépasse les quatre c
   }
 });
 
-const herbes = readFileSync("js/herbes.js", "utf8");
-const decors = runInNewContext(herbes + readFileSync("js/decors.js", "utf8") + `
+const herbes = lireScripts("monde/herbes");
+const decors = runInNewContext(herbes + lireScripts("monde/decors") + `
   ({ premierMotif, preparerDecors, animerDecors })`, {
   matchMedia() {
     // Démarre avec toutes les animations activées.

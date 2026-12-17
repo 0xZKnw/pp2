@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const sourceBoss = readFileSync("js/boss.js", "utf8");
+const sourceBoss = lireScripts("boss/boss", "boss/colosse");
 const boss = runInNewContext(sourceBoss +
   "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR })");
 
@@ -119,7 +119,7 @@ test("les trois attaques parcourent leurs huit poses par phase aux deux vitesses
 
 test("le saut prévient le joueur pendant les 120 dernières millisecondes et disparaît au retour", () => {
   // Observe les couleurs du cercle tracé par le jeu, sans lancer Phaser.
-  const dessiner = runInNewContext(readFileSync("js/boss.js", "utf8") + "\ndessinerAttaqueBoss");
+  const dessiner = runInNewContext(sourceBoss + "\ndessinerAttaqueBoss");
   const couleurs = [];
   const dessin = {
     fillStyle: Object, fillCircle: Object, strokeCircle: Object,
@@ -210,7 +210,7 @@ test("le cadrage de la transformation montre le colosse puis rend la caméra au 
 
 test("L’Alpha charge au-delà de 500 pixels et n’appelle aucun renfort dans son cycle", () => {
   // Contrôle la priorité de distance pour chaque position du cycle.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const choisir = runInNewContext(source + "\nchoisirCoupAlpha");
   for (let cycle = 0; cycle < 6; cycle++) {
     assert.equal(choisir({ cycle }, 501), "charge");
@@ -233,7 +233,7 @@ test("le Colosse frappe plus fort à chaque retour, dès la vague 15", () => {
 
 test("Le souffle de glace reste dans le cône annoncé et progresse depuis la trompe", () => {
   // Vérifie la portée, les flancs et une visée verticale.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const dedans = runInNewContext(source + "\ndansSouffleAlpha");
   const a = { x: 10, y: 20, angle: 0 };
   assert.equal(dedans({ x: 210, y: 20 }, a, 100), false);
@@ -247,7 +247,7 @@ test("Le souffle de glace reste dans le cône annoncé et progresse depuis la tr
 
 test("Le saut et le souffle de l’Alpha ont une durée bornée", () => {
   // Prépare chaque coup avec les mêmes durées que dans le jeu.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const viser = runInNewContext(source + "\nviserAlpha", { RUEE_DISTANCE: 640, noteBoss() {} });
   const scene = { joueur: { x: 300, y: 0 }, ennemis: [{}] };
   const boss = { x: 0, y: 0, cycle: 0, sprite: { setFlipX() {} } };
@@ -261,7 +261,7 @@ test("Le saut et le souffle de l’Alpha ont une durée bornée", () => {
 
 test("L’Alpha quitte le sol après 380 ms et frappe une fois à l’atterrissage", () => {
   // Suit un saut de 300 pixels avec un joueur qui reste au centre de la cible.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const scene = { joueur: { x: 300, y: 0 } };
   const sprite = {
     texture: { key: "mammouth-alpha-face" },
@@ -298,7 +298,7 @@ test("L’Alpha quitte le sol après 380 ms et frappe une fois à l’atterrissa
 
 test("La trompe conserve sa longueur quand elle se déroule et frémit", () => {
   // Mesure la longueur le long de la courbe pendant les deux phases.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const courbe = runInNewContext(source + "\ncourbeTrompeAlpha");
   for (const levee of [0, 0.25, 0.5, 0.75, 1]) {
     const points = courbe({ x: 0, y: 0, age: 1300 }, { inclinaison: -1.5 }, levee, levee === 1 ? 0.14 : 0);
@@ -334,7 +334,7 @@ test("La caméra cadre les charges de l’Alpha comme celles de la Foreuse", () 
 
 test("Le givre peut toucher à nouveau après 800 ms uniquement dans le cône", () => {
   // Contrôle une sortie et un retour dans le souffle.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const toucher = runInNewContext(source + "\ndegatsSouffleAlpha", {
     degatsBoss: (_, base) => base, infligerDegatsJoueur: (joueur, degats) => joueur.pv -= degats
   });
@@ -351,7 +351,7 @@ test("Le givre peut toucher à nouveau après 800 ms uniquement dans le cône", 
 
 test("Les cinq ondes touchent sur chaque axe et laissent cinq passages", () => {
   // Simule une grande avancée en une seule image pour contrôler les collisions.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const jeu = runInNewContext(source + "\n({ directionsAlpha, avancerOndesAlpha })", {
     blesserParForeuse: () => true
   });
@@ -368,7 +368,7 @@ test("Les cinq ondes touchent sur chaque axe et laissent cinq passages", () => {
 
 test("L’Alpha tourne par le trajet le plus court entre les huit orientations", () => {
   // Un demi-tour prend quatre poses et le passage par la face ne fait pas de détour.
-  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const source = lireScripts("boss/mammouth-alpha");
   const pas = runInNewContext(source + "\npasDirectionAlpha");
   for (let depart = 0; depart < 8; depart++) {
     for (let cible = 0; cible < 8; cible++) {
@@ -386,7 +386,7 @@ test("L’Alpha tourne par le trajet le plus court entre les huit orientations",
 
 test("La charge du mammouth touche sur les flancs sans élargir la ruée de la Foreuse", () => {
   // Contrôle le cas observé en jeu à 87 pixels du centre et les deux bords du couloir.
-  const source = ["foreuse", "mammouth-alpha"].map(n => readFileSync("js/" + n + ".js", "utf8")).join("\n");
+  const source = lireScripts("boss/foreuse", "boss/mammouth-alpha");
   const jeu = runInNewContext(source + "\n({ viserAlpha, joueurDansRuee })", { noteBoss() {} });
   const boss = { x: 0, y: 0, cycle: 2 };
   jeu.viserAlpha({ joueur: { x: 340, y: 0 } }, boss);

@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const { choisir, animer } = runInNewContext(readFileSync("js/marche.js", "utf8") +
+const { choisir, animer } = runInNewContext(lireScripts("joueur/marche") +
   "\n({ choisir: choisirAnimation, animer: animerMarche })");
 
 test("chaque direction joue son animation de marche, de course et de dash", () => {

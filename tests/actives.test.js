@@ -1,12 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = ["competences", "tirage", "ennemis", "actives"].map(nom => {
-  // Charge les mêmes scripts classiques que le navigateur.
-  return readFileSync("js/" + nom + ".js", "utf8");
-}).join("\n");
+const source = lireScripts("competences/competences", "competences/tirage", "ennemis/combat", "competences/actives");
 function ignorer() {
   // Remplace uniquement le son et le dessin hors navigateur.
 }

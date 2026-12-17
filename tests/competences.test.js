@@ -1,9 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/gacha.js", "utf8") + "\n" + readFileSync("js/competences.js", "utf8");
+const source = lireScripts("competences/gacha", "competences/competences");
 const tirer = runInNewContext(source + "\ntirerCompetences");
 
 function hasardFixe(valeur) {
@@ -97,7 +98,10 @@ test("aucun doublon, aucune capacité au maximum ou d’une autre arme", () => {
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = source + lireScripts(
+    "ennemis/bestiaire", "ennemis/vagues", "ennemis/combat",
+    "ennemis/opti", "joueur/deplacements", "jeu"
+  );
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
     prairie: { width: 960, height: 540 },
@@ -412,7 +416,7 @@ test("le dash joue un seul son et garde sa pose jusqu’au dernier pixel", () =>
 
 test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {
   // Inflige deux coups mortels séparés par la durée de protection.
-  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+  const frapper = runInNewContext(lireScripts("ennemis/combat") + "\ninfligerDegatsJoueur");
   const scene = { competences: { Réflexes: 1, "Seconde vie": 1 } };
   const joueur = { x: 0, y: 0, pv: 15, pvMax: 120 };
   frapper(joueur, 15, 0, 0, 100, scene);
@@ -423,7 +427,7 @@ test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", (
 
 test("Bastion divise les dégâts par deux après Carapace sans plafond", () => {
   // Vérifie aussi les gros impacts et les arrondis sur les dégâts impairs.
-  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+  const frapper = runInNewContext(lireScripts("ennemis/combat") + "\ninfligerDegatsJoueur");
   const scene = { competences: { Carapace: 1, Bastion: 1 } };
   for (let degats = 1; degats <= 1000; degats++) {
     const joueur = { x: 0, y: 0, pv: 1000 };
@@ -500,7 +504,7 @@ test("les cartes affichent leur catégorie et leur arme liée, sans symbole déc
 
 test("une carte plus rare finit toujours après une carte moins rare", () => {
   // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
-  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
+  const durees = runInNewContext(lireScripts("competences/tirage") + "\ndureesTirage");
   assert.equal(durees.length, 6);
   assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
   for (let rang = 1; rang < durees.length; rang++) {
@@ -511,7 +515,7 @@ test("une carte plus rare finit toujours après une carte moins rare", () => {
 test("les trois rouleaux freinent sans reculer et arrivent exactement sur la carte tirée", () => {
   // Vérifie chaque milliseconde des six durées pour les trois emplacements.
   const { positionRouleau, dureesTirage } = runInNewContext(
-    readFileSync("js/tirage.js", "utf8") + "\n({ positionRouleau, dureesTirage })"
+    lireScripts("competences/tirage") + "\n({ positionRouleau, dureesTirage })"
   );
   for (const base of dureesTirage) {
     const crans = Math.ceil(base / 82);

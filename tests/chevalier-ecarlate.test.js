@@ -1,9 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/boss.js", "utf8") + "\n" + readFileSync("js/chevalier-ecarlate.js", "utf8");
+const source = lireScripts("boss/boss", "boss/chevalier-ecarlate");
 const jeu = runInNewContext(source + `
   // Le test suit les décisions du boss sans produire de dessin.
   laisserFantome = Object;
@@ -156,7 +157,7 @@ test("chaque grande attaque part une seule fois et attend que le boss soit au so
 
 test("chaque bruitage demandé par le boss a son fichier et sa balise", () => {
   // Compare les noms écrits dans le code avec la liste de sons.js, index.html et le dossier audio.
-  const sons = readFileSync("js/sons.js", "utf8");
+  const sons = lireScripts("sons");
   const page = readFileSync("index.html", "utf8");
   const liste = sons.slice(sons.indexOf("for (const nom of ["), sons.indexOf("]) {"));
   const noms = [...liste.matchAll(/"([^"]+)"/g)].map((resultat) => resultat[1]);
@@ -174,7 +175,7 @@ test("chaque bruitage demandé par le boss a son fichier et sa balise", () => {
 
 test("les bruitages se relaient sans se couper et suivent la pause", () => {
   // Remplace les éléments audio par des objets qui retiennent seulement s’ils jouent.
-  const sons = readFileSync("js/sons.js", "utf8");
+  const sons = lireScripts("sons");
   const code = sons.slice(sons.indexOf("function preparerSonsChevalier"), sons.indexOf("const volumeMusique"));
   const creerSon = () => ({ paused: true, volume: 0.45, lectures: 0, pause() { this.paused = true; } });
   const sonsChevalier = { cyclone: [creerSon(), creerSon()], defaite: [creerSon(), creerSon()] };

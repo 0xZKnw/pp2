@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const sourceEpee = readFileSync("js/epee.js", "utf8");
+const sourceEpee = lireScripts("armes/epee");
 
 function sceneDeTest() {
   // Enregistre les angles de frappe sans lancer le navigateur.
