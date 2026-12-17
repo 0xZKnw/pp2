@@ -67,7 +67,10 @@ function preload() {
     planche("foret" + suffixe, 48, 48);
   }
   planche("meche-foreuse-surchauffe", 96, 96);
-  planche("mammouth-alpha-defaite", 112, 96);
+  planche("mammouth-alpha-defaite", 192, 192);
+  planche("mammouth-alpha-frappe", 192, 192);
+  chargement.image("pelage-alpha", "assets/images/pelage-alpha.png");
+  chargement.image("trompe-alpha", "assets/images/trompe-alpha.png");
   planche("mammouth-alpha-angles", 112, 96);
   planche("mammouth-alpha-face", 112, 96);
   planche("onde-alpha", 48, 48);

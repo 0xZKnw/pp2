@@ -2,7 +2,7 @@
 const attaquesSpino = {
   morsure: { son: "spino-morsure", jouer: morsureSpinosaure, avance: 145 },
   griffes: { son: "spino-griffes", jouer: griffesSpinosaure, avance: 145 },
-  plongee: { son: "spino-percee", jouer: plongeeSpinosaure, avance: 205 },
+  plongee: { jouer: plongeeSpinosaure, avance: 205 },
   tourbillon: { son: "spino-morsure", jouer: tourbillonSpinosaure, avance: 0 },
   etau: { son: "spino-epines", jouer: etauSpinosaure, avance: 0 },
 };
@@ -14,7 +14,7 @@ function demarrerSpinosaure(scene) {
   const taille = Phaser.Math.Clamp(scene.scale.height / 190, 2.4, 3.6);
   const x = scene.joueur.x + Phaser.Math.Clamp(scene.scale.width * 0.3, 175, 285);
   const y = scene.joueur.y + 12;
-  const boss = scene.add.rectangle(x, y, 238, 152).setVisible(false);
+  const boss = scene.add.rectangle(x, y, 86 * taille, 68 * taille).setVisible(false);
   initialiserBoss(scene, boss, "Spinosaure des marais", vieBoss(scene, 4200));
   boss.messageVictoire = "SPINOSAURE VAINCU !";
   boss.avancer = avancerSpinosaure;
@@ -111,7 +111,8 @@ function impactSpinosaure(scene, attaque) {
   if (attaque?.impact) return false;
   if (attaque) attaque.impact = true;
   scene.cameras.main.shake(150, 0.008);
-  if (attaque) scene.sonCombat?.(attaquesSpino[attaque.type].son);
+  const son = attaque && attaquesSpino[attaque.type].son;
+  if (son) scene.sonCombat?.(son);
   noteBoss(scene, 108, 0.4, 0.20, 0, "triangle", 28);
   return true;
 }
@@ -228,6 +229,9 @@ function plongeeSpinosaure(scene, boss, temps, delta) {
   attaque.duree = atterrissage + 890;
   const rayon = boss.phase2 ? 34 * boss.sprite.scaleY : 125;
   animerPlongeeSpino(scene, boss, nage, rayon);
+  // La gerbe précède l’atterrissage et accompagne les crocs en deuxième phase.
+  const sortie = nage + (boss.phase2 ? 200 : 380);
+  if (age >= sortie && age - delta < sortie) scene.sonCombat?.("spino-percee");
   if (age < attaque.contact) return false;
 
   let touche = false;
@@ -400,7 +404,7 @@ function entreeSpinosaure(scene, boss, delta) {
   if (age < 4210) eauSpinosaure(boss, boss.x, sol, 340);
   else if (age < 5050) eauSpinosaure(boss, boss.x, sol, 640, age - 4210);
   else eauSpinosaure(boss, boss.x, sol, 750, age - 5050);
-  if (passeInstant(age, delta, 3900)) noteBoss(scene, 50, 0.72, 0.22, 0, "triangle", 166);
+  if (passeInstant(age, delta, 4210)) scene.sonCombat("spino-percee");
   if (passeInstant(age, delta, 5050)) {
     impactSpinosaure(scene);
     scene.cameras.main.shake(310, 0.019, true);
@@ -519,6 +523,11 @@ function avancerSpinosaure(scene, boss, delta, temps) {
   else if (boss.etat === "rugissement") rugirSpinosaure(scene, boss, delta);
   else if (boss.etat === "marche") poursuivreSpino(scene, boss, delta);
   else if (boss.etat === "attaque") touche = attaquerSpino(scene, boss, delta, temps);
+  if (boss.active && enCombat && boss.solide && !boss.sousTerre) {
+    // La marche et les remontées peuvent placer le torse sur un joueur immobile.
+    degagerJoueurForeuse(scene, boss, delta);
+    if (scene.autre && !scene.autre.joueur.aTerre) degagerJoueurForeuse(scene.autre, boss, delta);
+  }
   if (boss.active) animerCorpsSpino(scene, boss, delta);
   return touche;
 }

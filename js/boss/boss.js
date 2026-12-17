@@ -495,7 +495,7 @@ function demarrerDefaiteBoss(scene, boss) {
     return;
   }
   if (boss.mammouthAlpha) {
-    boss.brume.destroy();
+    boss.brume.destroy(true);
     boss.cretes.destroy();
     // Seuls les renforts de l’Alpha disparaissent avec lui.
     for (let i = scene.ennemis.length - 1; i >= 0; i--) {

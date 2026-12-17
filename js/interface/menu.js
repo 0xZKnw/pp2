@@ -26,11 +26,13 @@ const credits = document.getElementById("credits");
 const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
-const bossDemo = document.getElementById("ouvrir-boss-demo");
-const chevalierDemo = document.getElementById("ouvrir-chevalier-demo");
-const demos = [...document.querySelectorAll("#demos button")];
+const testsBoss = document.getElementById("tests-boss");
+const ouvrirTestsBoss = document.getElementById("ouvrir-tests-boss");
+const retourTestsBoss = document.getElementById("retour-tests-boss");
+const demos = [...document.querySelectorAll("#demos button:not(#retour-tests-boss)")];
+const boutonsTests = [...demos, retourTestsBoss];
 const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
-const boutonsAccueil = [...lignesAccueil, ...demos];
+const boutonsAccueil = [...lignesAccueil, ouvrirTestsBoss];
 const coop = document.getElementById("coop");
 const boutonsDifficulte = [normal, enfer, coop, retourDifficulte];
 const partie = document.getElementById("partie");
@@ -104,6 +106,29 @@ reinitialiser.onclick = () => {
 // Réinitialiser et Retour partagent la dernière ligne.
 const lignesParametres = Array.from(parametres.querySelectorAll("input, button:enabled"))
   .filter(element => element !== retourParametres);
+
+ouvrirTestsBoss.onclick = () => {
+  // Garde le décor du menu pendant le choix du combat.
+  accueil.hidden = true;
+  testsBoss.hidden = false;
+  demos[0].focus();
+};
+
+retourTestsBoss.onclick = () => {
+  // Rend le focus à la case du menu principal.
+  revenirAccueil(testsBoss, ouvrirTestsBoss);
+};
+
+function naviguerTestsBoss(event) {
+  // Deux colonnes, avec Retour à la dernière place.
+  if (event.key === "Escape") return retourTestsBoss.click();
+  const pas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[event.key];
+  if (!pas) return;
+  event.preventDefault();
+  const i = boutonsTests.indexOf(document.activeElement);
+  const n = boutonsTests.length;
+  boutonsTests[(i + pas + n) % n].focus();
+}
 
 function afficherDifficulte(ouverte) {
   // Conserve le titre et le décor pendant le choix de la difficulté.
@@ -206,7 +231,7 @@ retourCredits.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes, retourArsenal]) {
+for (const bouton of [...boutonsAccueil, ...boutonsTests, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes, retourArsenal]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -248,6 +273,7 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   // Le premier écran visible traite la touche. Les retours empêchent Échap de fermer plusieurs écrans.
   if (menu.inert || partie.inert) return;
+  if (!testsBoss.hidden) return naviguerTestsBoss(event);
   if (!salon.hidden) return naviguerSalon(event);
   if (!histoire.hidden) return naviguerHistoire(event);
   if (!arsenal.hidden) return naviguerArsenal(event);
@@ -308,7 +334,7 @@ document.addEventListener("keydown", (event) => {
 
 function naviguerBoutons(event) {
   // Les flèches horizontales parcourent les boutons du bas, de gauche à droite.
-  const ligneBas = [...demos, ouvrirCredits];
+  const ligneBas = [ouvrirTestsBoss, ouvrirCredits];
   const place = ligneBas.indexOf(document.activeElement);
   if (event.key === "ArrowLeft" && place > 0) {
     event.preventDefault();
@@ -324,10 +350,10 @@ function naviguerBoutons(event) {
 }
 
 function changerLigne(sens) {
-  // Chaque ligne a un bouton de référence. Depuis une démo, monter revient à monter depuis Crédits.
+  // Chaque ligne a un bouton de référence. Depuis Test de boss, monter revient à monter depuis Crédits.
   let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
   let ligne = document.activeElement;
-  if (demos.includes(ligne)) ligne = ouvrirCredits;
+  if (ligne === ouvrirTestsBoss) ligne = ouvrirCredits;
   if (!parametres.hidden) {
     choix = lignesParametres;
     if (ligne === retourParametres) ligne = reinitialiser;
@@ -455,6 +481,8 @@ function creerMenu() {
       }
       decor.pause();
       menu.hidden = true;
+      testsBoss.hidden = true;
+      accueil.hidden = false;
       afficherDifficulte(false);
       menu.inert = false;
       partie.hidden = false;

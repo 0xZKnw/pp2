@@ -1,5 +1,39 @@
+function preparerPelageAlpha(scene) {
+  // Superpose les mèches et les défenses une seule fois, avant de découper la trompe du souffle.
+  const pelage = scene.textures.get("pelage-alpha").getSourceImage();
+  const planches = ["mammouth-alpha-face", "mammouth-alpha-angles", "mammouth-alpha"];
+  for (let ligne = 0; ligne < planches.length; ligne++) {
+    const texture = scene.textures.get(planches[ligne]);
+    const source = texture.source[0];
+    if (source.image instanceof HTMLCanvasElement) continue;
+    const toile = document.createElement("canvas");
+    // 24 pixels de marge de chaque côté pour les défenses, sans décaler les appuis.
+    const poses = source.width / 112;
+    toile.width = poses * 160;
+    toile.height = 144;
+    const dessin = toile.getContext("2d");
+    for (let pose = 0; pose < poses; pose++) {
+      const x = pose * 160 + 24;
+      dessin.drawImage(source.image, pose * 112, 0, 112, 96, x, 24, 112, 96);
+      // Les vues arrière remplacent les anciennes défenses et les oreilles par celles du pelage.
+      if (planches[ligne] === "mammouth-alpha-angles" && pose >= 8 && pose < 16) {
+        dessin.clearRect(x + 74, 24, 38, 96);
+      } else if (planches[ligne] === "mammouth-alpha-angles" && pose >= 16) {
+        dessin.clearRect(x, 24, 26, 96);
+        dessin.clearRect(x + 86, 24, 26, 96);
+      }
+    }
+    dessin.drawImage(pelage, 0, ligne * 144, toile.width, 144, 0, 0, toile.width, 144);
+    source.image = toile;
+    source.width = toile.width;
+    source.height = toile.height;
+    for (let pose = 0; pose < poses; pose++) texture.get(pose).setSize(160, 144, pose * 160, 0);
+  }
+}
+
 function demarrerAlpha(scene) {
   // Prépare l’arrivée du Mammouth au-dessus de la caméra.
+  preparerPelageAlpha(scene);
   const x = scene.joueur.x;
   const y = scene.joueur.y - scene.scale.height / 2 - 300;
   const boss = scene.add.rectangle(x, y, 196, 176).setVisible(false);
@@ -8,19 +42,20 @@ function demarrerAlpha(scene) {
   boss.avancer = avancerAlpha;
   Object.assign(boss, {
     direction: 0, mammouthAlpha: true,
-    departY: y, arretY: scene.joueur.y - 200, age: 0, cycle: 0, dernierCoup: "", troupeauAppele: false,
+    departY: y, arretY: scene.joueur.y - 200, age: 0, cycle: 0, coupsDefenses: 0, troupeauAppele: false,
     ombre: scene.add.graphics().setDepth(0.5),
     dessin: scene.add.graphics().setDepth(2),
     sprite: scene.add.image(x, y, "mammouth-alpha-face", 0).setScale(2.5).setDepth(1.5)
   });
-  // La pose de face sert aussi de base au souffle, à la résolution native du sprite.
-  if (!scene.textures.exists("alpha-souffle")) scene.textures.createCanvas("alpha-souffle", 112, 96);
+  // La marge laisse la trompe dépasser les défenses et le sommet du dos.
+  if (!scene.textures.exists("alpha-souffle")) scene.textures.createCanvas("alpha-souffle", 168, 160);
   boss.poseSouffle = scene.textures.get("alpha-souffle");
+  boss.couchesTrompe = scene.textures.get("trompe-alpha").getSourceImage();
   boss.diagonale = scene.textures.get("mammouth-alpha-angles").get(0);
   boss.face = scene.textures.get("mammouth-alpha-face").get(8);
   // Réutilise les mêmes nuages pendant tous les souffles du combat.
-  boss.brume = scene.add.container(0, 0).setDepth(-0.5).setVisible(false);
-  for (let i = 0; i < 45; i++) boss.brume.add(scene.add.image(0, 0, "brume-alpha", i % 8));
+  boss.brume = scene.add.group();
+  for (let i = 0; i < 45; i++) boss.brume.create(0, 0, "brume-alpha", i % 8).setVisible(false);
   boss.cretes = scene.add.container(0, 0).setDepth(1.9).setVisible(false);
   for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(3));
   creerHudBoss(scene, boss);
@@ -39,9 +74,9 @@ function chocAlpha(scene, boss) {
 }
 
 function choisirCoupAlpha(boss, distance) {
-  // La distance prime sur le cycle. Au contact, laisser une ouverture entre deux coups.
+  // Deux coups au maximum si le joueur reste dans la portée du cercle (123 + 108).
   if (distance > 500) return "charge";
-  if (distance < 190 && boss.dernierCoup !== "defenses") return "defenses";
+  if (distance <= 225 && (boss.coupsDefenses ?? 0) < 2) return "defenses";
   const cycle = ["saut", "glace", "charge", "glace", "saut", "charge"];
   return cycle[boss.cycle++ % cycle.length];
 }
@@ -93,10 +128,7 @@ function viserAlpha(scene, boss) {
     const vue = Math.min(attaque.direction, 8 - attaque.direction);
     const sens = dx < 0 ? -1 : 1;
     if (vue === 1) attaque.decalage = sens * 40;
-    const bout = vue <= 1 ? courbeTrompeAlpha(boss, attaque, 1, 0).at(-1) : {
-      x: boss.x + sens * [0, 0, 114, 100, 0][vue],
-      y: boss.y + (vue === 4 ? -104 : vue === 3 ? -75 : 43)
-    };
+    const bout = courbeTrompeAlpha(boss, attaque, 1, 0).at(-1);
     attaque.x = bout.x;
     attaque.y = bout.y;
     attaque.angle = Math.atan2(scene.joueur.y - bout.y, scene.joueur.x - bout.x);
@@ -109,7 +141,11 @@ function viserAlpha(scene, boss) {
   boss.etat = "attaque";
   boss.age = 0;
   boss.prochainPas = 0;
-  noteBoss(scene, 95, 0.52, 0.13, 0, "sawtooth", 48);
+  if (type === "saut" || type === "charge") {
+    noteBoss(scene, 105, 0.4, 0.16, 0, "sine", 48);
+  } else {
+    noteBoss(scene, 95, 0.52, 0.13, 0, "sawtooth", 48);
+  }
 }
 
 function crierAlpha(scene, boss) {
@@ -172,67 +208,92 @@ function dansSouffleAlpha(joueur, a, longueur) {
   return avance >= 0 && avance <= longueur && Math.abs(ecart) <= avance * OUVERTURE_SOUFFLE;
 }
 
+const LONGUEUR_ANNEAU_ALPHA = 2.8;
+
 function courbeTrompeAlpha(boss, attaque, levee, vibration) {
   // La trompe va de la ligne 47 aux narines (76) sur le sprite de face.
   let x = boss.x + (attaque.decalage || 0);
   let y = boss.y - 2.5 + (attaque.decalage ? 7.5 : 0);
+  const direction = attaque.direction ?? 0;
+  const vue = Math.min(direction, 8 - direction);
+  const sens = direction > 4 ? -1 : 1;
+  let repos = 0;
+  if (vue >= 2) {
+    // L'attache suit le museau. De dos, la trompe se relève derrière la bosse.
+    x = boss.x + sens * [0, 0, 76, 69, 0][vue];
+    y = boss.y - [0, 0, 9, 42, 84][vue];
+    repos = vue === 4 ? Math.PI / 2 : 0.45 * sens;
+  }
   const points = [{ x, y }];
-  const visee = Math.max(-2.55, Math.min(2.55, attaque.inclinaison));
+  // En traversant la verticale arrière, évite un tour complet pendant la levée.
+  let visee = attaque.inclinaison;
+  if (vue === 4 && visee < 0) visee += 2 * Math.PI;
   for (let i = 1; i <= 29; i++) {
     const t = i / 29;
     const p = Math.max(0, Math.min(1, (levee - 0.15 * t) / 0.85));
-    const angle = visee * (1 - (1 - t) ** 3) * p * p * (3 - 2 * p)
+    let cible = vue < 2 ? Math.max(-2.55, Math.min(2.55, visee)) * (1 - (1 - t) ** 3)
+      : visee + sens * 0.32 * Math.sin(2 * Math.PI * t);
+    if (attaque.barrissement) cible = visee * (1 - 0.12 * (1 - t) ** 2);
+    const angle = repos + (cible - repos) * p * p * (3 - 2 * p)
       + vibration * t ** 3 * Math.sin(boss.age * 0.049 - 4 * t);
-    x += 2.5 * Math.sin(angle);
-    y += 2.5 * Math.cos(angle);
+    x += LONGUEUR_ANNEAU_ALPHA * Math.sin(angle);
+    y += LONGUEUR_ANNEAU_ALPHA * Math.cos(angle);
     points.push({ x, y, angle });
   }
   return points;
 }
 
-function animerTrompeAlpha(boss, levee, vibration) {
+function animerTrompeAlpha(boss, levee, vibration, a = boss.attaque) {
   // Reprend les lignes du véritable sprite, en gardant la racine et les narines intactes.
-  const a = boss.attaque;
   const vue = Math.min(boss.direction, 8 - boss.direction);
-  if (vue >= 2) {
-    const pose = vibration ? Math.floor(boss.age / 100) % 4 : Math.floor(levee * 3);
-    poseDirectionAlpha(boss, vue === 2 ? 30 + pose + (vibration ? 4 : 0) : pose);
-    a.boutX = a.x + vibration * 20 * Math.sin(boss.age * 0.049);
-    a.boutY = a.y + vibration * 20 * Math.cos(boss.age * 0.049);
-    return;
-  }
   if (boss.sprite.texture.key !== "alpha-souffle") boss.sprite.setTexture("alpha-souffle");
   boss.sprite.setFlipX(false);
   const points = courbeTrompeAlpha(boss, a, levee, vibration);
   const g = boss.poseSouffle.getContext();
-  const image = boss.face.source.image;
-  const origine = boss.face.cutX;
   g.imageSmoothingEnabled = false;
-  g.clearRect(0, 0, 112, 96);
-  const base = a.decalage ? boss.diagonale : boss.face;
-  g.save();
-  if (a.decalage < 0) {
-    g.translate(112, 0);
-    g.scale(-1, 1);
-  }
-  g.drawImage(base.source.image, base.cutX, 0, 112, 96, 0, 0, 112, 96);
-  g.restore();
+  g.setTransform(1, 0, 0, 1, 28, 32);
+  g.clearRect(-28, -32, 168, 160);
+  let base = a.decalage ? boss.diagonale : boss.face;
+  if (vue === 2) base = boss.sprite.scene.textures.get("mammouth-alpha").get(31);
+  if (vue >= 3) base = boss.sprite.scene.textures.get("mammouth-alpha-angles").get(vue === 3 ? 8 : 16);
   const bout = points.at(-1);
   a.boutX = bout.x;
   a.boutY = bout.y;
-  if (levee < 0.06 && vibration === 0) return;
-  // Fourrure derrière la partie mobile, entre les deux défenses.
+  // De profil comme de dos, la défense du premier plan masque la partie de trompe qui la croise.
+  if (vue >= 2) dessinerTrompeAlpha(g, boss, points);
   g.save();
-  if (a.decalage) g.translate(a.decalage / 2.5, 3);
-  g.fillStyle = "#171329";
-  g.fillRect(48, 47, 16, 34);
-  g.fillStyle = "#542947";
-  g.fillRect(50, 50, 12, 17);
-  g.fillStyle = "#864042";
-  g.fillRect(49, 56, 14, 8);
-  g.fillRect(51, 61, 4, 9);
-  g.fillRect(57, 61, 4, 9);
+  if (boss.direction > 4) {
+    g.translate(112, 0);
+    g.scale(-1, 1);
+  }
+  g.drawImage(base.source.image, base.cutX, 0, 160, 144, -24, -24, 160, 144);
+  // Retire le bout de glace fixe de la pose de profil sous la défense.
+  if (vue === 2) {
+    g.clearRect(75, 66, 37, 30);
+    g.clearRect(98, 63, 14, 3);
+    g.clearRect(103, 59, 9, 4);
+  }
+  // La fourrure remplace la trompe fixe sans recouvrir la défense la plus proche.
+  if (vue < 2) g.drawImage(boss.couchesTrompe, vue * 160, 0, 160, 144, -24, -24, 160, 144);
   g.restore();
+  if (vue >= 2) return;
+  dessinerTrompeAlpha(g, boss, points);
+  if (vue === 1) {
+    g.save();
+    if (boss.direction === 7) {
+      g.translate(112, 0);
+      g.scale(-1, 1);
+    }
+    g.drawImage(boss.couchesTrompe, 320, 0, 160, 144, -24, -24, 160, 144);
+    g.restore();
+  }
+}
+
+function dessinerTrompeAlpha(g, boss, points) {
+  // Oriente chaque anneau le long de la courbe, puis place les narines au départ du jet.
+  const image = boss.face.source.image;
+  const origine = boss.face.cutX + 24;
+  const bout = points.at(-1);
   for (let i = 1; i <= 26; i++) {
     const point = points[i];
     const ligne = 46 + i;
@@ -241,13 +302,13 @@ function animerTrompeAlpha(boss, levee, vibration) {
     g.translate(56 + (point.x - boss.x) / 2.5, 48 + (point.y - boss.y) / 2.5);
     g.rotate(-point.angle);
     // Le léger recouvrement évite les trous sur les courbes serrées.
-    g.drawImage(image, origine + 56 - rayon, ligne, 2 * rayon, 1, -rayon, -1.6, 2 * rayon, 2);
+    g.drawImage(image, origine + 56 - rayon, ligne + 24, 2 * rayon, 1, -rayon - 1, -1.6, 2 * rayon + 2, 2.3);
     g.restore();
   }
   g.save();
   g.translate(56 + (bout.x - boss.x) / 2.5, 48 + (bout.y - boss.y) / 2.5);
   g.rotate(-bout.angle);
-  g.drawImage(image, origine + 49, 73, 14, 8, -7, -3, 14, 8);
+  g.drawImage(image, origine + 49, 97, 14, 8, -8, -4, 16, 9);
   g.restore();
 }
 
@@ -263,13 +324,11 @@ function suivreSouffleAlpha(boss, joueur, delta) {
   const pas = Math.max(-limite, Math.min(limite, rotation));
   a.angle += pas;
 
-  // De face et de trois quarts, la trompe est dessinée depuis la verticale.
-  if (a.direction === 0 || a.direction === 1 || a.direction === 7) {
-    a.inclinaison -= pas;
-    const bout = courbeTrompeAlpha(boss, a, 1, 0).at(-1);
-    a.x = bout.x;
-    a.y = bout.y;
-  }
+  // La trompe et le cône tournent ensemble, dans les huit orientations.
+  a.inclinaison -= pas;
+  const bout = courbeTrompeAlpha(boss, a, 1, 0).at(-1);
+  a.x = bout.x;
+  a.y = bout.y;
 }
 
 function soufflerGlaceAlpha(scene, boss, temps, delta) {
@@ -277,7 +336,6 @@ function soufflerGlaceAlpha(scene, boss, temps, delta) {
   const a = boss.attaque;
   suivreSouffleAlpha(boss, scene.joueur, delta);
   const g = boss.dessin;
-  g.setDepth(-0.5);
   const age = boss.age - PREPARATION_GIVRE_ALPHA;
   const levee = Math.min(1, boss.age / PREPARATION_GIVRE_ALPHA);
   animerTrompeAlpha(boss, levee, age < 0 ? 0 : 0.14);
@@ -293,6 +351,7 @@ function soufflerGlaceAlpha(scene, boss, temps, delta) {
   const x2 = x + dy * largeur;
   const y2 = y - dx * largeur;
   if (age < 0) {
+    g.setDepth(-0.5);
     g.fillStyle(0x349bff, 0.12).fillTriangle(a.x, a.y, x1, y1, x2, y2);
     g.lineStyle(3, 0xb9ffff, 0.85).strokeTriangle(a.x, a.y, x1, y1, x2, y2);
     g.strokeCircle(a.boutX, a.boutY, 6 - age / 32);
@@ -300,16 +359,22 @@ function soufflerGlaceAlpha(scene, boss, temps, delta) {
   }
   if (!a.souffle) {
     a.souffle = true;
+    g.setDepth(-0.4);
     scene.sonCombat?.("alpha-glace");
   }
   // Trois courants de brume s’élargissent en roulant sur eux-mêmes.
-  boss.brume.setVisible(true);
-  for (let i = 0; i < boss.brume.list.length; i++) {
-    const nuage = boss.brume.list[i];
+  const nuages = boss.brume.getChildren();
+  const deDos = boss.direction >= 3 && boss.direction <= 5;
+  for (let i = 0; i < nuages.length; i++) {
+    const nuage = nuages[i];
     const voie = i % 3 - 1;
     const distance = (age * (0.88 - Math.abs(voie) * 0.15) + i * 12) % PORTEE_SOUFFLE;
     nuage.setVisible(distance <= longueur);
     if (!nuage.visible) continue;
+    // Seul le départ du jet passe devant les pattes, pour garder le joueur lisible au loin.
+    const devant = !deDos && distance < 95;
+    const profondeur = devant ? boss.sprite.depth + 0.1 : -0.5;
+    if (nuage.depth !== profondeur) nuage.setDepth(profondeur);
     const t = distance / PORTEE_SOUFFLE;
     const ecart = distance * (voie * 0.29 + 0.085 * Math.sin(i * 42 + age / 220));
     // Le frémissement de la trompe ne modifie pas la zone de dégâts.
@@ -381,6 +446,45 @@ function avancerOndesAlpha(scene, boss, delta, temps) {
   return touche;
 }
 
+function animerDefensesAlpha(boss, progression) {
+  // Chaque rangée contient 18 poses. La tête s'abaisse jusqu'à la 6, frappe à la 11 puis revient.
+  const a = boss.attaque;
+  const recul = Math.min(1, progression / 0.65);
+  const frappe = Math.max(0, Math.min(1, (progression - 0.65) / 0.35));
+  const retour = Math.max(0, progression - 1);
+  const elan = frappe * frappe * (3 - 2 * frappe);
+  const vue = Math.min(boss.direction, 8 - boss.direction);
+  let pose = Math.floor(6 * recul + 5 * frappe);
+  if (progression >= 1) pose = 11 + Math.round(6 * retour);
+  if (boss.sprite.texture.key !== "mammouth-alpha-frappe") boss.sprite.setTexture("mammouth-alpha-frappe");
+  boss.sprite.setFlipX(boss.direction > 4);
+  boss.sprite.setFrame(vue * 18 + pose);
+  boss.sprite.setPosition(boss.x, boss.y);
+
+  // Les deux traînées suivent la direction annoncée, même de dos.
+  if (frappe <= 0.2 || retour >= 0.55) return;
+  const dx = Math.cos(a.angle);
+  const dy = Math.sin(a.angle);
+  const intensite = (1 - retour / 0.55) * elan * 0.55;
+  const separation = 10 + 45 * Math.abs(dy);
+  for (const cote of [-1, 1]) {
+    let x = boss.x + 82 * dx - cote * separation * dy;
+    let y = boss.y + 82 * dy + cote * separation * dx + 15;
+    for (let i = 1; i <= 10; i++) {
+      const t = i * elan / 10;
+      const distance = 82 + 96 * t;
+      const ecart = cote * separation * (1 - 0.4 * t);
+      const suivantX = boss.x + distance * dx - ecart * dy;
+      const suivantY = boss.y + distance * dy + ecart * dx + 15 - 60 * t * t;
+      const largeur = 10 * Math.sin(i * Math.PI / 11);
+      boss.dessin.lineStyle(largeur + 4, 0x78d6ff, intensite * 0.6).lineBetween(x, y, suivantX, suivantY);
+      boss.dessin.lineStyle(largeur, 0xfff9df, intensite).lineBetween(x, y, suivantX, suivantY);
+      x = suivantX;
+      y = suivantY;
+    }
+  }
+}
+
 function animerCoupAlpha(boss, progression) {
   // Choisit l’image de l’attaque selon l’orientation du mammouth.
   const type = boss.attaque.type;
@@ -398,13 +502,6 @@ function animerCoupAlpha(boss, progression) {
     boss.sprite.setFrame(face ? imagesFace[pose] : imagesProfil[pose]);
   } else if (type === "charge") {
     boss.sprite.setFrame(face ? 8 + pose % 3 : 38 + pose % 2);
-  } else if (type === "defenses") {
-    if (progression > 0.72) {
-      const debut = face ? 14 : 26;
-      boss.sprite.setFrame(progression < 0.87 ? debut : debut + 1);
-    } else {
-      boss.sprite.setFrame(face ? 8 + Math.floor(4 * progression) : 22 + Math.floor(6 * progression));
-    }
   }
 }
 
@@ -449,7 +546,7 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
   const progression = Math.min(1, boss.age / attaque.duree);
   let fin = progression === 1;
   let touche = false;
-  if (attaque.type !== "glace") animerCoupAlpha(boss, progression);
+  if (attaque.type !== "glace" && attaque.type !== "defenses") animerCoupAlpha(boss, progression);
 
   if (attaque.type === "appel") {
     if (fin) appelerTroupeau(scene);
@@ -468,10 +565,9 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
     dessinerCercleDanger(boss.dessin, attaque.x, attaque.y, rayon, progression, fin);
     if (saut) {
       avancerSautAlpha(scene, boss, fin);
-    } else if (progression > 0.72) {
-      if (boss.age - delta <= attaque.duree * 0.72) scene.sonCombat?.("alpha-defenses");
-      boss.sprite.x += (attaque.x - boss.x) * 0.28;
-      boss.sprite.y += (attaque.y - boss.y) * 0.28;
+    } else {
+      animerDefensesAlpha(boss, progression);
+      if (fin) scene.sonCombat?.("alpha-defenses");
     }
     if (fin && joueurDansCercle(scene.joueur, attaque.x, attaque.y, rayon)) {
       const degats = saut ? 30 : 20;
@@ -481,7 +577,7 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
   if (fin) {
     boss.brume.setVisible(false);
     boss.etat = "repos";
-    boss.dernierCoup = attaque.type;
+    boss.coupsDefenses = attaque.type === "defenses" ? boss.coupsDefenses + 1 : 0;
     boss.age = 0;
   }
   return touche;
@@ -498,6 +594,7 @@ function entreeAlpha(scene, boss, avant) {
     + glissade * (1 - (1 - frein) ** 2);
   boss.sprite.setPosition(boss.x, boss.y);
   dessinerOmbreBoss(boss, 0.4, 220, 55);
+  if (avant < 850 && age >= 850) scene.sonCombat?.("alpha-entree");
   if (age < 1080) {
     const pas = Math.floor(age / 68);
     boss.sprite.setFrame(pas % 8);
@@ -509,12 +606,12 @@ function entreeAlpha(scene, boss, avant) {
     }
     return;
   }
-  if (avant < 1080) {
-    chocAlpha(scene, boss);
-    scene.sonCombat?.("alpha-entree");
-  }
-  const p = Math.min(1, (age - 1080) / 820);
-  boss.sprite.setFrame(8 + Math.min(7, Math.floor(p * 9)));
+  if (avant < 1080) chocAlpha(scene, boss);
+  const p = Math.min(1, (age - 1080) / 870);
+  // La trompe se déplie, vibre au sommet du cri puis retombe avec son propre poids.
+  const levee = Math.min(1, p / 0.38, (1 - p) / 0.34);
+  const inclinaison = Math.PI * levee * levee * (3 - 2 * levee);
+  animerTrompeAlpha(boss, 1, 0.16 * levee, { barrissement: true, inclinaison });
   for (const sens of [-1, 1]) {
     const x = boss.x + sens * 62;
     boss.ombre.fillStyle(0x392937, 0.48 * (1 - p)).fillRect(x - 16, boss.arretY + 82 - glissade,
@@ -546,7 +643,7 @@ function briserGlaceAlpha(scene, boss) {
 }
 
 function dessinerDebrisAlpha(boss, t) {
-  // Projette les éclats de la statue, puis laisse le joyau de son front rebondir.
+  // Le dernier bloc de glace rebondit au milieu des petits éclats.
   const g = boss.dessin;
   for (let i = 0; i < 42; i++) {
     const angle = i * 2.4;
@@ -563,7 +660,7 @@ function dessinerDebrisAlpha(boss, t) {
   }
   const x = boss.x;
   const y = boss.y + 68 - (t < 0.65 ? 78 + 300 * t - 646 * t * t : 32 * Math.sin((t - 0.65) * Math.PI / 0.35));
-  for (const [r, couleur] of [[22, 0x241733], [18, 0xffaa44], [13, 0x23dddd], [7, 0xeaffff]]) {
+  for (const [r, couleur] of [[22, 0x132344], [18, 0x246ca8], [13, 0x75dafa], [7, 0xeaffff]]) {
     g.fillStyle(couleur).fillTriangle(x - r, y, x + r, y, x, y - r * 1.3);
     g.fillTriangle(x - r, y, x + r, y, x, y + r * 1.3);
   }
@@ -620,7 +717,70 @@ function defaiteAlpha(scene, boss, delta) {
   if (depuisRupture >= 1200) terminerBoss(scene, boss);
 }
 
+function animerAppuisAlpha(boss, temps) {
+  // Les pattes restent au sol pendant la respiration. Seul le dessin suit les transferts de poids.
+  const sprite = boss.sprite;
+  const age = boss.age;
+  const attaque = boss.attaque;
+  const cote = Math.sin(boss.direction * Math.PI / 4);
+  let flexion = 0;
+  let inclinaison = 0;
+  if (boss.etat === "arrivee" && age < 1080) {
+    const pas = age * Math.PI / 272;
+    sprite.y -= 9 * Math.abs(Math.sin(pas));
+    inclinaison = 0.045 * Math.cos(pas);
+  } else if (boss.etat === "arrivee") {
+    const p = (age - 1080) / 870;
+    flexion = 0.09 * Math.sin(Math.PI * Math.min(1, p * 5)) - 0.08 * Math.sin(Math.PI * p);
+  } else if (boss.etat === "repos") {
+    flexion = 0.025 * Math.sin(temps / 190);
+    if (attaque.type === "saut" && age < 300) {
+      // À la réception, les genoux plient puis le corps rebondit une fois.
+      flexion += 0.16 * Math.sin(age * Math.PI / 150) * (1 - age / 300);
+    }
+    if (attaque.type === "charge" && age < 280) {
+      const frein = Math.sin(Math.PI * age / 280);
+      sprite.x += 18 * Math.cos(attaque.angle) * frein;
+      sprite.y += 18 * Math.sin(attaque.angle) * frein;
+      inclinaison = 0.09 * cote * frein;
+    }
+  } else if (boss.etat === "attaque" && boss.direction === attaque.direction) {
+    if (attaque.type === "charge") {
+      if (attaque.avance === undefined) {
+        const recul = age / attaque.duree;
+        sprite.x -= 24 * Math.cos(attaque.angle) * recul;
+        sprite.y -= 24 * Math.sin(attaque.angle) * recul;
+        flexion = 0.08 * recul;
+        inclinaison = 0.09 * cote * recul;
+      } else {
+        const pas = attaque.avance * Math.PI / 100;
+        sprite.y -= 12 * Math.abs(Math.sin(pas));
+        inclinaison = 0.055 * Math.cos(pas);
+      }
+    } else if (attaque.type === "saut") {
+      if (age < PREPARATION_SAUT_ALPHA) {
+        flexion = 0.14 * Math.sin(Math.PI * age / PREPARATION_SAUT_ALPHA);
+      } else {
+        const vol = (age - PREPARATION_SAUT_ALPHA) / (attaque.duree - PREPARATION_SAUT_ALPHA);
+        inclinaison = -0.15 * cote * Math.sin(2 * Math.PI * vol);
+      }
+    }
+  }
+  sprite.setRotation(inclinaison);
+  const largeur = attaque?.type === "defenses" ? 1 : 1 + flexion / 2;
+  sprite.setScale(2.5 * largeur, 2.5 * (1 - flexion));
+  sprite.y += 95 * flexion;
+}
+
 function avancerAlpha(scene, boss, delta, temps) {
+  // La pose est calculée après le déplacement pour conserver le décalage animé.
+  const touche = avancerCombatAlpha(scene, boss, delta, temps);
+  // La dernière image de la défaite vient de supprimer le sprite.
+  if (boss.sprite) animerAppuisAlpha(boss, temps);
+  return touche;
+}
+
+function avancerCombatAlpha(scene, boss, delta, temps) {
   // L’Alpha charge puis alterne attaques et récupération.
   if (boss.dessin.depth !== 2 && boss.etat !== "attaque") boss.dessin.setDepth(2);
   const avant = boss.age;
@@ -659,12 +819,18 @@ function avancerAlpha(scene, boss, delta, temps) {
     const y = a.type === "charge" ? boss.y : a.y;
     dessinerEclatsBoss(boss.dessin, x, y, p, 190, 0xffc66a);
   }
-  if (a.type === "glace" && boss.age < 460) {
+  if (a.type === "defenses" && boss.age < 240) {
+    animerDefensesAlpha(boss, 1 + boss.age / 240);
+  } else if (a.type === "glace" && boss.age < 460) {
     animerTrompeAlpha(boss, 1 - boss.age / 460, 0);
+  } else if (boss.direction === 0 || boss.direction === 1 || boss.direction === 7) {
+    // La trompe se balance librement sans modifier la cible de l’attaque précédente.
+    const decalage = boss.direction === 0 ? 0 : boss.direction === 1 ? 40 : -40;
+    const inclinaison = 0.32 * Math.sin(temps / 160);
+    animerTrompeAlpha(boss, 1, 0, { decalage, inclinaison });
   } else {
     const pose = Math.floor(boss.age / 89) % 8;
-    if (boss.direction === 0) poseDirectionAlpha(boss, 12 - Math.min(4, Math.floor(boss.age / 110)));
-    else if (boss.direction === 2 || boss.direction === 6) poseDirectionAlpha(boss, 6 + pose);
+    if (boss.direction === 2 || boss.direction === 6) poseDirectionAlpha(boss, 6 + pose);
     else poseDirectionAlpha(boss, pose);
   }
   if (boss.age >= 710) viserAlpha(scene, boss);
