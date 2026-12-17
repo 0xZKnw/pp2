@@ -131,7 +131,7 @@ test("seule une frappe directe acceptée secoue la caméra et suspend le combat"
     scene.tempsSurvie = temps;
     scene.arretImpact = 0;
     blesser(cible, 1, scene, true, { ...epee, final: temps === 320 });
-    assert.equal(scene.arretImpact, temps === 0 ? 22 : temps === 320 ? 30 : 0);
+    assert.equal(scene.arretImpact, temps === 0 ? 35 : temps === 320 ? 40 : 0);
   }
   assert.deepEqual(secousses, [4, 6]);
   scene.tempsSurvie = 640;
