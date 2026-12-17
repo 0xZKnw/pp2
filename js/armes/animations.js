@@ -1,3 +1,53 @@
+function dessinerTextureArme(toile, arme, source) {
+  // Teinte l’épée aiguisée ou assemble deux lames autour d’une poignée.
+  const g = toile.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  if (arme.double) {
+    g.translate(50, Math.floor(toile.height / 2));
+    for (let i = 0; i < 2; i++) {
+      g.drawImage(source, 7, 0, source.width - 7, source.height, 5, -Math.floor(source.height / 2), 45, source.height);
+      g.rotate(Math.PI);
+    }
+    // Deux bagues de cuivre entourent le cœur de la poignée commune.
+    g.fillStyle = "#191437";
+    g.fillRect(-7, -4, 14, 8);
+    for (const x of [-6, 4]) {
+      g.fillStyle = "#ac432e";
+      g.fillRect(x, -3, 2, 6);
+      g.fillStyle = "#ffca52";
+      g.fillRect(x, -3, 2, 4);
+      g.fillStyle = "#fff4b8";
+      g.fillRect(x, -2, 2, 1);
+    }
+    g.fillStyle = arme.id === "laser" ? "#38deff" : "#b18cff";
+    g.fillRect(-2, -1, 4, 2);
+    g.fillRect(-1, -2, 2, 4);
+    g.fillStyle = "#fff6db";
+    g.fillRect(-1, -1, 2, 2);
+  } else {
+    g.drawImage(source, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "#ffb71988";
+    g.fillRect(17, 0, source.width, source.height);
+  }
+}
+
+function creerTexturesArmes(scene) {
+  // Assemble les variantes en pixels à partir des PNG chargés par Phaser.
+  for (const arme of catalogueArmes) {
+    if (!arme.modele || scene.textures.exists(arme.id)) continue;
+    const source = scene.textures.get(arme.modele).getSourceImage();
+    const toile = document.createElement("canvas");
+    toile.width = arme.double ? 100 : source.width;
+    toile.height = source.height;
+    // La texture est créée avant le dessin : Phaser lit la toile encore vide sans erreur.
+    const texture = scene.textures.addCanvas(arme.id, toile);
+    dessinerTextureArme(toile, arme, source);
+    // Sous WebGL, Phaser n’envoie la toile au GPU qu’après ce rafraîchissement.
+    texture.refresh();
+  }
+}
+
 // Deux teintes par arme pour garder une silhouette distincte quand les coups se croisent.
 const couleursCoups = {
   epee: [0x1467d4, 0x66faff], batte: [0xbf5521, 0xffdf83],
@@ -85,8 +135,24 @@ function sillageExcalibur(scene, rotation, rayon, decalage) {
 function dessinerTrace(scene, angle) {
   // Suit les tours d’Excalibur et des Lames fantômes. Les entailles des coups simples sont dans lame.js.
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
+  const arme = scene.lameEquipee;
+  if (arme?.double || arme?.id === "katana") {
+    const rayon = longueurLame(scene);
+    for (const decalage of arme.double ? [0, Math.PI] : [0]) {
+      const a = scene.epee.rotation + decalage;
+      const laser = arme.id === "laser";
+      croissant(scene, a, scene.sensCoup * .52, rayon, laser ? 20 : 10,
+        laser ? couleursCoups.laser : couleursCoups.katana, .65);
+      if (laser) {
+        const x = scene.joueur.x + rayon * Math.cos(a);
+        const y = scene.joueur.y + rayon * Math.sin(a);
+        pointe(scene.trace, x, y, a + Math.PI, rayon, 13, 0xff257a, .55);
+        etoileArme(scene.etincelles, x, y, a, 11, 0x87ffff, .9);
+      }
+    }
+  }
   if (scene.competences?.Excalibur) {
-    const rayon = distancePoignee(angle) + longueurLame(scene);
+    const rayon = (arme?.double ? 0 : distancePoignee(angle)) + longueurLame(scene);
     for (const decalage of scene.lameJumelle ? [0, Math.PI] : [0]) {
       sillageExcalibur(scene, scene.epee.rotation + decalage, rayon, decalage);
     }
@@ -112,69 +178,15 @@ function gesteMelee(id, age) {
     angle = t < 0 ? -1.2 * (1 - (1 + t) ** 3) : .22 * Math.sin(2 * Math.PI * t) * (1 - t);
   } else if (id === "hache") {
     angle = 1.07 * Math.tanh(2.4 * t);
-  } else if (id === "laser") {
-    angle = .97 * Math.tanh(2.85 * t);
-    allonge = .17 + .83 * Math.min(1, force * 2);
   } else if (id === "batte") {
     angle = -.96 * Math.sin(t * Math.PI / 2);
   }
   return { angle, allonge, alpha: Math.min(1, age / 27, (240 - age) / 45) };
 }
 
-function failleLaser(scene, objet) {
-  // La pointe ouvre une déchirure dont les deux bords se referment après le passage du sabre.
-  const { age, sens, direction } = objet;
-  const g = scene.trace;
-  const { x, y } = scene.joueur;
-  const porteeLaser = longueurLame(scene);
-  const ouverture = (gesteMelee("laser", Math.min(240, age)).angle + .97) / 1.94;
-  const alpha = Math.min(1, (320 - age) / 113);
-  const amplitude = 1.94 * ouverture;
-  const depart = direction - sens * .97;
-  const largeur = 30 * Math.sin(ouverture * Math.PI / 2) * alpha;
-  const rouge = 0xff195e;
-  const cyan = 0x49fffe;
-
-  function bord(t, ecart) {
-    // Recourbe le centre de la faille et effile ses deux extrémités.
-    const a = depart + sens * t * amplitude;
-    const r = porteeLaser + 11 + (ecart * largeur - 12) * Math.sin(t * Math.PI);
-    return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
-  }
-
-  for (const [large, couleur, intensite] of [
-    [1.32, 0x810b84, .27], [1.07, rouge, .95], [.92, 0xffddfa, 1],
-    [.84, 0xbf0a70, 1], [.72, 0x2a0a52, 1], [.48, 0x10082d, 1],
-  ]) {
-    const points = [];
-    for (let i = 0; i <= 24; i++) {
-      points.push(bord(i / 24, large));
-      points.unshift(bord(i / 24, -large));
-    }
-    g.fillStyle(couleur, alpha * intensite);
-    g.fillPoints(points, true);
-  }
-  // Les fragments restent dans le vide pendant que le liseré bleu rattrape le rouge.
-  for (let i = 1; i < 22; i++) {
-    const t = i / 22;
-    const a = depart + sens * t * amplitude;
-    const p = bord(t, Math.sin(7 * i + age / 63) * .46);
-    const taille = i % 4 === 0 ? 6 : 2;
-    etoileArme(g, p.x, p.y, a, taille, i % 2 ? cyan : 0xffc7fa, alpha);
-    if (i % 3 === 0) {
-      const q = bord(t, 1.4 + (1 - alpha) * .8);
-      pointe(g, q.x, q.y, a - sens * 1.4, 17 * alpha, 2, cyan, alpha);
-      pointe(g, q.x, q.y, a + sens * 1.7, 6, 2, 0xfaffff, alpha);
-    }
-  }
-  const front = bord(1, 0);
-  etoileArme(g, front.x, front.y, direction - sens * .2, 32 * alpha, cyan, alpha);
-}
-
 function animerFrappe(scene, objet) {
   // Projette le geste autour de la main, avec un mouvement propre à chaque objet.
   const { image, arme, age, direction } = objet;
-  if (arme.id === "laser" && age > 45 && age < 320) failleLaser(scene, objet);
   image.setVisible(age < 240);
   objet.garde?.setVisible(age < 240);
   if (!image.visible) return;
@@ -183,14 +195,14 @@ function animerFrappe(scene, objet) {
   const geste = gesteMelee(id, age);
   const a = direction + sens * geste.angle;
   const main = distancePoignee(a - scene.visee);
-  const longueur = longueurLame(scene) * geste.allonge;
+  const longueur = longueurLame(scene, arme) * geste.allonge;
   const r = main + longueur;
   const dx = Math.cos(a);
   const dy = Math.sin(a);
   const { x, y } = scene.joueur;
   image.setAlpha(geste.alpha).setRotation(a).setFlipY(sens < 0);
 
-  const couleurs = couleursCoups[id];
+  const couleurs = couleursCoups[id] || couleursCoups.batte;
   const g = scene.trace;
   if (id === "poings") {
     const avance = (geste.allonge - .34) / .66;
@@ -207,12 +219,6 @@ function animerFrappe(scene, objet) {
   } else {
     image.setPosition(x + main * dx, y + main * dy);
     image.setScale(longueur / (image.width - 6.5), 2);
-    if (id === "laser") {
-      const bout = { x: x + dx * r, y: y + dy * r };
-      pointe(g, bout.x, bout.y, a + Math.PI, longueur, 17, 0xff1779, .38 * geste.alpha);
-      etoileArme(scene.etincelles, bout.x, bout.y, a + .2, 18, 0xff4c94, geste.alpha);
-      return;
-    }
     const avant = gesteMelee(id, Math.max(0, age - 80));
     const arc = sens * (geste.angle - avant.angle);
     const largeur = id === "katana" ? 14 : id === "hache" ? 45 : 28;
@@ -313,14 +319,13 @@ function dessinerTirs(scene) {
   // Dessine un sillage dans le sens réel du tir, même après guidage ou ricochet.
   const g = scene.trace;
   for (const tir of scene.tirsAllies) {
-    const { x, y, direction, restant } = tir;
+    const { x, y, direction, distanceParcourue } = tir;
     const arriere = direction + Math.PI;
-    const trajet = 600 - restant;
     if (tir.roquette) {
-      sillageRoquette(g, tir, trajet);
+      sillageRoquette(g, tir, distanceParcourue);
     } else if (tir.degats) {
       const couleurs = tir.givre ? couleursCoups.givre : couleursCoups[tir.texture.key] || couleursCoups.epee;
-      const d = Math.min(trajet, tir.rapide ? 58 : 36);
+      const d = Math.min(distanceParcourue, tir.rapide ? 58 : 36);
       pointe(g, x, y, arriere, d, tir.rayon * 1.8, couleurs[0], .78);
       pointe(g, x, y, arriere, d * .85, tir.rayon, couleurs[1], 1);
       pointe(g, x, y, arriere, d * .45, tir.rayon * .6, 0xfffce4, 1);
@@ -330,6 +335,11 @@ function dessinerTirs(scene) {
 
 function noterImpact(scene, cible, angle, id) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
+  if (["epee", "aiguisee", "katana", "double", "givre", "hache", "laser"].includes(id)) {
+    scene.sonCombat?.("lame");
+  } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
+    scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
+  }
   if (scene.impacts.length >= 32) scene.impacts.shift();
   scene.impacts.push({ x: cible.x, y: cible.y, angle, id, age: 0 });
 }

@@ -24,12 +24,12 @@ function statistiquesObjet(scene, carte) {
   // Complète la description avec les valeurs après amélioration.
   if (carte.id) {
     let cadence = 1000 / (carte.delai || dureeCoup);
-    if (carte === epeeMetal || carte === pistolet || carte === mitraillette) {
+    if (carte.famille === "epee" || carte.balle) {
       cadence *= 1 + 0.2 * (scene.competences.Agilité || 0);
     }
     if (scene.rage) cadence *= 2;
     let texte = "Cadence " + cadence.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " / s";
-    if (!carte.balle) texte += " · Portée " + longueurLame(scene).toLocaleString("fr-FR") + " px";
+    if (!carte.balle) texte += " · Portée " + longueurLame(scene, carte).toLocaleString("fr-FR") + " px";
     return texte;
   }
   if (!carte.recharge) return "";
@@ -171,7 +171,10 @@ function dessinerArmeEnMain(dessin, carte, arme, attente, image) {
     dessin.drawImage(arme, 31, 0, 20, 19, -5, -6, 11, 11);
     return;
   }
-  if (carte === rpg) {
+  if (carte.double) {
+    dessin.rotate(-Math.PI / 3);
+    dessin.drawImage(arme, -22, -4, 44, 8);
+  } else if (carte === rpg) {
     dessin.drawImage(arme, -8, -11, 29, 13);
   } else if (carte === mitraillette) {
     dessin.drawImage(arme, -5, -10, 26, 12);

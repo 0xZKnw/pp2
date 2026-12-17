@@ -11,8 +11,10 @@ const nomsCategoriesGacha = {
   boostStat: "Boosts de stats",
 };
 
+// Chances des armes par rang, sur 1 000 tirages d'arme : le mythique reste à 0,1 %.
+const chancesRaretesArme = [500, 280, 140, 60, 19, 1];
+
 // Poids de chaque catégorie de compétence, sur 100 tirages de compétences.
-// Les armes ne sont pas dans ce tableau : elles ont leur propre chance, pilotée par la pitié.
 const poidsCategoriesGacha = {
   capaciteArme: 40,
   passive: 20,
@@ -20,18 +22,9 @@ const poidsCategoriesGacha = {
   boostStat: 25,
 };
 
-// Chances des armes par rang, sur 1 000 tirages d'arme : le mythique reste à 0,1 %.
-const chancesRaretesArme = [500, 280, 140, 60, 19, 1];
-
-// Pitié des armes : la chance grimpe à chaque niveau gagné sans nouvelle arme choisie.
-const chanceArmeBase = 8; // Pourcentage au compteur 0, juste après une arme obtenue.
-const chanceArmeParNiveau = 3; // Points de pourcentage gagnés par niveau sans arme.
-const chanceArmePlafond = 38; // Pourcentage maximal avant la garantie.
-const niveauxSansArmeGarantie = 10; // À ce compteur, une arme est proposée à coup sûr.
-
 function creerEtatGacha() {
   // Prépare les compteurs de pitié d'une nouvelle partie.
-  return { niveauxSansArme: 0, offresSansEpic: 0 };
+  return { offresSansEpic: 0 };
 }
 
 function categorieDeCompetence(competence, origine) {
@@ -43,19 +36,6 @@ function categorieDeCompetence(competence, origine) {
 function estAuMaximum(competence, niveau) {
   // Les boosts sans plafond restent disponibles à chaque tirage.
   return competence.niveauMax !== null && niveau >= competence.niveauMax;
-}
-
-function chanceArmePourcentage(etat) {
-  // Calcule la chance en pourcentage de proposer une nouvelle arme à ce niveau.
-  // Exemple : compteur 0 → 8 %, compteur 3 → 17 %, compteur 10 ou plus → garantie.
-  if (etat.niveauxSansArme >= niveauxSansArmeGarantie) return 100;
-  const chance = chanceArmeBase + chanceArmeParNiveau * etat.niveauxSansArme;
-  return Math.min(chance, chanceArmePlafond);
-}
-
-function noterNiveauGacha(etat, armeChoisie) {
-  // Met à jour la pitié des armes après un niveau résolu : seulement le choix d'une arme la remet à zéro.
-  etat.niveauxSansArme = armeChoisie ? 0 : etat.niveauxSansArme + 1;
 }
 
 function multiplicateurEpicGacha(etat) {
@@ -105,19 +85,4 @@ function tirerIndicePondere(poids, hasard) {
     ticket -= poids[i];
   }
   return poids.length - 1;
-}
-
-function tirerRangArmeDisponible(etat, inventaire, hasard = Math.random) {
-  // Choisit la rareté d'une nouvelle arme parmi les rangs qui ont encore une arme libre.
-  // Les chances des rangs épuisés sont redistribuées aux autres rangs, jamais perdues.
-  if (typeof catalogueArmes === "undefined") return null;
-  // Un rang ne reçoit son poids qu’une fois, même si plusieurs armes sont encore disponibles.
-  const poidsParRang = Array(chancesRaretesArme.length).fill(0);
-  for (const arme of catalogueArmes) {
-    if (inventaire.includes(arme)) continue;
-    const rang = arme.rang;
-    const bonus = rang >= 3 ? multiplicateurEpicGacha(etat) : 1;
-    poidsParRang[rang] = chancesRaretesArme[rang] * bonus;
-  }
-  return tirerIndicePondere(poidsParRang, hasard);
 }

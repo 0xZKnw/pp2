@@ -4,6 +4,9 @@ const accueil = document.getElementById("accueil");
 const histoire = document.getElementById("histoire");
 const ouvrirHistoire = document.getElementById("ouvrir-histoire");
 const retour = document.getElementById("retour");
+const arsenal = document.getElementById("arsenal");
+const ouvrirArsenal = document.getElementById("ouvrir-arsenal");
+const retourArsenal = document.getElementById("retour-arsenal");
 const parametres = document.getElementById("parametres");
 const ouvrirParametres = document.getElementById("ouvrir-parametres");
 const retourParametres = document.getElementById("retour-parametres");
@@ -24,11 +27,13 @@ const ouvrirCredits = document.getElementById("ouvrir-credits");
 const retourCredits = document.getElementById("retour-credits");
 const generique = document.getElementById("generique");
 const bossDemo = document.getElementById("ouvrir-boss-demo");
-const lignesAccueil = [ouvrirHistoire, infini, ouvrirParametres, ouvrirCredits];
-const boutonsAccueil = [...lignesAccueil, bossDemo];
+const chevalierDemo = document.getElementById("ouvrir-chevalier-demo");
+const demos = [...document.querySelectorAll("#demos button")];
+const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
+const boutonsAccueil = [...lignesAccueil, ...demos];
 const boutonsDifficulte = [normal, enfer, retourDifficulte];
 const partie = document.getElementById("partie");
-const quitter = document.getElementById("quitter");
+let ouvrirPause;
 const pause = document.getElementById("pause");
 const contenuPause = document.getElementById("contenu-pause");
 const parametresPause = document.getElementById("parametres-pause");
@@ -204,7 +209,7 @@ retourCredits.onclick = () => {
 };
 
 // La souris et le clavier partagent la même sélection (le focus du navigateur).
-for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes]) {
+for (const bouton of [...boutonsAccueil, ...boutonsDifficulte, ...boutonsPause, ...boutonsFin, ...parametres.querySelectorAll("button"), retourCommandes, retourArsenal]) {
   bouton.onpointermove = () => {
     // Sélectionne le bouton survolé pour que la touche Entrée l’active.
     bouton.focus();
@@ -248,6 +253,11 @@ document.addEventListener("keydown", (event) => {
   if (menu.inert || partie.inert) return;
   if (!histoire.hidden) {
     naviguerHistoire(event);
+    return;
+  }
+  if (!arsenal.hidden) {
+    // Les flèches parcourent les armes et Échap referme l’Arsenal sans déplacer l’accueil.
+    naviguerArsenal(event);
     return;
   }
   if (!credits.hidden) {
@@ -296,7 +306,7 @@ document.addEventListener("keydown", (event) => {
       retourDifficulte.click();
     } else if (!partie.hidden) {
       event.preventDefault();
-      quitter.click();
+      ouvrirPause?.();
     }
   }
 
@@ -306,13 +316,15 @@ document.addEventListener("keydown", (event) => {
 });
 
 function naviguerBoutons(event) {
-  // Les flèches horizontales relient les deux boutons d’une même ligne.
-  if (event.key === "ArrowLeft" && document.activeElement === ouvrirCredits) {
+  // Les flèches horizontales parcourent les boutons du bas, de gauche à droite.
+  const ligneBas = [...demos, ouvrirCredits];
+  const place = ligneBas.indexOf(document.activeElement);
+  if (event.key === "ArrowLeft" && place > 0) {
     event.preventDefault();
-    bossDemo.focus();
-  } else if (event.key === "ArrowRight" && document.activeElement === bossDemo) {
+    ligneBas[place - 1].focus();
+  } else if (event.key === "ArrowRight" && place !== -1 && place < ligneBas.length - 1) {
     event.preventDefault();
-    ouvrirCredits.focus();
+    ligneBas[place + 1].focus();
   }
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     event.preventDefault();
@@ -321,10 +333,10 @@ function naviguerBoutons(event) {
 }
 
 function changerLigne(sens) {
-  // Chaque ligne a un bouton de référence. Depuis Boss, monter revient à monter depuis Crédits.
+  // Chaque ligne a un bouton de référence. Depuis une démo, monter revient à monter depuis Crédits.
   let choix = difficulte.hidden ? lignesAccueil : boutonsDifficulte;
   let ligne = document.activeElement;
-  if (ligne === bossDemo) ligne = ouvrirCredits;
+  if (demos.includes(ligne)) ligne = ouvrirCredits;
   if (!parametres.hidden) {
     choix = lignesParametres;
     if (ligne === retourParametres) ligne = reinitialiser;
@@ -368,7 +380,7 @@ function preparerPause(scene) {
   // Les deux modes utilisent le même menu de pause.
   scene.dureePauses = 0;
   let debutPause;
-  quitter.onclick = () => {
+  ouvrirPause = () => {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
     debutPause = performance.now();
     scene.scene.pause();
@@ -404,7 +416,7 @@ function creerMenu() {
   }
   ouvrirHistoire.focus();
   infini.disabled = false;
-  for (const bouton of [normal, enfer, bossDemo]) {
+  for (const bouton of [normal, enfer, ...demos]) {
     bouton.disabled = false;
     bouton.onclick = async () => {
       // Les modes utilisent la même scène avec des règles d’apparition différentes.
@@ -420,7 +432,10 @@ function creerMenu() {
       afficherDifficulte(false);
       menu.inert = false;
       partie.hidden = false;
-      this.scene.start("infini", { enfer: bouton === enfer, bossDemo: bouton === bossDemo });
+      this.scene.start("infini", {
+        enfer: bouton === enfer,
+        bossDemo: demos.includes(bouton) ? bouton.id : null,
+      });
     };
   }
 }

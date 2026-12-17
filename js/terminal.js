@@ -5,8 +5,8 @@ function nomCommande(texte) {
 
 function remplirInventaire(scene) {
   // Donne les armes avant leurs capacités et conserve les niveaux déjà obtenus.
-  for (const arme of catalogueArmes) {
-    if (!scene.armesPossedees.includes(arme)) scene.ajouterRecompense(arme);
+  for (const famille of famillesArmes) {
+    if (!scene.emplacements[famille]) scene.obtenirArme(armesParId.get(famille));
   }
   for (const carte of catalogue) {
     if (!scene.competences[carte.nom]) scene.ajouterRecompense(carte);
@@ -16,6 +16,28 @@ function remplirInventaire(scene) {
 
 function donnerObjet(scene, commande) {
   // Recherche une carte du jeu sans exécuter le texte saisi comme du JavaScript.
+  const [action, id] = commande.toLowerCase().split(/\s+/);
+  if (action === "/resetarmes") {
+    reinitialiserArmes(scene);
+    return "Épée de départ restaurée.";
+  }
+  if (action === "/roll" || action === "/evolution" || action === "/nouvelle") {
+    const type = action.slice(1);
+    if (type === "roll") {
+      if (!optionsArmes(scene).length) return "Aucune option disponible.";
+      offrirArme(scene);
+    } else if (optionsArmes(scene, type).length) {
+      scene.lots.push({ type, choix: null });
+      scene.revelerLot = true;
+    } else return "Aucune option disponible.";
+    return scene.lots.length + " récompense(s). Ferme la console avec Échap pour choisir.";
+  }
+  if (action === "/arme") {
+    const arme = armesParId.get(id);
+    if (!arme) return "Identifiant inconnu.";
+    scene.obtenirArme(arme);
+    return arme.nom;
+  }
   const demande = commande.trim().match(/^\/give\s+(.+)$/i);
   const nom = demande ? nomCommande(demande[1]) : "";
   if (!nom) return "Utilise /give suivi du nom d’une arme ou d’une compétence.";
@@ -40,7 +62,7 @@ function donnerObjet(scene, commande) {
   const niveau = scene.competences[carte.nom] || 0;
   if (carte.id && scene.armesPossedees.includes(carte)) return "Arme déjà obtenue.";
   if (!carte.id && estAuMaximum(carte, niveau)) return carte.nom + " au maximum.";
-  if (carte.arme && !scene.armesPossedees.some(arme => arme.id === carte.arme)) {
+  if (carte.arme && !scene.armesPossedees.some(arme => arme.compatibilites.includes(carte.arme))) {
     return "Arme nécessaire : " + lienCarte(carte);
   }
   scene.ajouterRecompense(carte);
@@ -56,7 +78,9 @@ function aideTerminal() {
   const lignes = [
     "/help — Affiche les commandes",
     "Vague — Entre un numéro de 1 à 999 puis clique sur Aller à la vague.",
-    "/give all — Ajoute toutes les armes et compétences manquantes",
+    "/roll · /nouvelle · /evolution · /resetarmes",
+    "/arme <id> — " + [...armesParId.keys()].join(", "),
+    "/give all — Ouvre les trois familles et ajoute les compétences",
     "/give <nom> — Ajoute une arme ou une compétence",
     "Un nom partiel suffit s’il est unique, par exemple /give mammouths.",
   ];
@@ -120,9 +144,7 @@ function preparerTerminal(scene) {
     // Change de vague sans offrir d’XP pour les ennemis retirés.
     event.preventDefault();
     if (scene.boss || !numero.checkValidity()) return;
-    viderCombat(scene.ennemis);
-    viderCombat(scene.projectiles);
-    scene.telegraphes.clear();
+    retirerEnnemisSansXp(scene);
     const annonce = scene.children.getByName("annonce-vague");
     if (annonce) {
       scene.tweens.killTweensOf(annonce);

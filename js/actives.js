@@ -171,7 +171,7 @@ function explosion(scene, sort, centre, rayon, degats) {
 
 function aspirer(scene, sort, delta, rayon, vitesse) {
   // Le centre d’attraction ne peut pas être dépassé, même sur une image lente.
-  const personnages = scene.ennemis.concat(scene.joueur);
+  const personnages = scene.grilleHorde || scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
     const distance = distanceSort(ennemi, sort);
     if (distance <= 1 || distance > rayon) continue;
@@ -208,7 +208,7 @@ function avancerFeu(scene, sort, delta) {
       if (distanceSort(sort, ennemi) <= 135) sort.touches.add(ennemi);
     }
     explosion(scene, sort, sort, 135, sort.carte.degats);
-    sonImpact(scene);
+    scene.sonCombat?.("explosion");
     sort.prochain = sort.age + 500;
   }
   const fin = sort.impact + sort.carte.brulures * 500;
@@ -217,6 +217,37 @@ function avancerFeu(scene, sort, delta) {
     sort.prochain += 500;
   }
   return sort.age < fin;
+}
+
+function rangerParCases(ennemis, taille) {
+  // Regroupe les ennemis par carré de terrain pour compter les voisins sans parcourir toute la horde.
+  const cases = new Map();
+  for (const ennemi of ennemis) {
+    const numero = Math.floor(ennemi.x / taille) * 1000000 + Math.floor(ennemi.y / taille);
+    const groupe = cases.get(numero);
+    if (groupe) groupe.push(ennemi);
+    else cases.set(numero, [ennemi]);
+  }
+  return cases;
+}
+
+function compterVoisins(cases, taille, centre) {
+  // Les ennemis à moins d’une case de distance sont forcément dans les neuf cases autour du centre.
+  const colonne = Math.floor(centre.x / taille);
+  const ligne = Math.floor(centre.y / taille);
+  let voisins = 0;
+  for (let x = colonne - 1; x <= colonne + 1; x++) {
+    for (let y = ligne - 1; y <= ligne + 1; y++) {
+      const groupe = cases.get(x * 1000000 + y);
+      if (!groupe) continue;
+      for (const autre of groupe) {
+        const dx = autre.x - centre.x;
+        const dy = autre.y - centre.y;
+        if (dx * dx + dy * dy < taille * taille) voisins++;
+      }
+    }
+  }
+  return voisins;
 }
 
 function avancerMeteores(scene, sort) {
@@ -234,12 +265,10 @@ function avancerMeteores(scene, sort) {
       // Évite de viser huit fois le même groupe quand plusieurs sont présents.
       return sort.touches.has(ennemi);
     }
+    const cases = rangerParCases(scene.ennemis, 120);
     for (const ennemi of cibles) {
       if (sort.touches.has(ennemi)) continue;
-      let voisins = 0;
-      for (const autre of scene.ennemis) {
-        if (distanceSort(autre, ennemi) < 120) voisins++;
-      }
+      const voisins = compterVoisins(cases, 120, ennemi);
       if (voisins > maximum) {
         centre = ennemi;
         maximum = voisins;
@@ -252,7 +281,7 @@ function avancerMeteores(scene, sort) {
   for (const point of sort.points) {
     if (!point.frappe && sort.age >= point.impact) {
       explosion(scene, sort, point, 130, sort.carte.degats);
-      sonImpact(scene);
+      scene.sonCombat?.("explosion");
       point.frappe = true;
     }
   }
@@ -293,6 +322,7 @@ function memoriser(scene) {
   // Garde au plus 81 positions, sans conserver les objets Phaser des ennemis morts.
   const instant = { date: scene.tempsSurvie, x: scene.joueur.x, y: scene.joueur.y, pv: scene.joueur.pv, positions: new Map() };
   for (const objet of [...scene.ennemis, ...scene.projectiles]) {
+    if (objet.actifLeger && !objet.sprite) continue;
     objet.numeroTemps ||= ++scene.numeroTemps;
     instant.positions.set(objet.numeroTemps, { x: objet.x, y: objet.y });
   }
@@ -343,6 +373,7 @@ function avancerTemps(scene, sort) {
       }
     }
     if (age < 1500) return true;
+    scene.grilleHorde = null;
     scene.rembobinage = false;
     const avant = joueur.pv;
     for (const moment of passe) joueur.pv = Math.max(joueur.pv, moment.pv);
@@ -466,7 +497,7 @@ function avancerSort(scene, sort, delta) {
       else if (!sort.impact) {
         sort.impact = age;
         explosion(scene, sort, sort, 280, sort.carte.degats);
-        sonImpact(scene);
+        scene.sonCombat?.("explosion");
       }
       return age < 3800;
     case "Armée d’ombres":

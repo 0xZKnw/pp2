@@ -2,13 +2,13 @@
 // Arrivée et démarrage précèdent le combat. Repos et attaque alternent jusqu’à la défaite.
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
+const MINI_BOSS = ["colosse", "foreuse", "stanley"];
 // La zone solide bloque le passage au sol. La zone des coups suit le dessin dans les airs.
 const BOSS_LARGEUR = 192;
 const BOSS_HAUTEUR = 238;
 const BOSS_ECHELLE = 2;
 const BOSS_VITESSE = 88;
 const BOSS_VITESSE_PHASE2 = 140;
-const BOSS_SEUIL_PHASE_2 = BOSS_PV_MAX / 2;
 const BOSS_DUREE_ENRAGE = 2400;
 const BOSS_DUREE_CHARGE = 1000;
 const BOSS_DISTANCE_RECUL_ENRAGE = 300;
@@ -41,6 +41,14 @@ const BOSS_DUREE_EMBALLEMENT = 1200;
 const BOSS_FIN_SEQUENCE = 2200;
 const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
+
+function degatsBoss(scene, base) {
+  // Ajoute 20 % des dégâts initiaux à chaque retour du même boss.
+  if (!scene.vague) return base;
+  const premiereVague = scene.vague.miniBoss ? 5 : 10;
+  const retours = Math.max(0, Math.floor((scene.vague.numero - premiereVague) / 10));
+  return Math.round(base * (100 + 20 * retours) / 100);
+}
 
 function dureesAttaqueBoss(boss, type) {
   // Raccourcit les annonces et les retours en phase 2 pour enchaîner les attaques.
@@ -180,7 +188,12 @@ function afficherBanniereVictoire(scene) {
   const { width: largeur, height: hauteur } = scene.scale;
   const bandeau = scene.add.container(largeur / 2, hauteur * 0.34).setScrollFactor(0).setDepth(21);
   const tailleTitre = Math.max(34, Math.min(68, largeur * 0.065));
-  const titre = scene.add.text(0, 0, "COLOSSE VAINCU !", {
+  let message = "COLOSSE VAINCU !";
+  if (scene.boss?.chevalier) message = "CHEVALIER VAINCU !";
+  if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
+  if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
+  if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
+  const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -252,7 +265,19 @@ function cadrerBoss(scene, delta) {
   const limite = transformation ? Math.abs(ecart) : Math.max(0, demiEcran - 52);
   const cible = -Math.sign(ecart) * Math.min(manque, limite);
   const interpolation = 1 - Math.exp(-delta / 120);
-  camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, 0);
+  let vertical = 0;
+  if (boss.mammouthAlpha && boss.etat === "arrivee") {
+    // Relâche le cadrage de l’entrée avant que le joueur reprenne la main.
+    const marge = Math.max(0, scene.scale.height / 2 - 130);
+    const retour = Math.min(1, Math.max(0, (boss.age - 1450) / 500));
+    vertical = Math.min(115, marge) * Math.min(1, boss.age / 450) * (1 - retour * retour * (3 - 2 * retour));
+  }
+  if (boss.stanley) {
+    // Son armure arrive aussi par le haut et par le bas : le cadre se rapproche un peu de lui.
+    const cibleY = boss.etat === "blindage" ? Math.max(-150, Math.min(150, scene.joueur.y - boss.y)) : 0;
+    vertical = camera.followOffset.y + (cibleY - camera.followOffset.y) * interpolation;
+  }
+  camera.setFollowOffset(camera.followOffset.x + (cible - camera.followOffset.x) * interpolation, vertical);
 }
 
 function adapterHudBoss(scene) {
@@ -271,7 +296,12 @@ function creerHudBoss(scene, boss) {
   // Crée la barre de vie du boss, fixée à l’écran au-dessus de la scène.
   const hud = scene.add.container(0, 0).setScrollFactor(0).setDepth(20);
   const fond = scene.add.graphics();
-  const nom = scene.add.text(0, -16, "COLOSSE DE CUIVRE", {
+  let titre = "Colosse de cuivre";
+  if (boss.mammouthAlpha) titre = "Mammouth alpha";
+  if (boss.foreuse) titre = "Foreuse titan";
+  if (boss.chevalier) titre = "Chevalier écarlate";
+  if (boss.stanley) titre = "Colonnel Stanley";
+  const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
     stroke: "#2a1626",
@@ -280,9 +310,9 @@ function creerHudBoss(scene, boss) {
   const barre = scene.add.graphics();
   barre.setPosition(0, 11);
   hud.add([fond, nom, barre]);
-  hud.setVisible(false);
-  hud.setAlpha(0);
+  hud.setVisible(false).setAlpha(0);
   boss.hud = hud;
+  boss.hudNom = nom;
   boss.hudFond = fond;
   boss.hudBarre = barre;
   adapterHudBoss(scene);
@@ -292,7 +322,11 @@ function dessinerOmbreBoss(boss, alpha, largeur, hauteur) {
   // Dessine une ombre elliptique sous le boss pour marquer sa position au sol.
   if (!boss.ombre) return;
   boss.ombre.fillStyle(0x101020, alpha);
-  boss.ombre.fillEllipse(boss.x, boss.y + 68, largeur, hauteur);
+  // Le chevalier et le colonnel se tiennent droits : leurs pieds sont plus bas que ceux des autres boss.
+  let pieds = 68;
+  if (boss.chevalier) pieds = 94;
+  if (boss.stanley) pieds = 100;
+  boss.ombre.fillEllipse(boss.x, boss.y + pieds, largeur, hauteur);
 }
 
 function poseBoss(boss) {
@@ -365,32 +399,56 @@ function encaisserCoupBoss(scene, boss, degats) {
   const maintenant = scene.time ? scene.time.now : 0;
   if (maintenant >= boss.prochainSonImpact) {
     boss.prochainSonImpact = maintenant + 70;
-    noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
-    noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
-    if (degats >= 24) {
-      noteBoss(scene, 70, 0.14, 0.14, 0, "sine", 45);
+    if (boss.chevalier) {
+      scene.sonChevalier?.("touche");
+    } else if (boss.stanley) {
+      scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
+      gemirStanley(scene, boss);
+    } else {
+      noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
+      noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
+      if (degats >= 24) {
+        noteBoss(scene, 70, 0.14, 0.14, 0, "sine", 45);
+      }
     }
   }
   if (degats >= 24 && maintenant >= boss.prochaineSecousse && scene.cameras && scene.cameras.main) {
     boss.prochaineSecousse = maintenant + 130;
     scene.cameras.main.shake(90, 0.003 + 0.004 * boss.impactForce);
   }
-  if (!boss.phase2 && boss.pv <= BOSS_SEUIL_PHASE_2) {
+  if (boss.mammouthAlpha) {
+    if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
+    return;
+  }
+  if (!boss.chevalier && !boss.stanley && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
 
+function tirerMiniBoss(scene, hasard = Math.random) {
+  // Donne la même chance à chaque mini-boss, sauf à celui qui vient de passer.
+  const choix = MINI_BOSS.filter((nom) => nom !== scene.dernierMiniBoss);
+  return choix[Math.floor(hasard() * choix.length)];
+}
+
 function demarrerBoss(scene) {
-  // Fait arriver le boss, vide les ennemis ordinaires et verrouille le joueur.
+  // Lance le duel de fin de monde ou fait arriver un mini-boss parmi les survivants.
   if (scene.boss) return;
-  // Après le boss, seuls les ennemis encore en vie reviennent dans la vague.
-  if (scene.vague) {
-    for (const ennemi of scene.ennemis) scene.vague.restants[ennemi.typeNom]++;
+  if (scene.vague.boss) return demarrerAlpha(scene);
+  // La démo interrompt la première vague pour le duel et la reprend après la victoire.
+  if (!scene.vague.miniBoss) {
+    for (const ennemi of scene.ennemis) scene.vague.restants.push(ennemi.espece);
+    retirerEnnemisSansXp(scene);
+    if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
+    if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
+    if (scene.bossDemo !== "ouvrir-colosse-demo") return demarrerForeuse(scene);
+  } else {
+    scene.dernierMiniBoss = tirerMiniBoss(scene);
+    if (scene.dernierMiniBoss === "foreuse") return demarrerForeuse(scene);
+    if (scene.dernierMiniBoss === "stanley") return demarrerStanley(scene);
   }
-  viderCombat(scene.ennemis);
-  viderCombat(scene.projectiles);
+  // Le reste de cette fonction fait arriver le Colosse.
   scene.prochainSpawnEnnemi = Infinity;
-  scene.telegraphes?.clear();
 
   const joueur = scene.joueur;
   const { width: largeur, height: hauteur } = scene.scale;
@@ -402,9 +460,10 @@ function demarrerBoss(scene) {
   const boss = scene.add.rectangle(cibleX, cibleY, BOSS_LARGEUR, BOSS_HAUTEUR).setVisible(false);
   boss.estBoss = true;
   boss.solide = true;
-  boss.pvMax = BOSS_PV_MAX;
-  boss.pv = BOSS_PV_MAX;
-  boss.pvAffiche = BOSS_PV_MAX;
+  const rang = scene.vague?.miniBoss ? Math.floor(scene.vague.numero / 10) + 1 : 1;
+  boss.pvMax = BOSS_PV_MAX + (rang - 1) * 900;
+  boss.pv = boss.pvMax;
+  boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";
   boss.etape = "aeronef";
   boss.tempsEtape = 0;
@@ -623,7 +682,7 @@ function verifierCoupPoingBoss(scene, attaque, temps) {
     return false;
   }
   if (temps < scene.joueur.prochainDegat) return false;
-  infligerDegatsJoueur(scene.joueur, BOSS_DEGATS_POING, attaque.x, attaque.y, temps, scene);
+  infligerDegatsJoueur(scene.joueur, degatsBoss(scene, BOSS_DEGATS_POING), attaque.x, attaque.y, temps, scene);
   attaque.touche = true;
   return true;
 }
@@ -631,8 +690,7 @@ function verifierCoupPoingBoss(scene, attaque, temps) {
 function effetImpactSautBoss(scene, attaque) {
   // Secoue l’écran et projette poussière et vapeur quand le boss retombe.
   scene.cameras?.main?.shake(340, 0.02);
-  noteBoss(scene, 85, 0.5, 0.45, 0, "sine", 32);
-  noteBoss(scene, 55, 0.4, 0.26, 0, "square", 28);
+  scene.sonCombat?.("boss");
   animerCercle(scene, attaque.x, attaque.y, 40, attaque.rayon * 1.2, 0xffc568);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
@@ -654,7 +712,7 @@ function tirerVapeurBoss(scene, boss, attaque) {
     boule.premiereImage = premiereImage;
     boule.vx = direction.x * BOSS_VAPEUR_VITESSE;
     boule.vy = direction.y * BOSS_VAPEUR_VITESSE;
-    boule.degats = BOSS_DEGATS_VAPEUR;
+    boule.degats = degatsBoss(scene, BOSS_DEGATS_VAPEUR);
     boule.vapeurBoss = true;
     boule.distanceParcourue = 0;
     boule.portee = BOSS_VAPEUR_PORTEE;
@@ -743,7 +801,7 @@ function mettreAJourReposBoss(scene, boss, delta) {
 function impactPoingBoss(scene, attaque, temps) {
   // Synchronise le son, la poussière et le test de dégâts avec la fin de l’extension.
   scene.cameras?.main?.shake(140, 0.009);
-  noteBoss(scene, 95, 0.3, 0.4, 0, "square", 52);
+  scene.sonCombat?.("boss");
   if (typeof animerCercle === "function") {
     animerCercle(scene, attaque.x, attaque.y, 26, attaque.rayon, 0xffe6a8);
   }
@@ -797,7 +855,7 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
         boss.y = attaque.y;
         boss.solide = true;
         if (joueurDansCercle(scene.joueur, attaque.x, attaque.y, attaque.rayon) && temps >= scene.joueur.prochainDegat) {
-          infligerDegatsJoueur(scene.joueur, BOSS_DEGATS_SAUT, attaque.x, attaque.y, temps, scene);
+          infligerDegatsJoueur(scene.joueur, degatsBoss(scene, BOSS_DEGATS_SAUT), attaque.x, attaque.y, temps, scene);
           degats = true;
         }
         ecarterJoueurDuBoss(scene, boss);
@@ -1076,18 +1134,18 @@ function demarrerEnrageBoss(scene, boss) {
   noteBoss(scene, 160, 0.9, 0.13, 0.1, "triangle", 680);
 }
 
-function repousserJoueurEnrage(scene, boss, delta) {
+function repousserJoueurEnrage(scene, boss, delta, limite = BOSS_DISTANCE_RECUL_ENRAGE) {
   // Éloigne le joueur du boss pendant le cri, sans lui infliger de dégâts.
   const joueur = scene.joueur;
   const dx = joueur.x - boss.x;
   const dy = joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
-  if (distance >= BOSS_DISTANCE_RECUL_ENRAGE) {
+  if (distance >= limite) {
     return;
   }
   const directionX = distance > 1 ? dx / distance : boss.dernierCote || 1;
   const directionY = distance > 1 ? dy / distance : 0;
-  const pas = Math.min((520 * delta) / 1000, BOSS_DISTANCE_RECUL_ENRAGE - distance);
+  const pas = Math.min((520 * delta) / 1000, limite - distance);
   joueur.x += directionX * pas;
   joueur.y += directionY * pas;
 }
@@ -1175,6 +1233,20 @@ function demarrerDefaiteBoss(scene, boss) {
     boss.aeronef = null;
   }
   viderCombat(scene.projectiles);
+  if (boss.mammouthAlpha) {
+    boss.brume.destroy();
+    boss.cretes.destroy();
+    retirerEnnemisSansXp(scene);
+    noteBoss(scene, 195, 1.1, 0.18, 0, "sawtooth", 44);
+    return;
+  }
+  if (boss.chevalier) {
+    // Les épées qu’il faisait tomber disparaissent avec lui.
+    viderCombat(boss.epees);
+    scene.sonChevalier?.("defaite");
+    return;
+  }
+  if (boss.stanley) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }
@@ -1185,7 +1257,12 @@ function surchaufferBoss(scene, boss) {
   const vibration = 2 + 5 * progression;
   boss.jitterX = Math.sin(boss.vaincuTemps * 0.09) * vibration;
   boss.jitterY = Math.cos(boss.vaincuTemps * 0.13) * vibration * 0.6;
-  boss.sprite.setFrame(80 + Math.floor(boss.vaincuTemps / 70) % 8);
+  if (boss.chevalier) {
+    // Il s’agenouille une seule fois. Les deux machines tremblent en boucle.
+    poserChevalier(boss, "defaite", progression * 8);
+  } else {
+    boss.sprite.setFrame(80 + Math.floor(boss.vaincuTemps / 70) % 8);
+  }
   boss.sprite.setPosition(boss.x + boss.jitterX, boss.y + boss.jitterY);
   boss.sprite.setScale(BOSS_ECHELLE * (1 + 0.03 * Math.sin(boss.vaincuTemps * 0.05)));
   boss.sprite.setTint(Math.floor(boss.vaincuTemps / 80) % 2 === 0 ? 0xffb15c : 0xff5a44);
@@ -1196,7 +1273,7 @@ function surchaufferBoss(scene, boss) {
       souffleBoss(scene, boss.x + (Math.random() - 0.5) * 130, boss.y - 50 + Math.random() * 80,
         12, 0xfff2d6, (Math.random() - 0.5) * 80, -70, 380);
     }
-    if (Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
+    if (!boss.chevalier && Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
       noteBoss(scene, 300 + Math.random() * 300, 0.08, 0.06, 0, "square", 180);
     }
     boss.prochaineEtincelle += 140;
@@ -1214,8 +1291,11 @@ function faireExploserBoss(scene, boss) {
     scene.cameras.main.shake(520, 0.03);
     scene.cameras.main.flash(240, 255, 224, 160);
   }
-  noteBoss(scene, 75, 0.7, 0.5, 0, "sine", 28);
-  noteBoss(scene, 150, 0.6, 0.28, 0, "sawtooth", 36);
+  if (boss.chevalier) {
+    scene.sonChevalier?.("impact");
+  } else {
+    scene.sonCombat?.("roquette");
+  }
   afficherBanniereVictoire(scene);
   if (boss.hud) {
     const hud = boss.hud;
@@ -1234,8 +1314,11 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
     if (boss.vaincuTemps >= BOSS_DUREE_EMBALLEMENT) faireExploserBoss(scene, boss);
     return;
   }
-  if (boss.vaincuTemps < BOSS_FIN_SEQUENCE) return;
-  // Fin de la séquence : libère les dessins et rend la main aux apparitions normales.
+  if (boss.vaincuTemps >= BOSS_FIN_SEQUENCE) terminerBoss(scene, boss);
+}
+
+function terminerBoss(scene, boss) {
+  // Libère les dessins, offre la récompense et rend la main aux apparitions normales.
   for (const nom of ["sprite", "dessin", "bras", "poing", "ombre", "hud"]) {
     if (boss[nom]) {
       boss[nom].destroy();
@@ -1244,7 +1327,8 @@ function mettreAJourDefaiteBoss(scene, boss, delta) {
   }
   if (boss.active) boss.destroy();
   scene.boss = null;
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + 2500;
+  if (scene.lots) offrirArme(scene);
+  scene.prochainSpawnEnnemi = scene.tempsSurvie;
 }
 
 function mettreAJourBoss(scene, delta, temps) {
@@ -1255,6 +1339,10 @@ function mettreAJourBoss(scene, delta, temps) {
   boss.bras?.clear();
   boss.poing?.setVisible(false);
   boss.ombre?.clear();
+  if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
+  if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
+  if (boss.stanley) return avancerStanley(scene, boss, delta, temps);
+  if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);
     return false;

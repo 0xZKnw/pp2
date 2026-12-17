@@ -1,42 +1,65 @@
 function preparerArmes(scene) {
-  // Repart avec l’épée seule à chaque nouvelle partie.
-  // L’inventaire affiche les deux poings. Chaque main en jeu utilise le gant droit de la même image.
+  // Prépare une barre fixe dont chaque case correspond toujours à la même famille.
   const poings = scene.textures.get("poings");
   if (!poings.has("gant")) poings.add("gant", 0, 31, 0, 20, 19);
-  scene.armesPossedees = [];
-  scene.armesActives = [];
-  scene.salvesMinigun = 0;
-  scene.salvesSaturation = 0;
   scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-
+  document.querySelector("#actives").style.setProperty("--demi-armes", "54px");
   scene.obtenirArme = (arme) => {
-    // Ajoute une seule fois l’icône et le délai indépendant de chaque objet.
-    if (scene.armesPossedees.includes(arme)) return;
-    // Décale les anciennes icônes d’une demi-case pour garder la barre centrée.
-    for (const element of scene.inventaireArmes.list) {
-      element.x -= 16;
-    }
-    const x = scene.armesPossedees.length * 16;
-    const couleur = parseInt(raretes[arme.rang].couleur.slice(1), 16);
-    const fond = scene.add.rectangle(x, 0, 29, 26, 0x211d51).setStrokeStyle(2, couleur);
-    const icone = scene.add.image(x, 0, arme.id);
-    icone.setScale(24 / icone.width);
-    scene.inventaireArmes.add([fond, icone]);
-    scene.armesPossedees.push(arme);
-    document.querySelector("#actives").style.setProperty("--demi-armes", 16 * scene.armesPossedees.length + "px");
-
-    // L’épée de départ conserve son animation et ses compétences dans epee.js.
-    if (arme !== epeeMetal) {
+    // Réserve le remplacement direct au démarrage, à la confirmation et aux tests.
+    if (armesParId.get(arme.id) !== arme || scene.emplacements[arme.famille] === arme) return;
+    scene.emplacements[arme.famille] = arme;
+    scene.armesPossedees = Object.values(scene.emplacements);
+    if (arme.famille === "epee") {
+      scene.lameEquipee = arme;
+      scene.joueur.arme = arme.id;
+      const poignee = arme.id === "epee" || arme.modele === "epee" ? 13.5 : 6.5;
+      scene.epee.setTexture(arme.id).setOrigin(arme.double ? .5 : poignee / scene.epee.width, .5);
+      scene.lameJumelle?.destroy();
+      scene.lameJumelle = null;
+      scene.tempsCoup = 0;
+      scene.coupLame++;
+    } else {
+      retirerFamille(scene, arme.famille);
       const image = scene.add.image(0, 0, arme.id).setDepth(2).setVisible(false);
-      image.setOrigin(arme.balle ? 0.13 : 6.5 / image.width, 0.5);
+      image.setOrigin(arme.balle ? .13 : 6.5 / image.width, .5);
       const objet = { arme, image, attente: 0 };
       if (arme.id === "poings") {
         image.setFrame("gant").setOrigin(.5, .5);
         objet.garde = scene.add.image(0, 0, arme.id, "gant").setDepth(2).setVisible(false);
       }
-      scene.armesActives.push(objet);
+      // Les ombres copient la dernière famille acquise. Son image doit garder le même ordre.
+      const place = scene.armesPossedees.indexOf(arme) - 1;
+      scene.armesActives.splice(place, 0, objet);
     }
+    actualiserCasesArmes(scene);
   };
+  scene.armesActives = [];
+  reinitialiserArmes(scene);
+}
+
+function retirerFamille(scene, famille) {
+  // Détruit aussi les projectiles encore en vol de l’ancienne version.
+  for (const liste of [scene.armesActives, scene.tirsAllies]) {
+    for (let i = liste.length - 1; i >= 0; i--) {
+      const objet = liste[i];
+      // Les vagues et renvois d’épée n’ont pas de champ arme.
+      const familleObjet = objet.arme ? objet.arme.famille : "epee";
+      if (familleObjet !== famille) continue;
+      objet.garde?.destroy();
+      (objet.image || objet).destroy();
+      liste.splice(i, 1);
+    }
+  }
+}
+
+function reinitialiserArmes(scene) {
+  // Réinitialise les armes indépendamment des compétences pour la console.
+  for (const famille of famillesArmes) retirerFamille(scene, famille);
+  scene.emplacements = {};
+  scene.lots = [];
+  scene.revelerLot = false;
+  scene.salvesMinigun = 0;
+  scene.salvesSaturation = 0;
   scene.obtenirArme(epeeMetal);
 }
 
@@ -50,7 +73,7 @@ function animerArmes(scene, delta) {
     if (objet.direction !== undefined) objet.age += delta;
     const arme = objet.arme;
     let delai = arme.delai;
-    if (arme === pistolet || arme === mitraillette) {
+    if (arme.balle) {
       delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
     }
     if (angle === undefined) {
@@ -72,7 +95,9 @@ function animerArmes(scene, delta) {
       animerRecul(scene, objet, angle);
     } else {
       if (objet.age >= 120 && objet.age - delta < 120) {
-        toucherEnnemis(scene, objet.direction - 0.9, objet.direction + 0.9, false, arme);
+        const arc = arme.arc ?? .96;
+        if (arme.onde) animerCercle(scene, scene.joueur.x, scene.joueur.y, 0, longueurLame(scene, arme), 0xffcb43);
+        toucherEnnemis(scene, objet.direction - arc, objet.direction + arc, false, arme);
       }
       animerFrappe(scene, objet);
     }
@@ -81,22 +106,14 @@ function animerArmes(scene, delta) {
 
 function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
-  if (arme === rpg) {
-    const tir = scene.add.image(origine.x, origine.y, arme.balle);
-    // La gueule suit le point de contact et reste à l’endroit quand on vise à gauche.
-    tir.setOrigin(.91, .5).setRotation(angle).setFlipY(Math.cos(angle) < 0);
-    tir.setDepth(1.5);
-    tir.roquette = true;
-    tir.puissance = puissance;
-    lancerTir(scene, tir, angle, arme.rayon);
-    return;
-  }
+  // Un coup de mêlée peut déclencher le cri après le calcul de la visée.
+  if (scene.boss?.etat === "enrage") return;
   // Chaque ombre compte ses propres salves sans avancer le compteur du joueur.
   const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;
-  const pistoletActif = arme === pistolet;
+  const rapide = arme === mitraillette;
   let degats = degatsBalle(scene, arme);
-  if (!pistoletActif && bonus.Frénésie) {
+  if (rapide && bonus.Frénésie) {
     compteurs.salvesMinigun++;
     if (compteurs.salvesMinigun === 5) {
       degats *= 3;
@@ -107,16 +124,20 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   function tirer(direction) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(direction);
+    balle.arme = arme;
+    if (arme.zone) {
+      balle.roquette = true;
+      balle.setOrigin(.91, .5).setFlipY(Math.cos(direction) < 0).setDepth(1.5);
+    }
     balle.degats = degats * puissance;
     let rayon = arme.rayon;
-    if (pistoletActif) {
-      balle.jugement = bonus.Jugement;
-      balle.lointain = bonus["Tir lointain"];
-      balle.departX = origine.x;
-      balle.departY = origine.y;
-      balle.lourde = bonus["Balle lourde"];
-      balle.ricochet = bonus.Ricochet;
-    } else {
+    balle.jugement = bonus.Jugement;
+    balle.lointain = bonus["Tir lointain"];
+    balle.departX = origine.x;
+    balle.departY = origine.y;
+    balle.lourde = bonus["Balle lourde"];
+    balle.ricochet = bonus.Ricochet;
+    if (rapide) {
       balle.rapide = bonus["Balles rapides"];
       balle.givre = bonus.Givre;
       balle.guidage = bonus.Guidage;
@@ -132,17 +153,16 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   }
 
   const principale = tirer(angle);
-  if (pistoletActif) {
-    principale.singularite = bonus.Singularité;
-    if (bonus["Tir arrière"]) tirer(angle + Math.PI);
-    if (bonus["Double détente"]) tirer(angle);
-    if (bonus.Rosace) {
-      for (let i = 0; i < 8; i++) {
-        tirer(angle + (i + 0.5) * Math.PI / 4);
-      }
+  if (!arme.zone) scene.sonCombat?.(rapide ? "rafale" : "balle");
+  principale.singularite = bonus.Singularité;
+  if (bonus["Tir arrière"]) tirer(angle + Math.PI);
+  if (bonus["Double détente"]) tirer(angle);
+  if (bonus.Rosace) {
+    for (let i = 0; i < 8; i++) {
+      tirer(angle + (i + 0.5) * Math.PI / 4);
     }
-    return;
   }
+  if (!rapide) return;
   if (bonus["Tir croisé"]) {
     tirer(angle - Math.PI / 12);
     tirer(angle + Math.PI / 12);
@@ -161,7 +181,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
 function attirerEnnemis(scene, centre) {
   // Rapproche les voisins du point d’impact sans les faire traverser les autres personnages.
   animerCercle(scene, centre.x, centre.y, 160, 0, 0xd5a4ff);
-  const personnages = scene.ennemis.concat(scene.joueur);
+  const personnages = scene.grilleHorde || scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
     if (ennemi.estBoss) continue;
     const dx = centre.x - ennemi.x;

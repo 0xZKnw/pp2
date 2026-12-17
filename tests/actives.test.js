@@ -179,6 +179,18 @@ test("l’éclair frappe six cibles distinctes et les huit météorites touchent
   }
 });
 
+test("les météorites comptent les mêmes voisins en rangeant la horde par cases", () => {
+  // Compare au parcours complet, avec des coordonnées négatives et une distance de 120 pixels pile.
+  const { rangerParCases, compterVoisins } = runInNewContext(source + "\n({ rangerParCases, compterVoisins })");
+  const horde = [personnage(-120, 0), personnage(0, 0), personnage(119, 0), personnage(120, 0)];
+  for (let i = 0; i < 300; i++) horde.push(personnage((i * 137) % 1511 - 750, (i * 211) % 1303 - 650));
+  const cases = rangerParCases(horde, 120);
+  for (const centre of horde) {
+    const attendu = horde.filter(autre => Math.hypot(autre.x - centre.x, autre.y - centre.y) < 120).length;
+    assert.equal(compterVoisins(cases, 120, centre), attendu);
+  }
+});
+
 test("la charge couvre trois couloirs et ne touche chaque ennemi qu’une fois", () => {
   // Place une quatrième cible juste à l’extérieur du front de la charge.
   const scene = partie();

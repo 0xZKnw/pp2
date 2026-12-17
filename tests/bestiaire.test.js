@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/ennemis.js", "utf8");
+const source = readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/ennemis.js", "utf8");
 const { bestiaire, choisirEspece, creerEnnemi, deplacerEnnemis, animerEnnemis, mettreAJourProjectiles, avancerEnfer, blesserEnnemi, verifierContactEnnemis } =
   runInNewContext(source + "\n({ bestiaire, choisirEspece, creerEnnemi, deplacerEnnemis, animerEnnemis, mettreAJourProjectiles, avancerEnfer, blesserEnnemi, verifierContactEnnemis })", { deposerCristal: Object });
 
@@ -30,7 +30,7 @@ function rencontre(image, distance, options = {}) {
   // Place un seul ennemi face à un joueur immobile dans le mode choisi.
   const scene = {
     add: { image: objet, rectangle: objet, sprite: objet },
-    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object },
+    telegraphes: { clear: Object, lineStyle: Object, strokeCircle: Object, lineBetween: Object, fillStyle: Object, fillCircle: Object, fillEllipse: Object, fillPoints: Object },
     ennemis: [], projectiles: [], tempsSurvie: 0,
     joueur: { ...objet(distance, 0), pv: 100, prochainDegat: 0 },
     ...options,
@@ -46,9 +46,9 @@ function rencontre(image, distance, options = {}) {
   return { scene, ennemi, avancer };
 }
 
-test("les 30 espèces couvrent six époques et sont toutes accessibles par tirage", () => {
+test("les 31 espèces couvrent six époques et sont toutes accessibles par tirage", () => {
   // Parcourt toutes les cases de chaque rôle et les seize poses de déplacement.
-  assert.equal(new Set(bestiaire.map(type => type.image)).size, 30);
+  assert.equal(new Set(bestiaire.map(type => type.image)).size, 31);
   assert.equal(bestiaire.find(type => type.image === "colosse").epoque, "moderne");
   assert.equal(bestiaire.find(type => type.image === "mineur").epoque, "industrie");
   const policier = bestiaire.find(type => type.image === "policier");
@@ -59,7 +59,7 @@ test("les 30 espèces couvrent six époques et sont toutes accessibles par tirag
   assert.equal(bestiaire.find(type => type.image === "lanceur").epoque, "prehistoire");
   assert.ok(!bestiaire.some(type => ["loup", "raton", "toxique", "squelette", "chauvesouris"].includes(type.image)));
   for (const epoque of ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"]) {
-    assert.equal(bestiaire.filter(type => type.epoque === epoque).length, 5);
+    assert.equal(bestiaire.filter(type => type.epoque === epoque).length, epoque === "moderne" ? 6 : 5);
   }
   for (const type of bestiaire) {
     const groupe = bestiaire.filter(candidat => candidat.nom === type.nom);
@@ -91,7 +91,10 @@ test("les salves visent la position annoncée et expirent même en cas d’esqui
     }
     assert.equal(directions.size, nombre);
     assert.ok(directions.has(0));
-    mettreAJourProjectiles(scene, 2500, 4000);
+    const duree = Math.floor((ennemi.porteeTir + 145) * 1000 / 205);
+    mettreAJourProjectiles(scene, duree, delai + duree);
+    assert.equal(scene.projectiles.length, nombre);
+    mettreAJourProjectiles(scene, 1, delai + duree + 1);
     assert.equal(scene.projectiles.length, 0);
     assert.equal(scene.joueur.pv, 100);
   }
@@ -116,7 +119,13 @@ test("les ruées gardent leur cible et s’arrêtent devant un obstacle", () => 
   for (const [image, delai] of [["mimique", 500], ["smilodon", 600]]) {
     for (const esquive of [true, false]) {
       const { scene, ennemi, avancer } = rencontre(image, 120);
+      const coins = [];
+      scene.telegraphes.fillPoints = (points) => {
+        // Relève les coins du couloir annoncé avant la ruée.
+        for (const point of points) coins.push([point.x, point.y]);
+      };
       avancer(delai);
+      assert.deepEqual(coins, [[0, 54], [120, 54], [120, -54], [0, -54]]);
       if (esquive) scene.joueur.y = 200;
       avancer(140);
       assert.equal(ennemi.x, 60);
@@ -138,13 +147,13 @@ test("une vitesse nulle immobilise aussi les espèces qui accélèrent ou contou
   }
 });
 
-test("les 14 ennemis simples poursuivent sans tir et tombent en un coup dans les deux modes", () => {
+test("les 15 ennemis simples poursuivent sans tir et progressent tous en Infini normal", () => {
   // Teste chaque espèce après 100 vagues ou 10 minutes, y compris au passage d’un palier.
   const simples = bestiaire.filter(type => type.allure);
-  assert.equal(simples.length, 14);
-  assert.equal(simples.filter(type => type.allure === "lente").length, 7);
+  assert.equal(simples.length, 15);
+  assert.equal(simples.filter(type => type.allure === "lente").length, 8);
   for (const type of simples) {
-    assert.equal(type.attaque, type.image === "gobelin" ? "couteau" : undefined);
+    assert.equal(type.attaque, ["gobelin", "fantassin"].includes(type.image) ? "couteau" : undefined);
     assert.equal(type.porteeTir, undefined);
     assert.equal(type.vitesse < 130, type.allure === "lente");
     for (const enfer of [false, true]) {
@@ -158,7 +167,15 @@ test("les 14 ennemis simples poursuivent sans tir et tombent en un coup dans les
       assert.equal(ennemi.x, type.vitesse);
       assert.equal(ennemi.y, 0);
       assert.equal(scene.projectiles.length, 0);
-      assert.equal(ennemi.pv, enfer ? 20 : 15);
+      if (!enfer) {
+        const base = type.infini || type;
+        assert.ok(ennemi.pv > base.pvMax);
+        assert.ok(ennemi.degats > base.degats);
+        blesserEnnemi(ennemi, 30, scene);
+        assert.ok(ennemi.pv > 0);
+        continue;
+      }
+      assert.equal(ennemi.pv, 20);
       assert.equal(blesserEnnemi(ennemi, 30, scene), true);
       assert.equal(scene.ennemis.length, 0);
       assert.equal(scene.totalEliminations, 1);
@@ -166,10 +183,10 @@ test("les 14 ennemis simples poursuivent sans tir et tombent en un coup dans les
   }
 });
 
-test("le drone verrouille à 380 pixels et tire cinq balles espacées de 125 ms", () => {
+test("le drone verrouille à 560 pixels et tire cinq balles espacées de 125 ms", () => {
   // Sort de la ligne de tir après le verrouillage et vérifie aussi le rattrapage d’une image lente.
   for (const delais of [[650, 124, 1, 125, 125, 125], [1150]]) {
-    const { scene, ennemi, avancer } = rencontre("drone", 380);
+    const { scene, ennemi, avancer } = rencontre("drone", 560);
     let temps = 0;
     for (const delta of delais) {
       avancer(delta);
@@ -189,7 +206,7 @@ test("le drone verrouille à 380 pixels et tire cinq balles espacées de 125 ms"
     avancer(100);
     assert.equal(scene.projectiles.length, 5);
   }
-  const { scene, ennemi, avancer } = rencontre("drone", 393);
+  const { scene, ennemi, avancer } = rencontre("drone", 573);
   avancer(100);
   assert.equal(ennemi.x, 13);
   avancer(649);
@@ -215,7 +232,8 @@ test("le tricératops encaisse, baisse les cornes puis charge la position annonc
     assert.equal(ennemi.sprite.frame.name, 28);
     assert.equal(ennemi.sprite.flipX, false);
     avancer(210);
-    assert.equal(ennemi.x, esquive ? 280 : 262);
+    // Le carré du tricératops mesure 30 pixels, celui du joueur de ce test 16.
+    assert.equal(ennemi.x, esquive ? 280 : 255);
     assert.equal(scene.projectiles.length, 0);
     verifierContactEnnemis(scene.joueur, scene.ennemis, scene.tempsSurvie, scene);
     assert.equal(scene.joueur.pv, esquive ? 100 : 75);
@@ -338,10 +356,11 @@ test("le bouclier, la pioche, la massue et les cornes ne touchent qu’à la dix
       avancer(7 * duree);
       assert.equal(scene.joueur.pv, 100 - degats);
     }
-    for (const x of [-18, 29]) {
-      const { scene, avancer } = rencontre(image, 28);
+    for (const cote of ["derrière", "trop loin"]) {
+      const { scene, ennemi, avancer } = rencontre(image, 28);
       avancer(impact - 1);
-      scene.joueur.x = x;
+      // Le coup porte à 10 pixels au-delà du contact, qui dépend de la taille de l’ennemi.
+      scene.joueur.x = cote === "derrière" ? -18 : (16 + ennemi.displayWidth) / 2 + 13;
       avancer(2);
       assert.equal(scene.joueur.pv, 100);
     }
@@ -399,26 +418,26 @@ test("le tunnel tourne avec le joueur et disparaît si le mineur tombe à la sor
   assert.equal(ennemi.galerie, null);
 });
 
-test("le lanceur de pierres arme son bras à 320 pixels et touche avec un seul caillou", () => {
+test("le lanceur de pierres arme son bras à 480 pixels et touche avec un seul caillou", () => {
   // Contrôle la limite de portée, la libération de la pierre et sa disparition à l’impact.
-  const { scene, ennemi, avancer } = rencontre("lanceur", 321);
+  const { scene, ennemi, avancer } = rencontre("lanceur", 481);
   avancer(10);
   assert.equal(ennemi.viseeRestante, 0);
-  scene.joueur.x = ennemi.x + 320;
+  scene.joueur.x = ennemi.x + 480;
   avancer(899);
   assert.equal(ennemi.sprite.frame.name, 23);
   assert.equal(scene.projectiles.length, 0);
   avancer(1);
   assert.equal(ennemi.sprite.frame.name, 24);
   assert.equal(scene.projectiles.length, 1);
-  for (let i = 0; i < 15; i++) mettreAJourProjectiles(scene, 100, 910 + i * 100);
+  for (let i = 0; i < 25; i++) mettreAJourProjectiles(scene, 100, 910 + i * 100);
   assert.equal(scene.joueur.pv, 85);
   assert.equal(scene.projectiles.length, 0);
 });
 
 test("la flèche et le caillou partent des mains sans dépasser la cible à bout portant", () => {
   // Parcourt toutes les distances entières de zéro à la portée de visée dans les deux sens.
-  for (const [image, depart, portee] of [["archer", 34, 340], ["lanceur", 29, 320]]) {
+  for (const [image, depart, portee] of [["archer", 34, 510], ["lanceur", 29, 480]]) {
     for (let x = -portee; x <= portee; x++) {
       const { scene, ennemi, avancer } = rencontre(image, x);
       avancer(ennemi.espece.charge);
@@ -481,6 +500,36 @@ test("en Normal, chaque tireur entre dans le champ avant de viser", () => {
   }
 });
 
+test("L’automate et le fantassin encaissent trois coups et le mineur deux à la première vague", () => {
+  // Compare les trois renforts à leur version en Enfer.
+  for (const [image, pv, degats] of [["automate", 90, 8], ["mineur", 45, 12], ["fantassin", 80, 12]]) {
+    const { ennemi } = rencontre(image, 300, { vague: { numero: 1 } });
+    assert.deepEqual([ennemi.pv, ennemi.degats], [pv, degats]);
+    const enfer = rencontre(image, 300, { enfer: true, tempsEnfer: 0 });
+    assert.deepEqual([enfer.ennemi.pv, enfer.ennemi.degats], [20, 4]);
+  }
+});
+
+test("Seuls le sniper, le tank et l’archer gagnent de la portée en Infini normal", () => {
+  // Vérifie chaque limite et la distance réellement parcourue par les flèches.
+  const portees = { tireur: 800, colosse: 660, archer: 640 };
+  for (const type of bestiaire) {
+    const portee = portees[type.image] || type.porteeTir || 0;
+    const { scene, ennemi, avancer } = rencontre(type.image, portee + 1, { vague: { numero: 1 } });
+    assert.equal(ennemi.porteeTir, portee);
+    assert.equal(rencontre(type.image, 600, { enfer: true }).ennemi.porteeTir, type.porteeTir || 0);
+    if (!portees[type.image]) continue;
+    avancer(1);
+    assert.equal(ennemi.viseeRestante, 0);
+    scene.joueur.x = ennemi.x + portee;
+    avancer(1);
+    assert.ok(ennemi.viseeRestante > 0);
+    avancer(ennemi.viseeRestante);
+    assert.equal(scene.projectiles.length, 1);
+    if (type.image === "archer") assert.equal(scene.projectiles[0].portee, 785);
+  }
+});
+
 test("la vapeur du colosse effleure le buste sans toucher les coins du joueur", () => {
   // Avec une boule de rayon 8 et un buste de rayon 12, la limite est à 20 pixels.
   for (const distance of [19, 20, 21, 40]) {
@@ -533,4 +582,16 @@ test("le mammouth franchit la horde et ne bloque pas le joueur pendant le saut",
   const loin = rencontre("mammouth", 281);
   loin.avancer(1);
   assert.equal(loin.ennemi.viseeRestante, 0);
+});
+
+test("à la vague 998, aucune espèce ne tombe en un coup de base", () => {
+  // Compare les 31 espèces à leur première vague, puis applique les 30 dégâts de l’épée.
+  for (const type of bestiaire) {
+    const { scene, ennemi } = rencontre(type.image, 100, { vague: { numero: 998 } });
+    const base = type.infini || type;
+    assert.ok(ennemi.degats > base.degats, type.image);
+    assert.ok(ennemi.pv > base.pvMax, type.image);
+    assert.equal(blesserEnnemi(ennemi, 30, scene), false);
+    assert.ok(ennemi.pv > 0, type.image);
+  }
 });

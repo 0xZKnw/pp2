@@ -4,7 +4,7 @@ const { readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 
 const source = readFileSync("js/ennemis.js", "utf8");
-const { tirerEnnemiEnfer, tirerEnnemiInfini, creerVague, statsInfini } = runInNewContext(source + "\n({ tirerEnnemiEnfer, tirerEnnemiInfini, creerVague, statsInfini })");
+const { tirerEnnemiEnfer, creerVague, statsInfini } = runInNewContext(source + "\n({ tirerEnnemiEnfer, creerVague, statsInfini })");
 
 test("Enfer : les rats dominent au départ puis les snipers et les tanks deviennent plus fréquents", () => {
   // Vérifie les paliers, leurs milieux et le plafond après cinq minutes.
@@ -29,28 +29,84 @@ test("Enfer : les rats dominent au départ puis les snipers et les tanks devienn
   }
 });
 
-test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
+function simulerApparition() {
   // Remplace les sprites Phaser par leurs coordonnées sur un écran étroit.
-  const lancer = runInNewContext(source + `
+  return runInNewContext(source + `
     creerEnnemi = function (scene, type, x, y) {
       // Enregistre la place réservée à chaque ennemi.
-      scene.vague.restants[type.nom]--;
-      scene.ennemis.push({ x, y });
+      scene.ennemis.push({ x, y, type });
     };
     faireEntrerVague`);
+}
+
+test("Infini limite chaque vague aux espèces de son époque sans perdre de points", () => {
+  // Force les six époques, y compris celles sans tanks ou sans tireurs.
+  const lancer = simulerApparition();
+  const mondes = ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"];
+  for (const [index, epoque] of mondes.entries()) {
+    const valeurs = [(index + 0.5) / mondes.length, 0.95, 0.7];
+    const vague = creerVague(1, () => valeurs.shift() ?? 0.4);
+    assert.equal(vague.epoque, epoque);
+    const scene = {
+      ennemis: [], vague, joueur: { x: 0, y: 0 },
+      cameras: { main: { width: 800, height: 600, zoom: 1 } },
+    };
+    lancer(scene);
+    assert.equal(scene.ennemis.length, vague.total);
+    let danger = 0;
+    for (const ennemi of scene.ennemis) {
+      assert.equal(ennemi.type.epoque, epoque);
+      danger += ennemi.type.danger;
+    }
+    assert.equal(danger, 30);
+    assert.equal(vague.restants.length, 0);
+  }
+});
+
+test("Les rats peuvent arriver sur un côté, deux voisins, deux opposés ou tout autour", () => {
+  // Force chaque formation avec le haut comme premier côté sur un écran carré.
+  const lancer = simulerApparition();
+  for (const [tirage, attendus] of [[0, [0, 1, 2, 3]], [0.25, [0]], [0.5, [0, 1]], [0.75, [0, 2]]]) {
+    const scene = {
+      ennemis: [], vague: creerVague(1, () => 0), joueur: { x: 0, y: 0 },
+      cameras: { main: { width: 600, height: 600, zoom: 1 } },
+    };
+    const choix = [tirage, 0];
+    let graine = 42;
+    lancer(scene, () => {
+      // Rejoue le même tirage de cases à chaque exécution du test.
+      if (choix.length) return choix.shift();
+      graine = graine * 16807 % 2147483647;
+      return graine / 2147483647;
+    });
+    const cotes = new Set();
+    for (const ennemi of scene.ennemis) {
+      const x = Math.round(ennemi.x / 48);
+      const y = Math.round(ennemi.y / 48);
+      if (Math.abs(x) > Math.abs(y)) cotes.add(x > 0 ? 1 : 3);
+      else cotes.add(y > 0 ? 2 : 0);
+    }
+    assert.deepEqual(cotes, new Set(attendus));
+    assert.equal(scene.ennemis.length, 30);
+  }
+});
+
+test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
+  // Vérifie que même une vague entière d’un seul côté tient hors de la caméra.
+  const lancer = simulerApparition();
   const scene = {
-    ennemis: [], vague: creerVague(100, () => 0),
+    ennemis: [], tempsSurvie: 500, vague: creerVague(101, () => 0),
     joueur: { x: 120, y: -70 }, cameras: { main: { width: 360, height: 640, zoom: 1 } },
   };
-  lancer(scene);
-  assert.equal(scene.ennemis.length, 2020);
-  assert.equal(scene.prochainSpawnEnnemi, Infinity);
+  lancer(scene, () => 0.3);
+  assert.equal(scene.ennemis.length, 1440);
+  assert.equal(scene.prochainSpawnEnnemi, 22500);
   const places = new Set();
   for (const { x, y } of scene.ennemis) {
     assert.ok(Math.abs(x - 120) >= 180 + 96 || Math.abs(y + 70) >= 320 + 96);
     places.add(Math.round((x - 120) / 48) + "," + Math.round((y + 70) / 48));
   }
-  assert.equal(places.size, 2020);
+  assert.equal(places.size, 1440);
 
   // Tire une place proche, puis une éloignée, pour des rats de même vitesse.
   scene.ennemis = [];
@@ -80,46 +136,43 @@ test("Infini fait avancer les tireurs hors champ même à portée du joueur", ()
   }
 });
 
-test("40 points permettent des vagues très différentes", () => {
-  // Force plusieurs compositions, des rats seuls aux quatre tanks.
-  for (const [pointsForts, tirage, rats, snipers, tanks] of [
-    [0, 0, 40, 0, 0],
-    [10, 0.9, 30, 0, 1],
-    [30, 0.6, 10, 4, 1],
-    [40, 0, 0, 8, 0],
-    [40, 0.99, 0, 0, 4],
+test("30 points permettent des vagues modernes très différentes", () => {
+  // Force plusieurs compositions, des pigeons seuls aux trois tanks.
+  for (const [pointsForts, tirage, rapides, tireurs, tanks] of [
+    [0, 0, 30, 0, 0],
+    [10, 0.9, 20, 0, 1],
+    [20, 0.6, 10, 2, 1],
+    [30, 0, 0, 6, 0],
+    [30, 0.99, 0, 0, 3],
   ]) {
-    const valeurs = [(pointsForts + 0.5) / 41, tirage];
-    const vague = creerVague(1, () => valeurs.shift());
-    assert.deepEqual({ ...vague.restants }, { Rapide: rats, Tireur: snipers, Standard: tanks });
+    const valeurs = [0, (pointsForts + 0.5) / 31, tirage];
+    const vague = creerVague(1, () => valeurs.shift() ?? 0);
+    const quantites = { Rapide: 0, Tireur: 0, Standard: 0 };
+    for (const espece of vague.restants) quantites[espece.nom]++;
+    assert.deepEqual(quantites, { Rapide: rapides, Tireur: tireurs, Standard: tanks });
   }
 });
 
-test("Infini dépense tout le budget et ajoute 20 points par vague sans plafond", () => {
-  // Vérifie aussi les budgets partiels qui ne tombent pas juste pour un sniper.
-  for (const numero of [1, 2, 5, 10, 50, 75, 100, 1000]) {
-    const danger = 40 + 20 * (numero - 1);
+test("Infini dépense tout le budget, avec +5, +10 puis +15 sans plafond", () => {
+  // Vérifie les deux changements de rythme et les vagues tardives.
+  for (const [numero, danger] of [[1, 30], [2, 35], [3, 40], [4, 45], [5, 0], [6, 60], [11, 110], [14, 140], [15, 0], [16, 165], [21, 240], [101, 1440], [1001, 14940]]) {
     for (let i = 0; i < 100; i++) {
-      const valeurs = [i / 100, (i * 37 % 100) / 100];
-      const vague = creerVague(numero, () => valeurs.shift());
-      const { Rapide, Tireur, Standard } = vague.restants;
+      const valeurs = [i / 100, (i * 37 % 100) / 100, (i * 17 % 100) / 100];
+      const vague = creerVague(numero, () => valeurs.shift() ?? 0.4);
       assert.equal(vague.danger, danger);
-      assert.equal(Rapide + 5 * Tireur + 10 * Standard, danger);
-      assert.equal(Rapide + Tireur + Standard, vague.total);
-      assert.ok(Math.min(Rapide, Tireur, Standard) >= 0);
+      assert.equal(vague.restants.reduce((somme, type) => somme + type.danger, 0), danger);
+      assert.equal(vague.restants.length, vague.miniBoss ? 0 : vague.total);
     }
   }
 });
 
-test("Infini épuise exactement chaque groupe sans dépasser son quota", () => {
-  // Force le premier ou le dernier ticket encore disponible à chaque apparition.
-  const vague = creerVague(10, () => 0.6);
-  for (let i = 0; i < vague.total; i++) {
-    const type = tirerEnnemiInfini(vague, i % 2 ? 0 : 0.99999);
-    assert.ok(vague.restants[type.nom] > 0);
-    vague.restants[type.nom]--;
+test("Les espèces renforcées coûtent leur propre score en Infini", () => {
+  // Contrôle les coûts qui remplacent ceux des trois rôles.
+  const especes = runInNewContext(source + "\nbestiaire");
+  const couts = { fantassin: 4, automate: 4, mineur: 3, scarabee: 2, scorpion: 2, anubis: 7, smilodon: 3, cromagnon: 2, mammouth: 11 };
+  for (const [image, cout] of Object.entries(couts)) {
+    assert.equal(especes.find(type => type.image === image).danger, cout);
   }
-  assert.equal(tirerEnnemiInfini(vague), undefined);
 });
 
 test("Infini augmente les PV et les dégâts sans modifier le modèle de départ", () => {
@@ -136,6 +189,96 @@ test("Infini augmente les PV et les dégâts sans modifier le modèle de départ
       const { pvMax, degats } = statsInfini(type, numero);
       assert.deepEqual([pvMax, degats], valeurs[type.nom]);
       assert.deepEqual({ ...statsInfini(type, 1) }, { pvMax: type.pvMax, degats: type.degats });
+    }
+  }
+});
+
+test("Les élites restent dans le budget et les combats de boss remplacent la vague dans chaque époque", () => {
+  // Contrôle six cycles complets, même au-delà de la vague 100.
+  for (let monde = 0; monde < 6; monde++) {
+    for (let numero = 91; numero <= 110; numero++) {
+      const vague = creerVague(numero, () => (monde + 0.5) / 6);
+      if (numero % 10 === 0) {
+        assert.ok(vague.boss && vague.total === 1 && vague.restants.length === 0);
+        continue;
+      }
+      if (numero % 10 !== 5) {
+        assert.ok(!vague.restants.some(type => type.miniBoss));
+        const elites = vague.restants.filter(type => type.elite);
+        assert.ok(elites.length >= 1 && elites.length <= 4);
+        const elite = elites[0];
+        const normal = { ...elite, elite: false };
+        assert.ok(statsInfini(elite, numero).pvMax > statsInfini(normal, numero).pvMax);
+        assert.ok(statsInfini(elite, numero).degats > statsInfini(normal, numero).degats);
+        continue;
+      }
+      assert.equal(vague.total, 1);
+      assert.equal(vague.restants.length, 0);
+      assert.ok(vague.miniBoss);
+    }
+  }
+});
+
+test("Chaque élite résiste à au moins six coups de départ et progresse avec la vague", () => {
+  // Compare toutes les espèces avec leur version normale sans modifier le bestiaire.
+  const { bestiaire, creerElite } = runInNewContext(source + "\n({ bestiaire, creerElite })");
+  for (const type of bestiaire) {
+    const elite = creerElite(type);
+    assert.ok(!type.elite && elite.echelle > type.echelle && elite.taille > type.taille);
+    const debut = statsInfini(elite, 1);
+    assert.ok(debut.pvMax >= 180);
+    assert.ok(debut.degats > statsInfini(type, 1).degats);
+    assert.ok(statsInfini(elite, 11).pvMax > debut.pvMax);
+    assert.ok(statsInfini(elite, 101).degats > debut.degats);
+  }
+});
+
+test("Les vagues 1 à 30 peuvent enchaîner les mondes 1, 3 puis 1", () => {
+  // Force trois tirages et vérifie aussi les mini-boss et les retours du terminal.
+  const mondes = [];
+  const attendus = ["moderne", "moyen-age", "moderne"];
+  for (let numero = 1; numero <= 30; numero++) {
+    const tranche = Math.floor((numero - 1) / 10);
+    const vague = creerVague(numero, () => tranche === 1 ? 0.25 : 0, mondes);
+    assert.equal(vague.epoque, attendus[tranche]);
+    assert.ok(vague.restants.every(type => type.epoque === vague.epoque));
+    assert.equal(mondes.length, tranche + 1);
+  }
+  assert.equal(creerVague(15, () => 0.99, mondes).epoque, "moyen-age");
+  assert.equal(creerVague(1, () => 0.99, []).epoque, "jurassique");
+});
+
+test("Chaque monde de départ donne accès aux cinq autres à la vague 11", () => {
+  // Parcourt les six départs et les cinq intervalles du second tirage.
+  const departs = new Set();
+  for (let i = 0; i < 6; i++) {
+    const suivants = new Set();
+    for (let j = 0; j < 5; j++) {
+      const mondes = [];
+      const debut = creerVague(1, () => (i + 0.5) / 6, mondes);
+      const suite = creerVague(11, () => (j + 0.5) / 5, mondes);
+      assert.notEqual(debut.epoque, suite.epoque);
+      departs.add(debut.epoque);
+      suivants.add(suite.epoque);
+    }
+    assert.equal(suivants.size, 5);
+  }
+  assert.equal(departs.size, 6);
+});
+
+test("les PV et dégâts progressent sur les 999 vagues accessibles depuis le terminal", () => {
+  // L’arrondi peut laisser deux vagues consécutives à égalité, jamais faire baisser une valeur.
+  const { bestiaire, creerElite } = runInNewContext(source + "\n({ bestiaire, creerElite })");
+  for (const espece of bestiaire) {
+    for (const type of [espece, creerElite(espece)]) {
+      const debut = statsInfini(type, 1);
+      let avant = debut;
+      for (let numero = 2; numero <= 999; numero++) {
+        const apres = statsInfini(type, numero);
+        assert.ok(apres.pvMax >= avant.pvMax && apres.degats >= avant.degats, type.image);
+        avant = apres;
+      }
+      assert.ok(avant.pvMax > debut.pvMax && avant.degats > debut.degats, type.image);
     }
   }
 });
