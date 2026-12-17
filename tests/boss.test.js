@@ -220,6 +220,60 @@ test("L’Alpha charge au-delà de 500 pixels et n’appelle aucun renfort dans 
   assert.equal(choisir({ cycle: 0 }, 150), "defenses");
 });
 
+test("L’Alpha frappe deux fois au contact puis reprend son cycle, même après une esquive", () => {
+  // Vérifie chaque orientation, le moment des dégâts et le retour en position.
+  const source = lireScripts("boss/mammouth-alpha");
+  const jeu = runInNewContext(source + "\n({ viserAlpha, avancerCoupAlpha, animerDefensesAlpha })", {
+    RUEE_DISTANCE: 640, noteBoss: Object, dessinerCercleDanger: Object,
+    joueurDansCercle: boss.joueurDansCercle,
+    blesserParForeuse(scene, attaque, degats) {
+      // Compte les dégâts sans déclencher le recul du joueur.
+      scene.degats += degats;
+      return true;
+    },
+  });
+  for (let direction = 0; direction < 8; direction++) {
+    const joueur = { x: 220 * Math.sin(direction * Math.PI / 4), y: 220 * Math.cos(direction * Math.PI / 4) };
+    const scene = { joueur, degats: 0 };
+    const sprite = {
+      texture: {}, setTexture: Object, setFlipX: Object,
+      setFrame(numero) {
+        // Conserve la pose affichée pour vérifier le mouvement de tête.
+        this.pose = numero;
+      },
+      setPosition(x, y) {
+        // Mémorise le décalage visible.
+        this.x = x;
+        this.y = y;
+      },
+    };
+    const dessin = { lineStyle() { return this; }, lineBetween: Object };
+    const alpha = { x: 0, y: 0, direction, sprite, dessin, cycle: 0, coupsDefenses: 0, brume: { setVisible: Object } };
+    for (let coup = 1; coup <= 2; coup++) {
+      jeu.viserAlpha(scene, alpha);
+      assert.equal(alpha.attaque.type, "defenses");
+      const debut = Math.min(direction, 8 - direction) * 18;
+      jeu.animerDefensesAlpha(alpha, 0.65);
+      assert.equal(sprite.pose, debut + 6);
+      alpha.age = 500;
+      assert.equal(jeu.avancerCoupAlpha(scene, alpha, 16, 500), false);
+      assert.equal(sprite.x, alpha.x);
+      if (coup === 2) scene.joueur = { x: 400, y: 400 };
+      alpha.age = 540;
+      assert.equal(jeu.avancerCoupAlpha(scene, alpha, 40, 540), coup === 1);
+      assert.equal(sprite.pose, debut + 11);
+      assert.equal(sprite.x, alpha.x);
+      assert.equal(scene.degats, 20);
+      jeu.animerDefensesAlpha(alpha, 2);
+      assert.equal(sprite.pose, debut + 17);
+      assert.deepEqual([sprite.x, sprite.y], [0, 0]);
+      scene.joueur = joueur;
+    }
+    jeu.viserAlpha(scene, alpha);
+    assert.equal(alpha.attaque.type, "saut");
+  }
+});
+
 test("le Colosse frappe plus fort à chaque retour, dès la vague 15", () => {
   // Contrôle les dégâts du poing au premier, au deuxième et au centième combat.
   for (const [numero, degats] of [[5, 22], [15, 26], [995, 458]]) {
@@ -306,7 +360,26 @@ test("La trompe conserve sa longueur quand elle se déroule et frémit", () => {
     for (let i = 1; i < points.length; i++) {
       longueur += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
     }
-    assert.ok(Math.abs(longueur - 29 * 2.5) < 0.001);
+    assert.ok(Math.abs(longueur - 29 * 2.8) < 0.001);
+  }
+});
+
+test("Le jet de glace part des narines dans les huit directions", () => {
+  // Compare le point annoncé à la dernière articulation de la trompe déployée.
+  const source = lireScripts("boss/mammouth-alpha");
+  const jeu = runInNewContext(source + "\n({ viserAlpha, courbeTrompeAlpha })", {
+    RUEE_DISTANCE: 640, noteBoss: Object,
+  });
+  for (let direction = 0; direction < 8; direction++) {
+    const angle = direction * Math.PI / 4;
+    const joueur = { x: 320 * Math.sin(angle), y: 320 * Math.cos(angle) };
+    const alpha = { x: 0, y: 0, age: 0, cycle: 1, direction };
+    jeu.viserAlpha({ joueur }, alpha);
+    const jet = alpha.attaque;
+    const bout = jeu.courbeTrompeAlpha(alpha, jet, 1, 0).at(-1);
+    assert.deepEqual([jet.x, jet.y], [bout.x, bout.y]);
+    if (direction === 4) assert.ok(bout.y < -120);
+    if (direction === 2 || direction === 6) assert.ok(Math.abs(bout.x) > 140);
   }
 });
 

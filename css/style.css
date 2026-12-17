@@ -94,7 +94,7 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
 #accueil { font-size: clamp(16px, min(3.12dvh, 6vw), 48px); }
 
 h1 {
-  margin: 0 0 2.6dvh;
+  margin: 0 0 7dvh;
   padding-top: 4.2dvh;
 }
 
@@ -144,7 +144,7 @@ button + button { margin-top: max(14px, 2.5dvh); }
 
 @media (max-height: 510px) {
   h1 {
-    margin-bottom: 1.6dvh;
+    margin-bottom: 4dvh;
     padding-top: 2.2dvh;
   }
 
@@ -216,63 +216,45 @@ kbd {
   font: inherit;
 }
 
-#accueil #ouvrir-credits {
-  right: max(16px, 2vw);
+#accueil #ouvrir-credits { right: max(16px, 2vw); }
+#accueil #ouvrir-tests-boss { left: max(16px, 2vw); }
+
+#accueil :is(#ouvrir-credits, #ouvrir-tests-boss) {
   position: absolute;
   bottom: max(16px, 2.5dvh);
   width: auto;
-  padding: .48em 1em;
-  font-size: 1em;
+  padding: .48em .85em;
+  font-size: min(1em, 4vw);
 }
 
-/* Réserver le centre de la ligne à l’aide clavier, même au survol. */
+#tests-boss {
+  padding: 9dvh 0 6dvh;
+  font-size: clamp(14px, min(3.6dvh, 4vw), 48px);
+  text-shadow: 0 3px #181335;
+}
+
+#titre-tests-boss {
+  margin: 0 0 6dvh;
+  font-size: 1.8em;
+  text-transform: uppercase;
+}
+
 #demos {
-  position: absolute;
-  left: max(16px, 2vw);
-  bottom: max(16px, 2.5dvh);
-  display: flex;
-  flex-wrap: wrap;
-  gap: .8em;
-  max-width: 60vw;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: min(90vw, 29em);
+  margin: auto;
+  gap: max(14px, 2.7dvh) max(16px, 1.2em);
 }
 
-#accueil #demos button {
-  width: auto;
+#demos button {
+  width: 100%;
   margin: 0;
-  padding: .48em 1em;
-  font-size: 1em;
+  padding: .62em 0;
+  font-size: min(1em, 3.6vw);
 }
 
-@media (min-aspect-ratio: 5/4) {
-  #demos {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    width: min(35vw, 23em);
-    gap: max(14px, .75em);
-  }
-
-  #accueil #demos button {
-    font-size: min(.9em, 1.36vw);
-    padding: .5em .25em;
-    white-space: nowrap;
-  }
-}
-
-/* En portrait, deux colonnes serrées laissent Paramètres et Crédits accessibles. */
-@media (max-aspect-ratio: 5/4) {
-  #demos {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    width: 62vw;
-    max-width: none;
-  }
-
-  #accueil #demos button {
-    font-size: .62em;
-    padding: .6em .2em;
-    white-space: nowrap;
-  }
-}
+#retour-tests-boss { background: #593468; }
 
 #credits {
   padding-top: 5dvh;
