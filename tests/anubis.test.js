@@ -4,7 +4,7 @@ const { existsSync, readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { lireScripts } = require("./sources.js");
 
-const code = lireScripts("boss/anubis-effets", "boss/anubis-titre", "boss/anubis", "boss/anubis-sphinx", "boss/anubis-jugement");
+const code = lireScripts("boss/anubis-effets", "boss/anubis-titre", "boss/anubis", "boss/anubis-sphinx", "boss/anubis-charge", "boss/anubis-jugement");
 const jeu = runInNewContext(code + `
   // Le test suit les règles du combat sans dessin ni son.
   ({
@@ -106,7 +106,7 @@ test("chaque image et chaque son d’Anubis existe", () => {
   // Compare les noms utilisés par la page et le chargement aux vrais fichiers.
   const page = readFileSync("index.html", "utf8");
   const sons = [...page.matchAll(/<audio id="(anubis-[^"]+)"[^>]*src="([^"]+)"/g)];
-  assert.equal(sons.length, 23);
+  assert.equal(sons.length, 25);
   for (const [, nom, chemin] of sons) assert.ok(existsSync(chemin), nom);
   const images = new Set([...code.matchAll(/"((?:anubis|sphinx)-[a-z-]+)"/g)].map((trouve) => trouve[1]));
   // Le masque est fabriqué pendant le jeu.

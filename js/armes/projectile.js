@@ -103,8 +103,8 @@ function animerArmes(scene, delta) {
 
 function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
-  // Un coup de mêlée peut déclencher le cri après le calcul de la visée.
-  if (scene.boss?.etat === "enrage") return;
+  // Un coup de mêlée peut déclencher une scène de boss après le calcul de la visée.
+  if (attaquesSuspendues(scene)) return;
   // Chaque ombre compte ses propres salves sans avancer le compteur du joueur.
   const compteurs = origine === scene.joueur ? scene : origine;
   const bonus = scene.competences;

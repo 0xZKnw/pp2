@@ -46,6 +46,12 @@ function positionLame(scene, posture) {
 }
 
 function tenirLame(scene, posture) {
+  // Place la lame en main, puis la glisse dans le dos quand les attaques sont suspendues.
+  poserLameEnMain(scene, posture);
+  if (scene.garde > 0) rangerLame(scene, posture);
+}
+
+function poserLameEnMain(scene, posture) {
   // Pose le bras et la lame sur la trajectoire utilisée pour les collisions.
   const joueur = scene.joueur;
   const epee = scene.epee;

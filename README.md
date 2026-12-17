@@ -265,6 +265,10 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
+**Attaques en pause** — Le joueur cesse d’attaquer pendant l’entrée en scène, la transformation et la défaite de chaque boss, pendant les scènes d’Anubis et pendant toute la poursuite du Sphinx. Le coup déjà lancé se termine, puis il range sa lame dans son dos. Dans [epee.js](js/armes/epee.js), `etatsSansAttaque` donne la liste de ces moments. Les compétences actives restent utilisables quand le joueur garde le contrôle.
+
+[repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
+
 **Boss par époque** — À chaque combat, `tirerBoss` effectue un nouveau tirage. Le même adversaire peut donc revenir aux vagues 5 et 10.
 
 | Époque | Mini-boss et boss de fin de monde |
@@ -334,6 +338,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | Phase 1 | Frappe au bâton, lève des vagues de sable aux bords de l’écran et tire des rayons annoncés par un trait fin | Sortir de l’arc orange, rejoindre le passage déjà visible au bord de l’écran et quitter les traits avant qu’ils s’allument |
 | Fausse mort | Fend en deux le titre « Anubis vaincu ! » et s’enfuit | Le joueur ne contrôle plus rien jusqu’au retour du combat |
 | Phase 2 | Debout sur son Sphinx, il est intouchable pendant 45 secondes. Le Sphinx descend de plus en plus vite et atteint la vitesse du joueur pour les 15 dernières secondes | Fuir vers le bas, sortir des couloirs des ankhs géants et éviter les piques |
+| Passage à la phase 3 | Il enfonce son poing dans le ventre du joueur, l’emporte à travers le désert en passant deux fois le mur du son, puis l’abat au sol | Scène sans contrôle ni dégâts |
 | Phase 3 | Épuisé au bout d’un couloir, il envoie des vagues de plus en plus serrées. Son bouclier renvoie les coups donnés de loin | Remonter le couloir et le frapper de près, trois fois. Chaque coup détruit un ankh et le projette plus loin |
 
 | Fichier | Contenu |
@@ -341,10 +346,11 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | [anubis.js](js/boss/anubis.js) | Arrivée, phase 1, caméra et indicateurs |
 | [anubis-titre.js](js/boss/anubis-titre.js) | Carte de titre en sable, affichée avant sa descente |
 | [anubis-sphinx.js](js/boss/anubis-sphinx.js) | Fausse mort, poursuite et chute du Sphinx. `SPHINX_ATTAQUES` donne l’heure de chaque attaque |
-| [anubis-jugement.js](js/boss/anubis-jugement.js) | Course folle, phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
+| [anubis-charge.js](js/boss/anubis-charge.js) | Passage à la phase 3 : coup de poing dans le ventre, charge à travers le désert et coup de bâton. `ANUBIS_CHARGE` donne l’heure de chaque moment, `CHARGE_VITESSES` les trois vitesses |
+| [anubis-jugement.js](js/boss/anubis-jugement.js) | Phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
 | [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
 
-Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. Ses 23 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
+Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
 
 #### La Foreuse titan
 
@@ -589,11 +595,15 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 
 | Moment | Fichier |
 | --- | --- |
-| Antiquité, hors combat d’Anubis | `musique-desert.m4a` |
+| Antiquité, hors combats d’Anubis, de Stanley et du Chevalier | `musique-desert.m4a` |
 | Anubis, de son apparition dans le soleil à sa fausse mort | `musique-anubis-1.m4a` |
 | Anubis, du titre fendu en deux à son exécution | `musique-anubis-2.m4a` |
+| Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
+| Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |
+| Chevalier écarlate, de son arrivée à la moitié de sa vie | `musique-chevalier-1.m4a` |
+| Chevalier écarlate, de son cri de mi-vie à sa défaite | `musique-chevalier-2.m4a` |
 
-La fausse mort et l’exécution se jouent sans musique. Le curseur **Musique** des paramètres règle aussi ces trois morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
+La fausse mort et l’exécution d’Anubis se jouent sans musique, comme l’arrivée des plaques de Stanley, le repli du Chevalier avant son cri et la défaite de ces trois boss. Le curseur **Musique** des paramètres règle aussi ces morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
 
 ## Droits et crédits
 

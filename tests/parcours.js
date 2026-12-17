@@ -784,6 +784,7 @@ async function verifierDemoChevalier() {
   assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 100, partieTest); partieTest.boss.pv === pv; }"));
   await verifier('partieTest.boss.attaque?.type === "titan" && partieTest.boss.attaque.phase === "actif" && partieTest.boss.poing.visible');
   assert.equal(await lire("partieTest.boss.sprite.texture.key"), "chevalier-ecarlate-rage");
+  await verifier("!musiqueChevalier2.son.paused && musiqueChevalier2.son.currentTime > 0 && musiqueChevalier1.son.paused");
   await lire("partieTest.boss.attaque.temps = COUPS_CHEVALIER.titan.actif");
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 480, partieTest)");
   await verifier('partieTest.boss.attaque?.type === "jugement" && partieTest.boss.epees.length >= 7');
@@ -810,6 +811,7 @@ async function verifierDemoStanley() {
   // Passe les premières poses, déjà réglées par STANLEY_INTRO.
   await lire("partieTest.boss.age = Math.max(partieTest.boss.age, 7500)");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
+  await verifier("!musiqueStanley1.son.paused && musiqueStanley1.son.currentTime > 0 && musiqueStanley2.son.paused");
   await verifier('partieTest.projectiles.some(tir => tir.texture.key === "stanley-balle")');
   await lire("partieTest.boss.attenteVerrou = 0; partieTest.prochainDash = 0");
   await verifier("partieTest.boss.verrou");
@@ -823,6 +825,7 @@ async function verifierDemoStanley() {
   await lire("partieTest.touches.LEFT.isDown = false; blesserEnnemi(partieTest.boss, 100, partieTest, true)");
   assert.equal(await lire("partieTest.boss.pv"), 1000);
   await verifier('partieTest.boss.etat === "carapace"');
+  await verifier("!musiqueStanley2.son.paused && musiqueStanley2.son.currentTime > 0 && musiqueStanley1.son.paused");
   // Sous la carapace, un tir ricoche alors qu’un coup de mêlée blesse.
   assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 50, partieTest); partieTest.boss.pv === pv; }"));
   assert.ok(await lire("{ const pv = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 50, partieTest, true); partieTest.boss.pv < pv; }"));
@@ -875,6 +878,7 @@ async function verifierDemoAnubis() {
   await verifier("partieTest.boss.sphinx.y > departSphinx + 40");
   await lire("partieTest.touches.DOWN.isDown = false; partieTest.boss.rangAttaque = 99; partieTest.boss.etatTemps = 44900");
   await verifier('partieTest.boss.etat === "saisie"');
+  await verifier('partieTest.boss.etat === "exil"');
   await verifier('partieTest.boss.etat === "jugement"');
   assert.equal(await lire("partieTest.boss.ankhsRestants"), 3);
   // De loin, le bouclier renvoie le coup. De près, chaque coup coûte un ankh.

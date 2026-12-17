@@ -2,7 +2,13 @@
 const musiqueDesert = { son: document.getElementById("musique-desert"), presence: 0 };
 const musiqueAnubis1 = { son: document.getElementById("musique-anubis-1"), presence: 0 };
 const musiqueAnubis2 = { son: document.getElementById("musique-anubis-2"), presence: 0 };
-const musiquesPartie = [musiqueDesert, musiqueAnubis1, musiqueAnubis2];
+const musiqueStanley1 = { son: document.getElementById("musique-stanley-1"), presence: 0 };
+const musiqueStanley2 = { son: document.getElementById("musique-stanley-2"), presence: 0 };
+const musiqueChevalier1 = { son: document.getElementById("musique-chevalier-1"), presence: 0 };
+const musiqueChevalier2 = { son: document.getElementById("musique-chevalier-2"), presence: 0 };
+const musiquesPartie = [
+  musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2,
+];
 const DUREE_FONDU_MUSIQUE = 1000;
 
 function choisirMusiquePartie(scene) {
@@ -16,11 +22,22 @@ function choisirMusiquePartie(scene) {
     if (boss.etat === "fausseMort" && boss.etatTemps < ANUBIS_FAUX.coupe) return null;
     return boss.etat === "execution" ? null : musiqueAnubis2;
   }
+  if (boss?.stanley) {
+    // Elle accompagne ses poses, se tait quand les plaques arrivent, puis change quand l’armure se ferme.
+    if (boss.etat === "arrivee" || boss.etat === "combat") return musiqueStanley1;
+    if (boss.etat === "vaincu" || boss.blindageTemps < STANLEY_SCELLAGE) return null;
+    return musiqueStanley2;
+  }
+  if (boss?.chevalier) {
+    // Elle se tait quand il se replie à mi-vie, puis s’emballe avec son cri.
+    if (boss.etat === "vaincu" || (boss.etat === "enrage" && boss.enrageTemps < 700)) return null;
+    return boss.phase2 ? musiqueChevalier2 : musiqueChevalier1;
+  }
   return scene.prairie.texture.key === "sol-antiquite" ? musiqueDesert : null;
 }
 
 function reglerVolumePartie() {
-  // La racine carrée garde les musiques d’Anubis au-dessus des nombreux bruitages de son combat.
+  // La racine carrée garde les musiques des boss au-dessus des nombreux bruitages de leur combat.
   const volume = volumeMusique.valueAsNumber / 100;
   for (const musique of musiquesPartie) {
     musique.son.volume = (musique === musiqueDesert ? volume : Math.sqrt(volume)) * musique.presence;

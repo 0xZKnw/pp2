@@ -388,9 +388,12 @@ function entreeSpinosaure(scene, boss, delta) {
     const ligne = 28 + 22 * sortie;
     boss.sprite.setPosition(x, y + (80 - ligne) * taille).setCrop(0, 0, 224, ligne);
     eauSpinosaure(boss, x, y, 250 + 120 * sortie);
+    // Le joueur suit la crête des yeux.
+    boss.pointAction = { x, y };
     if (passeInstant(age, delta, 150) || passeInstant(age, delta, 1650)) noteBoss(scene, 48, 1.15, 0.21, 0, "triangle", 130);
     return;
   }
+  boss.pointAction = null;
   const sol = boss.y + 36 * taille;
   const hauteur = sortirDeLeauSpino(scene, boss, age - 3450);
   boss.ombre.fillStyle(0x101010, 0.38).fillEllipse(boss.x, sol, 295 - hauteur, 53);

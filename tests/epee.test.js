@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const sourceEpee = lireScripts("armes/epee");
+const sourceEpee = lireScripts("armes/epee", "joueur/corps", "joueur/repos");
+// Le pivot du joueur est contrôlé dans Chrome. Ici, il atteint tout de suite sa cible.
+const Phaser = { Math: { Angle: { RotateTo: (angle, cible) => cible } } };
 
 function sceneDeTest() {
   // Enregistre les angles de frappe sans lancer le navigateur.
@@ -16,7 +18,7 @@ function sceneDeTest() {
     // Le rendu est contrôlé séparément dans Chrome.
   }
   const animer = runInNewContext(sourceEpee +
-    "\ntoucherEnnemis = noterCoup; dessinerTrace = ignorerDessin; animerEpee", { noterCoup, ignorerDessin });
+    "\ntoucherEnnemis = noterCoup; dessinerTrace = ignorerDessin; animerEpee", { noterCoup, ignorerDessin, Phaser });
   return {
     animer, coups, tempsCoup: 0, sensCoup: 1, visee: 0,
     joueur: { x: 1200, y: -500 },
@@ -138,5 +140,24 @@ test("Excalibur garde l’angle de la lame quand on l’obtient en plein coup", 
       scene.animer(scene, 0);
       assert.ok(Math.abs(scene.epee.rotation - avant) < 1e-12);
     }
+  }
+});
+
+test("le joueur range ses attaques pendant les scènes de boss et la poursuite du Sphinx", () => {
+  // Le coup déjà lancé se termine, puis aucun autre ne part avant la reprise du combat.
+  const scenes = ["arrivee", "demarrage", "enrage", "rugissement", "blindage", "poursuite", "vaincu"].map(etat => ({ etat }));
+  scenes.push({ etat: "saisie", cinematique: true }, { etat: "execution", recompense: {} });
+  for (const boss of scenes) {
+    const scene = sceneDeTest();
+    scene.animer(scene, 200);
+    scene.boss = boss;
+    scene.animer(scene, 300);
+    assert.equal(scene.tempsCoup, 0, boss.etat);
+    const coups = scene.coups.length;
+    for (let i = 0; i < 100; i++) scene.animer(scene, 16);
+    assert.equal(scene.coups.length, coups, boss.etat);
+    scene.boss = { etat: "combat" };
+    scene.animer(scene, 300);
+    assert.equal(scene.coups.length, coups + 1, boss.etat);
   }
 });

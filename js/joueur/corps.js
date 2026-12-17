@@ -46,6 +46,7 @@ function angleMoulinet(scene, temps = scene.tempsCoup) {
 function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+  if (scene.garde === 1) return postureLibre(scene);
   const posture = postureDuCoup(scene, scene.tempsCoup);
   if (scene.frappe && !scene.joueur.enDash && !scene.rembobinage && !scene.lameEquipee?.double) {
     // L’épaule avance au contact puis revient en arrière, sans déplacer les pieds ni la zone de frappe.
@@ -123,12 +124,17 @@ function postureDash(joueur, posture) {
   };
 }
 
+function caseDuCorps(posture) {
+  // Les planches ont 16 images par vue. Celle de l’attente n’a qu’une seule ligne.
+  return posture.planche === "joueur-attente" ? posture.image : vuesCorps[posture.vue].ligne * 16 + posture.image;
+}
+
 function laisserSilhouette(scene, posture) {
   // Dépose une copie du corps qui s’efface, tous les 30 pixels environ pendant le dash.
   const joueur = scene.joueur;
   const derniere = scene.derniereSilhouette;
   if (derniere?.active && Math.hypot(joueur.x - derniere.x, joueur.y - derniere.y) < 30) return;
-  const image = vuesCorps[posture.vue].ligne * 16 + posture.image;
+  const image = caseDuCorps(posture);
   const silhouette = scene.add.image(joueur.x, joueur.y, posture.planche, image);
   // Le bras et la lame descendent jusqu’à la profondeur -1. Les silhouettes restent derrière eux.
   silhouette.setScale(2).setFlipX(posture.retourne).setAlpha(0.5).setDepth(-2);
@@ -152,8 +158,7 @@ function dessinerCorps(scene, posture) {
   // Recopie le personnage ligne par ligne pour le pencher sans rendre ses pixels flous.
   const texture = scene.corpsJoueur.texture || scene.textures.get("joueur-corps");
   const pinceau = texture.getContext();
-  // Les vues occupent 16 cases chacune. La vue de profil commence donc à la case 32.
-  const cadre = scene.textures.getFrame(posture.planche, vuesCorps[posture.vue].ligne * 16 + posture.image);
+  const cadre = scene.textures.getFrame(posture.planche, caseDuCorps(posture));
   const cote = posture.retourne ? -1 : 1;
   pinceau.clearRect(0, 0, 64, 64);
   pinceau.save();

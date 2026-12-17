@@ -302,6 +302,8 @@ function avancerEntreeForeuse(scene, boss, delta) {
       semerTerre(scene, boss, depart.x, depart.y, arrivee.x, arrivee.y);
       depart = arrivee;
     }
+    // Le joueur suit des yeux la terre qui se soulève.
+    boss.pointAction = progression < 1 ? depart : null;
     faireTrembler(scene, boss, delta, 0.001 + 0.009 * progression * progression);
   } else if (boss.etape === "silence") {
     // Plus aucun bruit : seules les fissures annoncent le point de sortie.

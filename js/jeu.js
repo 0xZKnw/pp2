@@ -87,7 +87,8 @@ function preload() {
   planche("stanley-balle", 20, 10);
   planche("stanley-roquette", 32, 16);
   planche("parachute", 72, 80);
-  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-epuise"]) planche(nom, 280, 236);
+  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-charge", "anubis-epuise"]) planche(nom, 280, 236);
+  planche("joueur-malmene", 64, 64);
   planche("anubis-rage", 210, 177);
   planche("anubis-sable", 64, 72);
   planche("anubis-soleil", 240, 240);
@@ -110,7 +111,7 @@ function preload() {
   planche("colosse", 56, 44, "colosse-marche");
   planche("tireur", 40, 36, "tireur-marche");
   planche("fantassin", 64, 36);
-  for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
+  for (const nom of ["joueur-attente", "joueur-marche", "joueur-course", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
     planche(nom, 32, 48);
   }
   planche("joueur-bras", 44, 44);
