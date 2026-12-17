@@ -306,7 +306,7 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 | Famille | Chemins possibles |
 | --- | --- |
 | Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame élémentaire → Lame de givre ou Lame de feu · Épée longue → Claymore → Espadon colossal |
-| Batte | Hache → Hache bipenne → Hache berserker · Masse → Masse de guerre → Marteau sismique · Tonfa → Matraque de combat → Poings divins |
+| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
 Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
@@ -318,7 +318,7 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
 | Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La lame élémentaire atteint 120, puis le givre atteint 167 avec ralentissement ou le feu 160 avec 36 dégâts supplémentaires par seconde de brûlure. |
-| Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
+| Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. La masse sismique atteint 97 par cible sur tout le cercle. |
 | Pistolet | 100 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
 Le Minigun et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
