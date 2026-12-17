@@ -105,7 +105,7 @@ function animerEntailles(scene) {
   // Choisit l’image de chaque entaille selon le temps écoulé depuis le début du coup.
   const reglage = combo[scene.coupCombo];
   const numero = Math.floor((scene.tempsCoup - reglage.depart) / dureeImageEntaille);
-  // Grande lame allonge la lame mais pas le bras. L’arc reste ainsi près de la pointe.
+  // La portée dépend de la lame, le bras garde sa longueur. L’arc reste ainsi près de la pointe.
   const grandeur = (longueurBras + longueurLame(scene)) / (longueurBras + portee);
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];

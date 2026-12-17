@@ -43,7 +43,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
-| Paramètres | Plein écran, volumes et rappel des commandes. Le navigateur conserve les volumes si son stockage local est disponible. Réinitialiser revient au mode fenêtré avec 35 % pour la musique et 45 % pour les bruitages. |
+| Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
 | Crédits | La molette ou ↑ et ↓ permettent de prendre la main sur le défilement. |
 
 ## Où lire et modifier le code ?
@@ -57,6 +57,8 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
 | Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/stanley.js) → les constantes `STANLEY_…` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
+| Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
+| Où régler les nombres de dégâts ? | [degats.js](js/degats.js) → `afficherDegats` et `animerDegats` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
 | Comment sont dessinées les armes ? | Les [images PNG](assets/images/) sont chargées par `preload` dans [jeu.js](js/jeu.js). [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
@@ -72,14 +74,14 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet à la scène de jeu `enfer` et `bossDemo`, l’identifiant du bouton de démo choisi.
-3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
+3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis. Il termine par `lancerChuteTemporelle` dans [chute-temporelle.js](js/chute-temporelle.js) : un rayon et un cadran apparaissent pendant 450 millisecondes, puis le joueur tombe du haut de l’écran en 320 millisecondes en accélérant. À l’impact, `frapperSol` écrase un instant son image, secoue la caméra avec un léger coup de zoom, fissure le sol avec `dessinerFissures` de la Foreuse et projette des débris avec `projeterDebris`. Il reste un genou à terre pendant 380 millisecondes avec l’image [joueur-genou.png](assets/images/joueur-genou.png), puis `releverJoueur` le redresse d’un petit bond. Tant que `scene.chuteTemporelle` vaut `true`, `update` le traite comme pendant l’arrivée d’un boss : il ne peut ni bouger ni être blessé, et `terminerImage` laisse son corps et son épée cachés. Avec les animations réduites du système, le joueur apparaît tout de suite.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
 
 ### Cartes du mode Normal
 
 [cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
 
-Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer garde la prairie. Chaque démo commence sur la carte de son boss.
+Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer et Stanley utilisent la ville moderne. La Foreuse et le Colosse utilisent le sol industriel, le Chevalier le Moyen Âge, le Mammouth la Préhistoire et le Spinosaure le Jurassique.
 
 ### Une image de jeu, étape par étape
 
@@ -143,6 +145,14 @@ Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche d
 
 Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant la partie, mais donne la position, les collisions et le rythme des pas. `scene.corpsJoueur` est l’image que l’on voit.
 
+### Comment s’affichent les dégâts
+
+Toutes les attaques passent par `blesserEnnemi`, qui prévient `afficherDegats` dans [js/degats.js](js/degats.js). Un seul nombre rouge réunit les dégâts infligés à tous les ennemis pendant 400 millisecondes, soit environ un coup d’épée. Par exemple, 90 points sur un rat et 60 sur une momie affichent 150. Les bonus du joueur sont compris et le résultat est arrondi.
+
+Le nombre se place au milieu des ennemis touchés, monte de 22 pixels et disparaît au bout de 800 millisecondes. Il n’y en a donc jamais plus de deux à l’écran. Si l’attaque entoure le joueur, le nombre passe au-dessus de sa tête.
+
+Le bouton « Afficher les dégâts » des paramètres appelle `reglerDegats` dans [js/menu.js](js/menu.js). La fonction change `affichageDegats`, que `afficherDegats` consulte avant de créer un nombre. Les ennemis perdent les mêmes points de vie dans les deux cas.
+
 ### Pourquoi les personnages restent séparés
 
 En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les ennemis du rôle Rapide peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
@@ -184,7 +194,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque boss de fin de monde, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss arrive seul. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
+Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss arrive seul. Le décor et les boss dépendent de la même époque que les ennemis. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
 En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
@@ -230,13 +240,13 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 | Jurassique | Spinosaure des marais |
 | Antiquité | Stanley, Mammouth, Foreuse, Colosse ou Chevalier, 20 % chacun |
 
-**Spinosaure des marais** — Le [Spinosaure](js/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
+**Spinosaure des marais** — Le [Spinosaure](js/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Le Spinosaure commence à 2 200 PV en mini-boss et 4 200 PV en boss de fin de monde. Chaque tranche de dix vagues ajoute 50 % de ses PV initiaux. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
 
 Les cris d’entrée et de rage combinent deux sons sous licence [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [T-Rex Calls de CaveboyTup](https://freesound.org/people/CaveboyTup/sounds/529462/) et [G12-47-Lions Roaring de craigsmith](https://freesound.org/people/craigsmith/sounds/437980/). Les extraits ont été ralentis, filtrés et mixés pour le jeu, puis exportés en WAV mono 16 bits à 24 kHz.
 
-**Mammouth alpha** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 10 et gagne 1 350 PV à chaque retour. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
+**Mammouth alpha** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV jusqu’à la vague 19, puis gagne 1 350 PV par tranche de dix vagues. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
-Toutes les dix vagues, les attaques des mini-boss et du Mammouth alpha gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+Toutes les dix vagues, les attaques qui utilisent `degatsBoss`, notamment celles du Spinosaure, gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -319,11 +329,11 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 
 | Famille | Chemins possibles |
 | --- | --- |
-| Épée | Épée → Épée aiguisée → Katana → Katana double → Épée laser double ou Épée → Lame de givre |
-| Batte | Batte → Hache → Poings divins ou Batte → Marteau sismique |
-| Pistolet | Pistolet → Mitraillette ou Pistolet → RPG |
+| Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame élémentaire → Lame de givre ou Lame de feu · Épée longue → Claymore → Espadon colossal |
+| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
+| Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
-Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. La mitraillette garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
 
 #### Repères d’équilibrage
 
@@ -331,11 +341,11 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
-| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. Le givre atteint 120 dès le premier choix et ralentit les groupes. |
-| Batte | 47 au départ, puis 93 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
-| Pistolet | 100 au départ, puis 140 pour la mitraillette ou 131 par cible pour le RPG. |
+| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La lame élémentaire atteint 120, puis le givre atteint 167 avec ralentissement ou le feu 160 avec 36 dégâts supplémentaires par seconde de brûlure. |
+| Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. La masse sismique atteint 97 par cible sur tout le cercle. |
+| Pistolet | 100 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
-La mitraillette et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
+Le Minigun et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
 
 #### Tester une récompense
 
@@ -355,8 +365,8 @@ Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme 
 #### Ajouter une branche
 
 1. Dans [catalogue.js](js/armes/catalogue.js), copiez une définition proche et donnez-lui un `id` unique. Conservez sa `famille`. Réglez le nom, les dégâts, le délai en millisecondes, le rang visuel de 0 à 5 et la description `effet`. Indiquez `suites: []` pour une forme finale.
-2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple de la mitraillette.
-3. Ajoutez le PNG correspondant dans `assets/images`. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
+2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple du Minigun.
+3. Ajoutez le PNG correspondant dans `assets/images`. Chaque arme simple utilise son propre PNG nommé selon son identifiant. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
 4. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
 
 Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)` une fois. [progression.js](js/armes/progression.js) détermine les options proposées. La fonction `creerVague` de [ennemis.js](js/ennemis.js) fixe les vagues de boss. La scène ouvre le tirage au prochain moment disponible.
@@ -371,20 +381,20 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Grande lame.
+Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Dash prolongé.
 
 À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus. Grande lame et Dash prolongé sont limités à trois prises chacun (+90 % de portée et 300 px de dash au total). Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Chaque prise ajoute le même bonus. Dash prolongé est limité à trois prises (300 px de dash au total). La portée dépend de l’arme équipée. L’épée longue atteint 115 px, la claymore 139 px et l’espadon colossal 163 px. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
 | Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par projectile de la famille pistolet) |
 | Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
-| Rare, épée | Tranchant (+15 dégâts), Grande lame (+30 % de portée), Knockback (+50 % de vitesse de recul) |
+| Rare, épée | Tranchant (+15 dégâts), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
@@ -404,9 +414,9 @@ Les quatre flèches permettent de parcourir les trois cartes. La première flèc
 
 Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
-En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give grande lame` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Tapez `/invincible` pour ignorer les dégâts et répétez la commande pour désactiver la protection. La commande `/deny` retire les compétences et rééquipe uniquement l’épée de départ sans changer la vague ni le niveau. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
+En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give tranchant` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Tapez `/invincible` pour ignorer les dégâts et répétez la commande pour désactiver la protection. La commande `/deny` retire les compétences et rééquipe uniquement l’épée de départ sans changer la vague ni le niveau. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
-Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Grande lame. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
+Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein écran avec son inventaire. **Armes** regroupe les armes possédées. **Passifs** rassemble les bonus et les effets automatiques, y compris les améliorations d’armes comme Tranchant. **Capacités** contient les sorts actifs. Utilisez les flèches ou cliquez sur une case pour lire sa fiche et voir l’arme concernée.
 
 Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
 
@@ -465,7 +475,9 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 
 ### À la main
 
+- **Arrivée.** Lancez Infini → Normal en maintenant D. Le personnage doit tomber dans un rayon sur un cadran doré, atterrir un genou à terre et se relever, sans bouger ni attaquer avant, puis partir vers la droite.
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
+- **Dégâts.** Frappez plusieurs ennemis en même temps. Un seul nombre rouge doit apparaître près d’eux, avec la somme, puis s’effacer. Mettez en pause, ouvrez Paramètres, désactivez « Afficher les dégâts » et reprenez. Les nombres ne doivent plus apparaître.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
 - **Boss.** Lancez Foreuse (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.

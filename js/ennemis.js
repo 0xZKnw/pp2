@@ -1,4 +1,3 @@
-const tailleEnnemi = 20;
 const agrandissementElite = 1.35;
 const espace = 2;
 const chargeTank = 1100;
@@ -217,9 +216,7 @@ function commencerVague(scene, numero) {
   scene.grilleHorde = null;
   scene.vague = creerVague(numero, Math.random, scene.mondes);
   scene.indicateurVague.textContent = "Vague " + numero;
-  if (!scene.bossDemo || numero > 1) {
-    annoncerVague(scene, numero);
-  }
+  if (!scene.bossDemo || numero > 1) annoncerVague(scene, numero);
   if (scene.vague.boss || scene.vague.miniBoss) {
     demarrerBoss(scene);
     return;
@@ -413,12 +410,8 @@ function poseEnnemi(ennemi, distance, delta) {
     const progression = (type.charge - ennemi.viseeRestante) / preparation;
     return 16 + Math.min(7, Math.floor(8 * progression));
   }
-  if (ennemi.ruee > 0) {
-    return 32 - Math.ceil(8 * ennemi.ruee / type.dureeRuee);
-  }
-  if (ennemi.animationTir > 0) {
-    return 32 - Math.ceil(ennemi.animationTir / 30);
-  }
+  if (ennemi.ruee > 0) return 32 - Math.ceil(8 * ennemi.ruee / type.dureeRuee);
+  if (ennemi.animationTir > 0) return 32 - Math.ceil(ennemi.animationTir / 30);
   return Math.floor(ennemi.pose);
 }
 
@@ -475,7 +468,20 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
     } else {
       sprite.angle = 0;
     }
-    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur);
+    let soulevement = 0;
+    if (ennemi.choc) {
+      // Le dessin bascule et rebondit pendant le recul. Le carré au sol reste sur sa trajectoire.
+      const t = (joueur.scene.tempsSurvie - ennemi.choc.debut) / 170;
+      if (t < 1) {
+        const force = ennemi.choc.lourd ? 1.35 : 1;
+        const bascule = Math.sin(t * Math.PI * 2) * (1 - t) ** 2;
+        sprite.angle += 38 * Math.cos(ennemi.choc.angle) * bascule * force;
+        soulevement = Math.round(14 * force * Math.sin(t * Math.PI) * (1 - t));
+      } else {
+        ennemi.choc = null;
+      }
+    }
+    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur - soulevement);
     if (sprite.frame.name !== image) sprite.setFrame(image);
   }
 }
@@ -496,7 +502,7 @@ function multiplicateurJoueur(scene) {
   return multiplicateur;
 }
 
-function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
+function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
@@ -508,9 +514,17 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
+  if (degats > 0) {
+    if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
+    if (impact && scene.impacts) {
+      const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
+      noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
+    }
+  }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.
   if ((ennemi.stanley || ennemi.spinosaure) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {
@@ -532,9 +546,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
       return false;
     }
   }
-  if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) {
-    ennemi.pv = 0;
-  }
+  if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
   if (ennemi.pv > 0) return false;
 
   if (ennemi.galerie) effacerGalerie(ennemi);
@@ -1040,9 +1052,7 @@ function avancerMelee(ennemi, joueur, delta, temps, scene) {
 
 function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
   // Chaque ennemi avance vers le joueur ou annonce son tir s’il est à distance.
-  if (scene && scene.telegraphes) {
-    scene.telegraphes.clear();
-  }
+  if (scene && scene.telegraphes) scene.telegraphes.clear();
 
   for (const ennemi of ennemis) {
     ennemi.enCourse = ennemi.ruee > 0;
@@ -1152,9 +1162,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
     joueur.setTint(0xff4444);
     scene.time.delayedCall(180, () => {
       // Retire la teinte seulement si le joueur existe encore à la fin du délai.
-      if (joueur.active) {
-        joueur.clearTint();
-      }
+      if (joueur.active) joueur.clearTint();
     });
   }
 

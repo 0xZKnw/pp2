@@ -35,11 +35,12 @@ function tirerOptions(choix, hasard) {
   return options;
 }
 
-function offrirArme(scene) {
+function offrirArme(scene, type = "toutes") {
   // Prépare un tirage de deux propositions parmi les familles et évolutions possibles.
-  if (!optionsArmes(scene).length) return;
-  scene.lots.push({ type: "toutes", choix: null });
+  if (!optionsArmes(scene, type).length) return false;
+  scene.lots.push({ type, choix: null });
   scene.revelerLot = true;
+  return true;
 }
 
 function choixArmes(scene, hasard = Math.random) {
@@ -47,21 +48,24 @@ function choixArmes(scene, hasard = Math.random) {
   if (!scene.lots.length) return [];
   const lot = scene.lots[0];
   let options = optionsArmes(scene, lot.type);
-  if (!options.length) {
-    if (lot.type === "toutes") {
-      scene.lots.length = 0;
-      return [];
-    }
-    // Une commande de test forcée bascule vers l’autre catégorie si besoin.
+  if (!options.length && lot.type !== "toutes") {
+    // La catégorie demandée peut être épuisée depuis le précédent choix.
     lot.type = lot.type === "nouvelle" ? "evolution" : "nouvelle";
     options = optionsArmes(scene, lot.type);
-    if (!options.length) {
-      scene.lots.length = 0;
-      return [];
-    }
     lot.choix = null;
   }
-  if (!lot.choix) lot.choix = tirerOptions(options, hasard);
+  if (!options.length) {
+    scene.lots.length = 0;
+    return [];
+  }
+  if (!lot.choix) {
+    lot.choix = tirerOptions(options, hasard);
+    // Si le tirage propose un élément, laisser le joueur choisir entre les deux.
+    const lame = scene.emplacements.epee;
+    if (lame?.id === "elementaire" && lot.choix.some(arme => arme.famille === "epee")) {
+      lot.choix = lame.suites.map(id => armesParId.get(id));
+    }
+  }
   return lot.choix;
 }
 
@@ -94,6 +98,7 @@ function degatsArme(scene, arme) {
 function detailsArme(scene, arme, multiplicateur = 1) {
   // Le tirage montre les dégâts habituels, l’inventaire ajoute les bonus en cours.
   const degats = degatsArme(scene, arme) * multiplicateur;
+  if (arme.incendie) return degats + " dégâts par coup + " + arme.incendie * multiplicateur + " toutes les 0,5 s pendant 2 s.";
   if (!arme.balle) return degats + " dégâts par coup.";
   const bonus = scene.competences || {};
   let nombre = 1;

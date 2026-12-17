@@ -24,13 +24,8 @@ ouvrirHistoire.onclick = () => {
 };
 
 retour.onclick = () => {
-  // Restaure le décor et la sélection du menu principal.
-  histoire.hidden = true;
-  accueil.hidden = false;
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    decor.play().catch(() => decor.load());
-  }
-  ouvrirHistoire.focus();
+  // Revient au bouton Histoire.
+  revenirAccueil(histoire, ouvrirHistoire);
 };
 
 function naviguerHistoire(event) {

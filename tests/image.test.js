@@ -9,7 +9,7 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
   const contexte = { window: {}, document: { querySelector: Object } };
   const combat = ["animerEpee", "animerArmes", "dessinerTirs", "animerImpacts"];
   const suite = ["ramasserCristaux", "animerMarche", "choisirPosture", "dessinerCorps", "tenirLame", "animerEntailles"];
-  for (const nom of [...combat, "dessinerActives", ...suite]) {
+  for (const nom of ["animerDecors", ...combat, "dessinerActives", "animerDegats", ...suite]) {
     contexte[nom] = () => {
       // Note un appel, même si une erreur entraîne deux passages sur la même image.
       appels.push(nom);
@@ -35,12 +35,55 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
           };
           terminer.call(scene, 100, 16);
           const attendus = [];
+          if (!estMort) attendus.push("animerDecors");
           if (!estMort && !rembobinage) attendus.push(...combat);
           if (actif || visible) attendus.push("dessinerActives");
+          attendus.push("animerDegats");
           if (!estMort) attendus.push(...suite);
           assert.deepEqual(appels, attendus);
           assert.equal(effetsActifs.visible, actif);
         }
+      }
+    }
+  }
+});
+
+test("la pause de choc est retirée une fois à la survie et au mouvement de l’épée", () => {
+  // Répartit la pause sur des images de 1 à 50 ms, notamment quand la reprise tombe en pleine image.
+  const contexte = {
+    window: {}, document: { querySelector: Object },
+    preparerCollisions: Array, repousserJoueur: Object, animerEnnemis: Object,
+    verifierContactEnnemis: aucunDegat, mettreAJourProjectiles: aucunDegat,
+    animerDecors: Object, animerArmes: Object, dessinerTirs: Object, animerImpacts: Object,
+    animerDegats: Object, ramasserCristaux: Object, animerMarche: Object, choisirPosture: Object,
+    dessinerCorps: Object, tenirLame: Object, animerEntailles: Object,
+    animerEpee(scene, delta) {
+      // Mesure la durée réellement transmise à l’arme.
+      scene.tempsCoup += delta;
+    },
+  };
+  function aucunDegat() {
+    // Aucune attaque adverse pendant la mesure.
+    return false;
+  }
+  const jeu = runInNewContext(readFileSync("js/jeu.js", "utf8") + `
+    lireDirection = Object;
+    actualiserDash = Object;
+    ({ update, terminerImage })`, contexte);
+  for (const duree of [35, 40]) {
+    for (let pas = 1; pas <= 50; pas++) {
+      const scene = {
+        tempsSurvie: 0, tempsCoup: 0, dureePauses: 17, arretImpact: duree, tempsFige: true,
+        touches: { x: 0, y: 0 }, joueur: {}, prairie: {}, trace: { clear: Object }, etincelles: { clear: Object },
+        effetsActifs: {}, sorts: [],
+      };
+      for (let temps = pas; temps <= 100; temps += pas) {
+        jeu.update.call(scene, temps, pas);
+        jeu.terminerImage.call(scene, temps, pas);
+        assert.equal(scene.tempsSurvie, Math.max(0, temps - duree));
+        assert.equal(scene.tempsCoup, scene.tempsSurvie);
+        assert.equal(scene.dureePauses, 17 + Math.min(duree, temps));
+        assert.equal(scene.arretImpact, Math.max(0, duree - temps));
       }
     }
   }

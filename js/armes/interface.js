@@ -55,9 +55,7 @@ function ouvrirRecompenseArme(scene) {
   menu.onclose = () => {
     // Annule le rouleau avant de reprendre le combat.
     passer?.();
-    scene.dureePauses += performance.now() - debut;
-    scene.input.keyboard.resetKeys();
-    if (!document.querySelector("dialog[open]")) scene.scene.resume();
+    reprendrePartie(scene, debut);
   };
   menu.showModal();
   const lots = document.createElement("div");

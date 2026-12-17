@@ -362,71 +362,107 @@ function avancerOndesAlpha(scene, boss, delta, temps) {
   return touche;
 }
 
-function avancerCoupAlpha(scene, boss, delta, temps) {
-  // Avance une attaque et signale au jeu si la barre de vie du joueur doit changer.
-  const a = boss.attaque;
-  const p = Math.min(1, boss.age / a.duree);
-  const dessin = boss.dessin;
-  let fin = p === 1;
-  let touche = false;
+function animerCoupAlpha(boss, progression) {
+  // Choisit l’image de l’attaque selon l’orientation du mammouth.
+  const type = boss.attaque.type;
+  const pose = Math.min(7, Math.floor(progression * 8));
   const face = boss.direction === 0;
   const profil = boss.direction === 2 || boss.direction === 6;
-  if (a.type !== "glace") poseDirectionAlpha(boss, 0);
-  const pose = Math.min(7, Math.floor(p * 8));
-  if ((face || profil) && a.type === "saut") boss.sprite.setFrame(face ? [8, 9, 10, 12, 14, 15, 13, 10][pose] : 14 + [0, 2, 3, 4, 5, 5, 6, 2][pose]);
-  if ((face || profil) && a.type === "defenses") boss.sprite.setFrame(face ? 8 + Math.floor(4 * p) : 22 + Math.min(6, Math.floor(p * 6)));
-  if (!face && !profil && a.type !== "glace") poseDirectionAlpha(boss, pose);
-  if (a.type === "appel") {
-    boss.sprite.setFrame(8 + [0, 2, 4, 5, 6, 7, 6, 5][pose]);
-    if (fin) appelerTroupeau(scene);
-    animerCriAlpha(scene, boss, p);
-    if (a.cri) repousserJoueurEnrage(scene, boss, delta, 360);
-  } else if (a.type === "glace") {
-    touche = soufflerGlaceAlpha(scene, boss, temps);
-  } else if (a.type === "charge") {
-    if (face || profil) boss.sprite.setFrame(face ? 8 + pose % 3 : 38 + pose % 2);
-    dessinerCouloirRuee(boss, p);
-    if (p < 1) return false;
-    const debut = a.avance || 0;
-    a.avance = Math.min(a.distanceCharge, (boss.age - a.duree) * 1.15);
-    boss.x = a.departX + Math.cos(a.angle) * a.avance;
-    boss.y = a.departY + Math.sin(a.angle) * a.avance;
-    boss.sprite.setPosition(boss.x, boss.y);
-    poseDirectionAlpha(boss, Math.floor(a.avance / 50) % (profil ? 4 : 8));
-    if (joueurDansRuee(scene.joueur, a, debut - 30, a.avance + RUEE_POINTE)) {
-      touche = blesserParForeuse(scene, a, 26, boss.x, boss.y, temps);
-    }
-    fin = a.avance === a.distanceCharge;
-  } else {
-    const rayon = { saut: 168, defenses: 108 }[a.type];
-    dessinerCercleDanger(dessin, a.x, a.y, rayon, p, fin);
-    if (a.type === "saut") {
-      const vol = Math.max(0, (boss.age - PREPARATION_SAUT_ALPHA) / (a.duree - PREPARATION_SAUT_ALPHA));
-      const t = Math.min(1, vol);
-      boss.solide = t === 0 || t === 1;
-      boss.sousTerre = !boss.solide;
-      boss.x = a.departX + (a.x - a.departX) * t;
-      boss.y = a.departY + (a.y - a.departY) * t;
-      boss.sprite.setPosition(boss.x, boss.y - 245 * 4 * t * (1 - t));
+  if (!face && !profil && type !== "appel") {
+    poseDirectionAlpha(boss, pose);
+    return;
+  }
 
-      if (fin) {
-        chocAlpha(scene, boss);
-        boss.ondes = { x: a.x, y: a.y, distance: 0, directions: a.directions };
-      }
-    } else if (p > 0.72) {
-      if (face || profil) boss.sprite.setFrame((face ? 14 : 26) + (p < 0.87 ? 0 : 1));
-      boss.sprite.x += (a.x - boss.x) * 0.28;
-      boss.sprite.y += (a.y - boss.y) * 0.28;
+  poseDirectionAlpha(boss, 0);
+  if (type === "appel") {
+    boss.sprite.setFrame([8, 10, 12, 13, 14, 15, 14, 13][pose]);
+  } else if (type === "saut") {
+    const imagesFace = [8, 9, 10, 12, 14, 15, 13, 10];
+    const imagesProfil = [14, 16, 17, 18, 19, 19, 20, 16];
+    boss.sprite.setFrame(face ? imagesFace[pose] : imagesProfil[pose]);
+  } else if (type === "charge") {
+    boss.sprite.setFrame(face ? 8 + pose % 3 : 38 + pose % 2);
+  } else if (type === "defenses") {
+    if (progression > 0.72) {
+      const debut = face ? 14 : 26;
+      boss.sprite.setFrame(progression < 0.87 ? debut : debut + 1);
+    } else {
+      boss.sprite.setFrame(face ? 8 + Math.floor(4 * progression) : 22 + Math.floor(6 * progression));
     }
-    if (fin && joueurDansCercle(scene.joueur, a.x, a.y, rayon)) {
-      const degats = { saut: 30, defenses: 20 };
-      touche = blesserParForeuse(scene, a, degats[a.type], boss.x, boss.y, temps);
+  }
+}
+
+function avancerSautAlpha(scene, boss, fin) {
+  // Après la préparation, le mammouth traverse les obstacles jusqu’à son atterrissage.
+  const attaque = boss.attaque;
+  const dureeVol = attaque.duree - PREPARATION_SAUT_ALPHA;
+  const vol = Math.max(0, Math.min(1, (boss.age - PREPARATION_SAUT_ALPHA) / dureeVol));
+  boss.solide = vol === 0 || vol === 1;
+  boss.sousTerre = !boss.solide;
+  boss.x = attaque.departX + (attaque.x - attaque.departX) * vol;
+  boss.y = attaque.departY + (attaque.y - attaque.departY) * vol;
+  // La hauteur vaut zéro au sol et atteint 245 pixels à mi-parcours.
+  const hauteur = 245 * 4 * vol * (1 - vol);
+  boss.sprite.setPosition(boss.x, boss.y - hauteur);
+  if (fin) {
+    chocAlpha(scene, boss);
+    boss.ondes = { x: attaque.x, y: attaque.y, distance: 0, directions: attaque.directions };
+  }
+}
+
+function avancerChargeAlpha(scene, boss, temps) {
+  // Vérifie tout le trajet depuis l’image précédente pour ne pas traverser le joueur sans le toucher.
+  const attaque = boss.attaque;
+  const debut = attaque.avance || 0;
+  attaque.avance = Math.min(attaque.distanceCharge, (boss.age - attaque.duree) * 1.15);
+  boss.x = attaque.departX + Math.cos(attaque.angle) * attaque.avance;
+  boss.y = attaque.departY + Math.sin(attaque.angle) * attaque.avance;
+  boss.sprite.setPosition(boss.x, boss.y);
+  const profil = boss.direction === 2 || boss.direction === 6;
+  const nombreImages = profil ? 4 : 8;
+  poseDirectionAlpha(boss, Math.floor(attaque.avance / 50) % nombreImages);
+  if (!joueurDansRuee(scene.joueur, attaque, debut - 30, attaque.avance + RUEE_POINTE)) return false;
+  return blesserParForeuse(scene, attaque, 26, boss.x, boss.y, temps);
+}
+
+function avancerCoupAlpha(scene, boss, delta, temps) {
+  // Joue l’attaque en cours et indique si le joueur a subi des dégâts.
+  const attaque = boss.attaque;
+  const progression = Math.min(1, boss.age / attaque.duree);
+  let fin = progression === 1;
+  let touche = false;
+  if (attaque.type !== "glace") animerCoupAlpha(boss, progression);
+
+  if (attaque.type === "appel") {
+    if (fin) appelerTroupeau(scene);
+    animerCriAlpha(scene, boss, progression);
+    if (attaque.cri) repousserJoueurEnrage(scene, boss, delta, 360);
+  } else if (attaque.type === "glace") {
+    touche = soufflerGlaceAlpha(scene, boss, temps);
+  } else if (attaque.type === "charge") {
+    dessinerCouloirRuee(boss, progression);
+    if (progression < 1) return false;
+    touche = avancerChargeAlpha(scene, boss, temps);
+    fin = attaque.avance === attaque.distanceCharge;
+  } else {
+    const saut = attaque.type === "saut";
+    const rayon = saut ? 168 : 108;
+    dessinerCercleDanger(boss.dessin, attaque.x, attaque.y, rayon, progression, fin);
+    if (saut) {
+      avancerSautAlpha(scene, boss, fin);
+    } else if (progression > 0.72) {
+      boss.sprite.x += (attaque.x - boss.x) * 0.28;
+      boss.sprite.y += (attaque.y - boss.y) * 0.28;
+    }
+    if (fin && joueurDansCercle(scene.joueur, attaque.x, attaque.y, rayon)) {
+      const degats = saut ? 30 : 20;
+      touche = blesserParForeuse(scene, attaque, degats, boss.x, boss.y, temps);
     }
   }
   if (fin) {
     boss.brume.setVisible(false);
     boss.etat = "repos";
-    boss.dernierCoup = a.type;
+    boss.dernierCoup = attaque.type;
     boss.age = 0;
   }
   return touche;

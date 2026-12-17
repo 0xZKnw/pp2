@@ -21,7 +21,7 @@ function partie() {
 }
 
 test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee et givre.
+  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee, elementaire et longue.
   const scene = partie();
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
@@ -31,16 +31,16 @@ test("un tirage propose deux choix maximum, familles et évolutions mélangées"
 });
 
 test("les chances d’un rang restent proportionnelles à sa rareté", () => {
-  // 500 chances sur 840 pour la commune : .59 reste commune, .6 passe peu commune.
+  // 500 chances sur 980 pour la commune : .50 reste commune, .52 passe peu commune.
   const commun = partie();
   jeu.offrirArme(commun);
-  assert.equal(jeu.choixArmes(commun, () => .59).map(arme => arme.id).join(","), "pistolet,batte");
+  assert.equal(jeu.choixArmes(commun, () => .50).map(arme => arme.id).join(","), "pistolet,batte");
   const rare = partie();
   jeu.offrirArme(rare);
-  assert.equal(jeu.choixArmes(rare, () => .6).map(arme => arme.id).join(","), "aiguisee,pistolet");
+  assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,pistolet");
   const tresRare = partie();
   jeu.offrirArme(tresRare);
-  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "givre,aiguisee");
+  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "elementaire,longue");
 });
 
 test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout est terminé", () => {
@@ -48,10 +48,10 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   const scene = partie();
   jeu.offrirArme(scene);
   jeu.choixArmes(scene, () => .99);
-  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("givre")));
-  assert.equal(scene.emplacements.epee.id, "givre");
+  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")));
+  assert.equal(scene.emplacements.epee.id, "elementaire");
   assert.equal(scene.lots.length, 0);
-  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("givre")), false);
+  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")), false);
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene).map(arme => arme.id);
   assert.equal(choix.includes("katana"), false);
@@ -76,7 +76,7 @@ test("une catégorie forcée bascule si elle est épuisée", () => {
   scene.lots.push({ type: "nouvelle", choix: null });
   const choix = jeu.choixArmes(scene, () => 0).map(arme => arme.id);
   assert.equal(scene.lots[0].type, "evolution");
-  assert.equal(choix.join(","), "aiguisee,hache");
+  assert.equal(choix.join(","), "aiguisee,masse");
 });
 
 test("les arbres refusent les cycles, doublons, liens cassés et nœuds isolés", () => {
@@ -135,4 +135,93 @@ test("les outils de l’Arsenal calculent correctement les lignées et écarts",
   assert.match(comparaison, /−85 ms de délai/);
   const statsLaser = arsenal.detailsStatsArsenal(jeu.armesParId.get("laser"));
   assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Portée 112 px"));
+});
+
+test("chaque famille offre trois chemins dont les dégâts par seconde augmentent", () => {
+  for (const id of jeu.famillesArmes) {
+    assert.equal(jeu.armesParId.get(id).suites.length, 3);
+  }
+  for (const arme of jeu.catalogueArmes) {
+    for (const id of arme.suites) {
+      const suite = jeu.armesParId.get(id);
+      assert.ok(suite.degats / suite.delai > arme.degats / arme.delai, id);
+    }
+  }
+});
+
+test("les dégâts et les deux effets visuels utilisent le rayon de chaque explosif", () => {
+  const rayons = [];
+  const explosion = runInNewContext(source + "\nexplosionRpg", {
+    blesserDansRayon: (_, cible, rayon) => rayons.push(rayon),
+    exploserMissile: (_, cible, rayon) => rayons.push(rayon),
+    noterImpact: (_, cible, angle, id, rayon) => rayons.push(rayon),
+  });
+  for (const id of ["grenade", "rpg"]) {
+    const arme = jeu.armesParId.get(id);
+    explosion({}, {}, 1, arme.degats, arme.zone);
+  }
+  assert.deepEqual(rayons, [58, 58, 58, 90, 90, 90]);
+});
+
+test("le tirage élémentaire permet de choisir chacune des deux lames", () => {
+  for (const id of ["feu", "givre"]) {
+    const scene = partie();
+    scene.emplacements.epee = jeu.armesParId.get("elementaire");
+    jeu.offrirArme(scene);
+    assert.equal(jeu.choixArmes(scene, () => .999).map(a => a.id).join(","), "givre,feu");
+    assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get(id)));
+    assert.equal(scene.emplacements.epee.id, id);
+  }
+});
+
+test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
+  const { enflammer, avancerIncendies } = runInNewContext(source + "({enflammer, avancerIncendies})", {
+    blesserEnnemi(cible, degats) { cible.pv -= degats; return false; }
+  });
+  const cible = { pv: 100 };
+  const scene = { ennemis: [cible] };
+  enflammer(cible, 18);
+  avancerIncendies(scene, 450);
+  assert.equal(cible.pv, 100);
+  enflammer(cible, 18);
+  avancerIncendies(scene, 50);
+  assert.equal(cible.pv, 82);
+  avancerIncendies(scene, 2000);
+  assert.equal(cible.pv, 28);
+  assert.equal(cible.incendie, null);
+});
+
+test("la console ne propose que les récompenses disponibles pour chaque équipement", () => {
+  // Essaie chaque arme de chaque famille, y compris une case vide.
+  const terminal = readFileSync("js/terminal.js", "utf8");
+  const donner = runInNewContext(source + terminal + "\ndonnerObjet");
+  const familles = jeu.famillesArmes.map(famille => [
+    null, ...jeu.catalogueArmes.filter(arme => arme.famille === famille),
+  ]);
+  for (const epee of familles[0]) {
+    for (const batte of familles[1]) {
+      for (const pistolet of familles[2]) {
+        const armes = [epee, batte, pistolet];
+        const nouvelle = armes.includes(null);
+        const evolution = armes.some(arme => arme && arme.suites.length > 0);
+        for (const [commande, type, possible] of [
+          ["/roll", "toutes", nouvelle || evolution],
+          ["/nouvelle", "nouvelle", nouvelle],
+          ["/evolution", "evolution", evolution],
+        ]) {
+          const scene = { emplacements: { epee, batte, pistolet }, lots: [], revelerLot: false };
+          const message = donner(scene, commande);
+          assert.equal(scene.revelerLot, possible);
+          assert.equal(scene.lots.length, possible ? 1 : 0);
+          if (possible) {
+            assert.equal(scene.lots[0].type, type);
+            assert.equal(scene.lots[0].choix, null);
+            assert.match(message, /^1 récompense/);
+          } else {
+            assert.equal(message, "Aucune option disponible.");
+          }
+        }
+      }
+    }
+  }
 });

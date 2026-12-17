@@ -45,7 +45,17 @@ function angleMoulinet(scene, temps = scene.tempsCoup) {
 function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
-  return postureDuCoup(scene, scene.tempsCoup);
+  const posture = postureDuCoup(scene, scene.tempsCoup);
+  if (scene.frappe && !scene.joueur.enDash && !scene.rembobinage && !scene.lameEquipee?.double) {
+    // L’épaule avance au contact puis revient en arrière, sans déplacer les pieds ni la zone de frappe.
+    const t = (scene.tempsSurvie - scene.frappe.debut) / 150;
+    if (t < 1) {
+      const elan = (scene.frappe.lourd ? 5 : 3) * Math.cos(t * Math.PI * 1.5) * (1 - t);
+      posture.teteX += Math.round(elan * Math.cos(scene.frappe.angle));
+      posture.teteY += Math.round(elan * Math.sin(scene.frappe.angle));
+    }
+  }
+  return posture;
 }
 
 function postureDuCoup(scene, temps) {
@@ -59,12 +69,8 @@ function postureDuCoup(scene, temps) {
 
   // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
   let direction = scene.faceCorps;
-  if (enMarche) {
-    direction = Math.atan2(joueur.marcheY, joueur.marcheX);
-  }
-  if (!tourComplet) {
-    direction += 0.35 * balayage + moulinet;
-  }
+  if (enMarche) direction = Math.atan2(joueur.marcheY, joueur.marcheX);
+  if (!tourComplet) direction += 0.35 * balayage + moulinet;
   const { vue, retourne } = vueVers(direction);
 
   const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps / 50))];

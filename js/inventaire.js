@@ -174,11 +174,11 @@ function dessinerArmeEnMain(dessin, carte, arme, attente, image) {
   if (carte.double) {
     dessin.rotate(-Math.PI / 3);
     dessin.drawImage(arme, -22, -4, 44, 8);
-  } else if (carte === rpg) {
+  } else if (carte.zone) {
     dessin.drawImage(arme, -8, -11, 29, 13);
-  } else if (carte === mitraillette) {
+  } else if (carte === mitraillette || carte.modele === "minigun") {
     dessin.drawImage(arme, -5, -10, 26, 12);
-  } else if (carte === pistolet) {
+  } else if (carte.balle) {
     dessin.drawImage(arme, -5, -9, 19, 11);
   } else {
     dessin.save();

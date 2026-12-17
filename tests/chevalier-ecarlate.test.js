@@ -50,19 +50,21 @@ test("la phase 2 accélère les coups ordinaires sans changer les grandes attaqu
 });
 
 test("le chevalier ne répète jamais un coup et réserve ceux de mêlée aux joueurs proches", () => {
-  // Enchaîne assez de choix pour voir tous les coups possibles à chaque distance.
-  for (const [distance, attendus] of [[100, 5], [500, 3]]) {
-    const boss = { dernierCoup: null };
-    const vus = new Set();
-    for (let i = 0; i < 300; i++) {
-      const coup = jeu.choisirCoupChevalier(boss, distance);
-      assert.notEqual(coup, boss.dernierCoup);
-      boss.dernierCoup = coup;
-      vus.add(coup);
+  // Essaie chaque position du tirage pour chaque coup précédent, des deux côtés de la limite.
+  const tous = ["taillade", "cyclone", "estocade", "lames", "chute"];
+  const loin = ["estocade", "lames", "chute"];
+  for (const distance of [100, 330, 331, 500]) {
+    const possibles = distance <= 330 ? tous : loin;
+    for (const dernierCoup of [null, ...tous]) {
+      const attendus = new Set(possibles);
+      attendus.delete(dernierCoup);
+      const obtenus = new Set();
+      for (let i = 0; i < attendus.size; i++) {
+        const tirage = (i + 0.5) / attendus.size;
+        obtenus.add(jeu.choisirCoupChevalier({ dernierCoup }, distance, () => tirage));
+      }
+      assert.deepEqual(obtenus, attendus);
     }
-    assert.equal(vus.size, attendus);
-    assert.equal(vus.has("taillade"), distance === 100);
-    assert.equal(vus.has("cyclone"), distance === 100);
   }
 });
 

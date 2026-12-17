@@ -71,9 +71,7 @@
 #epoques button:nth-child(5) { --x: 74.79%; --y: 72.96%; --icone: 80%; }
 #epoques button:nth-child(6) { --x: 90.83%; --y: 37.41%; --icone: 100%; }
 
-#histoire #epoques button:is([aria-current], :focus, :hover) {
-  color: #ffda71;
-}
+#histoire #epoques button:is([aria-current], :focus, :hover) { color: #ffda71; }
 
 #epoques button[aria-current]::before {
   content: "";

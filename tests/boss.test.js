@@ -259,6 +259,43 @@ test("Le saut et le souffle de l’Alpha ont une durée bornée", () => {
   assert.equal(boss.attaque.duree, 2270);
 });
 
+test("L’Alpha quitte le sol après 380 ms et frappe une fois à l’atterrissage", () => {
+  // Suit un saut de 300 pixels avec un joueur qui reste au centre de la cible.
+  const source = readFileSync("js/mammouth-alpha.js", "utf8");
+  const scene = { joueur: { x: 300, y: 0 } };
+  const sprite = {
+    texture: { key: "mammouth-alpha-face" },
+    setFlipX: Object,
+    setFrame: Object,
+    setPosition(x, y) {
+      // Conserve la position affichée sans ouvrir de fenêtre.
+      this.x = x;
+      this.y = y;
+    },
+  };
+  const alpha = { x: 0, y: 0, cycle: 0, direction: 0, sprite, brume: { setVisible: Object } };
+  const impacts = [];
+  const jeu = runInNewContext(source + "\nchocAlpha = Object; ({ viserAlpha, avancerCoupAlpha })", {
+    RUEE_DISTANCE: 640, noteBoss: Object, dessinerCercleDanger: Object,
+    joueurDansCercle: boss.joueurDansCercle,
+    blesserParForeuse(scene, attaque, degats) {
+      // Enregistre chaque coup reçu.
+      impacts.push(degats);
+      return true;
+    },
+  });
+  jeu.viserAlpha(scene, alpha);
+  for (const age of [380, 730, 1079, 1080]) {
+    alpha.age = age;
+    assert.equal(jeu.avancerCoupAlpha(scene, alpha, 1, age), age === 1080);
+    assert.equal(alpha.solide, age === 380 || age === 1080);
+    if (age === 730) assert.deepEqual([sprite.x, sprite.y], [150, -245]);
+  }
+  assert.deepEqual([sprite.x, sprite.y], [300, 0]);
+  assert.deepEqual(impacts, [30]);
+  assert.equal(alpha.etat, "repos");
+});
+
 test("La trompe conserve sa longueur quand elle se déroule et frémit", () => {
   // Mesure la longueur le long de la courbe pendant les deux phases.
   const source = readFileSync("js/mammouth-alpha.js", "utf8");

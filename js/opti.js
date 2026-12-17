@@ -204,7 +204,7 @@ function creerEnnemiLeger(x, y, taille) {
     sprite: undefined, galerie: undefined, sousTerre: undefined, enCourse: undefined,
     ruee: undefined, frappe: undefined, tempsMelee: undefined, animationTir: undefined, ballesRestantes: undefined,
     delaiBalle: undefined, cibleX: undefined, cibleY: undefined, prochainTunnel: undefined, attenteMarche: undefined,
-    reculRestant: undefined, reculX: undefined, reculY: undefined, givreRestant: undefined, arretRestant: undefined,
+    reculRestant: undefined, reculX: undefined, reculY: undefined, givreRestant: undefined, incendie: null, arretRestant: undefined,
     gelFin: undefined, coupLameRecu: undefined, prochainCoupFantome: undefined, coupsRecus: undefined,
     numeroTemps: undefined,
     setPosition(x, y) {
@@ -244,7 +244,7 @@ function actualiserHorde(scene, delta, personnages) {
     const dy = joueur.y - ennemi.y;
     if (ennemi.estBoss || (Math.abs(dx) <= largeur && Math.abs(dy) <= hauteur) ||
         ennemi.viseeRestante || ennemi.ballesRestantes || ennemi.ruee || ennemi.galerie || ennemi.tempsMelee ||
-        ennemi.reculRestant > 0 || ennemi.givreRestant > 0 || ennemi.arretRestant > 0) {
+        ennemi.reculRestant > 0 || ennemi.givreRestant > 0 || ennemi.incendie || ennemi.arretRestant > 0) {
       if (ennemi.actifLeger && !ennemi.sprite) {
         const type = ennemi.espece;
         ennemi.sprite = scene.add.sprite(ennemi.x, ennemi.y, type.image, 0).setScale(type.echelle);

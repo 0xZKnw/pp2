@@ -27,71 +27,80 @@ function positionnerPrairie(scene) {
 
 function preload() {
   // Chaque image porte le même nom que sa clé Phaser. Les armes utilisent directement leur identifiant.
+  const chargement = this.load;
+  function planche(nom, largeur, hauteur, fichier = nom) {
+    // Indique à Phaser la taille d’une seule image de l’animation.
+    chargement.spritesheet(nom, "assets/images/" + fichier + ".png", {
+      frameWidth: largeur, frameHeight: hauteur,
+    });
+  }
+
   const images = [
-    "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
+    "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
-  for (const nom of images) this.load.image(nom, "assets/images/" + nom + ".png");
+  for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
   const modeles = new Map();
-  for (const arme of catalogueArmes) modeles.set(arme.modele || arme.id, fichierImageArme(arme));
-  for (const [cle, fichier] of modeles) this.load.image(cle, fichier);
+  for (const arme of catalogueArmes) modeles.set(arme.double ? arme.modele : arme.id, fichierImageArme(arme));
+  for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
 
-  this.load.spritesheet("boule-vapeur", "assets/images/boule-vapeur.png", { frameWidth: 64, frameHeight: 32 });
-  this.load.spritesheet("colosse-surchauffe", "assets/images/colosse-surchauffe.png", { frameWidth: 128, frameHeight: 128 });
-  this.load.spritesheet("colosse-cuivre", "assets/images/colosse-cuivre.png", { frameWidth: 128, frameHeight: 128 });
-  this.load.spritesheet("coup-bouclier", "assets/images/coup-bouclier.png", { frameWidth: 56, frameHeight: 56 });
-  this.load.spritesheet("coup-chevalier", "assets/images/coup-chevalier.png", { frameWidth: 56, frameHeight: 56 });
-  this.load.image("caillou", "assets/images/caillou.png");
-  this.load.spritesheet("terre-mineur", "assets/images/terre-mineur.png", { frameWidth: 28, frameHeight: 28 });
-  this.load.spritesheet("orbe", "assets/images/orbe.png", { frameWidth: 14, frameHeight: 14 });
-  this.load.spritesheet("impact-mammouth", "assets/images/impact-mammouth.png", { frameWidth: 96, frameHeight: 96 });
-  this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
+  planche("decors", 64, 64);
+  planche("herbes", 32, 32);
+  planche("boule-vapeur", 64, 32);
+  planche("colosse-surchauffe", 128, 128);
+  planche("colosse-cuivre", 128, 128);
+  planche("coup-bouclier", 56, 56);
+  planche("coup-chevalier", 56, 56);
+  chargement.image("caillou", "assets/images/caillou.png");
+  planche("terre-mineur", 28, 28);
+  planche("orbe", 14, 14);
+  planche("impact-mammouth", 96, 96);
+  planche("explosion-tank", 36, 36);
   for (const suffixe of ["", "-surchauffe"]) {
-    this.load.spritesheet("foreuse" + suffixe, "assets/images/foreuse" + suffixe + ".png", { frameWidth: 176, frameHeight: 176 });
-    this.load.spritesheet("foret" + suffixe, "assets/images/foret" + suffixe + ".png", { frameWidth: 48, frameHeight: 48 });
+    planche("foreuse" + suffixe, 176, 176);
+    planche("foret" + suffixe, 48, 48);
   }
-  this.load.spritesheet("meche-foreuse-surchauffe", "assets/images/meche-foreuse-surchauffe.png", { frameWidth: 96, frameHeight: 96 });
-  this.load.spritesheet("mammouth-alpha-defaite", "assets/images/mammouth-alpha-defaite.png", { frameWidth: 112, frameHeight: 96 });
-  this.load.spritesheet("mammouth-alpha-angles", "assets/images/mammouth-alpha-angles.png", { frameWidth: 112, frameHeight: 96 });
-  this.load.spritesheet("mammouth-alpha-face", "assets/images/mammouth-alpha-face.png", { frameWidth: 112, frameHeight: 96 });
-  this.load.spritesheet("onde-alpha", "assets/images/onde-alpha.png", { frameWidth: 48, frameHeight: 48 });
-  this.load.spritesheet("brume-alpha", "assets/images/brume-alpha.png", { frameWidth: 48, frameHeight: 48 });
-  this.load.spritesheet("attaques-spinosaure", "assets/images/attaques-spinosaure.png", { frameWidth: 192, frameHeight: 128 });
-  this.load.image("epine-spinosaure", "assets/images/epine-spinosaure.png");
-  this.load.image("brume-spinosaure", "assets/images/brume-spinosaure.png");
-  this.load.spritesheet("spinosaure", "assets/images/spinosaure.png", { frameWidth: 96, frameHeight: 96 });
-  this.load.spritesheet("mammouth-alpha", "assets/images/mammouth-alpha.png", { frameWidth: 112, frameHeight: 96 });
-  this.load.spritesheet("chevalier-ecarlate", "assets/images/chevalier-ecarlate.png", { frameWidth: 272, frameHeight: 240 });
-  this.load.spritesheet("chevalier-ecarlate-rage", "assets/images/chevalier-ecarlate-rage.png", { frameWidth: 272, frameHeight: 240 });
-  this.load.spritesheet("croissant-ecarlate", "assets/images/croissant-ecarlate.png", { frameWidth: 36, frameHeight: 48 });
-  this.load.spritesheet("entaille-ecarlate", "assets/images/entaille-ecarlate.png", { frameWidth: 124, frameHeight: 214 });
-  this.load.spritesheet("lame-titanesque", "assets/images/lame-titanesque.png", { frameWidth: 264, frameHeight: 60 });
+  planche("meche-foreuse-surchauffe", 96, 96);
+  planche("mammouth-alpha-defaite", 112, 96);
+  planche("mammouth-alpha-angles", 112, 96);
+  planche("mammouth-alpha-face", 112, 96);
+  planche("onde-alpha", 48, 48);
+  planche("brume-alpha", 48, 48);
+  planche("mammouth-alpha", 112, 96);
+  planche("chevalier-ecarlate", 272, 240);
+  planche("chevalier-ecarlate-rage", 272, 240);
+  planche("croissant-ecarlate", 36, 48);
+  planche("entaille-ecarlate", 124, 214);
+  planche("lame-titanesque", 264, 60);
+  planche("attaques-spinosaure", 192, 128);
+  planche("spinosaure", 96, 96);
   for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
-    this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 128, frameHeight: 117 });
+    planche(nom, 128, 117);
   }
-  this.load.spritesheet("stanley-armes", "assets/images/stanley-armes.png", { frameWidth: 70, frameHeight: 32 });
-  this.load.spritesheet("stanley-balle", "assets/images/stanley-balle.png", { frameWidth: 20, frameHeight: 10 });
-  this.load.spritesheet("stanley-roquette", "assets/images/stanley-roquette.png", { frameWidth: 32, frameHeight: 16 });
-  this.load.spritesheet("parachute", "assets/images/parachute.png", { frameWidth: 72, frameHeight: 80 });
+  planche("stanley-armes", 70, 32);
+  planche("stanley-balle", 20, 10);
+  planche("stanley-roquette", 32, 16);
+  planche("parachute", 72, 80);
   for (const type of bestiaire) {
     if (!["rat", "colosse", "tireur", "fantassin"].includes(type.image)) {
       const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
       const largeur = grandFormat || type.image === "gobelin" ? 80 : 48;
-      this.load.spritesheet(type.image, "assets/images/" + type.image + ".png", { frameWidth: largeur, frameHeight: grandFormat ? 72 : 44 });
+      planche(type.image, largeur, grandFormat ? 72 : 44);
     }
   }
-  this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
-  this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
-  this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
-  this.load.spritesheet("fantassin", "assets/images/fantassin.png", { frameWidth: 64, frameHeight: 36 });
+  planche("rat", 56, 44, "rat-course");
+  planche("colosse", 56, 44, "colosse-marche");
+  planche("tireur", 40, 36, "tireur-marche");
+  planche("fantassin", 64, 36);
   for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
-    this.load.spritesheet(nom, "assets/images/" + nom + ".png", { frameWidth: 32, frameHeight: 48 });
+    planche(nom, 32, 48);
   }
-  this.load.spritesheet("joueur-bras", "assets/images/joueur-bras.png", { frameWidth: 44, frameHeight: 44 });
-  this.load.spritesheet("joueur-second-bras", "assets/images/joueur-second-bras.png", { frameWidth: 44, frameHeight: 44 });
-  this.load.spritesheet("entaille", "assets/images/entaille.png", { frameWidth: 65, frameHeight: 116 });
-  this.load.spritesheet("grande-entaille", "assets/images/grande-entaille.png", { frameWidth: 76, frameHeight: 152 });
+  planche("joueur-bras", 44, 44);
+  planche("joueur-second-bras", 44, 44);
+  planche("entaille", 65, 116);
+  planche("grande-entaille", 76, 152);
 }
 
 function retirerToilesIllisibles() {
@@ -115,7 +124,7 @@ function create(options) {
   this.boss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
-  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial(this.bossDemo));
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.estMort = false;
   this.tempsSurvie = 0;
@@ -135,6 +144,8 @@ function create(options) {
   creerLame(this);
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
+  preparerDecors(this);
+  lancerChuteTemporelle(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -177,9 +188,20 @@ function preparerJoueur(scene) {
 
 function preparerEnnemis(scene, enfer) {
   // Crée les listes de combat et lance la première vague ou la horde selon le mode.
+  function creerImpact(nom, nombreImages, duree) {
+    // Phaser conserve ces animations entre deux parties.
+    if (scene.anims.exists(nom)) return;
+    scene.anims.create({
+      key: nom,
+      frames: scene.anims.generateFrameNumbers(nom, { start: 0, end: nombreImages - 1 }),
+      duration: duree,
+    });
+  }
+
   scene.grilleHorde = null;
   scene.ennemis = [];
   scene.projectiles = [];
+  scene.nombresDegats = [];
   for (const type of bestiaire) {
     const cle = "mort-" + type.image;
     if (scene.anims.exists(cle)) continue;
@@ -191,29 +213,11 @@ function preparerEnnemis(scene, enfer) {
       duration: 480,
     });
   }
-  for (const nom of ["coup-chevalier", "coup-bouclier"]) {
-    if (scene.anims.exists(nom)) continue;
-    scene.anims.create({
-      key: nom,
-      frames: scene.anims.generateFrameNumbers(nom, { start: 0, end: 7 }),
-      duration: 240,
-    });
-  }
-  // Les impacts partagent la même animation, même après une nouvelle partie.
-  if (!scene.anims.exists("explosion-tank")) {
-    scene.anims.create({
-      key: "explosion-tank",
-      frames: scene.anims.generateFrameNumbers("explosion-tank", { start: 0, end: 9 }),
-      duration: 420,
-    });
-  }
-  if (!scene.anims.exists("impact-mammouth")) {
-    scene.anims.create({
-      key: "impact-mammouth",
-      frames: scene.anims.generateFrameNumbers("impact-mammouth", { start: 0, end: 11 }),
-      duration: 450,
-    });
-  }
+  creerImpact("coup-chevalier", 8, 240);
+  creerImpact("coup-bouclier", 8, 240);
+  creerImpact("explosion-tank", 10, 420);
+  creerImpact("impact-mammouth", 12, 450);
+
   scene.telegraphes = scene.add.graphics().setDepth(1);
   scene.enfer = enfer;
   scene.tempsEnfer = 0;
@@ -241,21 +245,30 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.pauseImpact > 0 && !this.estMort) {
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
+  if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
-  if (!this.estMort && !this.rembobinage) {
+  if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
     animerEpee(this, delta);
     animerArmes(this, delta);
     dessinerTirs(this);
     animerImpacts(this, delta);
   }
+  if (this.flashs?.length) animerFlashs(this, delta);
   // Après le dernier sort, effacer le calque une dernière fois pour enlever aussi le décompte.
   if (this.sorts.length || this.effetsActifs.visible) {
     this.effetsActifs.setVisible(this.sorts.length > 0);
     dessinerActives(this);
   }
-  if (this.estMort) return;
+  // Même après la mort du joueur, les derniers nombres finissent de s’effacer.
+  animerDegats(this, delta);
+  // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
+  if (this.estMort || this.chuteTemporelle) return;
   if (this.revelerLot && !document.querySelector("dialog[open]")) {
     ouvrirRecompenseArme(this);
     return;
@@ -552,14 +565,23 @@ function avancerApparitions(scene, delta) {
 function update(temps, delta) {
   // Phaser appelle cette fonction une fois par image de jeu, hors pause.
   if (this.estMort) return;
+  // Conserve la fraction de l’image qui suit la reprise, même sur un écran lent.
+  this.pauseImpact = Math.min(delta, this.arretImpact || 0);
+  if (this.pauseImpact > 0) {
+    this.arretImpact -= this.pauseImpact;
+    this.dureePauses += this.pauseImpact;
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
 
   const etatBoss = this.boss?.etat;
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage";
+  const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, bossBloque);
+  actualiserDash(this, temps, x, y, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
 
@@ -577,8 +599,8 @@ function update(temps, delta) {
   const grille = preparerCollisions(this);
   const personnages = this.tempsFige ? [] : grille;
   const proches = grille.horde ? actualiserHorde(this, delta, grille) : this.ennemis;
-  // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
-  if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
+  // Les survivants ne blessent pas le joueur immobilisé par le Colosse ou par sa chute d’arrivée.
+  if (joueurBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;
   if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
@@ -587,7 +609,7 @@ function update(temps, delta) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
   const enMouvement = x !== 0 || y !== 0;
-  if (!bossBloque && (enMouvement || this.dashRestant > 0)) {
+  if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;

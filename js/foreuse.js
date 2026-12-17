@@ -1,4 +1,4 @@
-// La Foreuse titan remplace le Colosse aux vagues 15, 35, 55… Elle passe par les mêmes états
+// La Foreuse titan peut apparaître en Industrie et en Antiquité. Elle passe par les mêmes états
 // (arrivee, demarrage, repos, attaque, enrage, vaincu) et partage sa barre de vie et ses effets.
 // Les distances sont en pixels, les durées en millisecondes et les angles en radians.
 const FOREUSE_LARGEUR = 180;
@@ -398,7 +398,10 @@ function choisirReprises(type, motif, phase2) {
   // Décide combien de fois l’attaque recommence avant que la machine se repose.
   if (motif === "rafale") return phase2 ? 4 : 2;
   if (type === "ruee") return Math.floor(Math.random() * (phase2 ? 3 : 2));
-  if (type === "plongee") return Math.random() < (phase2 ? 0.6 : 0.3) ? 1 : 0;
+  if (type === "plongee") {
+    const chanceDeReplonger = phase2 ? 0.6 : 0.3;
+    if (Math.random() < chanceDeReplonger) return 1;
+  }
   return 0;
 }
 
@@ -415,21 +418,25 @@ function viserForeuse(scene, boss) {
     // Lève la mèche vers le ciel, du côté du joueur.
     attaque.angle = -Math.PI / 2 + (scene.joueur.x < boss.x ? -0.01 : 0.01);
   }
-  if (attaque.type !== "forets") return;
-  // La rafale tire une mèche, l’éventail trois puis cinq, la couronne huit puis dix tout autour.
-  let nombre = boss.phase2 ? 5 : 3;
+  if (attaque.type === "forets") preparerDirectionsForets(attaque, boss.phase2);
+}
+
+function preparerDirectionsForets(attaque, phase2) {
+  // La rafale vise droit devant. La couronne couvre un tour complet et l’éventail reste centré sur le joueur.
+  let nombre = 1;
+  let depart = attaque.angle;
   let ecart = FORET_ECART;
-  let depart = attaque.angle - (nombre - 1) / 2 * ecart;
-  if (attaque.motif === "rafale") {
-    nombre = 1;
-    depart = attaque.angle;
-  } else if (attaque.motif === "couronne") {
-    nombre = boss.phase2 ? 10 : 8;
+  if (attaque.motif === "couronne") {
+    nombre = phase2 ? 10 : 8;
     ecart = 2 * Math.PI / nombre;
     depart = Math.random() * ecart;
+  } else if (attaque.motif !== "rafale") {
+    nombre = phase2 ? 5 : 3;
+    depart -= (nombre - 1) / 2 * ecart;
   }
   for (let i = 0; i < nombre; i++) {
-    attaque.directions.push({ x: Math.cos(depart + i * ecart), y: Math.sin(depart + i * ecart) });
+    const angle = depart + i * ecart;
+    attaque.directions.push({ x: Math.cos(angle), y: Math.sin(angle) });
   }
 }
 

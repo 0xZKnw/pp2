@@ -10,6 +10,11 @@ function creerEpee(scene) {
   scene.trace = scene.add.graphics().setDepth(-2);
   scene.etincelles = scene.add.graphics().setDepth(3);
   scene.impacts = [];
+  scene.flashs = [];
+  scene.arretImpact = 0;
+  scene.pauseImpact = 0;
+  scene.prochainChoc = 0;
+  scene.frappe = null;
   scene.epee = scene.add.image(0, 0, "epee").setScale(2).setDepth(2);
   scene.epee.setOrigin(13.5 / scene.epee.width, 0.5);
   scene.lameJumelle = null;
@@ -40,7 +45,7 @@ function distancePoignee(angle) {
 
 function longueurLame(scene, arme = scene.lameEquipee) {
   // Utilise la même portée pour le dessin et les collisions.
-  return (arme?.onde || arme?.portee || portee) * (1 + 0.3 * (scene.competences?.["Grande lame"] || 0));
+  return arme?.onde || arme?.portee || portee;
 }
 
 function degatsLame(scene, arme = scene.lameEquipee) {
@@ -143,12 +148,18 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
         ennemi.prochainCoupFantome = maintenant + 400;
       }
-      if (scene.impacts) {
-        const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
-        noterImpact(scene, ennemi, direction, profil?.id || "epee");
-      }
+      const impact = {
+        angle: Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x),
+        id: profil?.famille === "batte" ? profil.modele || profil.id : profil?.id || "epee",
+        direct: !fantome,
+        final: !arme && scene.coupCombo === 2,
+      };
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true);
+      const pvAvant = ennemi.pv;
+      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
+      if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
+        enflammer(ennemi, profil.incendie);
+      }
       if (!elimine && !ennemi.estBoss && scene.joueur) {
         const dx = ennemi.x - origine.x;
         const dy = ennemi.y - origine.y;
@@ -175,12 +186,32 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
   }
 }
 
+function enflammer(ennemi, degats) {
+  // Conserver le prochain impact même si la lame frappe plus vite que la brûlure.
+  ennemi.incendie = { degats, restant: 4, attente: ennemi.incendie?.attente ?? 500 };
+}
+
+function avancerIncendies(scene, delta) {
+  // Parcours inverse car les dégâts peuvent retirer une cible de la liste.
+  for (let i = scene.ennemis.length - 1; i >= 0; i--) {
+    const cible = scene.ennemis[i];
+    const feu = cible.incendie;
+    if (!feu) continue;
+    feu.attente -= delta;
+    while (feu.attente <= 0) {
+      feu.attente += 500;
+      if (scene.impacts) noterImpact(scene, cible, -Math.PI / 2, "feu");
+      if (--feu.restant === 0) cible.incendie = null;
+      if (blesserEnnemi(cible, feu.degats, scene, true) || !feu.restant) break;
+    }
+  }
+}
+
 function animerEpee(scene, delta) {
+  if (scene.lameEquipee?.incendie) avancerIncendies(scene, delta);
   // Oriente la frappe vers l’ennemi le plus proche après les impacts des tirs précédents.
   const joueur = scene.joueur;
-  if (scene.tirsAllies) {
-    avancerTirs(scene, delta);
-  }
+  if (scene.tirsAllies) avancerTirs(scene, delta);
   const direction = directionEnnemiProche(scene, joueur);
   const tourComplet = scene.competences?.Excalibur;
   if (tourComplet && scene.ageExcalibur == null) {
@@ -190,20 +221,14 @@ function animerEpee(scene, delta) {
   if (direction !== undefined) {
     joueur.flipX = Math.cos(direction) < 0;
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
-    if (!tourComplet) {
-      scene.visee = direction;
-    }
+    if (!tourComplet) scene.visee = direction;
   }
   if (scene.corpsJoueur) scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
   if (scene.rage) delta *= 2;
-  if (scene.competences?.Agilité) {
-    delta *= 1 + 0.2 * scene.competences.Agilité;
-  }
+  if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;
   if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;
   scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
-  if (scene.competences?.["Lames fantômes"]) {
-    tournerFantomes(scene, delta);
-  }
+  if (scene.competences?.["Lames fantômes"]) tournerFantomes(scene, delta);
   avancerCombo(scene, delta, tourComplet);
   placerEpees(scene, tourComplet);
 }
@@ -226,9 +251,7 @@ function avancerCombo(scene, delta, tourComplet) {
         toucherEnnemis(scene, angleDebut + Math.PI, angleFin + Math.PI, false, null, scene.joueur, 1, positions, true);
       }
     }
-    if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) {
-      lancerVagues(scene);
-    }
+    if (avant < dureeCoup / 2 && apres >= dureeCoup / 2) lancerVagues(scene);
     scene.tempsCoup = apres;
     if (apres < dureeCoup) break;
     delta -= dureeCoup - avant;
@@ -385,9 +408,7 @@ function renvoyerTir(scene, tir) {
     return;
   }
   tir.setRotation(direction);
-  if (tir.texture?.key === "balleSniper") {
-    tir.setTexture("balle").setScale(1);
-  }
+  if (tir.texture?.key === "balleSniper") tir.setTexture("balle").setScale(1);
   lancerTir(scene, tir, direction, 5);
 }
 
@@ -458,7 +479,7 @@ function verifierTrajet(scene, tir, trajet) {
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else {
-        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene));
+        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene), tir.arme?.zone);
         if (tir.singularite) attirerEnnemis(scene, ennemi);
         if (tir.lourde && !ennemi.estBoss) ennemi.arretRestant = 400;
         if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
@@ -467,9 +488,7 @@ function verifierTrajet(scene, tir, trajet) {
     }
     appliquerImpact(scene, tir, ennemi);
     if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
-    if (!tir.traverses) {
-      return true;
-    }
+    if (!tir.traverses) return true;
     tir.traverses.add(ennemi);
   }
   return false;
@@ -484,9 +503,9 @@ function impactMissileRenvoye(scene, tir, ennemi) {
 
 function appliquerImpact(scene, tir, ennemi) {
   // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
-  if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
   const degats = degatsImpact(tir, ennemi, scene);
-  const elimine = blesserEnnemi(ennemi, degats, scene);
+  const impact = { angle: tir.direction, id: tir.texture?.key, tir };
+  const elimine = blesserEnnemi(ennemi, degats, scene, false, impact);
   if (!elimine && !ennemi.estBoss) {
     if (tir.lourde) ennemi.arretRestant = 400;
     if (tir.givre) ennemi.givreRestant = 2000;

@@ -10,6 +10,11 @@ const epoquesDemos = {
 };
 const dureePassage = 1350;
 
+function solInitial(bossDemo) {
+  // Les démos gardent le décor du boss. Le mode normal applique ensuite l’époque de la vague.
+  return "sol-" + (epoquesDemos[bossDemo] || "moderne");
+}
+
 function carteDeVague(vague) {
   // La vague peut imposer son époque. Sinon, le voyage recommence après le Jurassique.
   if (epoquesCartes.includes(vague.epoque)) return vague.epoque;
@@ -19,7 +24,7 @@ function carteDeVague(vague) {
 function preparerCartes(scene) {
   // Affiche immédiatement le sol de la première vague ou du boss de démonstration.
   scene.cartes = null;
-  if (scene.enfer) return;
+  if (scene.enfer || scene.bossDemo) return;
   const epoque = carteDeVague(scene.vague);
   scene.prairie.setTexture("sol-" + epoque);
   const toile = scene.textures.createCanvas("passage-epoque", 1, 1);

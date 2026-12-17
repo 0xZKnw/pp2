@@ -1,5 +1,5 @@
 const pistolet = {
-  famille: "pistolet", suites: ["minigun", "rpg"], effet: "Tir précis à distance.",
+  famille: "pistolet", suites: ["mp5", "magnum", "carabine"], effet: "Tir précis à distance.",
   id: "pistolet",
   nom: "Pistolet",
   rang: 0, // Index dans raretes, où le rang 0 correspond à Commune.
