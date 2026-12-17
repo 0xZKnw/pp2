@@ -10,6 +10,11 @@ function creerEpee(scene) {
   scene.trace = scene.add.graphics().setDepth(-2);
   scene.etincelles = scene.add.graphics().setDepth(3);
   scene.impacts = [];
+  scene.flashs = [];
+  scene.arretImpact = 0;
+  scene.pauseImpact = 0;
+  scene.prochainChoc = 0;
+  scene.frappe = null;
   scene.epee = scene.add.image(0, 0, "epee").setScale(2).setDepth(2);
   scene.epee.setOrigin(13.5 / scene.epee.width, 0.5);
   scene.lameJumelle = null;
@@ -138,13 +143,15 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
         ennemi.prochainCoupFantome = maintenant + 400;
       }
-      if (scene.impacts) {
-        const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
-        noterImpact(scene, ennemi, direction, profil?.id || "epee");
-      }
+      const impact = {
+        angle: Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x),
+        id: profil?.famille === "batte" ? profil.modele || profil.id : profil?.id || "epee",
+        direct: !fantome,
+        final: !arme && scene.coupCombo === 2,
+      };
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
       const pvAvant = ennemi.pv;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true);
+      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
       if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
         enflammer(ennemi, profil.incendie);
       }
@@ -491,9 +498,9 @@ function impactMissileRenvoye(scene, tir, ennemi) {
 
 function appliquerImpact(scene, tir, ennemi) {
   // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
-  if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
   const degats = degatsImpact(tir, ennemi, scene);
-  const elimine = blesserEnnemi(ennemi, degats, scene);
+  const impact = { angle: tir.direction, id: tir.texture?.key, tir };
+  const elimine = blesserEnnemi(ennemi, degats, scene, false, impact);
   if (!elimine && !ennemi.estBoss) {
     if (tir.lourde) ennemi.arretRestant = 400;
     if (tir.givre) ennemi.givreRestant = 2000;

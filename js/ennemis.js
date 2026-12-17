@@ -475,7 +475,20 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
     } else {
       sprite.angle = 0;
     }
-    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur);
+    let soulevement = 0;
+    if (ennemi.choc) {
+      // Le dessin bascule et rebondit pendant le recul. Le carré au sol reste sur sa trajectoire.
+      const t = (joueur.scene.tempsSurvie - ennemi.choc.debut) / 170;
+      if (t < 1) {
+        const force = ennemi.choc.lourd ? 1.35 : 1;
+        const bascule = Math.sin(t * Math.PI * 2) * (1 - t) ** 2;
+        sprite.angle += 38 * Math.cos(ennemi.choc.angle) * bascule * force;
+        soulevement = Math.round(14 * force * Math.sin(t * Math.PI) * (1 - t));
+      } else {
+        ennemi.choc = null;
+      }
+    }
+    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur - soulevement);
     if (sprite.frame.name !== image) sprite.setFrame(image);
   }
 }
@@ -496,7 +509,7 @@ function multiplicateurJoueur(scene) {
   return multiplicateur;
 }
 
-function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
+function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
@@ -508,6 +521,13 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
+  if (degats > 0) {
+    if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
+    if (impact && scene.impacts) {
+      const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
+      noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
+    }
+  }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la seconde phase du colonnel.
   if (ennemi.stanley && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);

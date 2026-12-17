@@ -89,10 +89,15 @@ function preparerSonsCombat(scene) {
   const prochain = {};
   const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300,
     stanleyTir: 60, stanleyVerrou: 60, stanleyRicochet: 130, stanleyArmure: 90 };
-  scene.sonCombat = (nom) => {
+  scene.sonCombat = (nom, vitesse = 1) => {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
     if (!son.volume || scene.time.now < (prochain[nom] ?? 0)) return;
+    if (nom === "impact") {
+      // Seul le choc descend dans les graves sur la dernière frappe. La lame garde sa hauteur.
+      son.preservesPitch = false;
+      son.playbackRate = vitesse;
+    }
     prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse et de Stanley.
     jouerSon(son);
   };
