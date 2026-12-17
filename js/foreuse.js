@@ -55,8 +55,7 @@ function demarrerForeuse(scene) {
   boss.foreuse = true;
   boss.solide = true;
   boss.sousTerre = true;
-  // La vie suit la même progression que celle du Colosse, soit 900 PV de plus toutes les dix vagues.
-  boss.pvMax = BOSS_PV_MAX + 900 * Math.floor(scene.vague.numero / 10);
+  boss.pvMax = vieBoss(scene, BOSS_PV_MAX);
   boss.pv = boss.pvMax;
   boss.pvAffiche = boss.pvMax;
   boss.etat = "arrivee";

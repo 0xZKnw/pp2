@@ -57,9 +57,9 @@ function demarrerChevalier(scene) {
   boss.estBoss = true;
   boss.chevalier = true;
   boss.solide = true;
-  boss.pvMax = CHEVALIER_PV;
-  boss.pv = CHEVALIER_PV;
-  boss.pvAffiche = CHEVALIER_PV;
+  boss.pvMax = vieBoss(scene, CHEVALIER_PV);
+  boss.pv = boss.pvMax;
+  boss.pvAffiche = boss.pvMax;
   boss.prochainSonImpact = 0;
   boss.prochaineSecousse = 0;
   boss.prochaineBraise = 0;
@@ -115,7 +115,7 @@ function orienterChevalier(boss, joueur) {
 function blesserParChevalier(scene, boss, degats, temps) {
   // Respecte le court répit accordé au joueur après chaque blessure.
   if (temps < scene.joueur.prochainDegat) return false;
-  infligerDegatsJoueur(scene.joueur, degats, boss.x, boss.y, temps, scene);
+  infligerDegatsJoueur(scene.joueur, degatsBoss(scene, degats), boss.x, boss.y, temps, scene);
   return true;
 }
 
@@ -348,7 +348,7 @@ function tirerLames(scene, boss) {
     lame.setRotation(angle);
     lame.vx = Math.cos(angle) * 430;
     lame.vy = Math.sin(angle) * 430;
-    lame.degats = CHEVALIER_DEGATS.lames;
+    lame.degats = degatsBoss(scene, CHEVALIER_DEGATS.lames);
     lame.portee = 900;
     lame.distanceParcourue = 0;
     // Même règle que les boules de vapeur : seul le centre du dessin blesse.

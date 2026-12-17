@@ -1,7 +1,12 @@
 function effetAcquis(scene, carte) {
   // Indique les dégâts actuels avant les effets propres à la cible.
   if (carte.id) return detailsArme(scene, carte, multiplicateurJoueur(scene));
-  if (carte.recharge) return effetActif(carte, puissanceActive(scene) * multiplicateurJoueur(scene));
+  if (carte.recharge) {
+    const active = activeAuNiveau(carte, scene.competences[carte.nom]);
+    const effet = effetActif(active, puissanceActive(scene) * multiplicateurJoueur(scene));
+    if (carte.degats) return effet + " Chaque lancement retire au plus 30 % des PV max d’un boss.";
+    return effet;
+  }
   if (carte.nom === "Seconde vie" && scene.secondeVieUtilisee) return "Déjà utilisée";
   return decrireEffet(carte, scene.competences[carte.nom]);
 }
@@ -9,6 +14,7 @@ function effetAcquis(scene, carte) {
 function degatsAffiches(scene, carte) {
   // Pour le feu, additionne l’impact et toutes les brûlures sur une même cible.
   if (carte.id) return degatsArme(scene, carte) * multiplicateurJoueur(scene);
+  if (carte.recharge) carte = activeAuNiveau(carte, scene.competences[carte.nom]);
   let degats = carte.degats;
   if (carte.brulure) degats += carte.brulure * carte.brulures;
   return degats * puissanceActive(scene) * multiplicateurJoueur(scene);
@@ -24,18 +30,17 @@ function statistiquesObjet(scene, carte) {
   // Complète la description avec les valeurs après amélioration.
   if (carte.id) {
     let cadence = 1000 / (carte.delai || dureeCoup);
-    if (carte.famille === "epee" || carte.balle) {
-      cadence *= 1 + 0.2 * (scene.competences.Agilité || 0);
-    }
+    cadence *= 1 + 0.2 * (scene.competences.Agilité || 0);
     if (scene.rage) cadence *= 2;
     let texte = "Cadence " + cadence.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " / s";
     if (!carte.balle) texte += " · Portée " + longueurLame(scene, carte).toLocaleString("fr-FR") + " px";
     return texte;
   }
   if (!carte.recharge) return "";
+  carte = activeAuNiveau(carte, scene.competences[carte.nom]);
   let texte = "Recharge " + dureeRecharge(scene, carte);
   if (carte.degats && !carte.brulure && !carte.degatsDouble) {
-    let unite = "par cible";
+    let unite = carte.perteRebond ? "au premier impact" : "par cible";
     if (carte.nom === "Tornade") unite = "toutes les 0,2 s";
     if (carte.nom === "Pluie de météorites") unite = "par impact";
     texte = degatsAffiches(scene, carte).toLocaleString("fr-FR") + " dégâts " + unite + " · " + texte;
@@ -47,7 +52,7 @@ function statistiquesObjet(scene, carte) {
   }
   if (carte.nom === "Armée d’ombres") {
     const arme = scene.armesPossedees.at(-1);
-    const degats = degatsAffiches(scene, arme) * puissanceActive(scene);
+    const degats = degatsAffiches(scene, arme) * puissanceActive(scene) * carte.partOmbre;
     texte += " · " + arme.nom + " · " + degats.toLocaleString("fr-FR") + " dégâts";
   }
   return texte;
@@ -82,7 +87,7 @@ function afficherInventaire(scene) {
 function ajouterCase(scene, grille, carte) {
   // Une seule case représente toutes les prises d’un même bonus.
   const bouton = document.createElement("button");
-  bouton.style.setProperty("--rarete", raretes[carte.rang].couleur);
+  bouton.style.setProperty("--rarete", raretes[rangCompetence(carte, scene.competences[carte.nom])].couleur);
   bouton.tabIndex = -1;
   if (carte.id) {
     bouton.append(dessinerArme(scene, carte));
@@ -92,7 +97,7 @@ function ajouterCase(scene, grille, carte) {
     placerIcone(icone, carte.icone);
     bouton.append(icone);
   }
-  bouton.append(carte.nom);
+  bouton.append(carte.recharge ? carte.nom + " · Nv. " + scene.competences[carte.nom] : carte.nom);
   if (carte.degats || carte.recharge) {
     const valeur = document.createElement("small");
     if (carte.degats) {
@@ -194,10 +199,10 @@ function dessinerArmeEnMain(dessin, carte, arme, attente, image) {
 function afficherFiche(scene, carte) {
   // Détaille la sélection sans déplacer les autres cases.
   const fiche = document.querySelector("#fiche");
-  const rarete = raretes[carte.rang];
+  const rarete = raretes[rangCompetence(carte, scene.competences[carte.nom])];
   let categorie = "Passif";
   if (carte.id) categorie = "Arme";
-  if (carte.recharge) categorie = "Capacité active";
+  if (carte.recharge) categorie = "Capacité active · Niveau " + scene.competences[carte.nom] + "/" + carte.niveauMax;
   if (carte.arme) categorie += " · " + lienCarte(carte);
   if (carte.gain) {
     categorie += " · ×" + scene.competences[carte.nom];

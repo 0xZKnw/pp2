@@ -13,7 +13,7 @@ function ignorer() {
 const jeu = runInNewContext(source + `
   ({ actives, equiperActive, lancerActive, avancerActives, memoriser, infligerDegatsJoueur, mettreAJourProjectiles })
 `, {
-  placerIcone: ignorer, sonActive: ignorer, sonImpact: ignorer, noteTirage: ignorer,
+  encaisserCoupBoss: ignorer, placerIcone: ignorer, sonActive: ignorer, sonImpact: ignorer, noteTirage: ignorer,
   dessinerActives: ignorer, dessinerBarreVie: ignorer,
 });
 function personnage(x, y) {
@@ -33,7 +33,8 @@ function partie() {
   const scene = {
     joueur: personnage(0, 0), ennemis: [], projectiles: [], equipees: [], casesActives: [],
     tempsSurvie: 0, historique: [], prochainSouvenir: 0, numeroTemps: 0,
-    competences: {}, recharges: {}, sorts: [], sound: {}, fantomes: [], armesActives: [],
+    // Les tests historiques couvrent les effets complets au niveau 3.
+    competences: Object.fromEntries(jeu.actives.map(carte => [carte.nom, 3])), recharges: {}, sorts: [], sound: {}, fantomes: [], armesActives: [],
     trace: { clear: ignorer }, telegraphes: { clear: ignorer }, scale: { width: 800, height: 600 },
   };
   for (let i = 0; i < 3; i++) {
@@ -67,10 +68,10 @@ test("les 66 924 affectations possibles de trois actives conservent les recharge
 });
 
 test("sans cible le feu reste prêt, avec cible un seul lancement applique l’impact et six brûlures", () => {
-  // Double la vitesse de recharge et augmente les dégâts de 30 %.
+  // Augmente la vitesse de recharge de 50 % et augmente les dégâts de 30 %.
   const scene = partie();
   const feu = jeu.actives[0];
-  scene.competences = { Concentration: 10, Amplification: 2 };
+  scene.competences = { [feu.nom]: 3, Concentration: 5, Amplification: 2 };
   jeu.lancerActive(scene, feu);
   assert.equal(scene.sorts.length, 0);
   const cible = personnage(50, 0);
@@ -81,8 +82,8 @@ test("sans cible le feu reste prêt, avec cible un seul lancement applique l’i
   jeu.avancerActives(scene, 100);
   assert.equal(cible.pv, 9844);
   jeu.avancerActives(scene, 2899);
-  assert.equal(scene.recharges[feu.nom], 2);
-  jeu.avancerActives(scene, 101);
+  assert.equal(scene.recharges[feu.nom], 1501.5);
+  jeu.avancerActives(scene, 1001);
   assert.equal(scene.recharges[feu.nom], 0);
   assert.ok(Math.abs(cible.pv - (10000 - 228 * 1.3)) < 1e-8);
   assert.equal(scene.sorts.length, 0);
@@ -171,7 +172,7 @@ test("l’éclair frappe six cibles distinctes et les huit météorites touchent
     for (let i = 1; i <= 7; i++) scene.ennemis.push(personnage(i * 42, 0));
     jeu.lancerActive(scene, jeu.actives[2]);
     for (let t = 0; t < 1500; t += pas) jeu.avancerActives(scene, pas);
-    assert.deepEqual(scene.ennemis.map(cible => cible.pv), [9820, 9820, 9820, 9820, 9820, 9820, 10000]);
+    assert.deepEqual(scene.ennemis.map(cible => cible.pv), [9900, 9910, 9920, 9930, 9940, 9950, 10000]);
     scene.ennemis = [personnage(100, 0)];
     jeu.lancerActive(scene, jeu.actives[5]);
     for (let t = 0; t < 3200; t += pas) jeu.avancerActives(scene, pas);
@@ -307,4 +308,42 @@ test("la tornade avance de 340 pixels par seconde pendant 2,6 secondes", () => {
   assert.equal(scene.sorts.length, 1);
   jeu.avancerActives(scene, 1);
   assert.equal(scene.sorts.length, 0);
+});
+
+test("un sort cumule ses impacts contre un boss jusqu’à 30 % de ses PV", () => {
+  // Les dégâts bloqués ne consomment pas la limite, les prochains lancements sont indépendants.
+  const frapper = runInNewContext(source + "\nfrapperParSort", { encaisserCoupBoss: ignorer });
+  const boss = { estBoss: true, pv: 1200, pvMax: 1200, etat: "enrage" };
+  const scene = { ennemis: [boss], rage: true };
+  const sort = { puissance: 2 };
+  frapper(scene, sort, boss, 3000);
+  assert.equal(boss.pv, 1200);
+  boss.etat = "combat";
+  frapper(scene, sort, boss, 50);
+  assert.equal(boss.pv, 1000);
+  frapper(scene, sort, boss, 3000);
+  frapper(scene, sort, boss, 100);
+  assert.equal(boss.pv, 840);
+  frapper(scene, { puissance: 1 }, boss, 1200);
+  assert.equal(boss.pv, 480);
+});
+
+test("l’éclair inflige la moitié des dégâts sur un boss à chaque position de la chaîne", () => {
+  // Le boss ne réduit pas les impacts suivants sur les ennemis ordinaires.
+  for (const Amplification of [0, 2]) {
+    for (let position = 0; position < 6; position++) {
+      const scene = partie();
+      scene.competences.Amplification = Amplification;
+      for (let i = 1; i <= 6; i++) scene.ennemis.push(personnage(i * 42, 0));
+      scene.ennemis[position].estBoss = true;
+      const eclair = jeu.actives.find(carte => carte.nom === "Éclair en chaîne");
+      jeu.lancerActive(scene, eclair);
+      assert.equal(scene.recharges[eclair.nom], 8000);
+      for (let t = 0; t < 1500; t += 50) jeu.avancerActives(scene, 50);
+      for (const [i, cible] of scene.ennemis.entries()) {
+        const base = (100 - 10 * i) * (1 + Amplification * .15);
+        assert.equal(cible.pv, 10000 - (i === position ? base / 2 : base));
+      }
+    }
+  }
 });

@@ -573,7 +573,7 @@ function dessinerActives(scene) {
     "Nova de glace"(sort, x, y, t, a) {
       // Le cercle grandit autour du point de départ. Seuls les ennemis encore gelés portent des cristaux.
       const d = 88 * progression(t / 320);
-      crayon.globalAlpha = min(1, (2100 - t) / 400);
+      crayon.globalAlpha = min(1, (sort.carte.duree + 100 - t) / 400);
       onde(x, y, t, 600, 97, glace);
       disque(x, y, d, "#345fed36");
       for (let i = 0; i < 45; i++) {
@@ -693,8 +693,8 @@ function dessinerActives(scene) {
 
     "Berserker"(sort, x, y, t, a) {
       // Les deux côtés de l’aura utilisent le même dessin retourné autour du joueur.
-      etats.push("Dégâts ×2   Cadence ×2   " + Math.ceil((5000 - t) / 1000) + " s");
-      crayon.globalAlpha = progression(t / 90) * progression((5000 - t) / 260);
+      etats.push("Dégâts ×2   Cadence ×2   " + Math.ceil((sort.carte.duree - t) / 1000) + " s");
+      crayon.globalAlpha = progression(t / 90) * progression((sort.carte.duree - t) / 260);
       onde(cx, cy + 10, t, 460, 54, feu);
       // Les flammes montent de chaque côté des épaules et laissent le visage dégagé.
       for (const sens of [-1, 1]) {
@@ -718,7 +718,7 @@ function dessinerActives(scene) {
 
     "Égide"(sort, x, y, t, a) {
       // Les deux moitiés de l’orbite ont des transparences différentes pour suggérer la profondeur.
-      crayon.globalAlpha = progression(t / 150) * progression((3000 - t) / 300);
+      crayon.globalAlpha = progression(t / 150) * progression((sort.carte.duree - t) / 300);
       onde(cx, cy + 14, t, 600, 55, or);
       braises(cx, cy + 15, t, 26, 51, or, 14);
       const r = 19 + 11 * progression(t / 270) + 2 * sin(t / 220);
@@ -802,10 +802,10 @@ function dessinerActives(scene) {
 
     "Arrêt du temps"(sort, x, y, t, a) {
       // Marque les ennemis visibles et entoure les projectiles figés pendant le décompte.
-      etats.push("Temps figé   " + Math.ceil((5000 - t) / 1000) + " s");
+      etats.push("Temps figé   " + Math.ceil((sort.carte.duree - t) / 1000) + " s");
       // L’onde reste à l’endroit du lancement pendant que le joueur s’éloigne.
       onde(x, y, t, 550, Math.hypot(cx, cy), or);
-      crayon.globalAlpha = progression(t / 160) * progression((5000 - t) / 250);
+      crayon.globalAlpha = progression(t / 160) * progression((sort.carte.duree - t) / 250);
       bloc(0, 0, "#10274b66", largeur, hauteur);
       for (const ennemi of scene.ennemis) {
         const q = ecran(ennemi);

@@ -395,3 +395,21 @@ test("La charge du mammouth touche sur les flancs sans élargir la ruée de la F
   }
   assert.equal(jeu.joueurDansRuee({ x: 340, y: 87 }, { angle: 0, departX: 0, departY: 0 }, 200, 400), false);
 });
+
+test("les cinq boss gagnent des PV sans baisse entre deux cycles", () => {
+  // Les démos conservent leurs valeurs indépendantes.
+  const vieBoss = runInNewContext(sourceBoss + "\nvieBoss");
+  const noms = ["colosse", "foreuse", "mammouth", "stanley", "chevalier"];
+  const bases = [1200, 2200, 3400, 4600, 6200];
+  let precedent = 0;
+  for (let cycle = 0; cycle < 4; cycle++) {
+    for (const [i, adversaire] of noms.entries()) {
+      const numero = cycle * 25 + (i + 1) * 5;
+      const pv = vieBoss({ vague: { numero, adversaire } }, 0);
+      assert.equal(pv, bases[i] + 5500 * cycle);
+      assert.ok(pv > precedent);
+      precedent = pv;
+    }
+  }
+  assert.equal(vieBoss({ vague: { numero: 1 } }, 2400), 2400);
+});
