@@ -307,6 +307,19 @@ test("la tornade avance de 340 pixels par seconde pendant 2,6 secondes", () => {
   assert.equal(scene.sorts.length, 0);
 });
 
+test("la tornade blesse le boss sans le déplacer et attire les ennemis ordinaires", () => {
+  // Les deux cibles sont à portée du premier impact.
+  const scene = partie();
+  const boss = Object.assign(personnage(100, 40), { estBoss: true, etat: "combat" });
+  const ennemi = personnage(100, -40);
+  scene.ennemis.push(boss, ennemi);
+  jeu.lancerActive(scene, jeu.actives[3]);
+  jeu.avancerActives(scene, 100);
+  assert.deepEqual([boss.x, boss.y], [100, 40]);
+  assert.equal(boss.pv, 9960);
+  assert.ok(ennemi.x < 100);
+});
+
 test("un sort cumule ses impacts contre un boss jusqu’à 30 % de ses PV", () => {
   // Les dégâts bloqués ne consomment pas la limite, les prochains lancements sont indépendants.
   const frapper = runInNewContext(source + "\nfrapperParSort", { encaisserCoupBoss: ignorer });

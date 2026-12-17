@@ -191,12 +191,12 @@ function explosion(scene, sort, centre, rayon, degats) {
   }
 }
 
-function aspirer(scene, sort, delta, rayon, vitesse) {
+function aspirer(scene, sort, delta, rayon, vitesse, attirerBoss = true) {
   // Le centre d’attraction ne peut pas être dépassé, même sur une image lente.
   const personnages = scene.grilleHorde || scene.ennemis.concat(scene.joueur);
   for (const ennemi of scene.ennemis) {
     const distance = distanceSort(ennemi, sort);
-    if (distance <= 1 || distance > rayon) continue;
+    if ((!attirerBoss && ennemi.estBoss) || distance <= 1 || distance > rayon) continue;
     const part = Math.min(1, vitesse * delta / 1000 / distance);
     deplacerCarre(ennemi, (sort.x - ennemi.x) * part, (sort.y - ennemi.y) * part, personnages);
   }
@@ -487,7 +487,7 @@ function avancerSort(scene, sort, delta) {
     case "Tornade":
       sort.x += dx * delta * 0.34;
       sort.y += dy * delta * 0.34;
-      aspirer(scene, sort, delta, 160, 450);
+      aspirer(scene, sort, delta, 160, 450, false);
       if (age >= sort.prochain) {
         explosion(scene, sort, sort, 115, sort.carte.degats);
         sort.prochain += 200;

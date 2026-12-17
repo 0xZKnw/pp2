@@ -23,10 +23,10 @@ const BOSS_ECLAIR_COUP = 110;
 function vieBoss(scene, pvDemo) {
   // L’époque choisit le boss et le rang du duel fixe sa vie, même après un saut de vague.
   if (!scene.vague?.boss && !scene.vague?.miniBoss) return pvDemo;
-  const pv = [1200, 2200, 3400, 4600, 6200];
+  const pv = [1800, 3300, 5100, 6900, 9300];
   const duel = scene.vague.numero / 5 - 1;
   const cycle = Math.floor(duel / pv.length);
-  return pv[duel % pv.length] + cycle * 5500;
+  return pv[duel % pv.length] + cycle * 8250;
 }
 
 function degatsBoss(scene, base) {

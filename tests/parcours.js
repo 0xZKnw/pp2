@@ -167,9 +167,19 @@ async function verifierEpee() {
     test.trace = partieTest.trace;
     animerEpee(test, 500);
     bilan.push(test.projectiles.length);
+    const tirNormal = partieTest.add.rectangle(65, 0, 10, 10);
+    const tirBoss = partieTest.add.rectangle(65, 0, 10, 10);
+    tirBoss.tirBoss = true;
+    test.projectiles.push(tirNormal, tirBoss);
+    toucherEnnemis(test, 0, 0, true);
+    bilan.push(test.projectiles.length);
+    toucherEnnemis(test, 0, 0, false, { famille: "batte", portee: 100, degats: 30 });
+    bilan.push(test.projectiles.length, test.projectiles[0] === tirBoss);
+    if (tirNormal.active) tirNormal.destroy();
+    tirBoss.destroy();
     return bilan;
   })()`);
-  assert.deepEqual(impacts, [70, 3, 240, 35, 3, -70, 360, 0, 180, 480, 600, 0]);
+  assert.deepEqual(impacts, [70, 3, 240, 35, 3, -70, 360, 0, 180, 480, 600, 0, 2, 1, true]);
 
   const pointe = await lire(`(() => {
     // Mesure la pointe sur le dessin Phaser puis place une cible juste au bord de chaque lame.
@@ -628,7 +638,7 @@ async function verifierDemoForeuse() {
   await verifier('partieTest.boss.attaque?.phase === "poursuite"');
   assert.equal(await lire("const pvForeuse = partieTest.boss.pv; blesserEnnemi(partieTest.boss, 500, partieTest); pvForeuse - partieTest.boss.pv"), 0);
   await verifier("!partieTest.boss.sousTerre");
-  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - 600, partieTest)");
+  await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - partieTest.boss.pvMax / 2, partieTest)");
   await verifier('partieTest.boss.phase2 && partieTest.boss.etat === "attaque" && partieTest.boss.sprite.texture.key === "foreuse-surchauffe"');
   await verifier("!partieTest.boss.sousTerre");
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
@@ -696,7 +706,7 @@ async function verifierBossVagues() {
   // L’arrivée de Stanley retire les survivants, puis sa défaite retire ses soldats.
   await lire("partieTest.invincible = true; window.temoins = partieTest.ennemis.slice(); true");
   await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 3400, 0]);
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 5100, 0]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
@@ -721,7 +731,7 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 4600);
+  assert.equal(await lire("partieTest.boss.pvMax"), 6900);
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
   await lire("blesserEnnemi(partieTest.boss, 2300, partieTest)");
@@ -983,6 +993,7 @@ async function verifierEnfer() {
   assert.deepEqual(tirSniper, ["balleSniper", 12, 12, 90, 273, 15, "balle", 0]);
   const tirTank = await lire(`(() => {
     // Le tank doit attendre et garder la cible initiale si le joueur se décale.
+    const explosionsAvant = new Set(partieTest.children.list);
     const type = typesEnnemis.find(type => type.nom === "Standard");
     const tank = { ...type, typeNom: type.nom, x: 0, y: 0, prochainTir: 0, viseeRestante: 0 };
     const joueur = { x: 390, y: 0, pv: 100, prochainDegat: 0 };
@@ -1019,7 +1030,7 @@ async function verifierEnfer() {
     avancerTirs(scene, 250);
     resultat.push(cible.pv, scene.tirsAllies.length);
     // Les deux impacts et le missile renvoyé doivent jouer la même animation.
-    window.impactsTest = partieTest.children.list.filter(objet => objet.texture?.key === "explosion-tank");
+    window.impactsTest = partieTest.children.list.filter(objet => !explosionsAvant.has(objet) && objet.texture?.key === "explosion-tank");
     resultat.push(impactsTest.length);
     cible.destroy();
     return resultat;
@@ -1649,7 +1660,7 @@ async function verifierVagues() {
         !cristal.active || scene.totalEliminations !== bilan) throw Error("Arrivée du mini-boss");
     viderCombat(scene.projectiles);
     for (let i = 0; i < 100 && !scene.ennemis.includes(chef); i++) mettreAJourBoss(scene, 100, i * 100);
-    if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1200) throw Error("Colosse absent");
+    if (!scene.ennemis.includes(chef) || !chef.hud.visible || chef.pvMax !== 1800) throw Error("Colosse absent");
     const armeTest = { arme: pistolet, image: scene.add.image(0, 0, "pistolet"), attente: 0 };
     const combat = {
       add: scene.add, boss: chef, ennemis: [chef], joueur: scene.joueur, competences: {},
@@ -1660,11 +1671,11 @@ async function verifierVagues() {
     blesserEnnemi(chef, chef.pvMax / 2, scene);
     if (!chef.phase2 || chef.etat !== "enrage") throw Error("Transformation du mini-boss");
     avancerTirs(combat, 600);
-    if (combat.tirsAllies.length || chef.pv !== 600) throw Error("Balle en vol pendant le cri");
+    if (combat.tirsAllies.length || chef.pv !== chef.pvMax / 2) throw Error("Balle en vol pendant le cri");
     for (let i = 0; i < 24; i++) {
       animerArmes(combat, 100);
       blesserEnnemi(chef, 1000, scene);
-      if (combat.tirsAllies.length || chef.pv !== 600) throw Error("Protection du Colosse");
+      if (combat.tirsAllies.length || chef.pv !== chef.pvMax / 2) throw Error("Protection du Colosse");
       mettreAJourBoss(scene, 100, i * 100);
     }
     animerArmes(combat, 1);

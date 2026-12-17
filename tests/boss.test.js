@@ -426,13 +426,13 @@ test("La charge du mammouth touche sur les flancs sans élargir la ruée de la F
 test("les PV augmentent à chaque duel, même entre deux cycles", () => {
   // Les démos conservent leurs valeurs indépendantes.
   const vieBoss = runInNewContext(sourceBoss + "\nvieBoss");
-  const bases = [1200, 2200, 3400, 4600, 6200];
+  const bases = [1800, 3300, 5100, 6900, 9300];
   let precedent = 0;
   for (let cycle = 0; cycle < 4; cycle++) {
     for (let i = 0; i < bases.length; i++) {
       const numero = cycle * 25 + (i + 1) * 5;
       const pv = vieBoss({ vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 } }, 0);
-      assert.equal(pv, bases[i] + 5500 * cycle);
+      assert.equal(pv, bases[i] + 8250 * cycle);
       assert.ok(pv > precedent);
       precedent = pv;
     }
