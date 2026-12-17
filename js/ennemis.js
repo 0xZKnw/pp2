@@ -2,7 +2,6 @@ const agrandissementElite = 1.35;
 const espace = 2;
 const chargeTank = 1100;
 const rayonExplosion = 72;
-const dureeVague = 22000; // En millisecondes de jeu, hors pause.
 
 const typesEnnemis = [
   { nom: "Standard", danger: 10, image: "colosse", echelle: 2, dureeImage: 50, taille: 20, vitesse: 55, pvMax: 360, pvEnfer: 100, degats: 25, porteeTir: 540 },
@@ -22,28 +21,28 @@ const bestiaire = [
   { ...colosse, epoque: "moderne", porteeInfini: 660 },
   { ...rapide, epoque: "industrie", degats: 6 },
   { ...lent, epoque: "industrie", image: "automate", danger: 4, infini: { pvMax: 90, degats: 8 }, vitesse: 82 },
-  { ...rapide, epoque: "industrie", image: "araignee", vitesse: 160 },
-  { ...rapide, epoque: "industrie", image: "vesper", volant: true, vitesse: 178 },
+  { ...rapide, epoque: "industrie", image: "araignee", pvMax: 42, danger: 2, vitesse: 160 },
+  { ...rapide, epoque: "industrie", image: "vesper", pvMax: 38, danger: 2, volant: true, vitesse: 178 },
   { ...lent, epoque: "industrie", image: "mineur", danger: 3, infini: { pvMax: 45, degats: 12 }, tunnel: true, vitesse: 92, melee: { debut: 16, dureePose: 55 } },
-  { ...rat, epoque: "moyen-age", image: "mimique", attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
+  { ...rat, epoque: "moyen-age", image: "mimique", pvMax: 66, danger: 3, attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
   { ...tireur, epoque: "moyen-age", image: "spectre", porteeTir: 480, volant: true, attaque: "eventail", salve: 3, orbe: 0, couleur: 0x54ffdf, charge: 850, degats: 10 },
   { ...lent, epoque: "moyen-age", image: "gobelin", attaque: "couteau", vitesse: 118 },
   { ...colosse, epoque: "moyen-age", image: "chevalier", attaque: "taille", echelle: 1.75, vitesse: 83, porteeTir: 82, charge: 620, degats: 18 },
   { ...tireur, epoque: "moyen-age", image: "archer", porteeInfini: 640, attaque: "fleche", vitesse: 82, porteeTir: 510, charge: 800, salve: 1, couleur: 0xffda73 },
-  { ...rat, epoque: "antiquite", image: "scarabee", danger: 2, attaque: "sprint", vitesse: 145 },
+  { ...rat, epoque: "antiquite", image: "scarabee", pvMax: 50, danger: 2, attaque: "sprint", vitesse: 145 },
   { ...tireur, epoque: "antiquite", image: "anubis", danger: 7, attaque: "couronne", salve: 8, orbe: 1, couleur: 0xffc33e, charge: 1100, porteeTir: 320, degats: 12 },
   { ...lent, epoque: "antiquite", image: "momie", vitesse: 58 },
-  { ...rapide, epoque: "antiquite", image: "scorpion", danger: 2, vitesse: 146 },
-  { ...lent, epoque: "antiquite", image: "cobra", vitesse: 101 },
-  { ...rat, epoque: "prehistoire", image: "smilodon", danger: 3, attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
+  { ...rapide, epoque: "antiquite", image: "scorpion", pvMax: 44, danger: 2, vitesse: 146 },
+  { ...lent, epoque: "antiquite", image: "cobra", pvMax: 48, danger: 2, vitesse: 101 },
+  { ...rat, epoque: "prehistoire", image: "smilodon", pvMax: 76, danger: 3, attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
   { ...colosse, epoque: "prehistoire", image: "mammouth", danger: 11, attaque: "seisme", porteeTir: 280, rayonSeisme: 110, charge: 950, vol: 600 },
   { ...lent, epoque: "prehistoire", image: "dodo", vitesse: 88 },
   { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 480, charge: 900, salve: 1, couleur: 0xffc882 },
-  { ...lent, epoque: "prehistoire", image: "cromagnon", danger: 2, vitesse: 125, melee: { debut: 16, dureePose: 50 } },
-  { ...rat, epoque: "jurassique", image: "raptor", attaque: "flanc", vitesse: 190 },
+  { ...lent, epoque: "prehistoire", image: "cromagnon", pvMax: 55, danger: 2, vitesse: 125, melee: { debut: 16, dureePose: 50 } },
+  { ...rat, epoque: "jurassique", image: "raptor", pvMax: 65, danger: 3, attaque: "flanc", vitesse: 190 },
   { ...tireur, epoque: "jurassique", image: "dilopho", attaque: "eventail", salve: 5, orbe: 2, couleur: 0xd5ff47, charge: 1000, porteeTir: 370, degats: 9 },
   { ...colosse, epoque: "jurassique", image: "triceratops", attaque: "charge", taille: 30, vitesse: 72, porteeTir: 280, charge: 900, dureeRuee: 420, melee: { debut: 32, dureePose: 60 } },
-  { ...rapide, epoque: "jurassique", image: "ptero", volant: true, vitesse: 168 },
+  { ...rapide, epoque: "jurassique", image: "ptero", pvMax: 40, danger: 2, volant: true, vitesse: 168 },
   { ...rapide, epoque: "jurassique", image: "compso", vitesse: 198 },
 ];
 
@@ -128,6 +127,12 @@ function avancerEnfer(scene, delta) {
   }
 }
 
+function dureeVague(numero) {
+  // Après chaque duel, laisse cinq secondes de plus avant les renforts, jusqu’à une minute.
+  const duelsPasses = Math.floor((numero - 1) / 5);
+  return Math.min(60, 22 + 5 * duelsPasses) * 1000;
+}
+
 function dangerVague(numero) {
   // Accélère la progression après les vagues 5 et 15 sans changer les points déjà gagnés.
   if (numero <= 5) return 30 + 5 * (numero - 1);
@@ -146,26 +151,14 @@ function epoqueVague(numero, mondes, hasard) {
   return mondes[tranche];
 }
 
-const ordreBoss = ["colosse", "foreuse", "mammouth", "stanley", "chevalier"];
-
-function bossDeVague(numero) {
-  // Le numéro suffit pour retrouver le bon combat, même après un saut de vague.
-  if (numero % 5 !== 0) return null;
-  return ordreBoss[(numero / 5 - 1) % ordreBoss.length];
-}
-
-function duelDeBoss(nom) {
-  // Ces deux boss affrontent le joueur sans les survivants de la vague précédente.
-  return nom === "mammouth" || nom === "chevalier";
-}
-
 function creerVague(numero, hasard = Math.random, mondes = []) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
-  const adversaire = bossDeVague(numero);
-  if (adversaire) {
-    const boss = duelDeBoss(adversaire);
-    return { numero, epoque, adversaire, boss, miniBoss: !boss, danger: 0, total: 1, restants: [] };
+  if (numero % 10 === 0) {
+    return { numero, epoque, boss: true, danger: 0, total: 1, restants: [] };
+  }
+  if (numero % 10 === 5) {
+    return { numero, epoque, miniBoss: true, danger: 0, total: 1, restants: [] };
   }
   const especes = bestiaire.filter(type => type.epoque === epoque);
   const danger = dangerVague(numero);
@@ -175,10 +168,18 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
   function ajouterGroupe(role, points) {
     // Choisit uniquement des espèces dont le coût tient dans les points disponibles.
     let candidats = especes.filter(type => type.nom === role);
+    let fragiles = 0;
     while (points > 0) {
       candidats = candidats.filter(type => type.danger <= points);
       if (!candidats.length) break;
-      const type = candidats[Math.floor(hasard() * candidats.length)];
+      // Réserve les derniers points au petit ennemi si aucun autre coût ne tient.
+      let choix = candidats;
+      if (fragiles >= Math.ceil(restants.length / 3) && points >= 2) {
+        const solides = candidats.filter(type => type.danger > 1);
+        if (solides.length) choix = solides;
+      }
+      const type = choix[Math.floor(hasard() * choix.length)];
+      if (type.danger === 1) fragiles++;
       restants.push(type);
       points -= type.danger;
       budget -= type.danger;
@@ -257,7 +258,7 @@ function faireEntrerVague(scene, hasard = Math.random) {
   const restants = scene.vague.restants;
   const nombre = restants.length;
   // Le délai reste une limite si des ennemis de cette vague survivent.
-  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague;
+  scene.prochainSpawnEnnemi = scene.tempsSurvie + dureeVague(scene.vague.numero);
 
   const pas = 48;
   const decalage = 10;
@@ -328,7 +329,8 @@ function statsInfini(type, numero) {
   const base = type.infini || type;
   const vaguesFinies = numero - 1;
   const gainPv = type.nom === "Standard" ? 8 : 6;
-  const bonusPv = gainPv * vaguesFinies;
+  // Après le premier monde, les ennemis suivent la montée en puissance des armes.
+  const bonusPv = gainPv * vaguesFinies + 4 * Math.max(0, numero - 10);
   const bonusDegats = 1.5 * vaguesFinies;
   return {
     pvMax: Math.round(base.pvMax * (100 + bonusPv) / 100),
@@ -475,7 +477,20 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
     } else {
       sprite.angle = 0;
     }
-    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur);
+    let soulevement = 0;
+    if (ennemi.choc) {
+      // Le dessin bascule et rebondit pendant le recul. Le carré au sol reste sur sa trajectoire.
+      const t = (joueur.scene.tempsSurvie - ennemi.choc.debut) / 170;
+      if (t < 1) {
+        const force = ennemi.choc.lourd ? 1.35 : 1;
+        const bascule = Math.sin(t * Math.PI * 2) * (1 - t) ** 2;
+        sprite.angle += 38 * Math.cos(ennemi.choc.angle) * bascule * force;
+        soulevement = Math.round(14 * force * Math.sin(t * Math.PI) * (1 - t));
+      } else {
+        ennemi.choc = null;
+      }
+    }
+    sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur - soulevement);
     if (sprite.frame.name !== image) sprite.setFrame(image);
   }
 }
@@ -496,7 +511,7 @@ function multiplicateurJoueur(scene) {
   return multiplicateur;
 }
 
-function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
+function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
@@ -508,9 +523,16 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
   const bonus = scene.competences;
   degats *= multiplicateurJoueur(scene);
   if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
+  if (degats > 0) {
+    if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
+    if (impact && scene.impacts) {
+      const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
+      noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
+    }
+  }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
-  // Même un coup énorme ne saute pas la seconde phase du colonnel.
-  if (ennemi.stanley && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  // Même un coup énorme ne saute pas la transformation à mi-vie.
+  if ((ennemi.stanley || ennemi.spinosaure) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
   if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
@@ -555,7 +577,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
     }
   }
   // Les ennemis lourds laissent un cristal jaune.
-  deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard", ennemi.espece?.elite);
+  deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard", ennemi.espece?.elite, ennemi.espece?.danger);
   if (ennemi.sprite) {
     const sprite = ennemi.sprite;
     sprite.angle = 0;
@@ -1135,7 +1157,7 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
-  if (scene.invincible) return;
+  if (scene.invincible || scene.invincibleTerminal) return;
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);

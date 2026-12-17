@@ -38,6 +38,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -73,6 +74,8 @@ function preload() {
   planche("croissant-ecarlate", 36, 48);
   planche("entaille-ecarlate", 124, 214);
   planche("lame-titanesque", 264, 60);
+  planche("attaques-spinosaure", 192, 128);
+  planche("spinosaure", 96, 96);
   for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
     planche(nom, 128, 117);
   }
@@ -128,7 +131,10 @@ function create(options) {
   this.totalEliminations = 0;
   preparerSonsCombat(this);
   preparerSonsChevalier(this);
-  preparerParadoxe(this);
+  preparerSonSynchronise(this, sonParadoxe);
+  preparerSonSynchronise(this, sonsCombat.spinoCri);
+  preparerSonSynchronise(this, sonsCombat.spinoMue);
+  preparerSonSynchronise(this, sonsCombat.spinoRage);
   creerTexturesArmes(this);
   preparerJoueur(this);
   preparerCompetences(this);
@@ -139,6 +145,7 @@ function create(options) {
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
   preparerDecors(this);
+  lancerChuteTemporelle(this);
 
   this.events.on("postupdate", terminerImage, this);
   this.events.once("shutdown", () => {
@@ -154,6 +161,7 @@ function preparerJoueur(scene) {
   scene.joueur = scene.add.sprite(0, 0, "joueur-attente");
   scene.joueur.setScale(2);
   scene.joueur.pvMax = 100;
+  scene.invincibleTerminal = false;
   scene.joueur.pv = 100;
   scene.joueur.prochainDegat = 0;
   scene.joueur.anims.create({
@@ -226,12 +234,10 @@ function preparerEnnemis(scene, enfer) {
     }
     scene.prochainSpawnEnnemi = 1000;
   } else {
-    scene.mondes = [];
+    scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
     preparerTerminal(scene);
     commencerVague(scene, 1);
-    if (scene.chevalierDemo) {
-      demarrerChevalier(scene);
-    } else if (scene.bossDemo) {
+    if (scene.bossDemo) {
       demarrerBoss(scene);
     }
   }
@@ -239,16 +245,21 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.pauseImpact > 0 && !this.estMort) {
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
-  if (!this.estMort && !this.rembobinage) {
+  if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
     animerEpee(this, delta);
     animerArmes(this, delta);
     dessinerTirs(this);
     animerImpacts(this, delta);
   }
+  if (this.flashs?.length) animerFlashs(this, delta);
   // Après le dernier sort, effacer le calque une dernière fois pour enlever aussi le décompte.
   if (this.sorts.length || this.effetsActifs.visible) {
     this.effetsActifs.setVisible(this.sorts.length > 0);
@@ -256,7 +267,8 @@ function terminerImage(temps, delta) {
   }
   // Même après la mort du joueur, les derniers nombres finissent de s’effacer.
   animerDegats(this, delta);
-  if (this.estMort) return;
+  // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
+  if (this.estMort || this.chuteTemporelle) return;
   if (this.revelerLot && !document.querySelector("dialog[open]")) {
     ouvrirRecompenseArme(this);
     return;
@@ -513,15 +525,17 @@ function afficherChronoVague(scene) {
     return;
   }
 
-  const secondes = Math.ceil(reste / 1000);
+  // Arrondit les millisecondes pour éviter une seconde de trop à la première image.
+  const secondes = Math.ceil(Math.round(reste) / 1000);
   if (!chrono.hidden && vague.secondesAffichees === secondes) return;
   vague.secondesAffichees = secondes;
   chrono.hidden = false;
   chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
 
-  const prochain = bossDeVague(vague.numero + 1);
+  const prochaine = (vague.numero + 1) % 10;
   let danger = "";
-  if (secondes <= 10 && prochain) danger = duelDeBoss(prochain) ? "boss" : "mini-boss";
+  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
+  if (secondes <= 10 && prochaine === 0) danger = "boss";
   chrono.className = danger;
   alerte.className = danger;
 
@@ -551,14 +565,23 @@ function avancerApparitions(scene, delta) {
 function update(temps, delta) {
   // Phaser appelle cette fonction une fois par image de jeu, hors pause.
   if (this.estMort) return;
+  // Conserve la fraction de l’image qui suit la reprise, même sur un écran lent.
+  this.pauseImpact = Math.min(delta, this.arretImpact || 0);
+  if (this.pauseImpact > 0) {
+    this.arretImpact -= this.pauseImpact;
+    this.dureePauses += this.pauseImpact;
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
 
   const etatBoss = this.boss?.etat;
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage";
+  const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, bossBloque);
+  actualiserDash(this, temps, x, y, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
 
@@ -576,8 +599,8 @@ function update(temps, delta) {
   const grille = preparerCollisions(this);
   const personnages = this.tempsFige ? [] : grille;
   const proches = grille.horde ? actualiserHorde(this, delta, grille) : this.ennemis;
-  // Les survivants ne blessent pas le joueur immobilisé par le Colosse.
-  if (bossBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
+  // Les survivants ne blessent pas le joueur immobilisé par le Colosse ou par sa chute d’arrivée.
+  if (joueurBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
   const pvAvantAttaques = this.joueur.pv;
   if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
@@ -586,7 +609,7 @@ function update(temps, delta) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
   const enMouvement = x !== 0 || y !== 0;
-  if (!bossBloque && (enMouvement || this.dashRestant > 0)) {
+  if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;

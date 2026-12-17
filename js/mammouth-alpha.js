@@ -1,11 +1,10 @@
 function demarrerAlpha(scene) {
-  // Le duel commence sans les ennemis ni les projectiles de la vague précédente.
-  retirerEnnemisSansXp(scene);
+  // Prépare l’arrivée du Mammouth au-dessus de la caméra.
   scene.prochainSpawnEnnemi = Infinity;
   const x = scene.joueur.x;
   const y = scene.joueur.y - scene.scale.height / 2 - 300;
   const boss = scene.add.rectangle(x, y, 196, 176).setVisible(false);
-  const pv = 2700 + 1350 * Math.max(0, Math.floor(scene.vague.numero / 10) - 1);
+  const pv = vieBoss(scene, 2700);
   Object.assign(boss, {
     direction: 0, estBoss: true, mammouthAlpha: true, solide: true, pv, pvMax: pv, pvAffiche: pv,
     departY: y, arretY: scene.joueur.y - 200, etat: "arrivee", age: 0, cycle: 0, dernierCoup: "", troupeauAppele: false, frappeTemps: 0,
@@ -156,7 +155,7 @@ function animerCriAlpha(scene, boss, p) {
 
 function appelerTroupeau(scene) {
   // Un mammouth entre par chaque bord, juste hors du champ de la caméra.
-  const type = bestiaire.find(e => e.image === "mammouth");
+  const type = { ...bestiaire.find(e => e.image === "mammouth"), troupeauAlpha: true };
   const vue = scene.cameras.main.worldView;
   creerEnnemi(scene, type, vue.left - 60, vue.centerY);
   creerEnnemi(scene, type, vue.right + 60, vue.centerY);
@@ -583,6 +582,7 @@ function defaiteAlpha(scene, boss, delta) {
   if (!boss.explose) {
     boss.explose = true;
     briserGlaceAlpha(scene, boss);
+    creerRecompenseBoss(scene, boss);
   }
   dessinerDebrisAlpha(boss, Math.min(1, (age - 2496) / 1000));
   if (avant < 3200 && age >= 3200) afficherBanniereVictoire(scene);

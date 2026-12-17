@@ -327,15 +327,109 @@ function dessinerTirs(scene) {
   }
 }
 
-function noterImpact(scene, cible, angle, id, rayon) {
+function marquerFrappe(scene, ennemi, impact) {
+  // Un seul arrêt pour toute la foule, même si la lame touche sur plusieurs images.
+  if (scene.decors?.mouvementReduit.matches) return;
+  const lourd = impact.final || impact.id === "marteau" || impact.id === "poings";
+  const frappe = { debut: scene.tempsSurvie, angle: impact.angle, lourd };
+  if (!ennemi.estBoss) ennemi.choc = frappe;
+  if (scene.tempsSurvie < scene.prochainChoc) return;
+  scene.frappe = frappe;
+  scene.arretImpact = lourd ? 40 : 35;
+  scene.prochainChoc = scene.tempsSurvie + 320;
+  const camera = scene.cameras?.main;
+  if (camera?.shake && !ennemi.estBoss) {
+    const pixels = lourd ? 6 : 4;
+    camera.shake(lourd ? 96 : 72, pixels / Math.max(camera.width, camera.height));
+  }
+  return frappe;
+}
+
+function eclairerEnnemi(scene, sprite) {
+  // Réutilise les silhouettes, y compris si plusieurs armes frappent la même cible.
+  if (scene.flashs.some(f => f.cible === sprite)) return;
+  let flash = scene.flashs.find(f => !f.cible);
+  if (!flash) {
+    if (scene.flashs.length >= 32) return;
+    const cle = "flash-impact-" + scene.flashs.length;
+    const toile = scene.textures.exists(cle) ? scene.textures.get(cle) : scene.textures.createCanvas(cle, 1, 1);
+    flash = { toile, image: scene.add.image(0, 0, cle).setVisible(false) };
+    scene.flashs.push(flash);
+  }
+  flash.cible = sprite;
+  flash.age = 0;
+}
+
+function animerFlashs(scene, delta) {
+  // Sur Canvas, la couleur blanche doit suivre les pixels opaques de la pose courante.
+  const reduit = scene.decors?.mouvementReduit.matches;
+  const duree = reduit ? 50 : 150;
+  for (const flash of scene.flashs) {
+    const { cible, image, toile } = flash;
+    if (!cible) continue;
+    if (flash.age >= duree || !cible.active || !cible.visible || scene.estMort || scene.rembobinage) {
+      image.setVisible(false);
+      flash.cible = null;
+      continue;
+    }
+    const pose = cible.frame;
+    if (flash.pose !== pose) {
+      const { cutX, cutY, cutWidth, cutHeight } = pose;
+      toile.setSize(cutWidth, cutHeight);
+      const g = toile.getContext();
+      g.clearRect(0, 0, cutWidth, cutHeight);
+      g.save();
+      g.drawImage(pose.source.image, cutX, cutY, cutWidth, cutHeight, 0, 0, cutWidth, cutHeight);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = "#fffbe5";
+      g.fillRect(0, 0, cutWidth, cutHeight);
+      g.restore();
+      toile.refresh();
+      image.setSizeToFrame();
+      flash.pose = pose;
+    }
+    // Reste blanc pendant les 60 premières millisecondes, le temps que les éclats se dispersent.
+    const intensite = reduit ? .28 * (1 - flash.age / duree) : .9 * Math.min(1, (duree - flash.age) / 90);
+    image.setVisible(true).setAlpha(intensite);
+    image.setOrigin(cible.originX, cible.originY).setPosition(cible.x, cible.y);
+    image.setScale(cible.scaleX, cible.scaleY).setRotation(cible.rotation).setFlip(cible.flipX, cible.flipY);
+    if (image.depth !== cible.depth + .01) image.setDepth(cible.depth + .01);
+    flash.age += delta;
+  }
+}
+
+function noterImpact(scene, cible, angle, id, rayon, frappe) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
-  if (["epee", "aiguisee", "katana", "double", "elementaire", "feu", "givre", "hache", "laser"].includes(id)) {
+  if (["epee", "aiguisee", "longue", "claymore", "espadon", "katana", "double",
+      "elementaire", "feu", "givre", "hache", "laser"].includes(id)) {
     scene.sonCombat?.("lame");
+    scene.sonCombat?.("impact", frappe?.lourd ? .78 : 1);
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
     scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
   }
   if (scene.impacts.length >= 32) scene.impacts.shift();
-  scene.impacts.push({ x: cible.x, y: cible.y, angle, id, rayon, age: 0 });
+  scene.impacts.push({ x: cible.x, y: cible.y - (cible.hauteur || 0), angle, id, rayon, age: 0, frappe });
+}
+
+function eclatFrappe(g, choc, t, couleur) {
+  // Le trait de coupe traverse l’éclair. La couronne se détache pendant que le centre s’éteint.
+  const { x, y, angle } = choc;
+  const force = choc.frappe.lourd ? 1.3 : 1;
+  const ouverture = Math.min(1, t * 1.7);
+  const rayon = force * (12 + 44 * (1 - (1 - ouverture) ** 3));
+  if (ouverture < 1) {
+    g.lineStyle(5 * (1 - ouverture), 0xfff3bd, .85 * (1 - ouverture));
+    g.strokeCircle(x, y, rayon);
+  }
+  if (t >= .32) return;
+  const taille = force * (1 - t / .32);
+  for (let i = 0; i < 8; i++) {
+    const a = angle - .9 + i * Math.PI / 4;
+    const longueur = (i % 4 === 0 ? 70 : i % 2 ? 30 : 46) * taille;
+    pointe(g, x, y, a, longueur, 14 * taille, 0x401c39, .9);
+    pointe(g, x, y, a, longueur * .94, 12 * taille, i % 2 ? couleur : 0xffa023, 1);
+    pointe(g, x, y, a, longueur * .78, 8 * taille, 0xffffef, 1);
+  }
 }
 
 function animerImpacts(scene, delta) {
@@ -347,7 +441,7 @@ function animerImpacts(scene, delta) {
     const lourd = id === "marteau" || id === "poings";
     const tir = id === "balle" || id === "balleRapide";
     // Ramène la durée de chaque impact à la même échelle, de 0 à 1.
-    let duree = 172;
+    let duree = choc.frappe ? 245 : 172;
     if (id === "rpg") duree = 670;
     else if (lourd) duree = 325;
     else if (tir) duree = 110;
@@ -362,9 +456,16 @@ function animerImpacts(scene, delta) {
       continue;
     }
     const couleurs = couleursCoups[id] || couleursCoups.epee;
-    const rayon = lourd ? 55 : tir ? 23 : 38;
-    const d = rayon * (1 - (1 - t) ** 3);
-    if (lourd) {
+    const reduit = scene.decors?.mouvementReduit.matches;
+    const rayon = choc.frappe ? 94 : lourd ? 82 : tir ? 31 : 65;
+    const d = (reduit ? .55 : 1) * ((tir ? 6 : 14) + rayon * (1 - (1 - t) ** 3));
+    if (choc.frappe && !reduit) {
+      eclatFrappe(g, choc, t, couleurs[1]);
+    } else if (!reduit && id !== "laser" && t < .32) {
+      const taille = lourd ? 42 : tir ? 16 : 32;
+      etoileArme(g, x, y, angle - .85, taille * (1 - t / .32), couleurs[1], 1 - t);
+    }
+    if (lourd && !choc.frappe) {
       g.lineStyle(5 * (1 - t), couleurs[1], 1 - t);
       g.strokeCircle(x, y, d);
     }
@@ -373,15 +474,25 @@ function animerImpacts(scene, delta) {
       etoileArme(g, x, y, angle + .76, 62 * taille, 0xff1673, .9);
       etoileArme(g, x, y, angle - .51, 42 * taille, 0x64fcff, .9);
     }
-    const nombre = lourd ? 12 : tir ? 4 : 7;
+    const nombre = reduit ? 4 : choc.frappe ? 17 : lourd ? 14 : tir ? 5 : 10;
     for (let j = 0; j < nombre; j++) {
-      const a = angle + j * 2.4;
+      const a = angle + j * 2.4 + .18;
       const r = d * (.57 + j % 4 * .14);
-      const px = x + Math.cos(a) * r;
-      const py = y + Math.sin(a) * r + 19 * t * t;
-      const taille = (1 - t) * (tir ? 2 : 4);
-      pointe(g, px, py, a, taille * (3 + j % 3), taille, couleurs[j % 2], 1 - t);
-      pointe(g, px, py, a, taille * 2.4, taille * .55, 0xffffea, 1 - t);
+      const px = x + Math.cos(a) * r + Math.cos(angle) * d * .33;
+      const py = y + Math.sin(a) * r + Math.sin(angle) * d * .33 + (lourd ? 44 : 24) * t * t;
+      const taille = (1 - t * t) * (tir ? 2 : j % 2 ? 3 : 4);
+      if (choc.frappe && j % 3 === 0) {
+        // De gros éclats chauds tournent en retombant au-delà des étincelles fines.
+        const rotation = a + t * 5;
+        const chute = py + 46 * t * t;
+        pointe(g, px, chute, rotation, 5 * taille, 1.5 * taille, 0x401c39, 1 - t * t);
+        pointe(g, px, chute, rotation, 4 * taille, taille, 0xffb526, 1 - t * t);
+        pointe(g, px, chute, rotation + Math.PI, 2 * taille, taille, 0xffffda, 1 - t * t);
+        continue;
+      }
+      pointe(g, px, py, a, taille * (3 + j % 3), taille, couleurs[j % 2], 1 - t * t);
+      pointe(g, px, py, a, taille * 2.4, taille * .55, 0xffffea, 1 - t * t);
+      if (!tir && !reduit) pointe(g, px, py, a + Math.PI, taille * 2, taille, couleurs[1], 1 - t);
     }
   }
 }

@@ -91,6 +91,93 @@ test("les impacts restent bornés et disparaissent après la dernière image", (
   assert.equal(scene.impacts.length, 0);
 });
 
+test("seule une frappe directe acceptée secoue la caméra et suspend le combat", () => {
+  // Teste les protections, les attaques indirectes et les deux côtés du délai entre les chocs.
+  const blesser = runInNewContext(source + readFileSync("js/ennemis.js", "utf8") + "\nblesserEnnemi", {
+    stanleyVulnerable() {
+      // Simule la phase où son armure arrête la lame.
+      return false;
+    },
+    ricocherSurStanley: Object,
+  });
+  const secousses = [];
+  const camera = {
+    width: 1000, height: 600,
+    shake(duree, force) {
+      // Convertit l’amplitude relative de Phaser en pixels.
+      secousses.push(force * this.width);
+    },
+  };
+  const scene = {
+    impacts: [], ennemis: [], cameras: { main: camera }, tempsSurvie: 0, arretImpact: 0,
+    prochainChoc: 0, decors: { mouvementReduit: { matches: false } },
+  };
+  const epee = { id: "epee", angle: 0, direct: true };
+  for (const obstacle of [{ sousTerre: true }, { estBoss: true, etat: "enrage" }, { stanley: true }]) {
+    scene.ennemis = [obstacle];
+    blesser(obstacle, 30, scene, true, epee);
+  }
+  const cible = { x: 90, y: 80, hauteur: 12, pv: 1000 };
+  blesser(cible, 30, scene, true, epee);
+  scene.ennemis = [cible];
+  blesser(cible, 0, scene, true, epee);
+  assert.equal(scene.impacts.length, 0);
+  blesser(cible, 1, scene, false, { id: "balle", angle: 0, tir: { x: 81, y: 75 } });
+  blesser(cible, 1, scene, true, { ...epee, direct: false });
+  assert.deepEqual(scene.impacts.map(choc => choc.y), [75, 68]);
+  assert.equal(scene.arretImpact, 0);
+  assert.deepEqual(secousses, []);
+  for (let temps = 0; temps <= 320; temps++) {
+    scene.tempsSurvie = temps;
+    scene.arretImpact = 0;
+    blesser(cible, 1, scene, true, { ...epee, final: temps === 320 });
+    assert.equal(scene.arretImpact, temps === 0 ? 35 : temps === 320 ? 40 : 0);
+  }
+  assert.deepEqual(secousses, [4, 6]);
+  scene.tempsSurvie = 640;
+  scene.arretImpact = 0;
+  scene.decors.mouvementReduit.matches = true;
+  blesser(cible, 1, scene, true, epee);
+  assert.equal(scene.arretImpact, 0);
+  assert.equal(secousses.length, 2);
+  assert.equal(cible.pv, 676);
+});
+
+test("le flash reste lisible après les éclats et une rafale ne le prolonge pas", () => {
+  // Suit la même silhouette à chaque milliseconde avec et sans réduction des animations.
+  const { eclairerEnnemi, animerFlashs } = runInNewContext(source + "\n({ eclairerEnnemi, animerFlashs })");
+  const cible = { frame: {}, active: true, visible: true, depth: 0 };
+  const image = {
+    setVisible(valeur) {
+      // Relève la visibilité du dessin.
+      this.visible = valeur;
+      return this;
+    },
+    setAlpha(valeur) {
+      // Relève l’opacité transmise à Phaser.
+      this.alpha = valeur;
+    },
+    setOrigin: Object.prototype.valueOf, setPosition: Object, setScale: Object.prototype.valueOf,
+    setRotation: Object.prototype.valueOf, setFlip: Object, setDepth: Object,
+  };
+  for (const reduit of [false, true]) {
+    const flash = { image, pose: cible.frame };
+    const scene = { flashs: [flash], decors: { mouvementReduit: { matches: reduit } } };
+    const duree = reduit ? 50 : 150;
+    for (let t = 0; t <= duree; t++) {
+      if (t % 20 === 0) eclairerEnnemi(scene, cible);
+      const avant = image.alpha;
+      animerFlashs(scene, 1);
+      assert.equal(image.visible, t < duree);
+      if (t === duree) break;
+      if (!reduit && t <= 60) assert.equal(image.alpha, .9);
+      if (t > (reduit ? 0 : 60)) assert.ok(image.alpha < avant);
+      assert.ok(image.alpha > 0 && image.alpha <= (reduit ? .28 : .9));
+    }
+    assert.equal(flash.cible, null);
+  }
+});
+
 test("le sillage d’Excalibur reste visible à chaque inversion et suit les deux lames", () => {
   // Contrôle le dessin à l’instant exact où le compteur de tour repasse à zéro.
   const dessiner = runInNewContext(source + readFileSync("js/epee.js", "utf8") + "\ndessinerTrace");
@@ -167,7 +254,17 @@ test("chaque contact choisit son bruitage et le RPG laisse sonner son explosion 
   for (const id of ["epee", "givre", "marteau", "hache", "katana", "batte", "poings", "laser", "balle", "balleRapide", "rpg"]) {
     jeu.noterImpact(scene, { x: 0, y: 0 }, 0, id);
   }
-  assert.deepEqual(sons, ["lame", "lame", "acier", "lame", "lame", "impact", "impact", "lame"]);
+  assert.deepEqual(sons, ["lame", "impact", "lame", "impact", "acier", "lame", "impact",
+    "lame", "impact", "impact", "impact", "lame", "impact"]);
+  for (const arme of jeu.catalogueArmes) {
+    if (arme.famille !== "epee") continue;
+    sons.length = 0;
+    jeu.noterImpact(scene, { x: 0, y: 0 }, 0, arme.id);
+    assert.deepEqual(sons, ["lame", "impact"], arme.id);
+  }
+  jeu.noterImpact(scene, { x: 0, y: 0 }, 0, "rpg", 58);
+  assert.equal(scene.impacts.at(-1).rayon, 58);
+  assert.equal(scene.impacts.at(-1).frappe, undefined);
 });
 
 test("les sons de combat regroupent les contacts simultanés et respectent le silence", () => {
@@ -195,6 +292,16 @@ test("les sons de combat regroupent les contacts simultanés et respectent le si
       scene.sonCombat(nom);
       assert.equal(lectures.length, delai < limite ? 1 : 2);
     }
+  }
+  const scene = { time: { now: 0 }, events: { once: Object }, impacts: [] };
+  preparer(scene);
+  lectures.length = 0;
+  for (const lourd of [true, false]) {
+    jeu.noterImpact(scene, { x: 0, y: 0 }, 0, "epee", undefined, { lourd });
+    assert.deepEqual(lectures.splice(0), [sonsCombat.lame, sonsCombat.impact]);
+    assert.equal(sonsCombat.lame.playbackRate, undefined);
+    assert.equal(sonsCombat.impact.playbackRate, lourd ? .78 : 1);
+    scene.time.now += 500;
   }
 });
 

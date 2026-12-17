@@ -10,6 +10,11 @@ function creerEpee(scene) {
   scene.trace = scene.add.graphics().setDepth(-2);
   scene.etincelles = scene.add.graphics().setDepth(3);
   scene.impacts = [];
+  scene.flashs = [];
+  scene.arretImpact = 0;
+  scene.pauseImpact = 0;
+  scene.prochainChoc = 0;
+  scene.frappe = null;
   scene.epee = scene.add.image(0, 0, "epee").setScale(2).setDepth(2);
   scene.epee.setOrigin(13.5 / scene.epee.width, 0.5);
   scene.lameJumelle = null;
@@ -43,9 +48,15 @@ function longueurLame(scene, arme = scene.lameEquipee) {
   return arme?.onde || arme?.portee || portee;
 }
 
+function degatsAvecBonus(scene, degats, tranchant = 0) {
+  // Les bonus s’additionnent sur les dégâts de base, avec un seul arrondi par impact.
+  const puissance = scene.competences?.Puissance || 0;
+  return Math.round(degats * (100 + 7 * puissance + 15 * tranchant) / 100);
+}
+
 function degatsLame(scene, arme = scene.lameEquipee) {
   // Les lames, les ondes et les renvois partagent les mêmes bonus de dégâts.
-  const base = (arme?.degats || 30) + 15 * (scene.competences?.Tranchant || 0) + 3 * (scene.competences?.Puissance || 0);
+  const base = degatsAvecBonus(scene, arme?.degats || 30, scene.competences?.Tranchant);
   return arme?.double && scene.competences?.["Lame jumelle"] ? Math.round(base * 1.2) : base;
 }
 
@@ -58,6 +69,11 @@ function zoneTouchee(cible) {
   } else if (cible.sprite && (cible.espece || cible.estBoss)) {
     let largeur = cible.estBoss ? 116 * cible.sprite.scaleX : Math.max(zone.width, 22 * cible.sprite.scaleX);
     let hauteur = cible.estBoss ? 118 * cible.sprite.scaleY : Math.max(zone.height, 18 * cible.sprite.scaleY);
+    if (cible.spinosaure) {
+      // La mâchoire dépasse du corps et la voile est plus basse que les boss debout.
+      largeur = 134 * cible.sprite.scaleX;
+      hauteur = 72 * cible.sprite.scaleY;
+    }
     if (cible.chevalier) {
       // Son corps est bien plus mince que celui des autres boss. Sa lame ne compte pas.
       largeur = 64 * cible.sprite.scaleX;
@@ -138,13 +154,15 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
         ennemi.prochainCoupFantome = maintenant + 400;
       }
-      if (scene.impacts) {
-        const direction = Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x);
-        noterImpact(scene, ennemi, direction, profil?.id || "epee");
-      }
+      const impact = {
+        angle: Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x),
+        id: profil?.famille === "batte" ? profil.modele || profil.id : profil?.id || "epee",
+        direct: !fantome,
+        final: !arme && scene.coupCombo === 2,
+      };
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
       const pvAvant = ennemi.pv;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true);
+      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
       if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
         enflammer(ennemi, profil.incendie);
       }
@@ -491,9 +509,9 @@ function impactMissileRenvoye(scene, tir, ennemi) {
 
 function appliquerImpact(scene, tir, ennemi) {
   // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
-  if (scene.impacts) noterImpact(scene, tir, tir.direction, tir.texture?.key);
   const degats = degatsImpact(tir, ennemi, scene);
-  const elimine = blesserEnnemi(ennemi, degats, scene);
+  const impact = { angle: tir.direction, id: tir.texture?.key, tir };
+  const elimine = blesserEnnemi(ennemi, degats, scene, false, impact);
   if (!elimine && !ennemi.estBoss) {
     if (tir.lourde) ennemi.arretRestant = 400;
     if (tir.givre) ennemi.givreRestant = 2000;

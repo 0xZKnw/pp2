@@ -68,12 +68,15 @@ function animerArmes(scene, delta) {
   if (scene.armesActives.length === 0) return;
   if (scene.rage) delta *= 2;
   const angle = directionEnnemiProche(scene, scene.joueur);
+  const vitesse = 1 + 0.2 * (scene.competences?.Agilité || 0);
   for (const objet of scene.armesActives) {
-    objet.attente -= delta;
-    if (objet.direction !== undefined) objet.age += delta;
+    // La mêlée accélère aussi son geste pour que le contact reste à mi-frappe.
+    const avance = objet.arme.balle ? delta : delta * vitesse;
+    objet.attente -= avance;
+    if (objet.direction !== undefined) objet.age += avance;
     const arme = objet.arme;
     let delai = arme.delai;
-    if (arme.balle) delai /= 1 + 0.2 * (scene.competences.Agilité || 0);
+    if (arme.balle) delai /= vitesse;
     if (angle === undefined) objet.attente = Math.max(0, objet.attente);
     // Une image lente peut couvrir plusieurs tirs. Ajouter le délai conserve le retard restant.
     while (objet.attente <= 0 && angle !== undefined) {
@@ -88,7 +91,7 @@ function animerArmes(scene, delta) {
     if (arme.balle) {
       animerRecul(scene, objet, angle);
     } else {
-      if (objet.age >= 120 && objet.age - delta < 120) {
+      if (objet.age >= 120 && objet.age - avance < 120) {
         const arc = arme.arc ?? .96;
         if (arme.onde) animerCercle(scene, scene.joueur.x, scene.joueur.y, 0, longueurLame(scene, arme), 0xffcb43);
         toucherEnnemis(scene, objet.direction - arc, objet.direction + arc, false, arme);
@@ -115,7 +118,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     }
   }
 
-  function tirer(direction) {
+  function tirer(direction, proportion = 1) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(direction);
     balle.arme = arme;
@@ -123,7 +126,7 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
       balle.roquette = true;
       balle.setOrigin(.91, .5).setFlipY(Math.cos(direction) < 0).setDepth(1.5);
     }
-    balle.degats = degats * puissance;
+    balle.degats = Math.round(degats * proportion) * puissance;
     let rayon = arme.rayon;
     balle.jugement = bonus.Jugement;
     balle.lointain = bonus["Tir lointain"];
@@ -134,7 +137,6 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     if (rapide) {
       balle.rapide = bonus["Balles rapides"];
       balle.givre = bonus.Givre;
-      balle.guidage = bonus.Guidage;
       if (bonus["Gros calibre"]) {
         balle.recul = true;
         balle.setScale(2);
@@ -148,25 +150,26 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
 
   const principale = tirer(angle);
   if (!arme.zone) scene.sonCombat?.(rapide ? "rafale" : "balle");
+  if (rapide) principale.guidage = bonus.Guidage;
   principale.singularite = bonus.Singularité;
   if (bonus["Tir arrière"]) tirer(angle + Math.PI);
-  if (bonus["Double détente"]) tirer(angle);
+  if (bonus["Double détente"]) tirer(angle, .6);
   if (bonus.Rosace) {
     for (let i = 0; i < 8; i++) {
-      tirer(angle + (i + 0.5) * Math.PI / 4);
+      tirer(angle + (i + 0.5) * Math.PI / 4, .4);
     }
   }
   if (!rapide) return;
   if (bonus["Tir croisé"]) {
-    tirer(angle - Math.PI / 12);
-    tirer(angle + Math.PI / 12);
+    tirer(angle - Math.PI / 12, .6);
+    tirer(angle + Math.PI / 12, .6);
   }
   if (bonus.Saturation) {
     compteurs.salvesSaturation++;
     if (compteurs.salvesSaturation === 10) {
       compteurs.salvesSaturation = 0;
       for (let i = 0; i < 12; i++) {
-        tirer(angle + i * Math.PI / 6);
+        tirer(angle + i * Math.PI / 6, .4);
       }
     }
   }
