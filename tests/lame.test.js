@@ -122,11 +122,11 @@ test("l’entaille suit le sens de la frappe et s’allonge avec la claymore", (
   assert.equal(scene.entailles[0].retourne, false);
   assert.equal(scene.entailles[0].echelle, 2);
   scene.sensCoup = -1;
-  scene.lameEquipee = { portee: 193 };
+  scene.lameEquipee = { portee: 139 };
   jeu.animerEntailles(scene);
   assert.equal(scene.entailles[0].retourne, true);
-  // Le bras garde 28 pixels et la lame atteint 193 pixels.
-  assert.ok(Math.abs(scene.entailles[0].echelle - 2 * (28 + 193) / (28 + 89)) < 1e-9);
+  // Le bras garde 28 pixels et la lame atteint 139 pixels.
+  assert.ok(Math.abs(scene.entailles[0].echelle - 2 * (28 + 139) / (28 + 89)) < 1e-9);
 });
 
 test("les entailles disparaissent avec Excalibur et pendant le retour dans le temps", () => {

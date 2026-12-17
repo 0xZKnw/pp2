@@ -222,7 +222,7 @@ async function verifierEpee() {
     scene.ennemis.push(cible);
     toucherEnnemis(scene, 0, 0);
     const bilan = [cible.pv];
-    scene.lameEquipee = { ...epeeMetal, portee: 161 };
+    scene.lameEquipee = { ...epeeMetal, portee: 115 };
     toucherEnnemis(scene, 0, 0);
     bilan.push(cible.pv);
     scene.lameEquipee = epeeMetal;
@@ -1542,7 +1542,8 @@ async function verifierProgressionArmes() {
   // Parcourt le chemin principal avec une récompense par étape.
   await lire("partieTest.prochainSpawnEnnemi = Infinity; window.ciblesTest = partieTest.ennemis; partieTest.ennemis = []; true");
   for (const id of ["aiguisee", "katana", "double", "laser"]) {
-    await lire("offrirArme(partieTest); choixArmes(partieTest, () => .9999); true");
+    const hasard = id === "aiguisee" ? .65 : .9999;
+    await lire(`offrirArme(partieTest); choixArmes(partieTest, () => ${hasard}); true`);
     await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && document.querySelector("#lots .rarete").textContent.length > 0 && getComputedStyle(document.querySelector("#arbre")).backgroundColor === "rgba(0, 0, 0, 0)" && !document.querySelector("#arbre > button")');
     // Échap et T ne ferment pas une récompense en attente.
     await appuyer("Escape", "Escape", 27);

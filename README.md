@@ -372,7 +372,7 @@ Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famill
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus. Dash prolongé est limité à trois prises (300 px de dash au total). La portée dépend de l’arme équipée. L’épée longue atteint 161 px, la claymore 193 px et l’espadon colossal 225 px. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Chaque prise ajoute le même bonus. Dash prolongé est limité à trois prises (300 px de dash au total). La portée dépend de l’arme équipée. L’épée longue atteint 115 px, la claymore 139 px et l’espadon colossal 163 px. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
