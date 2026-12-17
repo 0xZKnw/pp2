@@ -41,6 +41,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. |
 | Spinosaure (démo) | Duel contre le Spinosaure des marais. |
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
+| Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il n’apparaît pas encore dans les vagues. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
@@ -69,7 +70,7 @@ Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa ba
 | Comment passe-t-on du menu au terrain ? | [intro.js](js/interface/intro.js), [menu.js](js/interface/menu.js) → `creerMenu`, [portail.js](js/interface/portail.js), [histoire.js](js/interface/histoire.js) |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…` |
+| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…` |
 | Qui décide si un coup touche ? | [epee.js](js/armes/epee.js) → `toucherEnnemis`, `avancerTirs`. [combat.js](js/ennemis/combat.js) → `blesserEnnemi` |
 | Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/joueur/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
 | Où régler les nombres de dégâts ? | [degats.js](js/interface/degats.js) → `afficherDegats` et `animerDegats` |
@@ -306,6 +307,25 @@ Le verrouillage attend que le dash soit rechargé à l’arrivée de la roquette
 Ses images sont les planches `stanley….png`, `fantassin.png` et `parachute.png` de [assets/images/](assets/images/). `STANLEY_GESTES` et `STANLEY_ALLURES` donnent la première image de chaque animation. Les bras armés sont dessinés à part, avec 13 inclinaisons, pour suivre le joueur pendant que les jambes marchent. Ses 27 sons `stanley-….wav` ont été calculés pour le jeu, sans enregistrement extérieur.
 
 Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phrase précise et `bavarderStanley` en tire une au hasard pendant les pauses de la mitrailleuse. Si vous remplacez un fichier de voix, mettez aussi à jour sa durée dans `STANLEY_VOIX` : elle évite que deux phrases se chevauchent. `STANLEY_RAFALE` et `STANLEY_PAUSE_RAFALE` règlent la durée des tirs et du silence qui suit.
+
+**Anubis** — Ce boss majeur a 2 400 PV, mais les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
+
+| Étape | Ce qu’il fait | Comment répondre |
+|---|---|---|
+| Phase 1 | Frappe au bâton, lève des vagues de sable aux bords de l’écran et tire des rayons annoncés par un trait fin | Sortir de l’arc orange, rejoindre le passage déjà visible au bord de l’écran et quitter les traits avant qu’ils s’allument |
+| Fausse mort | Fend en deux le titre « Anubis vaincu ! » et s’enfuit | Le joueur ne contrôle plus rien jusqu’au retour du combat |
+| Phase 2 | Debout sur son Sphinx, il est intouchable pendant 45 secondes. Le Sphinx descend de plus en plus vite et atteint la vitesse du joueur pour les 15 dernières secondes | Fuir vers le bas, sortir des couloirs des ankhs géants et éviter les piques |
+| Phase 3 | Épuisé au bout d’un couloir, il envoie des vagues de plus en plus serrées. Son bouclier renvoie les coups donnés de loin | Remonter le couloir et le frapper de près, trois fois. Chaque coup détruit un ankh et le projette plus loin |
+
+| Fichier | Contenu |
+|---|---|
+| [anubis.js](js/boss/anubis.js) | Arrivée, phase 1, caméra et indicateurs |
+| [anubis-titre.js](js/boss/anubis-titre.js) | Carte de titre en sable, affichée avant sa descente |
+| [anubis-sphinx.js](js/boss/anubis-sphinx.js) | Fausse mort, poursuite et chute du Sphinx. `SPHINX_ATTAQUES` donne l’heure de chaque attaque |
+| [anubis-jugement.js](js/boss/anubis-jugement.js) | Course folle, phase 3 et exécution. `ANUBIS_MANCHES` règle la vitesse des vagues et la largeur des passages |
+| [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
+
+Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. Ses 23 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
 
 #### La Foreuse titan
 

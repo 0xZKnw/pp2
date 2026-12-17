@@ -120,6 +120,7 @@ function afficherBanniereVictoire(scene) {
   if (scene.boss?.mammouthAlpha) message = "MAMMOUTH ALPHA VAINCU !";
   if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
   if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
+  if (scene.boss?.anubis) message = "ANUBIS VAINCU !";
   const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -135,6 +136,7 @@ function afficherBanniereVictoire(scene) {
 function dessinerBarreBoss(boss) {
   // Redessine le panneau et la jauge : la traînée orange montre les PV perdus récemment.
   if (!boss.hud || !boss.hudFond || !boss.hudBarre) return;
+  if (boss.hudAnkhs) return dessinerHudAnubis(boss);
   const w = boss.hudLargeur;
   const fond = boss.hudFond;
   fond.clear();
@@ -185,6 +187,7 @@ function cadrerBoss(scene, delta) {
     camera.setFollowOffset(0, 0);
     return;
   }
+  if (boss.anubis) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -215,7 +218,13 @@ function adapterHudBoss(scene) {
   const entete = document.querySelector("#partie header");
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
   boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
-  boss.hud.setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  boss.hud.setScale(1).setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  // Le Sphinx occupe le haut de l’écran : les trois ankhs d’Anubis passent à gauche, en plus petit sur un écran étroit.
+  if (boss.hudAnkhs) {
+    const echelle = largeur >= 1000 ? 1 : 0.6;
+    boss.hudLargeur = 250;
+    boss.hud.setScale(echelle).setPosition(11 + 150 * echelle, 60 * echelle);
+  }
   dessinerBarreBoss(boss);
 }
 
@@ -229,6 +238,7 @@ function creerHudBoss(scene, boss) {
   if (boss.foreuse) titre = "Foreuse titan";
   if (boss.chevalier) titre = "Chevalier écarlate";
   if (boss.stanley) titre = "Colonnel Stanley";
+  if (boss.anubis) titre = "Anubis";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -285,7 +295,9 @@ function encaisserCoupBoss(scene, boss, degats) {
   const maintenant = scene.time ? scene.time.now : 0;
   if (maintenant >= boss.prochainSonImpact) {
     boss.prochainSonImpact = maintenant + 70;
-    if (boss.chevalier) {
+    if (boss.anubis) {
+      scene.sonCombat?.("impact");
+    } else if (boss.chevalier) {
       scene.sonChevalier?.("touche");
     } else if (boss.stanley) {
       scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
@@ -307,7 +319,7 @@ function encaisserCoupBoss(scene, boss, degats) {
     return;
   }
   if (boss.spinosaure) return;
-  if (!boss.chevalier && !boss.stanley && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -332,6 +344,7 @@ function demarrerBoss(scene) {
     if (scene.chevalierDemo) return demarrerChevalier(scene);
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
+    if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
     return demarrerForeuse(scene);
   }
@@ -683,6 +696,7 @@ function mettreAJourBoss(scene, delta, temps) {
   if (boss.mammouthAlpha) return avancerAlpha(scene, boss, delta, temps);
   if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
   if (boss.stanley) return avancerStanley(scene, boss, delta, temps);
+  if (boss.anubis) return avancerAnubis(scene, boss, delta, temps);
   if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);

@@ -94,6 +94,11 @@ function zoneTouchee(cible) {
       largeur = (cible.phase2 ? 97 : 43) * cible.sprite.scaleX;
       hauteur = (cible.phase2 ? 83 : 72) * cible.sprite.scaleY;
     }
+    if (cible.anubis) {
+      // Son image est ancrée aux pieds. Le corps occupe 260 pixels au-dessus, sans le bâton ni les oreilles.
+      zone.setTo(cible.x - 58, cible.y - 150 - cible.hauteurSaut, 116, 260);
+      return zone;
+    }
     const x = cible.estBoss ? cible.sprite.x : cible.x;
     const y = cible.estBoss ? cible.sprite.y : cible.y - (cible.hauteur || 0);
     zone.setTo(x - largeur / 2, y - hauteur / 2, largeur, hauteur);
@@ -255,6 +260,8 @@ function avancerCombo(scene, delta, tourComplet) {
   const debutActif = tourComplet ? 0 : debutFrappe;
   const finActive = tourComplet ? dureeCoup : finFrappe;
   while (delta > 0) {
+    // Pendant une scène d’Anubis, le coup en cours se termine puis l’épée attend.
+    if (scene.boss?.cinematique && scene.tempsCoup === 0) return;
     const duree = dureeCoupActuel(scene);
     // Si Excalibur arrive pendant le long coup laser, le temps déjà écoulé ne doit pas dépasser le coup ordinaire.
     const avant = Math.min(scene.tempsCoup, duree);
@@ -407,7 +414,7 @@ function directionEnnemiProche(scene, origine, ignorer) {
   for (const groupe of groupes) {
     for (const ennemi of groupe) {
       if (ennemi.sousTerre || ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
-      const cible = ennemi.estBoss && ennemi.sprite ? ennemi.sprite : ennemi;
+      const cible = ennemi.estBoss && ennemi.sprite && !ennemi.anubis ? ennemi.sprite : ennemi;
       const dx = cible.x - origine.x;
       const dy = cible.y - origine.y;
       const ecart = dx * dx + dy * dy;

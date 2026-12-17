@@ -9,7 +9,7 @@ const { setTimeout: attendre } = require("node:timers/promises");
 
 const profil = mkdtempSync(join(tmpdir(), "survecrasement-"));
 const chrome = spawn(process.env.CHROME || "google-chrome", [
-  "--headless", "--disable-gpu", "--no-first-run", "--remote-debugging-pipe",
+  "--headless", "--disable-gpu", "--no-first-run", "--mute-audio", "--remote-debugging-pipe",
   "--user-data-dir=" + profil, "about:blank",
 ], { stdio: ["ignore", "ignore", "inherit", "pipe", "pipe"] });
 
@@ -841,6 +841,47 @@ async function verifierDecors(epoque) {
   const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : "decors";
   await verifier(`partieTest.decors.images.some((image, i) => image.visible
     && image.texture.key === "${texture}" && image.frame.name !== posesTest[i])`);
+}
+
+async function verifierDemoAnubis() {
+  // Suit Anubis de son lever de soleil à sa décapitation, en sautant les longues attentes.
+  await clic("ouvrir-anubis-demo");
+  await verifier('partieTest.boss?.anubis && partieTest.boss.etat === "arrivee"');
+  await lire("partieTest.joueur.pv = partieTest.joueur.pvMax = 100000");
+  await lire("partieTest.boss.etatTemps = 2960");
+  await verifier('document.querySelector("#carte-anubis")?.offsetWidth === innerWidth');
+  await lire("partieTest.boss.etatTemps = 8700");
+  await verifier('!document.querySelector("#carte-anubis")');
+  await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
+  // Sa première barre tombe à zéro : il simule sa mort, fend le titre et revient sur le Sphinx.
+  await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
+  await verifier('partieTest.boss.etat === "fausseMort" && partieTest.ennemis.length === 0');
+  await verifier('partieTest.boss.etat === "venueSphinx"');
+  await verifier('partieTest.boss.etat === "poursuite" && partieTest.boss.sphinx.demi > 0');
+  // Le Sphinx avance, et un coup ne peut pas blesser Anubis pendant la poursuite.
+  await lire("window.departSphinx = partieTest.boss.sphinx.y; partieTest.touches.DOWN.isDown = true");
+  await verifier("partieTest.boss.sphinx.y > departSphinx + 40");
+  await lire("partieTest.touches.DOWN.isDown = false; partieTest.boss.rangAttaque = 99; partieTest.boss.etatTemps = 44900");
+  await verifier('partieTest.boss.etat === "saisie"');
+  await verifier('partieTest.boss.etat === "jugement"');
+  assert.equal(await lire("partieTest.boss.ankhsRestants"), 3);
+  // De loin, le bouclier renvoie le coup. De près, chaque coup coûte un ankh.
+  await lire("frapperAnubisEpuise(partieTest, partieTest.boss)");
+  assert.equal(await lire("partieTest.boss.ankhsRestants"), 3);
+  for (const reste of [2, 1, 0]) {
+    await lire("partieTest.joueur.setPosition(partieTest.boss.x + 10, partieTest.boss.y + 190); 0");
+    await verifier(`partieTest.boss.ankhsRestants === ${reste}`);
+    if (reste) await verifier('partieTest.boss.etat === "jugement"');
+  }
+  await verifier('partieTest.boss.etat === "execution"');
+  assert.ok(await lire('Object.keys(sonsCombat).filter(nom => nom.startsWith("anubis")).every(nom => !sonsCombat[nom].error)'));
+  await lire("partieTest.boss.etatTemps = 5800");
+  await prendreRecompenseBoss();
+  await verifier("partieTest.boss === null && partieTest.ennemis.length > 0 && partieTest.cameras.main.zoom === 1");
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open && partieTest.scene.isPaused()");
+  await clic("retour-menu");
+  await verifier('!document.querySelector("#menu").hidden');
 }
 
 async function verifierEnfer() {
@@ -2050,6 +2091,8 @@ async function tester() {
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement.id === "ouvrir-anubis-demo"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement.id === "ouvrir-mammouth-demo"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement.id === "ouvrir-colosse-demo"');
@@ -2063,6 +2106,7 @@ async function tester() {
   await verifier('document.activeElement === chevalierDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
@@ -2204,6 +2248,7 @@ async function tester() {
     await verifierBossVagues();
     await verifierDemoChevalier();
     await verifierDemoStanley();
+    await verifierDemoAnubis();
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();
@@ -2215,7 +2260,7 @@ const limite = setTimeout(() => {
   // Fait échouer le contrôle si Chrome ne répond plus.
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--mesure-longue") ? 900000 : 240000);
+}, process.argv.includes("--mesure-longue") ? 900000 : 300000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.

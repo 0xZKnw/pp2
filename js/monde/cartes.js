@@ -7,6 +7,7 @@ const epoquesDemos = {
   "ouvrir-boss-demo": "industrie",
   "ouvrir-colosse-demo": "industrie",
   "ouvrir-mammouth-demo": "prehistoire",
+  "ouvrir-anubis-demo": "antiquite",
 };
 const dureePassage = 1350;
 
