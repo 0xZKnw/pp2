@@ -161,7 +161,7 @@ test("Infini dépense tout le budget, avec +5, +10 puis +15 sans plafond", () =>
       const vague = creerVague(numero, () => valeurs.shift() ?? 0.4);
       assert.equal(vague.danger, danger);
       assert.equal(vague.restants.reduce((somme, type) => somme + type.danger, 0), danger);
-      assert.equal(vague.restants.length, vague.miniBoss ? 0 : vague.total);
+      assert.equal(vague.restants.length, vague.boss || vague.miniBoss ? 0 : vague.total);
     }
   }
 });
@@ -198,11 +198,11 @@ test("Les élites restent dans le budget et les combats de boss remplacent la va
   for (let monde = 0; monde < 6; monde++) {
     for (let numero = 91; numero <= 110; numero++) {
       const vague = creerVague(numero, () => (monde + 0.5) / 6);
-      if (numero % 10 === 0) {
+      if (numero % 25 === 15 || numero % 25 === 0) {
         assert.ok(vague.boss && vague.total === 1 && vague.restants.length === 0);
         continue;
       }
-      if (numero % 10 !== 5) {
+      if (numero % 5 !== 0) {
         assert.ok(!vague.restants.some(type => type.miniBoss));
         const elites = vague.restants.filter(type => type.elite);
         assert.ok(elites.length >= 1 && elites.length <= 4);

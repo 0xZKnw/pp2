@@ -2,6 +2,14 @@
 const epoquesCartes = ["moderne", "industrie", "moyen-age", "antiquite", "prehistoire", "jurassique"];
 const dureePassage = 1350;
 
+function solInitial(bossDemo) {
+  // Les démos gardent le décor du boss. Le mode normal applique ensuite l’époque de la vague.
+  if (bossDemo === "ouvrir-mammouth-demo") return "sol-prehistoire";
+  if (bossDemo === "ouvrir-chevalier-demo") return "sol-moyen-age";
+  if (bossDemo === "ouvrir-boss-demo" || bossDemo === "ouvrir-colosse-demo") return "sol-industrie";
+  return "sol-moderne";
+}
+
 function carteDeVague(vague) {
   // La vague peut imposer son époque. Sinon, le voyage recommence après le Jurassique.
   if (epoquesCartes.includes(vague.epoque)) return vague.epoque;

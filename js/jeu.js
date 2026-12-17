@@ -36,16 +36,18 @@ function preload() {
   }
 
   const images = [
-    "prairie", "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
+    "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
     "joueur-genou",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
   const modeles = new Map();
-  for (const arme of catalogueArmes) modeles.set(arme.modele || arme.id, fichierImageArme(arme));
+  for (const arme of catalogueArmes) modeles.set(arme.double ? arme.modele : arme.id, fichierImageArme(arme));
   for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
 
+  planche("decors", 64, 64);
+  planche("herbes", 32, 32);
   planche("boule-vapeur", 64, 32);
   planche("colosse-surchauffe", 128, 128);
   planche("colosse-cuivre", 128, 128);
@@ -118,10 +120,9 @@ function create(options) {
   retirerToilesIllisibles();
   preparerPause(this);
   this.boss = null;
-  this.dernierMiniBoss = null;
   this.bossDemo = options.bossDemo;
   this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
-  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial(this.bossDemo));
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
   this.estMort = false;
   this.tempsSurvie = 0;
@@ -138,6 +139,7 @@ function create(options) {
   creerLame(this);
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
+  preparerDecors(this);
   lancerChuteTemporelle(this);
 
   this.events.on("postupdate", terminerImage, this);
@@ -240,6 +242,7 @@ function preparerEnnemis(scene, enfer) {
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
+  if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
   if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
@@ -519,10 +522,9 @@ function afficherChronoVague(scene) {
   chrono.hidden = false;
   chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
 
-  const prochaine = (vague.numero + 1) % 10;
+  const prochain = bossDeVague(vague.numero + 1);
   let danger = "";
-  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
-  if (secondes <= 10 && prochaine === 0) danger = "boss";
+  if (secondes <= 10 && prochain) danger = duelDeBoss(prochain) ? "boss" : "mini-boss";
   chrono.className = danger;
   alerte.className = danger;
 

@@ -1,44 +1,37 @@
 function dessinerTextureArme(toile, arme, source) {
-  // Teinte l’épée aiguisée ou assemble deux lames autour d’une poignée.
+  // Assemble deux lames autour d’une poignée.
   const g = toile.getContext("2d");
   g.imageSmoothingEnabled = false;
-  if (arme.double) {
-    g.translate(50, Math.floor(toile.height / 2));
-    for (let i = 0; i < 2; i++) {
-      g.drawImage(source, 7, 0, source.width - 7, source.height, 5, -Math.floor(source.height / 2), 45, source.height);
-      g.rotate(Math.PI);
-    }
-    // Deux bagues de cuivre entourent le cœur de la poignée commune.
-    g.fillStyle = "#191437";
-    g.fillRect(-7, -4, 14, 8);
-    for (const x of [-6, 4]) {
-      g.fillStyle = "#ac432e";
-      g.fillRect(x, -3, 2, 6);
-      g.fillStyle = "#ffca52";
-      g.fillRect(x, -3, 2, 4);
-      g.fillStyle = "#fff4b8";
-      g.fillRect(x, -2, 2, 1);
-    }
-    g.fillStyle = arme.id === "laser" ? "#38deff" : "#b18cff";
-    g.fillRect(-2, -1, 4, 2);
-    g.fillRect(-1, -2, 2, 4);
-    g.fillStyle = "#fff6db";
-    g.fillRect(-1, -1, 2, 2);
-  } else {
-    g.drawImage(source, 0, 0);
-    g.globalCompositeOperation = "source-atop";
-    g.fillStyle = "#ffb71988";
-    g.fillRect(17, 0, source.width, source.height);
+  g.translate(50, Math.floor(toile.height / 2));
+  for (let i = 0; i < 2; i++) {
+    g.drawImage(source, 7, 0, source.width - 7, source.height, 5, -Math.floor(source.height / 2), 45, source.height);
+    g.rotate(Math.PI);
   }
+  // Deux bagues de cuivre entourent le cœur de la poignée commune.
+  g.fillStyle = "#191437";
+  g.fillRect(-7, -4, 14, 8);
+  for (const x of [-6, 4]) {
+    g.fillStyle = "#ac432e";
+    g.fillRect(x, -3, 2, 6);
+    g.fillStyle = "#ffca52";
+    g.fillRect(x, -3, 2, 4);
+    g.fillStyle = "#fff4b8";
+    g.fillRect(x, -2, 2, 1);
+  }
+  g.fillStyle = arme.id === "laser" ? "#38deff" : "#b18cff";
+  g.fillRect(-2, -1, 4, 2);
+  g.fillRect(-1, -2, 2, 4);
+  g.fillStyle = "#fff6db";
+  g.fillRect(-1, -1, 2, 2);
 }
 
 function creerTexturesArmes(scene) {
   // Assemble les variantes en pixels à partir des PNG chargés par Phaser.
   for (const arme of catalogueArmes) {
-    if (!arme.modele || scene.textures.exists(arme.id)) continue;
+    if (!arme.double || scene.textures.exists(arme.id)) continue;
     const source = scene.textures.get(arme.modele).getSourceImage();
     const toile = document.createElement("canvas");
-    toile.width = arme.double ? 100 : source.width;
+    toile.width = 100;
     toile.height = source.height;
     // La texture est créée avant le dessin : Phaser lit la toile encore vide sans erreur.
     const texture = scene.textures.addCanvas(arme.id, toile);
@@ -52,6 +45,7 @@ function creerTexturesArmes(scene) {
 const couleursCoups = {
   epee: [0x1467d4, 0x66faff], batte: [0xbf5521, 0xffdf83],
   hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
+  feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
   balle: [0xd75b18, 0xffdb55], balleRapide: [0xb43b14, 0xffac40],
@@ -190,7 +184,7 @@ function animerFrappe(scene, objet) {
   image.setVisible(age < 240);
   objet.garde?.setVisible(age < 240);
   if (!image.visible) return;
-  const id = arme.id;
+  const id = arme.modele || arme.id;
   const sens = id === "marteau" ? (Math.cos(direction) < 0 ? -1 : 1) : objet.sens;
   const geste = gesteMelee(id, age);
   const a = direction + sens * geste.angle;
@@ -265,7 +259,7 @@ function animerRecul(scene, objet, cible) {
   // Distingue la détente du pistolet, la rotation du minigun et le départ de la roquette.
   const { arme, image, age, direction } = objet;
   const rapide = arme === mitraillette;
-  const lourd = arme === rpg;
+  const lourd = !!arme.zone;
   if (lourd && objet.attente < 250 && cible !== undefined) {
     chargerRpg(scene, objet, cible);
     return;
@@ -333,15 +327,15 @@ function dessinerTirs(scene) {
   }
 }
 
-function noterImpact(scene, cible, angle, id) {
+function noterImpact(scene, cible, angle, id, rayon) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
-  if (["epee", "aiguisee", "katana", "double", "givre", "hache", "laser"].includes(id)) {
+  if (["epee", "aiguisee", "katana", "double", "elementaire", "feu", "givre", "hache", "laser"].includes(id)) {
     scene.sonCombat?.("lame");
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
     scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
   }
   if (scene.impacts.length >= 32) scene.impacts.shift();
-  scene.impacts.push({ x: cible.x, y: cible.y, angle, id, age: 0 });
+  scene.impacts.push({ x: cible.x, y: cible.y, angle, id, rayon, age: 0 });
 }
 
 function animerImpacts(scene, delta) {
@@ -364,7 +358,7 @@ function animerImpacts(scene, delta) {
     }
     choc.age += delta;
     if (id === "rpg") {
-      souffleRpg(scene, x, y, t);
+      souffleRpg(scene, x, y, t, choc.rayon);
       continue;
     }
     const couleurs = couleursCoups[id] || couleursCoups.epee;
