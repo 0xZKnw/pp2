@@ -163,8 +163,9 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
       // Les deux extrémités, le boss et les images successives partagent le même numéro de coup.
       if (!fantome && !arme) {
         const coup = scene.coupLame || 0;
-        if (ennemi.coupLameRecu === coup) continue;
-        ennemi.coupLameRecu = coup;
+        const cle = scene.joueur?.numero === 2 ? "coupPartenaireRecu" : "coupLameRecu";
+        if (ennemi[cle] === coup) continue;
+        ennemi[cle] = coup;
       } else if (fantome && !arme && (ennemi.estBoss || ennemi.espece?.elite)) {
         const maintenant = scene.time?.now || 0;
         if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
@@ -230,7 +231,8 @@ function avancerIncendies(scene, delta) {
 }
 
 function animerEpee(scene, delta) {
-  if (scene.lameEquipee?.incendie) avancerIncendies(scene, delta);
+  // Les deux lames peuvent allumer un feu, son horloge avance une seule fois.
+  if (scene.lameEquipee?.incendie && (scene.joueur.numero !== 2 || scene.membres[0].aTerre)) avancerIncendies(scene, delta);
   // Oriente la frappe vers l’ennemi le plus proche après les impacts des tirs précédents.
   const joueur = scene.joueur;
   if (scene.tirsAllies) avancerTirs(scene, delta);

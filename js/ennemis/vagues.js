@@ -198,7 +198,7 @@ function retirerAuHasard(places, hasard) {
 function faireEntrerVague(scene, hasard = Math.random) {
   // Réserve des places hors champ à plusieurs distances du joueur.
   const camera = scene.cameras.main;
-  const joueur = scene.joueur;
+  const joueur = scene.centreDuo || scene.joueur;
   const restants = scene.vague.restants;
   const nombre = restants.length;
   // Le délai reste une limite si des ennemis de cette vague survivent.

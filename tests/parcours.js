@@ -2058,6 +2058,87 @@ async function mesurerFoule() {
   assert.deepEqual(erreurs, []);
 }
 
+async function verifierCoop() {
+  // Les deux fichiers locaux utilisent le même salon public, même quand WebRTC est indisponible.
+  const relaisSeul = process.argv.includes("--relais");
+  const hote = sessionId;
+  if (relaisSeul) await lire("window.RTCPeerConnection = undefined");
+  await clic("infini");
+  await clic("coop");
+  await clic("creer-salon");
+  await verifier('!codeHote.hidden && /^[0-9]{6}$/.test(codeHote.textContent)');
+  const code = await lire("codeHote.textContent");
+  sessionId = undefined;
+  const onglet = await envoyer("Target.createTarget", { url: "about:blank", newWindow: true });
+  const invite = await envoyer("Target.attachToTarget", { targetId: onglet.targetId, flatten: true });
+  sessionId = invite.sessionId;
+  await envoyer("Runtime.enable");
+  await envoyer("Page.navigate", { url: pathToFileURL(join(process.cwd(), "index.html")).href });
+  await verifier('document.querySelector("#infini")?.disabled === false');
+  if (relaisSeul) await lire("window.RTCPeerConnection = undefined");
+  await appuyer("Escape", "Escape", 27);
+  await clic("infini");
+  await clic("coop");
+  await clic("rejoindre-salon");
+  await lire('codeSalon.value = "01234"');
+  assert.equal(await lire("codeSalon.checkValidity()"), false);
+  await lire('codeSalon.value = "' + code + '"; invitationSalon.requestSubmit()');
+  await verifier('liaison?.scene?.imagesDuo?.length > 0');
+  assert.equal(await lire("liaison.relais.readyState === WebSocket.OPEN"), true);
+  if (relaisSeul) assert.equal(await lire("!!liaison.rtc"), false);
+  sessionId = hote;
+  await verifier("liaison?.pret");
+  if (relaisSeul) {
+    assert.equal(await lire("!!liaison.rtc"), false);
+  } else {
+    await verifier('liaison.direct?.readyState === "open" && liaison.rtc.connectionState === "connected"');
+  }
+  await lire(`window.duoTest = liaison.scene;
+    retirerEnnemisSansXp(duoTest);
+    duoTest.prochainSpawnEnnemi = Infinity;
+    duoTest.joueur.pv = 0;`);
+  await verifier("duoTest.joueur.aTerre");
+  sessionId = invite.sessionId;
+  await verifier('messageDuo.textContent.includes("Maintiens F")');
+  await envoyer("Input.dispatchKeyEvent", { type: "keyDown", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
+  await verifier('viesDuo[0].lastElementChild.value === 30');
+  await envoyer("Input.dispatchKeyEvent", { type: "keyUp", key: "f", code: "KeyF", windowsVirtualKeyCode: 70 });
+  await appuyer("Escape", "Escape", 27);
+  await verifier("pause.open");
+  sessionId = hote;
+  await verifier("duoTest.scene.isPaused()");
+  sessionId = invite.sessionId;
+  await clic("reprendre");
+  sessionId = hote;
+  await verifier("duoTest.scene.isActive()");
+  if (!relaisSeul) {
+    const stats = await envoyer("Runtime.evaluate", {
+      expression: 'liaison.rtc.getStats().then(stats => [...stats.values()].some(s => s.type === "data-channel" && s.messagesSent > 0 && s.messagesReceived > 0))',
+      awaitPromise: true, returnByValue: true,
+    });
+    assert.equal(stats.result.value, true);
+    const avant = await lire("liaison.dernierRecu");
+    await lire("liaison.rtc.close()");
+    await verifier("liaison.dernierRecu > " + (avant + 3));
+    sessionId = invite.sessionId;
+    const image = await lire("liaison.dernierRecu");
+    await verifier("liaison.dernierRecu > " + (image + 3));
+    sessionId = hote;
+  }
+  await lire("duoTest.joueur.pv = duoTest.autre.joueur.pv = 0");
+  await verifier("finPartie.open && !boutonsFin[0].offsetWidth");
+  sessionId = invite.sessionId;
+  await verifier('finPartie.open && document.querySelector("#mode-fin").textContent === "Infini · Coop"');
+  await appuyer("Escape", "Escape", 27);
+  await verifier("!menu.hidden && !liaison");
+  sessionId = hote;
+  await appuyer("Escape", "Escape", 27);
+  await verifier("!menu.hidden && !liaison");
+  assert.deepEqual(erreurs, []);
+  console.log(relaisSeul ? "Relais seul validé." : "WebRTC puis retour au relais validés.");
+  console.log("Salon, réanimation, pause et bilan à deux validés.");
+}
+
 async function tester() {
   // Ouvre le jeu sans serveur, vérifie les dimensions puis rejoue sur chaque écran.
   const onglet = await envoyer("Target.createTarget", { url: "about:blank" });
@@ -2073,6 +2154,7 @@ async function tester() {
       creerDansLeJeu(scene);
     };`);
   await verifierIntro();
+  if (process.argv.includes("--coop")) return verifierCoop();
   if (process.argv.includes("--mesure-rendu")) return mesurerRendu();
   if (process.argv.includes("--mesure")) return mesurerFoule();
   if (process.argv.includes("--mesure-longue")) return mesurerPartieLongue();

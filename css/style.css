@@ -723,6 +723,10 @@ dialog h2 {
   gap: 1em;
 }
 
+#fin-partie button[hidden],
+#partie:has(#fin-partie[open]) #duo { display: none; }
+#fin-partie button[hidden] + button { margin: auto; }
+
 #fin-partie button {
   margin: 0;
   width: 50%;
@@ -1366,3 +1370,35 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
     bottom: 176px;
   }
 }
+
+#salon h2 { margin: 0 0 2.5dvh; font-size: 1.55em; }
+#salon #retour-salon { width: 7em; font-size: 1em; }
+#etat-salon { margin: 2.5dvh auto; width: min(91vw, 22em); line-height: 1.1; text-wrap: balance; }
+#salon :is(label, output, p) { text-shadow: 2px 2px #181335, -1px -1px #181335; }
+#code-salon, #code-hote {
+  font: inherit;
+  font-size: 2em;
+  text-align: center;
+  letter-spacing: .18em;
+  padding: .12em .12em .12em .3em;
+  color: #ffcd56;
+  background: #181335;
+  border: 3px solid #9687db;
+}
+#code-salon { display: block; width: 5em; margin: .35em auto .5em; }
+#code-salon:focus { outline: 3px solid #ffcd56; }
+#code-hote { user-select: all; }
+#vies-duo, #message-duo {
+  position: fixed;
+  z-index: 2;
+  background: #181335;
+  font-size: clamp(16px, 2.7dvh, 23px);
+  padding: 5px 9px;
+}
+#vies-duo { left: 10px; bottom: 10px; text-align: left; }
+#vies-duo div { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+#vies-duo div:first-child { color: #ffcd56; }
+#vies-duo div:last-child { color: #78ffdb; }
+#vies-duo progress { width: min(10vw, 100px); height: .7em; accent-color: currentColor; }
+#message-duo { top: 20%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; }
+#message-duo:empty { display: none; }

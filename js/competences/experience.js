@@ -75,8 +75,9 @@ function ramasserCristaux(scene, delta) {
   // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
-    const dx = scene.joueur.x - cristal.x;
-    const dy = scene.joueur.y - cristal.y;
+    const cible = scene.coop ? cibleDuo(scene, cristal) : scene.joueur;
+    const dx = cible.x - cristal.x;
+    const dy = cible.y - cristal.y;
     // La plupart des cristaux sont encore hors de portée.
     if (!cristal.attire && (Math.abs(dx) > attraction || Math.abs(dy) > attraction)) {
       dessinerCristal(scene, cristal);
@@ -112,7 +113,9 @@ function ramasserCristaux(scene, delta) {
 
   if (scene.competences?.Secouriste) {
     const joueur = scene.joueur;
-    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 5 * gains);
+    for (const membre of scene.membres || [joueur]) {
+      if (!membre.aTerre) membre.pv = Math.min(membre.pvMax, membre.pv + 5 * gains);
+    }
     dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
   }
   scene.proposerCompetences(gains);

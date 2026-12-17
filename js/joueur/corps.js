@@ -18,10 +18,11 @@ const vitessePivot = 0.012; // En radians par milliseconde, soit un demi-tour en
 
 function creerCorps(scene) {
   // Prépare une image de 64 × 64 pixels redessinée à chaque pose, à la place du personnage droit.
-  if (!scene.textures.exists("joueur-corps")) {
-    scene.textures.createCanvas("joueur-corps", 64, 64);
+  const cle = scene.joueur.numero === 2 ? "partenaire-corps" : "joueur-corps";
+  if (!scene.textures.exists(cle)) {
+    scene.textures.createCanvas(cle, 64, 64);
   }
-  scene.corpsJoueur = scene.add.image(0, 0, "joueur-corps").setScale(2);
+  scene.corpsJoueur = scene.add.image(0, 0, cle).setScale(2);
   scene.faceCorps = 0;
   // Le personnage d’origine reste la référence pour les animations et les collisions.
   scene.joueur.setVisible(false);
@@ -149,7 +150,7 @@ function decalageLigne(posture, ligne) {
 
 function dessinerCorps(scene, posture) {
   // Recopie le personnage ligne par ligne pour le pencher sans rendre ses pixels flous.
-  const texture = scene.textures.get("joueur-corps");
+  const texture = scene.corpsJoueur.texture || scene.textures.get("joueur-corps");
   const pinceau = texture.getContext();
   // Les vues occupent 16 cases chacune. La vue de profil commence donc à la case 32.
   const cadre = scene.textures.getFrame(posture.planche, vuesCorps[posture.vue].ligne * 16 + posture.image);

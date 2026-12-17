@@ -36,7 +36,7 @@ function declencherMort(scene) {
     afficherFinPartie(scene);
   }
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (scene.coop || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     jouerSon(sonImpactSol);
     terminer();
     return;

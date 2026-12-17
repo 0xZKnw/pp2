@@ -19,6 +19,11 @@ function adapterEcran() {
 function positionnerPrairie(scene) {
   // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
   const prairie = scene.prairie;
+  if (scene.autre) {
+    prairie.tilePositionX = Math.round(scene.centreDuo.x - prairie.width / 2);
+    prairie.tilePositionY = Math.round(scene.centreDuo.y - prairie.height / 2);
+    return;
+  }
   const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
   prairie.tilePositionX = Math.round(scene.joueur.x - decalage - prairie.width / 2);
   prairie.tilePositionY = Math.round(scene.joueur.y - (scene.boss ? scene.cameras.main.followOffset.y : 0) - prairie.height / 2);
@@ -131,6 +136,10 @@ function retirerToilesIllisibles() {
 function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
   retirerToilesIllisibles();
+  this.coop = options.coop || null;
+  this.autre = null;
+  this.membres = null;
+  this.centreDuo = null;
   preparerPause(this);
   this.boss = null;
   this.bossDemo = options.bossDemo;
@@ -154,12 +163,14 @@ function create(options) {
   preparerExperience(this);
   creerMarche(this);
   creerLame(this);
+  if (this.coop) preparerDuo(this);
   preparerEnnemis(this, options.enfer);
   preparerCartes(this);
   preparerDecors(this);
-  lancerChuteTemporelle(this);
+  if (!this.coop) lancerChuteTemporelle(this);
 
   this.events.on("postupdate", terminerImage, this);
+  if (this.coop) this.events.on("postupdate", transmettrePartie, this);
   this.events.once("shutdown", () => {
     // Une nouvelle partie réutilise la scène. Ne garder ni les anciens rappels ni leur texture.
     this.events.off("postupdate", terminerImage, this);
@@ -168,8 +179,8 @@ function create(options) {
   });
 }
 
-function preparerJoueur(scene) {
-  // La caméra et les indicateurs ont besoin du joueur et de son équipement dès la première image.
+function creerCombattant(scene) {
+  // Chaque personnage possède ses animations, ses armes et sa propre recharge de dash.
   scene.joueur = scene.add.sprite(0, 0, "joueur-attente");
   scene.joueur.setScale(2);
   scene.joueur.pvMax = 100;
@@ -185,13 +196,23 @@ function preparerJoueur(scene) {
   scene.joueur.play("attente");
   creerEpee(scene);
   preparerArmes(scene);
-  scene.touches = scene.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
+  scene.touches = touchesJoueur(scene);
   scene.rechargeDash = 4000; // En millisecondes.
   scene.prochainDash = 0;
   scene.dashRestant = 0;
   scene.indicateurDash = creerIndicateurDash(scene);
   scene.barreVie = scene.add.graphics();
   scene.barreVie.setScrollFactor(0).setDepth(11);
+}
+
+function touchesJoueur(scene) {
+  // Les deux navigateurs utilisent les mêmes commandes.
+  return scene.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT,F");
+}
+
+function preparerJoueur(scene) {
+  // La caméra et les indicateurs suivent le premier personnage dès la première image.
+  creerCombattant(scene);
   scene.cameras.main.startFollow(scene.joueur);
   adapterEcran.call(scene);
   dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
@@ -247,7 +268,7 @@ function preparerEnnemis(scene, enfer) {
     scene.prochainSpawnEnnemi = 1000;
   } else {
     scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
-    preparerTerminal(scene);
+    if (!scene.coop) preparerTerminal(scene);
     commencerVague(scene, 1);
     if (scene.bossDemo) {
       demarrerBoss(scene);
@@ -257,6 +278,7 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.coop && !this.coop.pret) return;
   if (this.pauseImpact > 0 && !this.estMort) {
     delta -= this.pauseImpact;
     if (delta <= 0) return;
@@ -266,8 +288,11 @@ function terminerImage(temps, delta) {
   this.etincelles.clear();
   if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
-    animerEpee(this, delta);
-    animerArmes(this, delta);
+    if (!this.joueur.aTerre) {
+      animerEpee(this, delta);
+      animerArmes(this, delta);
+    }
+    if (this.autre) animerPartenaire(this.autre, delta);
     dessinerTirs(this);
     animerImpacts(this, delta);
   }
@@ -287,12 +312,18 @@ function terminerImage(temps, delta) {
   }
 
   ramasserCristaux(this, delta);
-  animerMarche(this.joueur);
-  const posture = choisirPosture(this, this.rembobinage ? delta : 0);
-  if (this.joueur.enDash) laisserSilhouette(this, posture);
-  dessinerCorps(this, posture);
-  tenirLame(this, posture);
-  animerEntailles(this);
+  if (!this.joueur.aTerre) dessinerCombattant(this, delta);
+}
+
+function dessinerCombattant(scene, delta) {
+  // Accorde les bras, les jambes et la lame à la même posture.
+  animerMarche(scene.joueur);
+  const posture = choisirPosture(scene, scene.rembobinage ? delta : 0);
+  if (scene.coop) scene.corpsJoueur.posture = posture;
+  if (scene.joueur.enDash) laisserSilhouette(scene, posture);
+  dessinerCorps(scene, posture);
+  tenirLame(scene, posture);
+  animerEntailles(scene);
 }
 
 function animerCercle(scene, x, y, debut, fin, couleur) {
@@ -310,7 +341,7 @@ function animerCercle(scene, x, y, debut, fin, couleur) {
 
 function update(temps, delta) {
   // Phaser appelle cette fonction une fois par image de jeu, hors pause.
-  if (this.estMort) return;
+  if (this.estMort || (this.coop && !this.coop.pret)) return;
   // Conserve la fraction de l’image qui suit la reprise, même sur un écran lent.
   this.pauseImpact = Math.min(delta, this.arretImpact || 0);
   if (this.pauseImpact > 0) {
@@ -327,7 +358,8 @@ function update(temps, delta) {
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
   const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, joueurBloque);
+  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0);
+  if (this.autre) preparerMouvementDuo(this, temps, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
 
@@ -355,7 +387,10 @@ function update(temps, delta) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
   const enMouvement = x !== 0 || y !== 0;
-  if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
+  if (this.autre) deplacerPartenaire(this, delta, personnages, proches, joueurBloque);
+  if (joueur.pv <= 0 && this.autre) {
+    joueur.marcheX = joueur.marcheY = 0;
+  } else if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;
@@ -366,13 +401,18 @@ function update(temps, delta) {
   // Chaque appel fait aussi avancer le jeu. Un contact ne doit pas empêcher un projectile de bouger.
   let degatsBoss = false;
   if (this.boss) {
+    if (this.autre) this.joueur = cibleDuo(this, this.boss);
     degatsBoss = mettreAJourBoss(this, delta, temps);
-    cadrerBoss(this, delta);
+    this.joueur = joueur;
+    if (!this.autre) cadrerBoss(this, delta);
   }
   animerEnnemis(proches, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
-  if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
+  if (this.autre) {
+    verifierContactEnnemis(this.autre.joueur, proches, temps, this);
+    actualiserDuo(this, delta, temps, joueurBloque);
+  } else if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
     if (joueur.pv <= 0) {
       declencherMort(this);
@@ -395,6 +435,7 @@ if (window.Phaser) {
     scene: [
       { key: "menu", create: creerMenu },
       { key: "infini", preload, create, update },
+      { key: "invite", preload, create: creerInvite, update: jouerInvite },
     ],
   });
 } else {

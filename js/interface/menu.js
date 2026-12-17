@@ -31,7 +31,8 @@ const chevalierDemo = document.getElementById("ouvrir-chevalier-demo");
 const demos = [...document.querySelectorAll("#demos button")];
 const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
 const boutonsAccueil = [...lignesAccueil, ...demos];
-const boutonsDifficulte = [normal, enfer, retourDifficulte];
+const coop = document.getElementById("coop");
+const boutonsDifficulte = [normal, enfer, coop, retourDifficulte];
 const partie = document.getElementById("partie");
 let ouvrirPause;
 const pause = document.getElementById("pause");
@@ -249,6 +250,10 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keydown", (event) => {
   // Le premier écran visible traite la touche. Les retours empêchent Échap de fermer plusieurs écrans.
   if (menu.inert || partie.inert) return;
+  if (!salon.hidden) {
+    naviguerSalon(event);
+    return;
+  }
   if (!histoire.hidden) {
     naviguerHistoire(event);
     return;
@@ -352,17 +357,23 @@ function afficherFinPartie(scene) {
   const duree = Math.floor(scene.tempsSurvie / 1000);
   const minutes = String(Math.floor(duree / 60)).padStart(2, "0");
   const secondes = String(duree % 60).padStart(2, "0");
-  document.getElementById("mode-fin").textContent = scene.enfer ? "Infini · Enfer" : "Infini · Normal";
+  boutonsFin[0].hidden = !!scene.coop;
+  document.getElementById("mode-fin").textContent = scene.coop ? "Infini · Coop" : scene.enfer ? "Infini · Enfer" : "Infini · Normal";
   document.getElementById("temps-fin").textContent = minutes + ":" + secondes;
   document.getElementById("eliminations-fin").textContent = scene.totalEliminations;
   document.getElementById("niveau-fin").textContent = scene.niveau;
   const liste = document.getElementById("competences-fin");
   scene.afficherRecap(liste);
-  if (!liste.childElementCount) liste.textContent = "Aucune compétence obtenue";
+  if (!liste.childElementCount && scene.coop?.hote !== false) liste.textContent = "Aucune compétence obtenue";
+  if (scene.coop?.hote) {
+    scene.coop.fin = true;
+    scene.coop.envoyer({ type: "fin", bilan: liste.innerText, temps: scene.tempsSurvie,
+      score: scene.totalEliminations, niveau: scene.niveau });
+  }
   finPartie.returnValue = "menu";
   finPartie.onclose = () => {
     // Échap conserve la valeur par défaut. Rejouer garde le même mode.
-    if (finPartie.returnValue === "rejouer") {
+    if (!scene.coop && finPartie.returnValue === "rejouer") {
       scene.scene.restart({ enfer: scene.enfer, bossDemo: scene.bossDemo });
     } else {
       scene.scene.start("menu");
@@ -385,6 +396,7 @@ function preparerPause(scene) {
   let debutPause;
   ouvrirPause = () => {
     // Affiche les niveaux et les effets actuels sans créer un autre inventaire.
+    if (scene.coop?.pauseInvite || scene.coop?.fin) return;
     debutPause = performance.now();
     scene.scene.pause();
     scene.afficherRecap(document.getElementById("recap"));
@@ -418,6 +430,7 @@ function revenirAccueil(ecran, bouton) {
 
 function creerMenu() {
   // Affiche le menu au démarrage et après chaque partie.
+  fermerSalon();
   accueil.style.opacity = "";
   partie.hidden = true;
   menu.hidden = false;
@@ -429,6 +442,14 @@ function creerMenu() {
   preload.call(this);
   this.load.start();
   infini.disabled = false;
+  if (erreurSalon) {
+    ouvrirSalon(this, erreurSalon);
+    erreurSalon = "";
+  }
+  coop.onclick = () => {
+    // Attend les deux navigateurs avant de démarrer la vague.
+    ouvrirSalon(this);
+  };
   for (const bouton of [normal, enfer, ...demos]) {
     bouton.disabled = false;
     bouton.onclick = async () => {

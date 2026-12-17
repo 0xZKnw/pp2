@@ -26,7 +26,7 @@ function vieBoss(scene, pvDemo) {
   const pv = [1200, 2200, 3400, 4600, 6200];
   const duel = scene.vague.numero / 5 - 1;
   const cycle = Math.floor(duel / pv.length);
-  return pv[duel % pv.length] + cycle * 5500;
+  return (pv[duel % pv.length] + cycle * 5500) * (scene.coop ? 2 : 1);
 }
 
 function degatsBoss(scene, base) {
@@ -645,7 +645,13 @@ function animerRecompenseBoss(scene, boss, delta) {
   bonus.coeur.setPosition(joueur.x, joueur.y - hauteur - 22 * Math.sin(Math.PI * rebond));
   bonus.coeur.setAlpha(1 - rebond);
   if (avant < dureeChute && bonus.temps >= dureeChute) {
-    joueur.pv = joueur.pvMax;
+    if (scene.coop) {
+      for (const membre of scene.membres) {
+        if (!membre.aTerre && membre.pv > 0) membre.pv = membre.pvMax;
+      }
+    } else {
+      joueur.pv = joueur.pvMax;
+    }
     noteBoss(scene, 523, 0.36, 0.19, 0, "sine");
     noteBoss(scene, 659, 0.42, 0.17, 0.09, "sine");
     noteBoss(scene, 1047, 0.65, 0.14, 0.18, "sine");

@@ -51,10 +51,10 @@ function lireDirection(touches) {
   return { x, y };
 }
 
-function actualiserDash(scene, temps, x, y, bossBloque) {
+function actualiserDash(scene, temps, x, y, bossBloque, demandeDistante) {
   // L’arrivée et le cri du boss interrompent même un dash commencé à l’image précédente.
   if (bossBloque) scene.dashRestant = 0;
-  const demandeDash = !bossBloque && Phaser.Input.Keyboard.JustDown(scene.touches.SHIFT);
+  const demandeDash = !bossBloque && (demandeDistante ?? Phaser.Input.Keyboard.JustDown(scene.touches.SHIFT));
   const enMouvement = x !== 0 || y !== 0;
   if (demandeDash && enMouvement && temps >= scene.prochainDash) {
     // La distance est en pixels et la recharge en millisecondes. Ruée modifie seulement la vitesse.
