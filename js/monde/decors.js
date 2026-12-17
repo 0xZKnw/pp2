@@ -81,9 +81,11 @@ function afficherDecor(scene, numero, type, pose, x, y) {
     decors.images.push(image);
   }
   const image = decors.images[numero];
+  // Le sol déborde de l’écran quand la caméra recule devant le Sphinx. Les décors suivent son bord.
+  const { x: solX, y: solY } = scene.prairie;
   if (type === "brins") {
     // Le dessin recouvre exactement la touffe fixe, même sous les pieds du joueur.
-    image.setTexture("herbes", pose).setPosition(x, y).setAlpha(1).setVisible(true);
+    image.setTexture("herbes", pose).setPosition(solX + x, solY + y).setAlpha(1).setVisible(true);
     return;
   }
   let opacite = 1;
@@ -93,7 +95,7 @@ function afficherDecor(scene, numero, type, pose, x, y) {
     opacite = Math.min(0.85, Math.max(0, (Math.hypot(dx, dy) - 80) / 110));
     y -= 48; // Les racines se trouvent 48 pixels sous le centre du dessin agrandi.
   }
-  image.setTexture("decors", pose).setPosition(x, y).setAlpha(opacite * decors.apparition).setVisible(true);
+  image.setTexture("decors", pose).setPosition(solX + x, solY + y).setAlpha(opacite * decors.apparition).setVisible(true);
 }
 
 function animerDecors(scene, delta) {

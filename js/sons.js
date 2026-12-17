@@ -59,6 +59,29 @@ const sonsCombat = {
   stanleyCri: document.getElementById("stanley-cri"),
   stanleyAie: document.getElementById("stanley-aie"),
   stanleyMort: document.getElementById("stanley-mort"),
+  anubisAube: document.getElementById("anubis-aube"),
+  anubisPose: document.getElementById("anubis-pose"),
+  anubisGrogne: document.getElementById("anubis-grogne"),
+  anubisCri: document.getElementById("anubis-cri"),
+  anubisSoupir: document.getElementById("anubis-soupir"),
+  anubisBaton: document.getElementById("anubis-baton"),
+  anubisImpact: document.getElementById("anubis-impact"),
+  anubisSable: document.getElementById("anubis-sable"),
+  anubisCharge: document.getElementById("anubis-charge"),
+  anubisRayon: document.getElementById("anubis-rayon"),
+  anubisChute: document.getElementById("anubis-chute"),
+  anubisFend: document.getElementById("anubis-fend"),
+  anubisBond: document.getElementById("anubis-bond"),
+  anubisPas: document.getElementById("anubis-pas"),
+  anubisRompt: document.getElementById("anubis-rompt"),
+  anubisAnkh: document.getElementById("anubis-ankh"),
+  anubisSaisie: document.getElementById("anubis-saisie"),
+  anubisTraine: document.getElementById("anubis-traine"),
+  anubisBrise: document.getElementById("anubis-brise"),
+  anubisBouclier: document.getElementById("anubis-bouclier"),
+  anubisTranche: document.getElementById("anubis-tranche"),
+  anubisDecapite: document.getElementById("anubis-decapite"),
+  anubisMort: document.getElementById("anubis-mort"),
 };
 for (const nom of ["rafale", "balle", "roquette", "explosion", "impact", "acier", "lame", "boss"]) {
   sonsCombat[nom] = document.getElementById("combat-" + nom);
@@ -94,7 +117,8 @@ function preparerSonsCombat(scene) {
   // Plusieurs cibles touchées ensemble partagent le même choc.
   const prochain = {};
   const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300,
-    stanleyTir: 60, stanleyVerrou: 60, stanleyRicochet: 130, stanleyArmure: 90 };
+    stanleyTir: 60, stanleyVerrou: 60, stanleyRicochet: 130, stanleyArmure: 90,
+    anubisTranche: 60, anubisPas: 120, anubisSable: 200 };
   scene.sonCombat = (nom, vitesse = 1) => {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
@@ -104,7 +128,7 @@ function preparerSonsCombat(scene) {
       son.preservesPitch = false;
       son.playbackRate = vitesse;
     }
-    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse et de Stanley.
+    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse, de Stanley et d’Anubis.
     jouerSon(son);
   };
   scene.events.once("shutdown", () => {

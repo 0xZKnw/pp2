@@ -126,7 +126,7 @@ test("les décors de chaque sol bougent, se figent et libèrent la zone du joueu
   // Simule uniquement les images Phaser, sans moteur de collision ni liste de cibles.
   const scene = {
     joueur: { x: 0, y: 0 },
-    prairie: { tilePositionX: -600, tilePositionY: -360, width: 1200, height: 720 },
+    prairie: { x: 0, y: 0, tilePositionX: -600, tilePositionY: -360, width: 1200, height: 720 },
     add: {
       image() {
         // Enregistre les changements visibles sur chaque dessin.
