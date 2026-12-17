@@ -169,7 +169,7 @@ async function verifierEpee() {
     bilan.push(test.projectiles.length);
     return bilan;
   })()`);
-  assert.deepEqual(impacts, [70, 3, 240, 25, 3, -70, 360, 0, 180, 480, 600, 0]);
+  assert.deepEqual(impacts, [70, 3, 240, 35, 3, -70, 360, 0, 180, 480, 600, 0]);
 
   const pointe = await lire(`(() => {
     // Mesure la pointe sur le dessin Phaser puis place une cible juste au bord de chaque lame.
@@ -209,7 +209,7 @@ async function verifierEpee() {
     cible.destroy();
     return bilan;
   })()`);
-  assert.deepEqual(pointe, [270, 300, 235, 300, 202, 300, 148, 300]);
+  assert.deepEqual(pointe, [270, 300, 235, 300, 212, 300, 168, 300]);
 
   const tours = await lire(`(() => {
     // Place une cible Phaser à chaque degré, à 90 pixels de la main centrale.
@@ -358,7 +358,7 @@ async function verifierCapacites() {
       joueur: { x: 0, y: 0, arme: "pistolet" }, ennemis: [cible],
       armeTir: add.image(0, 0, "pistolet"), etincelles: add.graphics(), add, tirsAllies: [], attenteTir: 0,
       competences: { "Tir arrière": 1, "Double détente": 1, Jugement: 1, Rosace: 1,
-        "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 5 },
+        "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 4 },
     };
     const objet = { arme: pistolet, image: scene.armeTir, attente: 0 };
     scene.armesActives = [objet];
@@ -367,9 +367,9 @@ async function verifierCapacites() {
     objet.arme = mitraillette;
     avancerTirs(scene, 1200);
     valeurs.push(cible.pv, scene.tirsAllies.length);
-    scene.competences = { "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 5 };
+    scene.competences = { "Gros calibre": 1, "Tir croisé": 1, Frénésie: 1, Infinité: 1, Puissance: 4, Agilité: 4 };
     scene.salvesMinigun = 4;
-    animerArmes(scene, 150);
+    animerArmes(scene, 375 / 1.8);
     valeurs.push(scene.tirsAllies.length, objet.attente, scene.tirsAllies[0].rayon);
     const autre = add.rectangle(180, 0, 10, 10);
     autre.pv = 500;
@@ -385,7 +385,7 @@ async function verifierCapacites() {
     scene.etincelles.destroy();
     return valeurs;
   })()`);
-  assert.deepEqual(bilan, [11, 150, 399, 0, 3, 50, 4, 321, 422, 0]);
+  assert.deepEqual(bilan, [11, 375 / 1.8, 430, 0, 3, 100 / 1.8, 4, 376, 446, 0]);
 }
 
 async function verifierCombinaisons() {
@@ -658,7 +658,7 @@ async function verifierBossVagues() {
   // L’épée automatique ne doit pas éliminer ces trois témoins pendant le combat.
   await lire("window.temoins = partieTest.ennemis.slice(); temoins.forEach(ennemi => { ennemi.pv = 1000000; })");
   await lire('partieTest.grilleHorde = null; commencerVague(partieTest, 20); true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 3000, 3]);
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 4600, 3]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 4');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
@@ -680,10 +680,10 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque15 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 2700);
+  assert.equal(await lire("partieTest.boss.pvMax"), 3400);
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
-  await lire("blesserEnnemi(partieTest.boss, 1350, partieTest)");
+  await lire("blesserEnnemi(partieTest.boss, 1700, partieTest)");
   await verifier('partieTest.ennemis.filter(e => e.espece?.image === "mammouth").length === 4');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv, partieTest)");
   await prendreRecompenseBoss();
@@ -986,16 +986,18 @@ async function verifierEnfer() {
 }
 
 async function verifierActives() {
-  // Gagne quatre cartes au tirage, vérifie la réserve et échange deux touches en pause.
+  // Améliore la Nova avant de remplir la barre, vérifie la réserve et échange deux touches en pause.
   await lire(`window.numeroActive = 0;
     tirerCompetences = function () {
-      // Propose trois choix déterministes dont une active différente à chaque palier.
-      return [actives[numeroActive++], boosts[0], boosts[1]];
+      // La troisième récompense propose le niveau 2 de Nova de glace.
+      return [actives[[0, 1, 1, 2, 3][numeroActive++]], boosts[0], boosts[1]];
     };
-    partieTest.proposerCompetences(4);`);
+    partieTest.proposerCompetences(5);`);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#choix button")');
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     assert.ok(await lire('!document.querySelector("#choix .carte-arme")'));
+    assert.equal(await lire('document.querySelector("#choix .cumul").textContent'), i === 2 ? "Niveau 2/3" : "Niveau 1/3");
+    if (i === 2) assert.match(await lire('document.querySelector("#choix .effet").textContent'), /1,6 s/);
     await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
       document.querySelector("#choix button").click();`);
   }
@@ -1007,11 +1009,19 @@ async function verifierActives() {
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isPaused() && document.querySelectorAll("#capacites button").length === 4');
   const recharge = await lire('partieTest.recharges["Nova de glace"]');
+  // Une amélioration ne rallonge pas un gel en cours et ne rend pas la touche disponible.
+  assert.deepEqual(await lire(`(() => {
+    const scene = partieTest;
+    scene.ajouterRecompense(actives[1]);
+    scene.ajouterRecompense(actives[1]);
+    return [scene.competences["Nova de glace"], scene.sorts[0].carte.duree,
+      scene.recharges["Nova de glace"], scene.equipees.indexOf(actives[1])];
+  })()`), [3, 1600, recharge, 1]);
   await lire('document.querySelector("#capacites button").click()');
-  assert.equal(await lire('document.querySelector("#capacites small").textContent'), "228 dégâts");
-  assert.match(await lire('document.querySelector("#fiche p").textContent'), /120 dégâts.*6 brûlures de 18/);
-  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 6 s · Total 228 dégâts");
-  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "240 dégâts par cible · Recharge 15 s");
+  assert.equal(await lire('document.querySelector("#capacites small").textContent'), "130 dégâts");
+  assert.match(await lire('document.querySelector("#fiche p").textContent'), /70 dégâts.*6 brûlures de 10/);
+  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 6 s · Total 130 dégâts");
+  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "140 dégâts par cible · Recharge 15 s");
   await lire('document.querySelectorAll("#capacites button")[3].click()');
   await appuyer("a", "KeyA", 65);
   assert.equal(await lire('partieTest.equipees[0].nom'), "Tornade");
@@ -1022,11 +1032,11 @@ async function verifierActives() {
   assert.equal(await lire('document.querySelector(".affectation [aria-pressed=true]").textContent'), "A");
   assert.equal(await lire('document.querySelectorAll("#capacites b:not(:empty)").length'), 3);
   await lire(`partieTest.competences.Amplification = 2;
-    partieTest.competences.Concentration = 10;
+    partieTest.competences.Concentration = 5;
     document.querySelector("#capacites button").click();`);
-  assert.match(await lire('document.querySelector("#fiche p").textContent'), /156 dégâts.*6 brûlures de 23,4/);
-  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 3 s · Total 296,4 dégâts");
-  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "312 dégâts par cible · Recharge 7,5 s");
+  assert.match(await lire('document.querySelector("#fiche p").textContent'), /91 dégâts.*6 brûlures de 13/);
+  assert.equal(await lire('document.querySelector("#fiche .valeurs").textContent'), "Recharge 4 s · Total 169 dégâts");
+  assert.equal(await lire('statistiquesObjet(partieTest, actives[4])'), "182 dégâts par cible · Recharge 10 s");
   await lire('delete partieTest.competences.Amplification; delete partieTest.competences.Concentration');
   await appuyer("i", "KeyI", 73);
   await verifier("partieTest.scene.isActive()");
@@ -1120,12 +1130,12 @@ async function partie(nombre) {
     await verifierProjectilesElites();
     await verifierElite();
     await verifierCharges();
-    // Force 30 ennemis rapides de l’époque moderne.
+    // Force 30 points de danger en ennemis de contact modernes.
     await lire(`viderCombat(partieTest.ennemis);
       partieTest.mondes = [];
       partieTest.vague = creerVague(1, () => 0, partieTest.mondes);
       faireEntrerVague(partieTest);`);
-    assert.equal(await lire("partieTest.ennemis.length"), 30);
+    assert.equal(await lire("partieTest.ennemis.length"), 12);
     await verifierEpee();
     await verifierCapacites();
     await verifierCombinaisons();
@@ -1154,7 +1164,12 @@ async function partie(nombre) {
   await lire(`window.tirageInitial = tirerCompetences;
     tirerCompetences = function (arme, niveaux) {
       // Vérifie soit les prises cumulées, soit trois raretés aux durées distinctes.
-      if (${nombre} === 26) return tirageInitial(arme, niveaux, () => 0);
+      if (${nombre} === 26) {
+        const prises = niveaux.Sprint || 0;
+        const rang = [0, .5, .8, .96][prises] ?? 0;
+        const valeurs = [rang, prises < 4 ? 0 : .99];
+        return tirageInitial(arme, niveaux, () => valeurs.shift() ?? 0);
+      }
       return [boosts[0], passives.find(carte => carte.nom === "Bénédiction"),
         passives.find(carte => carte.nom === "Supernova")];
     };`);
@@ -1254,7 +1269,7 @@ async function partie(nombre) {
   })`));
   for (let i = 0; i < nombre; i++) {
     await verifier('document.querySelector("#choix button")?.offsetWidth');
-    assert.equal(await lire("partieTest.competences.Sprint || 0"), i);
+    assert.equal(await lire("partieTest.competences.Sprint || 0"), Math.min(i, 4));
     await lire(`if (document.querySelector("#choix.tirage")) document.querySelector("#choix button").click();
       document.querySelector("#choix button").click();`);
     if (i === 0 && nombre === 26) {
@@ -1273,9 +1288,10 @@ async function partie(nombre) {
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier('document.querySelector("#fiche h3").textContent === "Sprint"');
   if (nombre === 26) {
-    assert.equal(await lire('document.querySelectorAll("#passifs button").length'), 1);
-    assert.equal(await lire('partieTest.competences.Sprint'), 26);
-    assert.match(await lire('document.querySelector("#acquises").innerText'), /×26.*\+390 % de vitesse/s);
+    assert.equal(await lire('document.querySelectorAll("#passifs button").length'), 2);
+    assert.equal(await lire('partieTest.competences.Sprint'), 4);
+    assert.equal(await lire('partieTest.competences.Puissance'), 22);
+    assert.match(await lire('document.querySelector("#acquises").innerText'), /×4\/4.*\+60 % de vitesse/s);
     assert.equal(await lire("partieTest.xp"), 0);
   }
   const effet = await lire('document.querySelector("#fiche p").textContent');
@@ -1414,7 +1430,7 @@ async function verifierLimitesCartes() {
     }
     lignes;
   }`);
-  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Cumulable sans plafond", "Max : 1"]);
+  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 4", "Max : 1"]);
 }
 
 async function verifierChronoVague() {
@@ -1598,7 +1614,7 @@ async function verifierProgressionArmes() {
       for (const cible of cibles) cible.destroy();
       return resultat;
     })()`);
-    assert.deepEqual(pv, id === "double" ? [133, 133] : [123, 123]);
+    assert.deepEqual(pv, id === "double" ? [140, 140] : [129, 129]);
   }
   // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
   await appuyer("t", "KeyT", 84);

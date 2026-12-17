@@ -81,12 +81,12 @@ function confirmerArme(scene, arme) {
 function degatsMelee(scene, arme = epeeMetal) {
   // Toute la famille de l’épée conserve Tranchant.
   if (arme.famille === "epee") return degatsLame(scene, arme);
-  return arme.degats + 3 * (scene.competences?.Puissance || 0);
+  return degatsAvecBonus(scene, arme.degats);
 }
 
 function degatsBalle(scene, arme) {
   // Partage la valeur par balle entre le tir réel et les cartes.
-  return arme.degats + 3 * (scene.competences?.Puissance || 0);
+  return degatsAvecBonus(scene, arme.degats);
 }
 
 function degatsArme(scene, arme) {
@@ -108,7 +108,10 @@ function detailsArme(scene, arme, multiplicateur = 1) {
     if (bonus["Tir arrière"]) nombre++;
     if (bonus.Rosace) nombre += 8;
   }
-  if (arme.zone) return degats + " dégâts par explosion · rayon " + arme.zone + " px · ×" + nombre;
+  let precision = "";
+  if (bonus["Double détente"] || (arme === mitraillette && bonus["Tir croisé"])) precision += " · tirs doubles ou latéraux à 60 %";
+  if (bonus.Rosace) precision += " · rosace à 40 %";
+  if (arme.zone) return degats + " dégâts par explosion · rayon " + arme.zone + " px · ×" + nombre + precision;
   const balles = nombre === 1 ? "1 balle" : nombre + " balles";
-  return degats + " dégâts par balle · " + balles + " par tir";
+  return degats + " dégâts par balle · " + balles + " par tir" + precision;
 }

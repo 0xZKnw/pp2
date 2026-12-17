@@ -7,16 +7,17 @@ function preparerExperience(scene) {
   afficherExperience(scene);
 }
 
-function deposerCristal(scene, x, y, jaune = false, elite = false) {
-  // Laisse un cristal bleu, ou un jaune qui vaut le double, à la place de l’ennemi éliminé.
+function deposerCristal(scene, x, y, jaune = false, elite = false, danger) {
+  // Un ennemi plus coûteux dans la vague laisse davantage d’expérience.
   const image = jaune ? "cristal-jaune" : "cristal";
-  let valeur = 10;
+  let points = jaune ? 20 : 10;
   if (scene.vague) {
-    // Toutes les cinq vagues, un boss ou un mini-boss remplace les renforts ordinaires.
-    valeur = scene.vague.numero < 25 ? 2 : 1;
-    if (elite) valeur = 5;
+    // De 1 à 25, une vague complète rapporte son budget plus le bonus des élites.
+    const cout = danger ?? (jaune ? 4 : 2);
+    const reduction = Math.min(0.5, Math.max(0, scene.vague.numero - 25) / 50);
+    points = Math.max(1, Math.round(cout * (1 - reduction)));
+    if (elite) points += 5;
   }
-  const points = jaune ? valeur * 2 : valeur;
   if (regrouperCristal(scene.cristaux, x, y, image, points)) return;
   scene.cristaux.push({
     x, y, image, points, attire: false, active: true, dessin: null, depart: scene.tempsSurvie,

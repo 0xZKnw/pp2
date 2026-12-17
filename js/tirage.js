@@ -29,7 +29,9 @@ function creerCarte(carte, scene) {
   bouton.style.setProperty("--couleur", rarete.couleur);
   const prises = scene?.competences?.[carte.nom] || 0;
   let cumul = "";
-  if (!carte.id && carte.niveauMax) {
+  if (carte.recharge) {
+    cumul = "Niveau " + (prises + 1) + "/" + carte.niveauMax;
+  } else if (!carte.id && carte.niveauMax) {
     cumul = "Max : " + carte.niveauMax;
   } else if (carte.gain) {
     cumul = prises ? "cumulable sans plafond" : "Cumulable sans plafond";

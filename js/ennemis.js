@@ -22,28 +22,28 @@ const bestiaire = [
   { ...colosse, epoque: "moderne", porteeInfini: 660 },
   { ...rapide, epoque: "industrie", degats: 6 },
   { ...lent, epoque: "industrie", image: "automate", danger: 4, infini: { pvMax: 90, degats: 8 }, vitesse: 82 },
-  { ...rapide, epoque: "industrie", image: "araignee", vitesse: 160 },
-  { ...rapide, epoque: "industrie", image: "vesper", volant: true, vitesse: 178 },
+  { ...rapide, epoque: "industrie", image: "araignee", pvMax: 42, danger: 2, vitesse: 160 },
+  { ...rapide, epoque: "industrie", image: "vesper", pvMax: 38, danger: 2, volant: true, vitesse: 178 },
   { ...lent, epoque: "industrie", image: "mineur", danger: 3, infini: { pvMax: 45, degats: 12 }, tunnel: true, vitesse: 92, melee: { debut: 16, dureePose: 55 } },
-  { ...rat, epoque: "moyen-age", image: "mimique", attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
+  { ...rat, epoque: "moyen-age", image: "mimique", pvMax: 66, danger: 3, attaque: "bond", dureeRuee: 280, vitesse: 112, porteeTir: 135, charge: 500 },
   { ...tireur, epoque: "moyen-age", image: "spectre", porteeTir: 480, volant: true, attaque: "eventail", salve: 3, orbe: 0, couleur: 0x54ffdf, charge: 850, degats: 10 },
   { ...lent, epoque: "moyen-age", image: "gobelin", attaque: "couteau", vitesse: 118 },
   { ...colosse, epoque: "moyen-age", image: "chevalier", attaque: "taille", echelle: 1.75, vitesse: 83, porteeTir: 82, charge: 620, degats: 18 },
   { ...tireur, epoque: "moyen-age", image: "archer", porteeInfini: 640, attaque: "fleche", vitesse: 82, porteeTir: 510, charge: 800, salve: 1, couleur: 0xffda73 },
-  { ...rat, epoque: "antiquite", image: "scarabee", danger: 2, attaque: "sprint", vitesse: 145 },
+  { ...rat, epoque: "antiquite", image: "scarabee", pvMax: 50, danger: 2, attaque: "sprint", vitesse: 145 },
   { ...tireur, epoque: "antiquite", image: "anubis", danger: 7, attaque: "couronne", salve: 8, orbe: 1, couleur: 0xffc33e, charge: 1100, porteeTir: 320, degats: 12 },
   { ...lent, epoque: "antiquite", image: "momie", vitesse: 58 },
-  { ...rapide, epoque: "antiquite", image: "scorpion", danger: 2, vitesse: 146 },
-  { ...lent, epoque: "antiquite", image: "cobra", vitesse: 101 },
-  { ...rat, epoque: "prehistoire", image: "smilodon", danger: 3, attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
+  { ...rapide, epoque: "antiquite", image: "scorpion", pvMax: 44, danger: 2, vitesse: 146 },
+  { ...lent, epoque: "antiquite", image: "cobra", pvMax: 48, danger: 2, vitesse: 101 },
+  { ...rat, epoque: "prehistoire", image: "smilodon", pvMax: 76, danger: 3, attaque: "charge", dureeRuee: 280, vitesse: 140, porteeTir: 190, charge: 600 },
   { ...colosse, epoque: "prehistoire", image: "mammouth", danger: 11, attaque: "seisme", porteeTir: 280, rayonSeisme: 110, charge: 950, vol: 600 },
   { ...lent, epoque: "prehistoire", image: "dodo", vitesse: 88 },
   { ...tireur, epoque: "prehistoire", image: "lanceur", attaque: "pierre", vitesse: 92, porteeTir: 480, charge: 900, salve: 1, couleur: 0xffc882 },
-  { ...lent, epoque: "prehistoire", image: "cromagnon", danger: 2, vitesse: 125, melee: { debut: 16, dureePose: 50 } },
-  { ...rat, epoque: "jurassique", image: "raptor", attaque: "flanc", vitesse: 190 },
+  { ...lent, epoque: "prehistoire", image: "cromagnon", pvMax: 55, danger: 2, vitesse: 125, melee: { debut: 16, dureePose: 50 } },
+  { ...rat, epoque: "jurassique", image: "raptor", pvMax: 65, danger: 3, attaque: "flanc", vitesse: 190 },
   { ...tireur, epoque: "jurassique", image: "dilopho", attaque: "eventail", salve: 5, orbe: 2, couleur: 0xd5ff47, charge: 1000, porteeTir: 370, degats: 9 },
   { ...colosse, epoque: "jurassique", image: "triceratops", attaque: "charge", taille: 30, vitesse: 72, porteeTir: 280, charge: 900, dureeRuee: 420, melee: { debut: 32, dureePose: 60 } },
-  { ...rapide, epoque: "jurassique", image: "ptero", volant: true, vitesse: 168 },
+  { ...rapide, epoque: "jurassique", image: "ptero", pvMax: 40, danger: 2, volant: true, vitesse: 168 },
   { ...rapide, epoque: "jurassique", image: "compso", vitesse: 198 },
 ];
 
@@ -175,10 +175,18 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
   function ajouterGroupe(role, points) {
     // Choisit uniquement des espèces dont le coût tient dans les points disponibles.
     let candidats = especes.filter(type => type.nom === role);
+    let fragiles = 0;
     while (points > 0) {
       candidats = candidats.filter(type => type.danger <= points);
       if (!candidats.length) break;
-      const type = candidats[Math.floor(hasard() * candidats.length)];
+      // Réserve les derniers points au petit ennemi si aucun autre coût ne tient.
+      let choix = candidats;
+      if (fragiles >= Math.ceil(restants.length / 3) && points >= 2) {
+        const solides = candidats.filter(type => type.danger > 1);
+        if (solides.length) choix = solides;
+      }
+      const type = choix[Math.floor(hasard() * choix.length)];
+      if (type.danger === 1) fragiles++;
       restants.push(type);
       points -= type.danger;
       budget -= type.danger;
@@ -328,7 +336,8 @@ function statsInfini(type, numero) {
   const base = type.infini || type;
   const vaguesFinies = numero - 1;
   const gainPv = type.nom === "Standard" ? 8 : 6;
-  const bonusPv = gainPv * vaguesFinies;
+  // Après le premier monde, les ennemis suivent la montée en puissance des armes.
+  const bonusPv = gainPv * vaguesFinies + 4 * Math.max(0, numero - 10);
   const bonusDegats = 1.5 * vaguesFinies;
   return {
     pvMax: Math.round(base.pvMax * (100 + bonusPv) / 100),
@@ -575,7 +584,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     }
   }
   // Les ennemis lourds laissent un cristal jaune.
-  deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard", ennemi.espece?.elite);
+  deposerCristal(scene, ennemi.x, ennemi.y, ennemi.typeNom === "Standard", ennemi.espece?.elite, ennemi.espece?.danger);
   if (ennemi.sprite) {
     const sprite = ennemi.sprite;
     sprite.angle = 0;

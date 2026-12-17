@@ -99,7 +99,7 @@ Dans `update(temps, delta)`, **`this` désigne la scène en cours**. Quand on li
 Prenons **Éclair en chaîne**. En Normal, ouvrez la console avec C, tapez `/give éclair en chaîne`, validez et fermez avec Échap. Attendez d’avoir plusieurs ennemis proches puis appuyez sur la lettre indiquée dans la barre des capacités.
 
 1. Dans [actives.js](js/actives.js), `lancerActive` garde la direction de départ du joueur. `avancerEclair` cherche ensuite une première cible, de préférence devant lui.
-2. Chaque impact ajoute la cible à `sort.touches` pour éviter de la frapper deux fois. Il ajoute aussi ses coordonnées et la date prévue à `sort.points`. Le rebond suivant cherche un ennemi à moins de 320 pixels du dernier impact. Il peut y avoir jusqu’à six impacts, espacés de 145 ms.
+2. Chaque impact ajoute la cible à `sort.touches` pour éviter de la frapper deux fois. Il ajoute aussi ses coordonnées et la date prévue à `sort.points`. Le rebond suivant cherche un ennemi à moins de 320 pixels du dernier impact. Au niveau 3, il peut y avoir jusqu’à six impacts, espacés de 145 ms. Les dégâts de base passent de 100 à 90, 80, 70, 60 puis 50. Un boss reçoit la moitié de la valeur correspondant à sa place dans la chaîne. Amplification augmente les dégâts de chaque impact.
 3. Dans [animations.js](js/animations.js), cherchez `"Éclair en chaîne"` dans `dessins`. Cette fonction relie les points et fait pâlir chaque segment selon son âge. Pour modifier la couleur, commencez ici. Pour changer le nombre de rebonds, ouvrez `avancerEclair`.
 
 Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du dossier `js` dessine les capacités actives. Celui de [js/armes](js/armes/animations.js) dessine les effets de l’équipement.
@@ -171,7 +171,7 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
 
-Les 15 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, douze commencent à 15 PV puis progressent à chaque vague. L’automate, le mineur et le fantassin sont plus résistants. Les nombres du tableau donnent leur vitesse en pixels par seconde.
+Les 15 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, une seule espèce par époque commence à 15 PV. Toutes les autres résistent à une frappe de l’épée de départ. Les nombres du tableau donnent leur vitesse en pixels par seconde.
 
 | Époque | Lents | Rapides | Attaques particulières |
 |---|---|---|---|
@@ -190,7 +190,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 ### Vagues et boss
 
-En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Après chaque Mammouth alpha, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
+En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 10. Toutes les dix vagues, il choisit à chances égales parmi les cinq autres époques pour les dix vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
 Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues 5, 10 et 20 de chaque cycle, un mini-boss rejoint les survivants sans autres renforts. Le décor et le numéro affiché restent indépendants du tirage. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
@@ -198,14 +198,16 @@ En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique 
 
 Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur et 10 pour un tank. Le jeu déduit le coût exact de chaque espèce tirée. Chaque époque conserve au moins une espèce à 1 point pour dépenser le reste.
 
-| Époque | Espèces avec un coût particulier |
-|---|---|
-| Moderne | Fantassin 4 |
-| Industrie | Mineur 3, automate 4 |
-| Antiquité | Scarabée 2, scorpion 2, Anubis 7 |
-| Préhistoire | Cro-Magnon au corps à corps 2, smilodon 3, mammouth 11 |
+| Époque | Espèce à 15 PV | Coûts particuliers en points de danger |
+|---|---|---|
+| Moderne | Pigeon | Fantassin 4 |
+| Industrie | Rat | Araignée et Vesper 2, mineur 3, automate 4 |
+| Moyen Âge | Gobelin | Mimique 3 |
+| Antiquité | Momie | Scarabée, scorpion et cobra 2, Anubis 7 |
+| Préhistoire | Dodo | Cro-Magnon 2, smilodon 3, mammouth 11 |
+| Jurassique | Compso | Ptéro 2, raptor 3 |
 
-En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs et 12 ennemis à 1 point. Ces 17 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
+En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs, 4 araignées et 4 rats. Ces 13 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
 
 Le jeu répartit les types d’ennemis au hasard autour du joueur. Après 22 secondes de jeu, les renforts rejoignent les survivants. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. Le réglage `dureeVague` dans [ennemis.js](js/ennemis.js) est exprimé en millisecondes.
 
@@ -217,7 +219,7 @@ Le Mammouth alpha combat seul. À son arrivée, les ennemis et leurs tirs dispar
 
 Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
 
-Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même chance de sortir. Pour toutes les espèces ordinaires, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À la vague 11, un tank ordinaire passe ainsi de 360 à 648 PV et de 25 à 29 dégâts. En Normal, le sniper vise à 800 pixels, le tank à 660 et l’archer à 640.
+Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu privilégie les espèces plus résistantes si le budget le permet. Pour toutes les espèces ordinaires, chaque vague terminée ajoute 6 % des PV de départ aux rapides et aux tireurs, 8 % aux tanks et 1,5 % des dégâts de départ. Le jeu arrondit le résultat à l’entier le plus proche. À partir de la vague 11, chaque vague ajoute aussi 4 % des PV de départ. À la vague 11, un tank ordinaire passe ainsi de 360 à 662 PV et de 25 à 29 dégâts. En Normal, le sniper vise à 800 pixels, le tank à 660 et l’archer à 640.
 
 **Élites** — Le jeu choisit au hasard de 1 à 4 ennemis de la vague, avec un maximum d’une élite par tranche de 15 ennemis. Chaque balayage d’épée compte une seule fois par élite, même si la lame la touche sur plusieurs images. Une élite garde au moins 1 PV pendant les quatre premiers impacts qui infligent des dégâts, même avec Exécution. Dès le cinquième, les dégâts et Exécution peuvent l’éliminer. Les élites se déplacent 10 % plus vite. Leurs sprites sont 35 % plus grands et leur zone de collision augmente de 20 %. Sauf pour les pierres, les projectiles sont 35 % plus grands et gardent leur zone de collision initiale. Leurs dégâts de départ augmentent de 5 avec un minimum de 10, puis progressent de 2 % de cette valeur par vague terminée.
 
@@ -227,11 +229,11 @@ Dans chaque rôle, les espèces qui tiennent dans le budget restant ont la même
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
-**Mini-boss** — Le Colosse de cuivre arrive avec 1 200 PV à la vague 5, la Foreuse titan avec 2 100 PV à la vague 10 et le Colonnel Stanley avec 3 000 PV à la vague 20. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
+**Mini-boss** — Le Colosse de cuivre arrive avec 1 200 PV à la vague 5, la Foreuse titan avec 2 200 PV à la vague 10 et le Colonnel Stanley avec 4 600 PV à la vague 20. Pendant son arrivée et son cri, le joueur immobilisé est protégé.
 
-**Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV à la vague 15 et gagne 1 350 PV par tranche de 10 vagues après la première. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
+**Boss de fin de monde** — Le [Mammouth alpha](js/mammouth-alpha.js) a 3 400 PV à la vague 15. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
-Toutes les dix vagues, les attaques des mini-boss et du Mammouth alpha gagnent 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+Chaque boss gagne 5 500 PV à chaque retour du cycle de 25 vagues. Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -243,7 +245,7 @@ Chaque attaque a trois phases. L’annonce montre la cible, la phase active exé
 
 Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
-**Chevalier écarlate** — Ce boss de 2 400 PV se combat à la vague 25 de chaque cycle et dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
+**Chevalier écarlate** — Ce boss a 6 200 PV à la vague 25 et 2 400 PV dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
 
 | Coup | Dégâts | Comment l’éviter |
 |---|---:|---|
@@ -326,11 +328,11 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
-| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La lame élémentaire atteint 120, puis le givre atteint 167 avec ralentissement ou le feu 160 avec 36 dégâts supplémentaires par seconde de brûlure. |
-| Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. La masse sismique atteint 97 par cible sur tout le cercle. |
-| Pistolet | 100 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
+| Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La branche lourde atteint 100, 126 et 174. La lame élémentaire atteint 96, puis le givre 137 ou le feu 136 avec 36 dégâts supplémentaires par seconde de brûlure. |
+| Batte | 55 au départ. Les poings atteignent 165 sur un angle étroit, la hache berserker 127 en éventail et la masse sismique 104 sur tout le cercle. |
+| Pistolet | 80 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
-Le Minigun et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
+Puissance et Tranchant s’additionnent sur les dégâts de base avant arrondi. Agilité accélère les trois familles. Les tirs supplémentaires de Double détente et Tir croisé infligent 60 % des dégâts, ceux de Rosace et Saturation 40 %. Guidage ne pilote que la balle principale du Minigun.
 
 #### Tester une récompense
 
@@ -358,7 +360,7 @@ Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)`
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, un cristal turquoise rapporte 2 XP jusqu’à la vague 24, puis 1 XP. Celui d’une élite vaut 5 XP. Les ennemis lourds laissent [un cristal jaune](assets/images/cristal-jaune.png) qui vaut le double. En Enfer, ces cristaux valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, un ennemi rapporte son coût en points de danger. Une élite ajoute 5 XP. Après la vague 25, la part liée au danger diminue de 2 points de pourcentage par vague jusqu’à 50 %, avec un minimum de 1 XP après arrondi. Les ennemis lourds laissent un cristal jaune. En Enfer, les cristaux bleus et jaunes valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -368,18 +370,18 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Dash prolongé.
 
-À chaque niveau, choisissez une carte parmi trois différentes. Le tirage est libre et peut proposer trois boosts. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
+À chaque niveau, choisissez une carte parmi trois différentes. Le tirage préfère les cartes absentes de l’offre précédente. Il peut échanger une commune et une peu commune si tout le rang vient de sortir. Après trois bonus de statistiques, la prochaine offre réserve une place à une capacité si une carte rare de ce type est disponible. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
 #### Boosts de stats
 
-Chaque prise ajoute le même bonus. Dash prolongé est limité à trois prises (300 px de dash au total). La portée dépend de l’arme équipée. L’épée longue atteint 115 px, la claymore 139 px et l’espadon colossal 163 px. Par exemple, quatre Sprint donnent +60 % de vitesse. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+Sprint passe de commune à peu commune, puis rare et enfin épique. Après quatre prises, la vitesse augmente de 60 % et Sprint quitte les tirages. Ruée, Dash prolongé et Knockback acceptent trois prises. Aimant, Recharge rapide et Agilité en acceptent quatre. Tranchant et Concentration en acceptent cinq. Vitalité, Puissance et Amplification restent disponibles sans limite. La portée dépend de l’arme équipée. L’épée longue atteint 115 px, la claymore 139 px et l’espadon colossal 163 px. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
 
 | Rareté | Boosts et gain par prise |
 | --- | --- |
-| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+3 dégâts par coup de mêlée et par projectile de la famille pistolet) |
+| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+7 % des dégâts de base des armes) |
 | Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
-| Rare, épée | Tranchant (+15 dégâts), Knockback (+50 % de vitesse de recul) |
+| Rare, épée | Tranchant (+15 % des dégâts de base de l’épée), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
@@ -405,13 +407,15 @@ Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein 
 
 Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
 
+Les 13 compétences actives ont trois niveaux. Choisir à nouveau une compétence améliore sa puissance en conservant sa rareté, sa touche et sa recharge en cours. Les sorts déjà lancés gardent leur puissance initiale. Au niveau 3, la carte disparaît des tirages. Par exemple, l’Éclair en chaîne inflige 60, 80 puis 100 dégâts au premier impact et touche jusqu’à 4, 5 puis 6 ennemis selon son niveau.
+
 Les trois premières capacités actives occupent **A, E et R**. Les suivantes restent en réserve. Pour modifier une attribution, sélectionnez une capacité dans l’inventaire puis appuyez sur la lettre voulue ou cliquez dessus. Les échanges conservent le temps de recharge, même en réserve.
 
-Les trois ombres copient la dernière arme obtenue. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
+Chaque ombre utilise la dernière arme obtenue à 20, 30 ou 40 % de ses dégâts avant Amplification. La Boule de feu, la Tornade et la Vague de mammouths partent dans la direction du déplacement ou, à l’arrêt, du regard. L’Éclair en chaîne, le Trou noir et la Pluie de météorites privilégient les ennemis devant vous. Si tous sont derrière, ils commencent par le plus proche. Les rebonds de l’éclair restent libres. Sans ennemi, ces six sorts restent disponibles.
 
-**Arrêt du temps** fige les ennemis et leurs tirs pendant 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
+**Arrêt du temps** fige les ennemis et leurs tirs pendant 3, 4 ou 5 s. Vous pouvez les traverser en marchant ou en utilisant le dash. Les attaques automatiques continuent. Le décompte indique le temps restant avant la reprise.
 
-**Time Travel** remonte jusqu’à quatre secondes de déplacements en 1,5 s et restaure le meilleur total de PV observé. Les ennemis éliminés restent morts. Six doubles rejouent le trajet en tirant sur les ennemis puis se rejoignent pour infliger 3 000 dégâts aux ennemis à l’écran. Le joueur reste invincible pendant les 7,7 s de la séquence. La recharge de base dure 45 s.
+**Time Travel** remonte jusqu’à quatre secondes de déplacements en 1,5 s et restaure le meilleur total de PV observé. Les ennemis éliminés restent morts. Six doubles rejouent le trajet en tirant sur les ennemis puis se rejoignent pour infliger 1 800, 2 400 ou 3 000 dégâts aux ennemis à l’écran. Le joueur reste invincible pendant les 7,7 s de la séquence. La recharge de base dure 45 s.
 
 Dans [actives.js](js/actives.js), `memoriser` enregistre au maximum 81 instantanés sur quatre secondes. Chaque ennemi et chaque projectile possède un numéro pour retrouver ses coordonnées. Si la date recherchée tombe entre deux instantanés, `trajetPasse` calcule une position intermédiaire. Par exemple, à mi-chemin entre x = 40 et x = 60, il choisit x = 50. Ce calcul s’appelle une interpolation.
 
@@ -421,7 +425,7 @@ Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’
 
 #### Chances par carte
 
-[Le tirage](js/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu descend jusqu’au prochain groupe disponible. Ajouter une carte mythique au catalogue ne change donc pas les chances de tirer ce rang.
+[Le tirage](js/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu cherche un rang inférieur disponible, puis supérieur si nécessaire. Les probabilités ci-dessous précèdent les ajustements de diversité et de rareté.
 
 | Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
