@@ -304,6 +304,9 @@ function encaisserCoupBoss(scene, boss, degats) {
     } else if (boss.stanley) {
       scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
       gemirStanley(scene, boss);
+    } else if (boss.mammouthAlpha) {
+      scene.sonCombat?.("impact", 0.75);
+      noteBoss(scene, 125 + Math.random() * 15, 0.14, degats >= 24 ? 0.22 : 0.15, 0, "sine", 52);
     } else {
       noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
       noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
