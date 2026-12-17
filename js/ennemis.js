@@ -506,6 +506,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false) {
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la seconde phase du colonnel.
   if (ennemi.stanley && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {

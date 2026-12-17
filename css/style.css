@@ -471,7 +471,7 @@ h2 {
   float: right;
 }
 
-#plein-ecran-menu[aria-pressed="true"]:not(:focus) span {
+#volumes button[aria-pressed="true"]:not(:focus) span {
   color: #78ffdb;
 }
 
@@ -492,6 +492,7 @@ h2 {
 @media (max-height: 490px) {
   #menu #parametres, #menu #commandes { padding-top: 2dvh; }
   #volumes { padding: .5em .8em; }
+  #volumes button { margin-top: .4em; padding-block: .3em; }
   #parametres p { display: none; }
   #commandes dl {
     display: grid;

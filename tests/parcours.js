@@ -504,6 +504,11 @@ async function verifierParametres() {
     await appuyer("Enter", "Enter", 13);
     await verifier('document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "true"');
   }
+  // Désactive les nombres de dégâts. Réinitialiser doit les rétablir plus bas.
+  await appuyer("ArrowDown", "ArrowDown", 40);
+  await verifier('document.activeElement === degatsMenu && degatsMenu.getAttribute("aria-pressed") === "true"');
+  await appuyer("Enter", "Enter", 13);
+  await verifier('!affichageDegats && degatsMenu.getAttribute("aria-pressed") === "false"');
   await appuyer("ArrowDown", "ArrowDown", 40);
   await verifier("document.activeElement === ouvrirCommandes");
   await appuyer("Enter", "Enter", 13);
@@ -513,6 +518,7 @@ async function verifierParametres() {
   await appuyer("Enter", "Enter", 13);
   await verifier('!document.fullscreenElement && pleinEcranMenu.getAttribute("aria-pressed") === "false"');
   assert.ok(await lire("musiqueMenu.volume === 0.35 && sonClic.volume === 0.45 && sonPassageEpoque.volume === 0.45 && sonSurvol.volume === 0.35"));
+  assert.ok(await lire('affichageDegats && degatsMenu.getAttribute("aria-pressed") === "true"'));
   await appuyer("Escape", "Escape", 27);
   await verifier('parametres.hidden && document.activeElement.id === "ouvrir-parametres"');
 }
