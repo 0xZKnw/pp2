@@ -1,4 +1,4 @@
-const seuilCourse = 0.3; // Le personnage court à partir de 30 % de vitesse en plus.
+// Lire dans cet ordre : create prépare la scène, update applique les règles, terminerImage synchronise les dessins.
 
 function adapterEcran() {
   // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
@@ -6,171 +6,289 @@ function adapterEcran() {
   const hauteur = this.scale.height;
   this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
   // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
-  const margeArmes = largeur <= 880 ? 150 : 92;
-  this.inventaireArmes.setPosition(largeur / 2, hauteur - margeArmes);
+  const margeArmes = largeur <= 700 ? 150 : 92;
+  const centre = largeur / 2;
+  this.inventaireArmes.setPosition(largeur > 620 ? centre - 100 : centre, hauteur - margeArmes);
+  this.inventaireArmes.setScale(Math.min(1, (largeur - 12) / 352));
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
+  adapterHudBoss(this);
 }
 
 function positionnerPrairie(scene) {
   // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
   const prairie = scene.prairie;
-  prairie.tilePositionX = Math.round(scene.joueur.x - prairie.width / 2);
-  prairie.tilePositionY = Math.round(scene.joueur.y - prairie.height / 2);
+  const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
+  prairie.tilePositionX = Math.round(scene.joueur.x - decalage - prairie.width / 2);
+  prairie.tilePositionY = Math.round(scene.joueur.y - (scene.boss ? scene.cameras.main.followOffset.y : 0) - prairie.height / 2);
 }
 
 function preload() {
-  // Charge les personnages, le sol, le cristal et l’épée.
-  this.load.spritesheet("explosion-tank", "assets/images/explosion-tank.png", { frameWidth: 36, frameHeight: 36 });
-  this.load.spritesheet("rat", "assets/images/rat-course.png", { frameWidth: 56, frameHeight: 44 });
-  this.load.spritesheet("colosse", "assets/images/colosse-marche.png", { frameWidth: 56, frameHeight: 44 });
-  this.load.spritesheet("tireur", "assets/images/tireur-marche.png", { frameWidth: 40, frameHeight: 36 });
-  this.load.image("prairie", "assets/images/prairie.png");
-  this.load.image("cristal", "assets/images/cristal.png");
-  this.load.image("epee", "assets/images/epee.png");
-  this.load.spritesheet("joueur-attente", "assets/images/joueur-attente.png", {
-    frameWidth: 32,
-    frameHeight: 48,
-  });
-  this.load.spritesheet("joueur-marche", "assets/images/joueur-marche.png", {
-    frameWidth: 32,
-    frameHeight: 48,
-  });
-  this.load.spritesheet("joueur-course", "assets/images/joueur-course.png", {
-    frameWidth: 32,
-    frameHeight: 48,
-  });
+  // Chaque image porte le même nom que sa clé Phaser. Les armes utilisent directement leur identifiant.
+  const chargement = this.load;
+  function planche(nom, largeur, hauteur, fichier = nom) {
+    // Indique à Phaser la taille d’une seule image de l’animation.
+    chargement.spritesheet(nom, "assets/images/" + fichier + ".png", {
+      frameWidth: largeur, frameHeight: hauteur,
+    });
+  }
+
+  const images = [
+    "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
+    "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps",
+  ];
+  for (const epoque of epoquesCartes) images.push("sol-" + epoque);
+  for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
+  const modeles = new Map();
+  for (const arme of catalogueArmes) modeles.set(arme.double ? arme.modele : arme.id, fichierImageArme(arme));
+  for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
+
+  planche("decors", 64, 64);
+  planche("herbes", 32, 32);
+  planche("boule-vapeur", 64, 32);
+  planche("colosse-surchauffe", 128, 128);
+  planche("colosse-cuivre", 128, 128);
+  planche("coup-bouclier", 56, 56);
+  planche("coup-chevalier", 56, 56);
+  chargement.image("caillou", "assets/images/caillou.png");
+  planche("terre-mineur", 28, 28);
+  planche("orbe", 14, 14);
+  planche("impact-mammouth", 96, 96);
+  planche("explosion-tank", 36, 36);
+  for (const suffixe of ["", "-surchauffe"]) {
+    planche("foreuse" + suffixe, 176, 176);
+    planche("foret" + suffixe, 48, 48);
+  }
+  planche("meche-foreuse-surchauffe", 96, 96);
+  planche("mammouth-alpha-defaite", 112, 96);
+  planche("mammouth-alpha-angles", 112, 96);
+  planche("mammouth-alpha-face", 112, 96);
+  planche("onde-alpha", 48, 48);
+  planche("brume-alpha", 48, 48);
+  planche("mammouth-alpha", 112, 96);
+  planche("chevalier-ecarlate", 272, 240);
+  planche("chevalier-ecarlate-rage", 272, 240);
+  planche("croissant-ecarlate", 36, 48);
+  planche("entaille-ecarlate", 124, 214);
+  planche("lame-titanesque", 264, 60);
+  planche("attaques-spinosaure", 192, 128);
+  planche("spinosaure", 96, 96);
+  for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
+    planche(nom, 128, 117);
+  }
+  planche("stanley-armes", 70, 32);
+  planche("stanley-balle", 20, 10);
+  planche("stanley-roquette", 32, 16);
+  planche("parachute", 72, 80);
+  for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-epuise"]) planche(nom, 280, 236);
+  planche("anubis-rage", 210, 177);
+  planche("anubis-sable", 64, 72);
+  planche("anubis-soleil", 240, 240);
+  planche("anubis-bouclier", 180, 180);
+  planche("anubis-ankh", 30, 40);
+  planche("anubis-ankh-geant", 120, 150);
+  planche("anubis-membres", 150, 150);
+  planche("sphinx-patte", 76, 118);
+  planche("sphinx-piques", 20, 30);
+  planche("sphinx-tete", 54, 39);
+  planche("sphinx-debris", 22, 22);
+  for (const type of bestiaire) {
+    if (!["rat", "colosse", "tireur", "fantassin"].includes(type.image)) {
+      const grandFormat = type.melee || ["chevalier", "archer", "lanceur"].includes(type.image);
+      const largeur = grandFormat || type.image === "gobelin" ? 80 : 48;
+      planche(type.image, largeur, grandFormat ? 72 : 44);
+    }
+  }
+  planche("rat", 56, 44, "rat-course");
+  planche("colosse", 56, 44, "colosse-marche");
+  planche("tireur", 40, 36, "tireur-marche");
+  planche("fantassin", 64, 36);
+  for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
+    planche(nom, 32, 48);
+  }
+  planche("joueur-bras", 44, 44);
+  planche("joueur-second-bras", 44, 44);
+  planche("entaille", 65, 116);
+  planche("grande-entaille", 76, 152);
+}
+
+function retirerToilesIllisibles() {
+  // Phaser relit les pixels des toiles recyclées. En file://, Zen peut refuser cette lecture.
+  const toiles = Phaser.Display.Canvas.CanvasPool.pool;
+  for (let i = toiles.length - 1; i >= 0; i--) {
+    if (toiles[i].parent) continue;
+    try {
+      toiles[i].canvas.getContext("2d").getImageData(0, 0, 1, 1);
+    } catch (erreur) {
+      if (erreur.name !== "SecurityError") throw erreur;
+      toiles.splice(i, 1);
+    }
+  }
 }
 
 function create(options) {
   // Prépare une nouvelle partie et le retour au menu principal.
+  retirerToilesIllisibles();
   preparerPause(this);
-  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, "prairie");
+  this.boss = null;
+  this.bossDemo = options.bossDemo;
+  this.chevalierDemo = this.bossDemo === "ouvrir-chevalier-demo";
+  this.prairie = this.add.tileSprite(0, 0, this.scale.width, this.scale.height, solInitial(this.bossDemo));
   this.prairie.setOrigin(0).setScrollFactor(0).setDepth(-3);
-  this.joueur = this.add.sprite(0, 0, "joueur-attente");
-  this.joueur.setScale(2);
-  this.joueur.pvMax = 100;
-  this.joueur.pv = 100;
-  this.joueur.prochainDegat = 0;
   this.estMort = false;
   this.tempsSurvie = 0;
   this.totalEliminations = 0;
-  this.joueur.anims.create({
+  preparerSonsCombat(this);
+  preparerSonsChevalier(this);
+  preparerMusiquesPartie(this);
+  preparerSonSynchronise(this, sonParadoxe);
+  for (const son of sonsAttaques) preparerSonSynchronise(this, son);
+  preparerSonSynchronise(this, sonsCombat.spinoCri);
+  preparerSonSynchronise(this, sonsCombat.spinoMue);
+  preparerSonSynchronise(this, sonsCombat.spinoRage);
+  creerTexturesArmes(this);
+  preparerJoueur(this);
+  preparerCompetences(this);
+  preparerActives(this);
+  preparerExperience(this);
+  creerMarche(this);
+  creerLame(this);
+  preparerEnnemis(this, options.enfer);
+  preparerCartes(this);
+  preparerDecors(this);
+  lancerChuteTemporelle(this);
+
+  this.events.on("postupdate", terminerImage, this);
+  this.events.once("shutdown", () => {
+    // Une nouvelle partie réutilise la scène. Ne garder ni les anciens rappels ni leur texture.
+    this.events.off("postupdate", terminerImage, this);
+    this.scale.off("resize", adapterEcran, this);
+    this.textures.remove("effets-actifs");
+  });
+}
+
+function preparerJoueur(scene) {
+  // La caméra et les indicateurs ont besoin du joueur et de son équipement dès la première image.
+  scene.joueur = scene.add.sprite(0, 0, "joueur-attente");
+  scene.joueur.setScale(2);
+  scene.joueur.pvMax = 100;
+  scene.invincibleTerminal = false;
+  scene.joueur.pv = 100;
+  scene.joueur.prochainDegat = 0;
+  scene.joueur.anims.create({
     key: "attente",
     frames: "joueur-attente",
     duration: 1280, // En millisecondes, pour les 16 images.
     repeat: -1,
   });
-  this.joueur.play("attente");
-  creerEpee(this);
-  preparerArmes(this);
-  this.touches = this.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
-  this.rechargeDash = 4000; // En millisecondes.
-  this.prochainDash = 0;
-  this.dashRestant = 0;
-  this.indicateurDash = creerIndicateurDash(this);
-  this.barreVie = this.add.graphics();
-  this.barreVie.setScrollFactor(0);
-  this.cameras.main.startFollow(this.joueur);
-  adapterEcran.call(this);
-  dessinerBarreVie(this.barreVie, this.joueur.pv, this.joueur.pvMax);
-  this.scale.on("resize", adapterEcran, this);
-  this.events.once("shutdown", () => {
-    // Ne plus redimensionner la prairie de la partie quittée lors d’un redimensionnement.
-    this.scale.off("resize", adapterEcran, this);
-  });
-  preparerCompetences(this);
-  preparerExperience(this);
-  creerMarche(this);
-  this.ennemis = [];
-  this.projectiles = [];
-  // Les impacts partagent la même animation, même après une nouvelle partie.
-  if (!this.anims.exists("explosion-tank")) {
-    this.anims.create({
-      key: "explosion-tank",
-      frames: this.anims.generateFrameNumbers("explosion-tank", { start: 0, end: 9 }),
-      duration: 420,
+  scene.joueur.play("attente");
+  creerEpee(scene);
+  preparerArmes(scene);
+  scene.touches = scene.input.keyboard.addKeys("Z,Q,S,D,UP,LEFT,DOWN,RIGHT,SHIFT");
+  scene.rechargeDash = 4000; // En millisecondes.
+  scene.prochainDash = 0;
+  scene.dashRestant = 0;
+  scene.indicateurDash = creerIndicateurDash(scene);
+  scene.barreVie = scene.add.graphics();
+  scene.barreVie.setScrollFactor(0).setDepth(11);
+  scene.cameras.main.startFollow(scene.joueur);
+  adapterEcran.call(scene);
+  dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+  scene.scale.on("resize", adapterEcran, scene);
+}
+
+function preparerEnnemis(scene, enfer) {
+  // Crée les listes de combat et lance la première vague ou la horde selon le mode.
+  function creerImpact(nom, nombreImages, duree) {
+    // Phaser conserve ces animations entre deux parties.
+    if (scene.anims.exists(nom)) return;
+    scene.anims.create({
+      key: nom,
+      frames: scene.anims.generateFrameNumbers(nom, { start: 0, end: nombreImages - 1 }),
+      duration: duree,
     });
   }
-  this.telegraphes = this.add.graphics().setDepth(1);
-  this.enfer = options.enfer;
-  this.tempsEnfer = 0;
-  const nombreInitial = this.enfer ? 100 : 4;
-  for (let i = 0; i < nombreInitial; i++) {
-    ajouterEnnemi(this);
+
+  scene.grilleHorde = null;
+  scene.ennemis = [];
+  scene.projectiles = [];
+  scene.nombresDegats = [];
+  for (const type of bestiaire) {
+    const cle = "mort-" + type.image;
+    if (scene.anims.exists(cle)) continue;
+    // Les seize dernières images de chaque planche forment la mort de cette espèce.
+    const fin = scene.textures.get(type.image).getFrameNames().length - 1;
+    scene.anims.create({
+      key: cle,
+      frames: scene.anims.generateFrameNumbers(type.image, { start: fin - 15, end: fin }),
+      duration: 480,
+    });
   }
-  this.delaiSpawnEnnemis = 2000;
-  this.prochainSpawnEnnemi = this.enfer ? 1000 : this.delaiSpawnEnnemis;
-}
+  creerImpact("coup-chevalier", 8, 240);
+  creerImpact("coup-bouclier", 8, 240);
+  creerImpact("explosion-tank", 10, 420);
+  creerImpact("impact-mammouth", 12, 450);
 
-// Dessine la barre de vie du joueur en bas à gauche de l’écran.
-function dessinerBarreVie(barre, pv, pvMax) {
-  barre.clear();
-  const largeur = 160;
-  const hauteur = 16;
-  const ratio = Math.max(0, pv / pvMax);
-
-  barre.fillStyle(0x181818);
-  barre.fillRect(0, 0, largeur, hauteur);
-  barre.fillStyle(0xe04f4f);
-  barre.fillRect(2, 2, (largeur - 4) * ratio, hauteur - 4);
-  barre.lineStyle(2, 0xbcbcbc);
-  barre.strokeRect(0, 0, largeur, hauteur);
-}
-
-function declencherMort(scene) {
-  // Fige la partie avant de lire les statistiques finales.
-  scene.estMort = true;
-  scene.joueur.anims.stop();
-  scene.joueur.setTint(0x777777);
-  scene.scene.pause();
-  afficherFinPartie(scene);
-}
-
-function creerIndicateurDash(scene) {
-  // Regroupe le fond et les deux libellés pour les garder fixes à l’écran.
-  const indicateur = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-  const fond = scene.add.rectangle(-64, 0, 136, 48, 0x181335);
-  const cadre = scene.add.rectangle(-64, 0, 128, 40, 0x211d51);
-  const recharge = scene.add.rectangle(-126, 0, 124, 36, 0x5347a3).setOrigin(0, 0.5);
-  const touche = scene.add.rectangle(-95, 0, 50, 24, 0xfff6db);
-  const shift = scene.add.text(-95, 0, "Shift", {
-    font: '22px "Jersey 10", monospace', color: "#211d51",
-  }).setOrigin(0.5);
-  const dash = scene.add.text(-36, 0, "DASH", {
-    font: '26px "Jersey 10", monospace', color: "#fff6db",
-  }).setOrigin(0.5);
-  indicateur.add([fond, cadre, recharge, touche, shift, dash]);
-  indicateur.recharge = recharge;
-  indicateur.cadre = cadre;
-  return indicateur;
-}
-
-function dessinerRecharge(indicateur, progression) {
-  // Remplit le rectangle de gauche à droite et signale que le dash est prêt.
-  indicateur.recharge.scaleX = Phaser.Math.Clamp(progression, 0, 1);
-  const pret = progression >= 1;
-  indicateur.recharge.setFillStyle(pret ? 0x12665c : 0x5347a3);
-  indicateur.cadre.setStrokeStyle(2, pret ? 0x78ffdb : 0x9687db);
-}
-
-function effetsDash(scene) {
-  // Applique les soins et l’explosion à la position de départ du dash.
-  const joueur = scene.joueur;
-  if (scene.competences.Élan) {
-    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 2);
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
-  }
-  if (scene.competences.Supernova) {
-    animerCercle(scene, joueur.x, joueur.y, 0, 200, 0xffc568);
-    for (let i = scene.ennemis.length - 1; i >= 0; i--) {
-      const ennemi = scene.ennemis[i];
-      if (Math.hypot(ennemi.x - joueur.x, ennemi.y - joueur.y) <= 200) {
-        blesserEnnemi(ennemi, 100, scene);
-      }
+  scene.telegraphes = scene.add.graphics().setDepth(1);
+  scene.enfer = enfer;
+  scene.tempsEnfer = 0;
+  scene.indicateurVague = document.getElementById("vague");
+  scene.chronoVague = document.getElementById("chrono-vague");
+  scene.alerteVague = document.getElementById("alerte-vague");
+  scene.chronoVague.hidden = true;
+  scene.alerteVague.hidden = true;
+  if (scene.enfer) {
+    scene.vague = null;
+    scene.indicateurVague.textContent = "Mode Enfer";
+    for (let i = 0; i < 100; i++) {
+      ajouterEnnemiEnfer(scene);
     }
+    scene.prochainSpawnEnnemi = 1000;
+  } else {
+    scene.mondes = scene.bossDemo ? [epoquesDemos[scene.bossDemo]] : [];
+    preparerTerminal(scene);
+    commencerVague(scene, 1);
+    if (scene.bossDemo) demarrerBoss(scene);
   }
+}
+
+function terminerImage(temps, delta) {
+  // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.pauseImpact > 0 && !this.estMort) {
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
+  if (this.cartes && !this.estMort) avancerCartes(this, delta);
+  if (!this.estMort) animerDecors(this, delta);
+  this.etincelles.clear();
+  if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
+    this.trace.clear();
+    animerEpee(this, delta);
+    animerArmes(this, delta);
+    dessinerTirs(this);
+    animerImpacts(this, delta);
+  }
+  if (this.flashs?.length) animerFlashs(this, delta);
+  // Après le dernier sort, effacer le calque une dernière fois pour enlever aussi le décompte.
+  if (this.sorts.length || this.effetsActifs.visible) {
+    this.effetsActifs.setVisible(this.sorts.length > 0);
+    dessinerActives(this);
+  }
+  // Même après la mort du joueur, les derniers nombres finissent de s’effacer.
+  animerDegats(this, delta);
+  // Pendant la chute d’arrivée, seule la silhouette qui tombe représente le joueur.
+  if (this.estMort || this.chuteTemporelle) return;
+  if (this.revelerLot && !document.querySelector("dialog[open]")) return ouvrirRecompenseArme(this);
+
+  ramasserCristaux(this, delta);
+  animerMarche(this.joueur);
+  const posture = choisirPosture(this, this.rembobinage ? delta : 0);
+  if (this.joueur.enDash) laisserSilhouette(this, posture);
+  dessinerCorps(this, posture);
+  tenirLame(this, posture);
+  animerEntailles(this);
 }
 
 function animerCercle(scene, x, y, debut, fin, couleur) {
@@ -187,98 +305,75 @@ function animerCercle(scene, x, y, debut, fin, couleur) {
 }
 
 function update(temps, delta) {
-  // Les échéances du dash et des ennemis excluent les pauses manuelles.
-  temps -= this.dureePauses || 0;
-  // Déplace le joueur selon les touches, ses compétences et le temps écoulé.
-  if (this.estMort) {
-    return;
+  // Phaser appelle cette fonction une fois par image de jeu, hors pause.
+  if (this.estMort) return;
+  // Conserve la fraction de l’image qui suit la reprise, même sur un écran lent.
+  this.pauseImpact = Math.min(delta, this.arretImpact || 0);
+  if (this.pauseImpact > 0) {
+    this.arretImpact -= this.pauseImpact;
+    this.dureePauses += this.pauseImpact;
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
   }
-  // Phaser n’appelle pas update pendant la pause ou les choix de compétences.
+  // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
+  temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
 
-  const touches = this.touches;
-  let x = 0;
-  let y = 0;
-  if (touches.D.isDown || touches.RIGHT.isDown) {
-    x++;
-  }
-  if (touches.Q.isDown || touches.LEFT.isDown) {
-    x--;
-  }
-  if (touches.S.isDown || touches.DOWN.isDown) {
-    y++;
-  }
-  if (touches.Z.isDown || touches.UP.isDown) {
-    y--;
-  }
-  const demandeDash = Phaser.Input.Keyboard.JustDown(touches.SHIFT);
-  const enMouvement = x !== 0 || y !== 0;
-  if (demandeDash && enMouvement && temps >= this.prochainDash) {
-    this.dashX = x;
-    this.dashY = y;
-    this.dashRestant = 120 + 60 * (this.competences["Dash prolongé"] || 0);
-    this.rechargeDash = 4000 / (1 + 0.25 * (this.competences["Recharge rapide"] || 0));
-    this.prochainDash = temps + this.rechargeDash;
-    effetsDash(this);
-  }
+  const etatBoss = this.boss?.etat;
+  const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
+  const joueurBloque = bossBloque || this.chuteTemporelle;
+  const { x, y } = lireDirection(this.touches);
+  actualiserDash(this, temps, x, y, joueurBloque);
+  avancerApparitions(this, delta);
+  if (this.vague) afficherChronoVague(this);
 
-  const progression = 1 - (this.prochainDash - temps) / this.rechargeDash;
-  dessinerRecharge(this.indicateurDash, progression);
-  if (this.enfer) {
-    avancerEnfer(this, delta);
-  } else if (this.tempsSurvie >= this.prochainSpawnEnnemi) {
-    renforcerInfini(this);
+  if (this.equipees) {
+    avancerActives(this, delta);
+    // Le sort a déjà replacé les personnages sur leur trajet passé. Ne pas les déplacer deux fois.
+    if (this.rembobinage) {
+      this.grilleHorde = null;
+      animerEnnemis(this.ennemis, this.joueur);
+      positionnerPrairie(this);
+      return;
+    }
   }
-  const personnages = this.ennemis.concat(this.joueur);
-  deplacerEnnemis(this.ennemis, this.joueur, delta, personnages, this, temps);
+  // Pendant l’arrêt du temps, le joueur traverse la foule sans la pousser.
+  const grille = preparerCollisions(this);
+  const personnages = this.tempsFige ? [] : grille;
+  const proches = grille.horde ? actualiserHorde(this, delta, grille) : this.ennemis;
+  // Les survivants ne blessent pas le joueur immobilisé par le Colosse ou par sa chute d’arrivée.
+  if (joueurBloque) this.joueur.prochainDegat = Math.max(this.joueur.prochainDegat, temps + 1);
+  const pvAvantAttaques = this.joueur.pv;
+  if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
   if (this.dashRestant > 0 && this.competences.Esquive) {
     joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
   }
-  if (enMouvement || this.dashRestant > 0) {
+  const enMouvement = x !== 0 || y !== 0;
+  if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {
     joueur.marcheX = 0;
     joueur.marcheY = 0;
-    repousserJoueur(joueur, this.ennemis, delta, personnages);
+    if (!this.tempsFige) repousserJoueur(joueur, proches, delta, personnages);
   }
 
-  animerEnnemis(this.ennemis, joueur);
-  const degatsContact = verifierContactEnnemis(joueur, this.ennemis, temps, this);
+  // Chaque appel fait aussi avancer le jeu. Un contact ne doit pas empêcher un projectile de bouger.
+  let degatsBoss = false;
+  if (this.boss) {
+    degatsBoss = mettreAJourBoss(this, delta, temps);
+    cadrerBoss(this, delta);
+  }
+  animerEnnemis(proches, joueur, delta);
+  const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);
   const degatsProjectile = mettreAJourProjectiles(this, delta, temps);
-  if (degatsContact || degatsProjectile) {
+  if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
     dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
-    if (joueur.pv <= 0) {
-      declencherMort(this);
-      return;
-    }
+    if (joueur.pv <= 0) return declencherMort(this);
   }
 
   positionnerPrairie(this);
-}
-
-function avancerJoueur(scene, x, y, delta, personnages) {
-  // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
-  const joueur = scene.joueur;
-  const sprint = scene.competences.Sprint || 0;
-  const vitesse = 240 * (1 + 0.15 * sprint);
-  joueur.court = vitesse >= 240 * (1 + seuilCourse);
-  let distance = (vitesse * delta) / 1000;
-  if (scene.dashRestant > 0) {
-    // La vitesse de base du dash est de 1 pixel par milliseconde.
-    x = scene.dashX;
-    y = scene.dashY;
-    const vitesseDash = 1 + 0.25 * (scene.competences.Ruée || 0);
-    distance = Math.min(delta * vitesseDash, scene.dashRestant);
-    scene.dashRestant -= distance;
-  }
-  joueur.marcheX = x;
-  joueur.marcheY = y;
-
-  // La division évite de gagner de la vitesse en diagonale.
-  const pas = distance / Math.hypot(x, y);
-  deplacerCarre(joueur, x * pas, y * pas, personnages, true);
 }
 
 if (window.Phaser) {

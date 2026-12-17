@@ -1,0 +1,8 @@
+/* Le tirage des armes peut proposer moins de trois cartes. */
+#arbre { margin: auto; color: #fff6db; text-align: center; }
+#lots { display: flex; justify-content: center; flex-wrap: wrap; margin: 0; }
+#lots button { width: min(13em, 80vw); }
+
+@media (max-width: 700px) {
+  #lots button { width: 90%; }
+}

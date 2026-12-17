@@ -5,33 +5,187 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Time Travel</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/inventaire.css">
+  <link rel="stylesheet" href="css/armes.css">
+  <link rel="stylesheet" href="css/histoire.css">
+  <link rel="stylesheet" href="css/arsenal.css">
+  <!-- defer conserve cet ordre après la lecture du HTML. jeu.js démarre Phaser en dernier. -->
   <script defer src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
-  <script defer src="js/gacha.js"></script>
-  <script defer src="js/tirage.js"></script>
-  <script defer src="js/competences.js"></script>
-  <script defer src="js/ennemis.js"></script>
-  <script defer src="js/experience.js"></script>
-  <script defer src="js/marche.js"></script>
-  <script defer src="js/epee.js"></script>
+  <script defer src="js/competences/gacha.js"></script>
+  <script defer src="js/competences/tirage.js"></script>
+  <script defer src="js/competences/competences.js"></script>
+  <script defer src="js/interface/inventaire.js"></script>
+  <script defer src="js/ennemis/opti.js"></script>
+  <script defer src="js/competences/actives.js"></script>
+  <script defer src="js/competences/animations.js"></script>
+  <script defer src="js/interface/degats.js"></script>
+  <script defer src="js/ennemis/bestiaire.js"></script>
+  <script defer src="js/ennemis/vagues.js"></script>
+  <script defer src="js/ennemis/combat.js"></script>
+  <script defer src="js/boss/chevalier-ecarlate.js"></script>
+  <script defer src="js/boss/boss.js"></script>
+  <script defer src="js/boss/colosse.js"></script>
+  <script defer src="js/boss/foreuse.js"></script>
+  <script defer src="js/boss/mammouth-alpha.js"></script>
+  <script defer src="js/boss/animation-spinosaure.js"></script>
+  <script defer src="js/boss/spinosaure.js"></script>
+  <script defer src="js/boss/stanley.js"></script>
+  <script defer src="js/boss/anubis-effets.js"></script>
+  <script defer src="js/boss/anubis-titre.js"></script>
+  <script defer src="js/boss/anubis.js"></script>
+  <script defer src="js/boss/anubis-sphinx.js"></script>
+  <script defer src="js/boss/anubis-jugement.js"></script>
+  <script defer src="js/competences/experience.js"></script>
+  <script defer src="js/joueur/deplacements.js"></script>
+  <script defer src="js/joueur/vie.js"></script>
+  <script defer src="js/joueur/marche.js"></script>
+  <script defer src="js/armes/epee.js"></script>
+  <script defer src="js/joueur/corps.js"></script>
+  <script defer src="js/joueur/lame.js"></script>
+  <script defer src="js/musiques.js"></script>
   <script defer src="js/sons.js"></script>
-  <script defer src="js/sprites.js"></script>
   <script defer src="js/armes/pistolet.js"></script>
   <script defer src="js/armes/mitraillette.js"></script>
   <script defer src="js/armes/rpg.js"></script>
+  <script defer src="js/armes/catalogue.js"></script>
+  <script defer src="js/armes/interface.js"></script>
   <script defer src="js/armes/progression.js"></script>
+  <script defer src="js/armes/animations.js"></script>
+  <script defer src="js/armes/laser.js"></script>
   <script defer src="js/armes/projectile.js"></script>
-  <script defer src="js/menu.js"></script>
-  <script defer src="js/intro.js"></script>
+  <script defer src="js/interface/portail.js"></script>
+  <script defer src="js/interface/menu.js"></script>
+  <script defer src="js/interface/histoire.js"></script>
+  <script defer src="js/interface/arsenal.js"></script>
+  <script defer src="js/interface/intro.js"></script>
+  <script defer src="js/interface/terminal.js"></script>
+  <script defer src="js/monde/cartes.js"></script>
+  <script defer src="js/monde/herbes.js"></script>
+  <script defer src="js/monde/decors.js"></script>
+  <script defer src="js/joueur/chute-temporelle.js"></script>
   <script defer src="js/jeu.js"></script>
 </head>
 <body>
   <audio id="musique-menu" src="assets/audio/sardana.mp3" loop></audio>
+  <audio id="musique-desert" src="assets/audio/musique-desert.m4a" preload="auto" loop></audio>
+  <audio id="musique-anubis-1" src="assets/audio/musique-anubis-1.m4a" preload="auto" loop></audio>
+  <audio id="musique-anubis-2" src="assets/audio/musique-anubis-2.m4a" preload="auto" loop></audio>
   <audio id="son-survol" src="assets/audio/survol.wav" preload="auto"></audio>
   <audio id="son-clic" src="assets/audio/clic.wav" preload="auto"></audio>
+  <audio id="son-passage-epoque" src="assets/audio/passage-epoque.wav" preload="auto"></audio>
+  <audio id="son-portail" src="assets/audio/portail.wav" preload="auto"></audio>
+  <audio id="son-chute" src="assets/audio/chute.wav" preload="auto"></audio>
+  <audio id="son-impact" src="assets/audio/impact-sol.wav" preload="auto"></audio>
+  <audio id="combat-explosion" src="assets/audio/combat-explosion.wav" data-combat="explosion" preload="auto"></audio>
+  <audio id="son-paradoxe" src="assets/audio/paradoxe.wav" preload="auto"></audio>
+  <audio id="combat-rafale" src="assets/audio/combat-rafale.wav" data-combat="rafale" preload="auto"></audio>
+  <audio id="combat-balle" src="assets/audio/combat-balle.wav" data-combat="balle" preload="auto"></audio>
+  <audio id="combat-roquette" src="assets/audio/combat-roquette.wav" data-combat="roquette" preload="auto"></audio>
+  <audio id="combat-impact" src="assets/audio/combat-impact.wav" data-combat="impact" preload="auto"></audio>
+  <audio id="combat-acier" src="assets/audio/combat-acier.wav" data-combat="acier" preload="auto"></audio>
+  <audio id="combat-lame" src="assets/audio/combat-lame.wav" data-combat="lame" preload="auto"></audio>
+  <audio id="alpha-gel" data-attaque src="assets/audio/alpha-gel.wav" preload="auto"></audio>
+  <audio id="alpha-fissures" data-attaque src="assets/audio/alpha-fissures.wav" preload="auto"></audio>
+  <audio id="alpha-bris" data-attaque src="assets/audio/alpha-bris.wav" preload="auto"></audio>
+  <audio id="alpha-glace" data-attaque src="assets/audio/alpha-glace.wav" preload="auto"></audio>
+  <audio id="alpha-charge" data-attaque src="assets/audio/alpha-charge.wav" preload="auto"></audio>
+  <audio id="alpha-defenses" data-attaque src="assets/audio/alpha-defenses.wav" preload="auto"></audio>
+  <audio id="alpha-choc" data-attaque src="assets/audio/alpha-choc.wav" preload="auto"></audio>
+  <!-- Barrissements adaptés de « Elephant sound » par ikbenraar (CC0), https://freesound.org/people/ikbenraar/sounds/819668/ -->
+  <audio id="alpha-entree" data-attaque src="assets/audio/alpha-entree.wav" preload="auto"></audio>
+  <audio id="alpha-appel" data-attaque src="assets/audio/alpha-appel.wav" preload="auto"></audio>
+  <audio id="spino-morsure" data-attaque src="assets/audio/spino-morsure.wav" preload="auto"></audio>
+  <audio id="spino-griffes" data-attaque src="assets/audio/spino-griffes.wav" preload="auto"></audio>
+  <audio id="spino-plongee" data-attaque src="assets/audio/spino-plongee.wav" preload="auto"></audio>
+  <audio id="spino-percee" data-attaque src="assets/audio/spino-percee.wav" preload="auto"></audio>
+  <audio id="spino-tourbillon" data-attaque src="assets/audio/spino-tourbillon.wav" preload="auto"></audio>
+  <audio id="spino-epines" data-attaque src="assets/audio/spino-epines.wav" preload="auto"></audio>
+  <audio id="spinosaure-cri" src="assets/audio/spinosaure-cri.wav" data-combat="spinoCri" preload="auto"></audio>
+  <audio id="spinosaure-mue" src="assets/audio/spinosaure-mue.wav" data-combat="spinoMue" preload="auto"></audio>
+  <audio id="spinosaure-rage" src="assets/audio/spinosaure-rage.wav" data-combat="spinoRage" preload="auto"></audio>
+  <audio id="combat-boss" src="assets/audio/combat-boss.wav" data-combat="boss" preload="auto"></audio>
+  <audio id="foreuse-approche" src="assets/audio/foreuse-approche.wav" data-combat="foreuseApproche" preload="auto"></audio>
+  <audio id="foreuse-jaillit" src="assets/audio/foreuse-jaillit.wav" data-combat="foreuseJaillit" preload="auto"></audio>
+  <audio id="foreuse-corne" src="assets/audio/foreuse-corne.wav" data-combat="foreuseCorne" preload="auto"></audio>
+  <audio id="foreuse-choc" src="assets/audio/foreuse-choc.wav" data-combat="foreuseChoc" preload="auto"></audio>
+  <audio id="foreuse-regime" src="assets/audio/foreuse-regime.wav" data-combat="foreuseRegime" preload="auto"></audio>
+  <audio id="foreuse-ruee" src="assets/audio/foreuse-ruee.wav" data-combat="foreuseRuee" preload="auto"></audio>
+  <audio id="foreuse-plonge" src="assets/audio/foreuse-plonge.wav" data-combat="foreusePlonge" preload="auto"></audio>
+  <audio id="foreuse-tir" src="assets/audio/foreuse-tir.wav" data-combat="foreuseTir" preload="auto"></audio>
+  <audio id="foreuse-panne" src="assets/audio/foreuse-panne.wav" data-combat="foreusePanne" preload="auto"></audio>
+  <audio id="foreuse-plantee" src="assets/audio/foreuse-plantee.wav" data-combat="foreusePlantee" preload="auto"></audio>
+  <audio id="stanley-reception" src="assets/audio/stanley-reception.wav" data-combat="stanleyReception" preload="auto"></audio>
+  <audio id="stanley-muscle" src="assets/audio/stanley-muscle.wav" data-combat="stanleyMuscle" preload="auto"></audio>
+  <audio id="stanley-bisou" src="assets/audio/stanley-bisou.wav" data-combat="stanleyBisou" preload="auto"></audio>
+  <audio id="stanley-reflet" src="assets/audio/stanley-reflet.wav" data-combat="stanleyReflet" preload="auto"></audio>
+  <audio id="stanley-fanfare" src="assets/audio/stanley-fanfare.wav" data-combat="stanleyFanfare" preload="auto"></audio>
+  <audio id="stanley-tir" src="assets/audio/stanley-tir.wav" data-combat="stanleyTir" preload="auto"></audio>
+  <audio id="stanley-verrou" src="assets/audio/stanley-verrou.wav" data-combat="stanleyVerrou" preload="auto"></audio>
+  <audio id="stanley-roquette" src="assets/audio/stanley-roquette.wav" data-combat="stanleyRoquette" preload="auto"></audio>
+  <audio id="stanley-plaque" src="assets/audio/stanley-plaque.wav" data-combat="stanleyPlaque" preload="auto"></audio>
+  <audio id="stanley-scelle" src="assets/audio/stanley-scelle.wav" data-combat="stanleyScelle" preload="auto"></audio>
+  <audio id="stanley-ricochet" src="assets/audio/stanley-ricochet.wav" data-combat="stanleyRicochet" preload="auto"></audio>
+  <audio id="stanley-armure" src="assets/audio/stanley-armure.wav" data-combat="stanleyArmure" preload="auto"></audio>
+  <audio id="stanley-rupture" src="assets/audio/stanley-rupture.wav" data-combat="stanleyRupture" preload="auto"></audio>
+  <audio id="stanley-parachute" src="assets/audio/stanley-parachute.wav" data-combat="stanleyParachute" preload="auto"></audio>
+  <audio id="stanley-voix-1" src="assets/audio/stanley-voix-1.wav" data-combat="stanleyVoix1" preload="auto"></audio>
+  <audio id="stanley-voix-2" src="assets/audio/stanley-voix-2.wav" data-combat="stanleyVoix2" preload="auto"></audio>
+  <audio id="stanley-voix-3" src="assets/audio/stanley-voix-3.wav" data-combat="stanleyVoix3" preload="auto"></audio>
+  <audio id="stanley-voix-4" src="assets/audio/stanley-voix-4.wav" data-combat="stanleyVoix4" preload="auto"></audio>
+  <audio id="stanley-ordre" src="assets/audio/stanley-ordre.wav" data-combat="stanleyOrdre" preload="auto"></audio>
+  <audio id="stanley-ordre-2" src="assets/audio/stanley-ordre-2.wav" data-combat="stanleyOrdre2" preload="auto"></audio>
+  <audio id="stanley-effort" src="assets/audio/stanley-effort.wav" data-combat="stanleyEffort" preload="auto"></audio>
+  <audio id="stanley-effort-2" src="assets/audio/stanley-effort-2.wav" data-combat="stanleyEffort2" preload="auto"></audio>
+  <audio id="stanley-tendre" src="assets/audio/stanley-tendre.wav" data-combat="stanleyTendre" preload="auto"></audio>
+  <audio id="stanley-rire" src="assets/audio/stanley-rire.wav" data-combat="stanleyRire" preload="auto"></audio>
+  <audio id="stanley-cri" src="assets/audio/stanley-cri.wav" data-combat="stanleyCri" preload="auto"></audio>
+  <audio id="stanley-aie" src="assets/audio/stanley-aie.wav" data-combat="stanleyAie" preload="auto"></audio>
+  <audio id="stanley-mort" src="assets/audio/stanley-mort.wav" data-combat="stanleyMort" preload="auto"></audio>
+  <audio id="anubis-aube" src="assets/audio/anubis-aube.wav" data-combat="anubisAube" preload="auto"></audio>
+  <audio id="anubis-pose" src="assets/audio/anubis-pose.wav" data-combat="anubisPose" preload="auto"></audio>
+  <audio id="anubis-grogne" src="assets/audio/anubis-grogne.wav" data-combat="anubisGrogne" preload="auto"></audio>
+  <audio id="anubis-cri" src="assets/audio/anubis-cri.wav" data-combat="anubisCri" preload="auto"></audio>
+  <audio id="anubis-soupir" src="assets/audio/anubis-soupir.wav" data-combat="anubisSoupir" preload="auto"></audio>
+  <audio id="anubis-baton" src="assets/audio/anubis-baton.wav" data-combat="anubisBaton" preload="auto"></audio>
+  <audio id="anubis-impact" src="assets/audio/anubis-impact.wav" data-combat="anubisImpact" preload="auto"></audio>
+  <audio id="anubis-sable" src="assets/audio/anubis-sable.wav" data-combat="anubisSable" preload="auto"></audio>
+  <audio id="anubis-charge" src="assets/audio/anubis-charge.wav" data-combat="anubisCharge" preload="auto"></audio>
+  <audio id="anubis-rayon" src="assets/audio/anubis-rayon.wav" data-combat="anubisRayon" preload="auto"></audio>
+  <audio id="anubis-chute" src="assets/audio/anubis-chute.wav" data-combat="anubisChute" preload="auto"></audio>
+  <audio id="anubis-fend" src="assets/audio/anubis-fend.wav" data-combat="anubisFend" preload="auto"></audio>
+  <audio id="anubis-bond" src="assets/audio/anubis-bond.wav" data-combat="anubisBond" preload="auto"></audio>
+  <audio id="anubis-pas" src="assets/audio/anubis-pas.wav" data-combat="anubisPas" preload="auto"></audio>
+  <audio id="anubis-rompt" src="assets/audio/anubis-rompt.wav" data-combat="anubisRompt" preload="auto"></audio>
+  <audio id="anubis-ankh" src="assets/audio/anubis-ankh.wav" data-combat="anubisAnkh" preload="auto"></audio>
+  <audio id="anubis-saisie" src="assets/audio/anubis-saisie.wav" data-combat="anubisSaisie" preload="auto"></audio>
+  <audio id="anubis-traine" src="assets/audio/anubis-traine.wav" data-combat="anubisTraine" preload="auto"></audio>
+  <audio id="anubis-brise" src="assets/audio/anubis-brise.wav" data-combat="anubisBrise" preload="auto"></audio>
+  <audio id="anubis-bouclier" src="assets/audio/anubis-bouclier.wav" data-combat="anubisBouclier" preload="auto"></audio>
+  <audio id="anubis-tranche" src="assets/audio/anubis-tranche.wav" data-combat="anubisTranche" preload="auto"></audio>
+  <audio id="anubis-decapite" src="assets/audio/anubis-decapite.wav" data-combat="anubisDecapite" preload="auto"></audio>
+  <audio id="anubis-mort" src="assets/audio/anubis-mort.wav" data-combat="anubisMort" preload="auto"></audio>
+  <audio id="chevalier-annonce" src="assets/audio/chevalier-annonce.wav" preload="auto"></audio>
+  <audio id="chevalier-estocade" src="assets/audio/chevalier-estocade.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-1" src="assets/audio/chevalier-taillade-1.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-2" src="assets/audio/chevalier-taillade-2.wav" preload="auto"></audio>
+  <audio id="chevalier-taillade-3" src="assets/audio/chevalier-taillade-3.wav" preload="auto"></audio>
+  <audio id="chevalier-lames" src="assets/audio/chevalier-lames.wav" preload="auto"></audio>
+  <audio id="chevalier-bond" src="assets/audio/chevalier-bond.wav" preload="auto"></audio>
+  <audio id="chevalier-impact" src="assets/audio/chevalier-impact.wav" preload="auto"></audio>
+  <audio id="chevalier-cyclone" src="assets/audio/chevalier-cyclone.wav" preload="auto"></audio>
+  <audio id="chevalier-cri" src="assets/audio/chevalier-cri.wav" preload="auto"></audio>
+  <audio id="chevalier-titan" src="assets/audio/chevalier-titan.wav" preload="auto"></audio>
+  <audio id="chevalier-titan-tour" src="assets/audio/chevalier-titan-tour.wav" preload="auto"></audio>
+  <audio id="chevalier-epees" src="assets/audio/chevalier-epees.wav" preload="auto"></audio>
+  <audio id="chevalier-charge" src="assets/audio/chevalier-charge.wav" preload="auto"></audio>
+  <audio id="chevalier-explosion" src="assets/audio/chevalier-explosion.wav" preload="auto"></audio>
+  <audio id="chevalier-touche" src="assets/audio/chevalier-touche.wav" preload="auto"></audio>
+  <audio id="chevalier-defaite" src="assets/audio/chevalier-defaite.wav" preload="auto"></audio>
+  <audio id="son-dash" src="assets/audio/dash.wav" preload="auto"></audio>
 
   <div id="intro">
     <video src="assets/videos/intro.mp4" preload="auto" playsinline></video>
-    <p>Appuyez sur une touche ou cliquez</p>
+    <p hidden>Appuyez sur une touche ou cliquez</p>
   </div>
 
   <main>
@@ -54,12 +208,11 @@
           </svg>
           Infini
         </button>
-        <button id="enfer" disabled>
+        <button id="ouvrir-arsenal">
           <svg aria-hidden="true" viewBox="0 0 20 16">
-            <path d="M5 16V14H3V8H5V5H7V8H9V4H11V0H13V3H15V7H17V14H15V16Z
-              M8 16V12H10V9H12V12H13V16Z"/>
+            <path d="M9 0H11V1H12V11H15V13H11V16H9V13H5V11H8V1H9Z"/>
           </svg>
-          Enfer
+          Arsenal
         </button>
         <button id="ouvrir-parametres">
           <svg aria-hidden="true" viewBox="0 0 20 16">
@@ -69,8 +222,35 @@
           </svg>
           Paramètres
         </button>
+        <section id="difficulte" aria-labelledby="titre-difficulte" hidden>
+          <h2 id="titre-difficulte">Choisis ta difficulté</h2>
+          <button id="normal">
+            <svg aria-hidden="true" viewBox="0 0 20 16">
+              <path d="M3 2H7V1H13V2H17V9H16V11H14V13H12V15H8V13H6V11H4V9H3Z
+                M6 4V9H8V11H10V3H8V4Z"/>
+            </svg>
+            Normal
+          </button>
+          <button id="enfer">
+            <svg aria-hidden="true" viewBox="0 0 20 16">
+              <path d="M5 16V14H3V8H5V5H7V8H9V4H11V0H13V3H15V7H17V14H15V16Z
+                M8 16V12H10V9H12V12H13V16Z"/>
+            </svg>
+            Enfer
+          </button>
+          <button id="retour-difficulte">Retour</button>
+        </section>
         <p id="aide"><kbd>↑</kbd> <kbd>↓</kbd> Choisir &nbsp; <kbd>Entrée</kbd> Valider</p>
         <button id="ouvrir-credits">Crédits</button>
+        <div id="demos">
+          <button id="ouvrir-spinosaure-demo" disabled>Spinosaure (démo)</button>
+          <button id="ouvrir-stanley-demo" disabled>Stanley (démo)</button>
+          <button id="ouvrir-chevalier-demo" disabled>Chevalier (démo)</button>
+          <button id="ouvrir-boss-demo" disabled>Foreuse (démo)</button>
+          <button id="ouvrir-colosse-demo" disabled>Colosse (démo)</button>
+          <button id="ouvrir-mammouth-demo" disabled>Mammouth alpha (démo)</button>
+          <button id="ouvrir-anubis-demo" disabled>Anubis (démo)</button>
+        </div>
       </section>
 
       <section id="credits" hidden>
@@ -96,17 +276,32 @@
         <button id="retour-credits">← Retour</button>
       </section>
 
-      <section id="histoire" hidden>
-        <h2>Mode Histoire</h2>
-        <p>Niveaux à venir</p>
-        <ol>
-          <li>Époque moderne</li>
-          <li>Moyen Âge</li>
-          <li>Antiquité</li>
-          <li>Préhistoire</li>
-          <li>Jurassique</li>
-        </ol>
+      <section id="histoire" aria-labelledby="titre-histoire" hidden>
+        <h2 id="titre-histoire">Mode Histoire</h2>
+        <nav id="epoques" aria-label="Choix du niveau">
+          <button>Époque moderne</button>
+          <button>Révolution industrielle</button>
+          <button>Moyen Âge</button>
+          <button>Antiquité</button>
+          <button>Préhistoire</button>
+          <button>Jurassique</button>
+        </nav>
+        <p id="etat-histoire">
+          <svg aria-hidden="true" viewBox="0 0 12 14"><path fill-rule="evenodd" d="M1 6H2V2H4V0H8V2H10V6H11V14H1ZM4 6H8V2H4ZM5 8V11H7V8Z"/></svg>
+          Niveaux à venir
+        </p>
         <button id="retour">← Retour</button>
+        <p id="aide-histoire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</p>
+      </section>
+
+      <section id="arsenal" aria-labelledby="titre-arsenal" hidden>
+        <h2 id="titre-arsenal">Arsenal</h2>
+        <nav id="familles-arsenal" aria-label="Familles d’armes"></nav>
+        <ul id="legende-arsenal" aria-label="Raretés des armes"></ul>
+        <div id="arbres-armes"></div>
+        <section id="detail-arsenal" aria-live="polite"></section>
+        <p id="navigation-arsenal"><kbd>← →</kbd> Famille &nbsp; <kbd>↑ ↓</kbd> Arme &nbsp; <kbd>Entrée</kbd> Sélectionner &nbsp; <kbd>Échap</kbd> Quitter</p>
+        <button id="retour-arsenal">← Retour</button>
       </section>
 
       <section id="parametres" hidden>
@@ -135,6 +330,12 @@
             </svg>
             Plein écran <span>Désactivé</span>
           </button>
+          <button id="degats-menu" aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M0 7H5V9H0Z M7 4H9V2H12V12H15V14H7V12H9V6H7Z"/>
+            </svg>
+            Afficher les dégâts <span>Activé</span>
+          </button>
           <button id="ouvrir-commandes">
             <svg aria-hidden="true" viewBox="0 0 20 16">
               <path d="M0 1H20V15H0Z M2 3V13H18V3Z M3 4H5V6H3Z M7 4H9V6H7Z M11 4H13V6H11Z M15 4H17V6H15Z M3 7H5V9H3Z M7 7H9V9H7Z M11 7H13V9H11Z M15 7H17V9H15Z M6 10H14V12H6Z"/>
@@ -154,6 +355,8 @@
         <dl>
           <div><dt>Déplacement</dt><dd><kbd>ZQSD</kbd> ou <kbd>← ↑ ↓ →</kbd></dd></div>
           <div><dt>Dash</dt><dd><kbd>Maj</kbd></dd></div>
+          <div><dt>Compétences actives</dt><dd><kbd>A</kbd> <kbd>E</kbd> <kbd>R</kbd></dd></div>
+          <div><dt>Choisir une carte</dt><dd><kbd>← ↑ ↓ →</kbd> puis <kbd>Entrée</kbd></dd></div>
           <div><dt>Inventaire</dt><dd><kbd>I</kbd></dd></div>
           <div><dt>Pause / Reprendre</dt><dd><kbd>Échap</kbd></dd></div>
         </dl>
@@ -164,24 +367,71 @@
 
     <section id="partie" hidden>
       <header>
-        <h2>Mode Infini</h2>
-        <button id="inventaire">Inventaire (I)</button>
-        <button id="quitter">Pause <kbd>Échap</kbd></button>
+        <span id="chrono-vague" role="timer" aria-label="Prochaine vague" hidden></span>
+        <h2 id="vague">Mode Infini</h2>
+        <span id="alerte-vague" role="status" hidden></span>
       </header>
+      <div id="actives"></div>
       <div id="progression">
         <span id="niveau">Niv. 1</span>
         <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>
         <span id="points">0 / 30 XP</span>
       </div>
       <dialog aria-labelledby="titre">
-        <p id="palier" hidden></p>
+        <p id="montee-niveau" role="status" aria-live="assertive" hidden>Niveau supérieur</p>
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
-        <div id="acquises" hidden></div>
+        <div id="acquises" hidden>
+          <section id="personnage" aria-label="Personnage">
+            <div class="portrait" role="img" aria-label="Personnage de la partie">
+              <div class="silhouette"></div>
+            </div>
+            <div class="statistiques">
+              <h3 id="niveau-inventaire"></h3>
+              <label>Vie <span id="vie-inventaire"></span>
+                <progress id="barre-vie"></progress>
+              </label>
+            </div>
+          </section>
+          <div id="collection">
+            <section>
+              <h3>Armes <span></span></h3>
+              <div class="grille" id="armes"></div>
+            </section>
+            <section>
+              <h3>Passifs <span></span></h3>
+              <div class="grille" id="passifs"></div>
+              <p>Les bonus et effets passifs obtenus apparaîtront ici.</p>
+            </section>
+            <section>
+              <h3>Capacités <span></span></h3>
+              <div class="grille" id="capacites"></div>
+              <p>Choisis une capacité active pour l’équiper sur A, E ou R.</p>
+            </section>
+          </div>
+          <section id="fiche" aria-live="polite"></section>
+        </div>
         <footer>
+          <span class="aide-inventaire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</span>
+          <span class="aide-tirage"><kbd>←</kbd> <kbd>→</kbd> Choisir</span>
+          <span class="aide-tirage"><kbd>Entrée</kbd> <span class="valider">Valider</span><span class="passer">Passer</span></span>
           <button id="basculer">Inventaire</button>
-          <button id="fermer">Fermer</button>
+          <button id="fermer">Fermer <kbd>I</kbd></button>
         </footer>
+      </dialog>
+      <dialog id="arbre" aria-label="Récompense d’arme"></dialog>
+      <dialog id="terminal" aria-label="Console de test">
+        <form>
+          <label for="commande">Console de test</label>
+          <span>Échap · Reprendre</span>
+          <input id="commande" placeholder="/give mammouths" autocomplete="off" spellcheck="false" autofocus>
+        </form>
+        <form id="saut-vague">
+          <label for="numero-vague">Vague</label>
+          <input id="numero-vague" type="number" min="1" max="999" required>
+          <button id="lancer-vague" type="submit">Aller à la vague</button>
+        </form>
+        <output for="commande numero-vague"></output>
       </dialog>
       <dialog id="pause" aria-labelledby="titre-pause">
         <div id="contenu-pause">
@@ -226,6 +476,7 @@
         </form>
       </dialog>
     </section>
+    <!-- Phaser insère ici sa surface de dessin. Les menus et les fenêtres restent en HTML. -->
     <div id="jeu"></div>
   </main>
 </body>

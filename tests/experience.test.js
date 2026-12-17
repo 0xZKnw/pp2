@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/experience.js", "utf8");
+const source = lireScripts("ennemis/opti", "competences/experience");
 const { gagnerExperience, ramasserCristaux } = runInNewContext(
   source + "\n({ gagnerExperience, ramasserCristaux })",
   { document: { querySelector: Object } }
@@ -12,7 +12,21 @@ const { gagnerExperience, ramasserCristaux } = runInNewContext(
 function nouvellePartie() {
   // Prépare une partie indépendante avec un compteur de récompenses.
   return {
-    joueur: { x: 0, y: 0 },
+    joueur: { x: 0, y: 0 }, tempsSurvie: 0,
+    add: {
+      image(x, y, texture) {
+        // Remplace le dessin de Phaser et note sa suppression.
+        return {
+          x, y, texture,
+          setScale: Object.prototype.valueOf, setDepth: Object.prototype.valueOf,
+          destroy() {
+            // Un dessin ne peut pas être supprimé deux fois.
+            assert.equal(this.detruit, undefined);
+            this.detruit = true;
+          },
+        };
+      },
+    },
     niveau: 1, xp: 0, seuil: 30, cristaux: [], choix: 0,
     proposerCompetences(gains) {
       // Compte les choix qui seraient présentés dans le navigateur.
@@ -21,10 +35,10 @@ function nouvellePartie() {
   };
 }
 
-function cristalEn(x, y) {
+function cristalEn(x, y, points = 10) {
   // Vérifie que le même cristal ne peut pas être supprimé deux fois.
   return {
-    x, y, attire: false, detruit: false,
+    x, y, points, attire: false, detruit: false, depart: 0,
     destroy() {
       // Signale la disparition du cristal dans la scène.
       assert.equal(this.detruit, false);
@@ -50,6 +64,36 @@ test("un cristal est attiré à 64 pixels et ne donne de l’XP qu’à son arri
   assert.deepEqual(scene.cristaux, [loin]);
   assert.equal(scene.xp, 10);
   assert.equal(scene.choix, 0);
+});
+
+test("un cristal hors champ perd son dessin, garde ses points et le retrouve à l’approche", () => {
+  // Éloigne puis rapproche la caméra, et suit le flottement de 6 pixels pendant une montée de 600 ms.
+  const { deposerCristal, ramasserCristaux } = runInNewContext(
+    source + "\n({ deposerCristal, ramasserCristaux })", { document: { querySelector: Object } });
+  const scene = nouvellePartie();
+  const vue = { left: -400, right: 400, top: -300, bottom: 300 };
+  scene.cameras = { main: { worldView: vue } };
+  deposerCristal(scene, 200, 0);
+  const cristal = scene.cristaux[0];
+  ramasserCristaux(scene, 16);
+  const dessin = cristal.dessin;
+  assert.deepEqual([dessin.x, dessin.y, dessin.texture], [200, 0, "cristal"]);
+  scene.tempsSurvie = 600;
+  ramasserCristaux(scene, 16);
+  assert.equal(dessin.y, -6);
+  vue.left = 1000;
+  vue.right = 1800;
+  ramasserCristaux(scene, 16);
+  assert.ok(dessin.detruit);
+  assert.equal(cristal.dessin, null);
+  assert.deepEqual([scene.cristaux.length, cristal.points], [1, 10]);
+  vue.left = -400;
+  ramasserCristaux(scene, 16);
+  assert.ok(cristal.dessin);
+  scene.joueur.x = 200;
+  ramasserCristaux(scene, 16);
+  assert.equal(scene.cristaux.length, 0);
+  assert.equal(scene.xp, 10);
 });
 
 test("huit cristaux simultanés donnent deux choix et conservent 10 XP", () => {
@@ -84,7 +128,7 @@ test("chaque palier coûte 10 XP de plus que le précédent", () => {
 
 test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", () => {
   // Applique deux coups puis simule un deuxième signal de mort du même ennemi.
-  const ennemis = readFileSync("js/ennemis.js", "utf8");
+  const ennemis = lireScripts("ennemis/combat");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
   const cible = {
     x: 12, y: 25, pv: 30,
@@ -94,27 +138,23 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   };
   const scene = nouvellePartie();
   scene.ennemis = [cible];
-  scene.add = {
-    image(x, y, texture) {
-      // Vérifie la position et le dessin transmis à Phaser.
-      assert.deepEqual([x, y, texture], [12, 25, "cristal"]);
-      return {
-        setScale() {
-          // Conserve l’objet pour le réglage de profondeur.
-          return this;
-        },
-        setDepth() {
-          // Retourne le cristal à enregistrer.
-          return this;
-        },
-      };
+  let finAnimation;
+  let detruit = false;
+  cible.espece = { image: "tireur" };
+  cible.sprite = {
+    once(evenement, action) {
+      // Simule la fin de l’animation Phaser à la demande du test.
+      assert.equal(evenement, "animationcomplete");
+      finAnimation = action;
+    },
+    play(cle) {
+      // Vérifie que le tireur reçoit bien sa propre animation.
+      assert.equal(cle, "mort-tireur");
     },
   };
-  scene.tweens = {
-    add(animation) {
-      // L’éclat de disparition doit viser l’ennemi éliminé.
-      assert.equal(animation.targets, cible);
-    },
+  cible.destroy = () => {
+    // Mémorise le retrait du dessin.
+    detruit = true;
   };
   scene.competences = { Chasseur: 1, Exécution: 1 };
   cible.typeNom = "Tireur";
@@ -125,7 +165,41 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
   assert.equal(blesser(cible, 5, scene), true);
   assert.equal(blesser(cible, 30, scene), false);
   assert.equal(scene.cristaux.length, 1);
+  assert.equal(scene.cristaux[0].points, 10);
+  const { x, y, image } = scene.cristaux[0];
+  assert.deepEqual([x, y, image], [12, 25, "cristal"]);
+  assert.equal(detruit, false);
+  finAnimation();
+  assert.equal(detruit, true);
   assert.equal(scene.ennemis.length, 0);
+});
+
+test("XP des vagues, des élites et du mode Enfer", () => {
+  // Élimine un ennemi de chaque type et relève le dessin et la valeur du cristal.
+  const ennemis = lireScripts("ennemis/combat");
+  const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
+  const scene = nouvellePartie();
+  for (const [numero, elite, valeurs] of [[0, false, [20, 10, 10]], [24, false, [10, 1, 5]], [26, true, [15, 6, 10]], [50, false, [5, 1, 3]]]) {
+    scene.vague = numero ? { numero, elimines: 0, total: 10 } : null;
+    const bilan = [];
+    for (const typeNom of ["Standard", "Rapide", "Tireur"]) {
+      const cible = { x: 0, y: 0, pv: 10, typeNom, espece: { elite, danger: { Standard: 10, Rapide: 1, Tireur: 5 }[typeNom] } };
+      scene.ennemis = [cible];
+      if (elite) {
+        scene.competences = { Exécution: 1 };
+        blesser(cible, 0, scene);
+        for (let coup = 1; coup <= 4; coup++) {
+          assert.equal(blesser(cible, 1000, scene), false);
+          assert.equal(cible.pv, 1);
+          assert.equal(scene.cristaux.length, 0);
+        }
+      }
+      assert.equal(blesser(cible, 10, scene), true);
+      const cristal = scene.cristaux.pop();
+      bilan.push([cristal.image, cristal.points]);
+    }
+    assert.deepEqual(bilan, [["cristal-jaune", valeurs[0]], ["cristal", valeurs[1]], ["cristal", valeurs[2]]]);
+  }
 });
 
 test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {
@@ -147,11 +221,14 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
   assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
 });
 
-test("Savoir donne 12 XP par cristal, y compris au passage de niveau", () => {
-  // Trois cristaux dépassent de six points le premier seuil.
+test("Savoir donne 20 % d’XP en plus par cristal, y compris au passage de niveau", () => {
+  // Trois cristaux bleus dépassent de six points le premier seuil. Un jaune ajoute 24 XP.
   const scene = nouvellePartie();
   scene.competences = { Savoir: 1 };
   for (let i = 0; i < 3; i++) scene.cristaux.push(cristalEn(0, 0));
   ramasserCristaux(scene, 16);
   assert.deepEqual([scene.choix, scene.xp], [1, 6]);
+  scene.cristaux.push(cristalEn(0, 0, 20));
+  ramasserCristaux(scene, 16);
+  assert.deepEqual([scene.choix, scene.xp], [1, 30]);
 });

@@ -1,9 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/gacha.js", "utf8") + "\n" + readFileSync("js/competences.js", "utf8");
+const source = lireScripts("competences/gacha", "competences/competences");
 const tirer = runInNewContext(source + "\ntirerCompetences");
 
 function hasardFixe(valeur) {
@@ -28,20 +29,34 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
   }
 });
 
-test("les boosts restent cumulables et un tirage peut donner trois stats", () => {
+test("Dash prolongé quitte le tirage à trois prises", () => {
+  // Contrôle le plafond du dash dans les tirages rares.
+  const nom = "Dash prolongé";
+  for (const niveau of [2, 3, 4]) {
+    const offres = new Set();
+    for (let i = 0; i < 100; i++) {
+      const valeurs = [0.8, i / 100];
+      const cartes = tirer("epee", { [nom]: niveau }, () => valeurs.shift() ?? 0);
+      offres.add(cartes[0].nom);
+    }
+    assert.equal(offres.has(nom), niveau < 3);
+  }
+});
+
+test("trois bonus restent disponibles une fois tous les plafonds atteints", () => {
   // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
-  const { boosts, passives, capacites } = runInNewContext(source + "\n({ boosts, passives, capacites })");
+  const { boosts, passives, actives, capacites } = runInNewContext(source + "\n({ boosts, passives, actives, capacites })");
   const prises = {};
   for (const carte of boosts) {
     assert.ok(carte.rang >= 0 && carte.rang <= 2 && carte.gain > 0);
     prises[carte.nom] = 1000;
   }
-  for (const carte of [...passives, ...capacites]) {
+  for (const carte of [...passives, ...actives, ...capacites]) {
     assert.ok(carte.rang >= 2 && carte.rang <= 5 && !carte.gain && carte.effet);
-    prises[carte.nom] = 1;
+    prises[carte.nom] = carte.niveauMax;
   }
   const stat = tirer("epee", prises, hasardFixe(0));
-  assert.deepEqual(Array.from(stat, carte => carte.nom), ["Sprint", "Vitalité", "Puissance"]);
+  assert.deepEqual(Array.from(stat, carte => carte.nom), ["Vitalité", "Puissance", "Amplification"]);
   for (const valeur of [0.5, 0.8, 0.99, 0.99999]) {
     for (const carte of tirer("epee", prises, hasardFixe(valeur))) {
       assert.ok(carte.gain && carte.rang <= 2);
@@ -49,22 +64,22 @@ test("les boosts restent cumulables et un tirage peut donner trois stats", () =>
   }
 });
 
-test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
+test("aucun doublon, aucune capacité au maximum ou d’une autre arme", () => {
   // Teste chaque sous-ensemble d’un rang, avec les autres rangs libres ou déjà acquis.
-  const { passives, capacites } = runInNewContext(source + "\n({ passives, capacites })");
+  const { passives, actives, capacites } = runInNewContext(source + "\n({ passives, actives, capacites })");
   for (const arme of ["epee", "pistolet", "minigun"]) {
-    const uniques = [...passives, ...capacites.filter(carte => carte.arme === arme)];
+    const uniques = [...passives, ...actives, ...capacites.filter(carte => carte.arme === arme)];
     assert.equal(passives.length, 15);
-    assert.equal(new Set(uniques.map(carte => carte.nom)).size, 23);
+    assert.equal(new Set(uniques.map(carte => carte.nom)).size, 36);
     for (const rang of [2, 3, 4, 5]) {
       const groupe = uniques.filter(carte => carte.rang === rang);
-      assert.equal(groupe.length, [7, 6, 6, 4][rang - 2]);
+      assert.equal(groupe.length, [11, 10, 10, 5][rang - 2]);
       for (let masque = 0; masque < 2 ** groupe.length; masque++) {
         for (const autresAcquis of [false, true]) {
           const prises = {};
           for (const carte of uniques) {
             const index = groupe.indexOf(carte);
-            if (index === -1 ? autresAcquis : masque & (1 << index)) prises[carte.nom] = 1;
+            if (index === -1 ? autresAcquis : masque & (1 << index)) prises[carte.nom] = carte.niveauMax;
           }
           for (const valeur of [0, 0.5, 0.8, 0.96, 0.997, 0.99999]) {
             const choix = tirer(arme, prises, hasardFixe(valeur));
@@ -83,7 +98,10 @@ test("aucun doublon, aucune capacité acquise ou d’une autre arme", () => {
 
 function creerScene() {
   // Prépare une partie sans navigateur pour tester les déplacements.
-  const sourceJeu = source + "\n" + readFileSync("js/ennemis.js", "utf8") + "\n" + readFileSync("js/jeu.js", "utf8");
+  const sourceJeu = source + lireScripts(
+    "ennemis/bestiaire", "ennemis/vagues", "ennemis/combat",
+    "ennemis/opti", "joueur/deplacements", "jeu"
+  );
   const scene = {
     joueur: { x: 100, y: 100, displayWidth: 24, displayHeight: 24 },
     prairie: { width: 960, height: 540 },
@@ -93,6 +111,7 @@ function creerScene() {
     rechargeDash: 4000,
     prochainDash: 0,
     dashRestant: 0,
+    sons: [],
   };
   for (const touche of ["Z", "Q", "S", "D", "UP", "LEFT", "DOWN", "RIGHT", "SHIFT"]) {
     scene.touches[touche] = { isDown: false };
@@ -113,6 +132,11 @@ function creerScene() {
     document: { querySelector: Object },
     Phaser: { Input: { Keyboard: { JustDown: touchePressee } } },
     enregistrerRecharge,
+    sonDash: "dash",
+    jouerSon(son) {
+      // Retient le bruitage demandé sans lire de fichier audio.
+      scene.sons.push(son);
+    },
   };
   scene.update = runInNewContext(sourceJeu + "\ndessinerRecharge = enregistrerRecharge; dessinerBarreVie = Object; update", contexte);
   return scene;
@@ -190,7 +214,7 @@ test("Recharge rapide et Dash prolongé fonctionnent seuls et ensemble", () => {
   // Vérifie la distance en diagonale et la date du prochain dash.
   for (const [bonus, distance, delai] of [
     [{}, 120, 4000],
-    [{ "Recharge rapide": 4, "Dash prolongé": 4 }, 360, 2000],
+    [{ "Recharge rapide": 4, "Dash prolongé": 3 }, 300, 2000],
     [{ "Recharge rapide": 2, "Dash prolongé": 2 }, 240, 4000 / 1.5],
     [{ "Recharge rapide": 3, "Dash prolongé": 3 }, 300, 4000 / 1.75],
     [{ "Recharge rapide": 1 }, 120, 3200],
@@ -339,12 +363,15 @@ test("Sprint donne la même vitesse en ligne droite et en diagonale", () => {
   }
 });
 
-test("Ruée reste peu commune et cumulable sans plafond", () => {
-  // Tire les trois cartes peu communes après quatre prises.
-  const choix = tirer("epee", { Ruée: 4 }, hasardFixe(0.5));
-  assert.deepEqual(Array.from(choix, carte => carte.rang), [1, 1, 1]);
-  const ruee = choix.find(carte => carte.nom === "Ruée");
-  assert.equal(ruee.gain, 25);
+test("les quatre prises de Sprint deviennent progressivement plus rares", () => {
+  // Le catalogue garde son rang initial pour les nouvelles parties.
+  const groupes = runInNewContext(source + "\nregrouperCompetences");
+  for (const Sprint of [0, 1, 2, 3, 4, 0]) {
+    const rangs = groupes("epee", { Sprint, Ruée: 3 });
+    const carte = rangs.flat().find(c => c.nom === "Sprint");
+    assert.equal(carte?.rang, Sprint === 4 ? undefined : Sprint);
+    assert.ok(!rangs.flat().some(c => c.nom === "Ruée"));
+  }
 });
 
 test("Ruée accélère le dash sans changer sa distance ni sa recharge", () => {
@@ -367,9 +394,29 @@ test("Ruée accélère le dash sans changer sa distance ni sa recharge", () => {
   }
 });
 
+test("le dash joue un seul son et garde sa pose jusqu’au dernier pixel", () => {
+  // Maintient Maj, relâche la direction en plein dash, puis repart en marchant.
+  const scene = creerScene();
+  scene.touches.SHIFT.isDown = true;
+  scene.update(50, 16);
+  assert.deepEqual(scene.sons, []);
+  scene.touches.D.isDown = true;
+  scene.update(100, 50);
+  assert.equal(scene.joueur.enDash, true);
+  assert.deepEqual(scene.sons, ["dash"]);
+  scene.touches.D.isDown = false;
+  scene.update(170, 70);
+  assert.equal(scene.dashRestant, 0);
+  assert.equal(scene.joueur.enDash, true);
+  scene.touches.D.isDown = true;
+  scene.update(186, 16);
+  assert.equal(scene.joueur.enDash, false);
+  assert.deepEqual(scene.sons, ["dash"]);
+});
+
 test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", () => {
   // Inflige deux coups mortels séparés par la durée de protection.
-  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+  const frapper = runInNewContext(lireScripts("ennemis/combat") + "\ninfligerDegatsJoueur");
   const scene = { competences: { Réflexes: 1, "Seconde vie": 1 } };
   const joueur = { x: 0, y: 0, pv: 15, pvMax: 120 };
   frapper(joueur, 15, 0, 0, 100, scene);
@@ -378,14 +425,14 @@ test("Réflexes prolonge la protection et Seconde vie ne sauve qu’une fois", (
   assert.equal(joueur.pv, 0);
 });
 
-test("Carapace et Bastion appliquent le minimum et le plafond des dégâts", () => {
-  // Essaie tous les dégâts entiers de 1 à 100.
-  const frapper = runInNewContext(readFileSync("js/ennemis.js", "utf8") + "\ninfligerDegatsJoueur");
+test("Bastion divise les dégâts par deux après Carapace sans plafond", () => {
+  // Vérifie aussi les gros impacts et les arrondis sur les dégâts impairs.
+  const frapper = runInNewContext(lireScripts("ennemis/combat") + "\ninfligerDegatsJoueur");
   const scene = { competences: { Carapace: 1, Bastion: 1 } };
-  for (let degats = 1; degats <= 100; degats++) {
-    const joueur = { x: 0, y: 0, pv: 100 };
+  for (let degats = 1; degats <= 1000; degats++) {
+    const joueur = { x: 0, y: 0, pv: 1000 };
     frapper(joueur, degats, 0, 0, 0, scene);
-    assert.equal(joueur.pv, 100 - Math.min(8, Math.max(1, degats - 2)));
+    assert.equal(joueur.pv, 1000 - Math.max(1, Math.floor((degats - 1) / 2)));
   }
 });
 
@@ -426,24 +473,66 @@ test("Élan soigne une fois et Esquive protège jusqu’à la fin du dash", () =
 test("chaque compétence a une icône distincte dans la planche de 24 px", () => {
   // Contrôle toutes les cases et les dimensions réelles du PNG.
   const png = readFileSync("assets/images/rouleaux.png");
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 120]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [240, 168]);
   const cartes = runInNewContext(source + "\ncatalogue");
   const indices = new Set();
   for (const carte of cartes) {
-    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 50);
+    assert.ok(Number.isInteger(carte.icone) && carte.icone >= 0 && carte.icone < 65);
     indices.add(carte.icone);
   }
-  assert.equal(indices.size, 50);
+  assert.equal(indices.size, 64);
+  assert.ok(!cartes.some(carte => carte.nom === "Grande lame"));
   assert.equal(cartes.length, indices.size);
+});
+
+test("les cartes affichent leur catégorie et leur arme liée, sans symbole décoratif", () => {
+  // Vérifie les libellés du choix : catégorie gacha d'abord, arme liée seulement quand il y en a une.
+  const { familleCarte, lienCarte, catalogue } = runInNewContext(source + "\n({ familleCarte, lienCarte, catalogue })");
+  const parNom = new Map(catalogue.map((carte) => [carte.nom, carte]));
+  assert.equal(familleCarte(parNom.get("Sprint")), "Boosts de stats");
+  assert.equal(lienCarte(parNom.get("Sprint")), "");
+  assert.equal(familleCarte(parNom.get("Tranchant")), "Boosts de stats");
+  assert.equal(lienCarte(parNom.get("Tranchant")), "Épée");
+  assert.equal(familleCarte(parNom.get("Onde de choc")), "Capacités d'armes");
+  assert.equal(lienCarte(parNom.get("Onde de choc")), "Épée");
+  assert.equal(familleCarte(parNom.get("Réflexes")), "Capacités passives");
+  assert.equal(familleCarte({ id: "pistolet", nom: "Pistolet" }), "Arme");
+  for (const carte of catalogue) {
+    assert.ok(!familleCarte(carte).includes("∞"), carte.nom);
+  }
 });
 
 test("une carte plus rare finit toujours après une carte moins rare", () => {
   // Compare les durées des six rangs en tenant compte du décalage entre les trois colonnes.
-  const durees = runInNewContext(readFileSync("js/tirage.js", "utf8") + "\ndureesTirage");
+  const durees = runInNewContext(lireScripts("competences/tirage") + "\ndureesTirage");
   assert.equal(durees.length, 6);
   assert.ok(durees[0] > 0 && durees[0] + 170 <= 400);
   for (let rang = 1; rang < durees.length; rang++) {
     assert.ok(durees[rang - 1] + 170 < durees[rang]);
+  }
+});
+
+test("les trois rouleaux freinent sans reculer et arrivent exactement sur la carte tirée", () => {
+  // Vérifie chaque milliseconde des six durées pour les trois emplacements.
+  const { positionRouleau, dureesTirage } = runInNewContext(
+    lireScripts("competences/tirage") + "\n({ positionRouleau, dureesTirage })"
+  );
+  for (const base of dureesTirage) {
+    const crans = Math.ceil(base / 82);
+    for (const decalage of [0, 85, 170]) {
+      const duree = base + decalage;
+      let avant = positionRouleau(crans, 0);
+      assert.equal(avant, crans);
+      let vitesse = Infinity;
+      for (let t = 1; t <= duree; t++) {
+        const position = positionRouleau(crans, t / duree);
+        assert.ok(position >= 0 && position < avant);
+        assert.ok(avant - position <= vitesse + 1e-10);
+        vitesse = avant - position;
+        avant = position;
+      }
+      assert.equal(avant, 0);
+    }
   }
 });
 
@@ -463,5 +552,87 @@ test("chaque arme possédée débloque ses huit capacités dans le même tirage"
     }
     const attendues = capacites.filter(carte => armes.includes(carte.arme));
     assert.deepEqual(vues, new Set(attendues.map(carte => carte.nom)));
+  }
+});
+
+test("les cartes décrivent chaque gain et le cumul exact des boosts", () => {
+  // Vérifie le texte final du tirage et le cumul affiché dans l’inventaire.
+  const { catalogue, decrireEffet } = runInNewContext(source + "\n({ catalogue, decrireEffet })");
+  for (const carte of catalogue) {
+    const description = decrireEffet(carte, 1);
+    assert.ok(description.length > 10);
+    assert.doesNotMatch(description, /undefined|NaN|\{n\}/);
+    if (carte.gain) assert.ok(decrireEffet(carte, 3).includes(String(carte.gain * 3)), carte.nom);
+    if (carte.recharge) assert.ok(description.includes(carte.recharge + " s"));
+  }
+});
+
+test("les huit touches de direction se combinent sans doubler la vitesse", () => {
+  // Un bit par touche donne les 256 claviers possibles, y compris les oppositions.
+  const noms = ["Z", "UP", "S", "DOWN", "Q", "LEFT", "D", "RIGHT"];
+  const scene = creerScene();
+  scene.competences = {};
+  for (let masque = 0; masque < 256; masque++) {
+    for (let i = 0; i < noms.length; i++) {
+      scene.touches[noms[i]].isDown = Boolean(masque & (1 << i));
+    }
+    const x = Number(Boolean(masque & 192)) - Number(Boolean(masque & 48));
+    const y = Number(Boolean(masque & 12)) - Number(Boolean(masque & 3));
+    scene.joueur.x = 0;
+    scene.joueur.y = 0;
+    scene.update(100 * masque, 100);
+    assert.equal(Math.sign(scene.joueur.x), x);
+    assert.equal(Math.sign(scene.joueur.y), y);
+    const distance = Math.hypot(scene.joueur.x, scene.joueur.y);
+    assert.ok(Math.abs(distance - (x || y ? 24 : 0)) < 1e-9);
+  }
+});
+
+test("deux tirages consécutifs varient même avec un hasard constant", () => {
+  // Les trois cartes communes viennent de sortir, le jeu renouvelle les propositions.
+  const { creerEtatGacha, noterOffreGacha } = runInNewContext(source + "\n({ creerEtatGacha, noterOffreGacha })");
+  const etat = creerEtatGacha();
+  const premier = tirer("epee", {}, hasardFixe(0), etat);
+  noterOffreGacha(etat, premier);
+  const suivant = tirer("epee", { Sprint: 1 }, hasardFixe(0), etat);
+  assert.equal(suivant.length, 3);
+  assert.ok(suivant.every(carte => !etat.derniereOffre.includes(carte.nom)));
+  assert.ok(suivant.some(carte => !carte.gain));
+  assert.deepEqual(Array.from(creerEtatGacha().derniereOffre), []);
+});
+
+test("chaque bonus plafonné disparaît dès sa dernière prise", () => {
+  // Les limites s’appliquent à toutes les familles d’armes.
+  const { boosts, regrouperCompetences } = runInNewContext(source + "\n({ boosts, regrouperCompetences })");
+  for (const carte of boosts) {
+    if (!carte.niveauMax) continue;
+    for (const decalage of [-1, 0, 1]) {
+      const niveaux = { [carte.nom]: carte.niveauMax + decalage };
+      const choix = regrouperCompetences(["epee", "pistolet", "minigun"], niveaux).flat();
+      assert.equal(choix.some(c => c.nom === carte.nom), decalage < 0, carte.nom);
+    }
+  }
+});
+
+test("les 13 actives progressent à rareté constante et quittent les tirages au niveau 3", () => {
+  // Vérifie chaque palier et son texte à partir du catalogue utilisé en partie.
+  const jeu = runInNewContext(source + "\n({actives, activeAuNiveau, regrouperCompetences, decrireEffet})");
+  assert.equal(jeu.actives.length, 13);
+  for (const carte of jeu.actives) {
+    const descriptions = new Set();
+    let precedente;
+    for (let niveau = 1; niveau <= 3; niveau++) {
+      const groupes = jeu.regrouperCompetences("epee", { [carte.nom]: niveau - 1 });
+      assert.ok(groupes[carte.rang].includes(carte), carte.nom);
+      const active = jeu.activeAuNiveau(carte, niveau);
+      for (const stat of Object.keys(carte.paliers)) {
+        assert.ok(active[stat] > (precedente?.[stat] ?? 0), carte.nom + " " + stat);
+      }
+      descriptions.add(jeu.decrireEffet(carte, niveau));
+      precedente = active;
+    }
+    assert.equal(descriptions.size, 3, carte.nom);
+    const pool = jeu.regrouperCompetences("epee", { [carte.nom]: 3 }).flat();
+    assert.ok(!pool.some(c => c.nom === carte.nom), carte.nom);
   }
 });

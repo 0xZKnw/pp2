@@ -1,0 +1,119 @@
+function preparerExperience(scene) {
+  // Remet la progression à zéro au début de chaque partie.
+  scene.niveau = 1;
+  scene.xp = 0;
+  scene.seuil = 30;
+  scene.cristaux = [];
+  afficherExperience(scene);
+}
+
+function deposerCristal(scene, x, y, jaune = false, elite = false, danger) {
+  // Un ennemi plus coûteux dans la vague laisse davantage d’expérience.
+  const image = jaune ? "cristal-jaune" : "cristal";
+  let points = jaune ? 20 : 10;
+  if (scene.vague) {
+    // De 1 à 25, une vague complète rapporte son budget plus le bonus des élites.
+    const cout = danger ?? (jaune ? 4 : 2);
+    const reduction = Math.min(0.5, Math.max(0, scene.vague.numero - 25) / 50);
+    points = Math.max(1, Math.round(cout * (1 - reduction)));
+    if (elite) points += 5;
+  }
+  if (regrouperCristal(scene.cristaux, x, y, image, points)) return;
+  scene.cristaux.push({
+    x, y, image, points, attire: false, active: true, dessin: null, depart: scene.tempsSurvie,
+    destroy() {
+      // Retire aussi le dessin si le cristal est à l’écran.
+      this.active = false;
+      this.dessin?.destroy();
+    },
+  });
+}
+
+function dessinerCristal(scene, cristal) {
+  // Seuls les cristaux proches de l’écran ont un dessin. Les autres gardent leur place et leurs points.
+  if (horsChamp(cristal, scene.cameras?.main)) {
+    cristal.dessin?.destroy();
+    cristal.dessin = null;
+    return;
+  }
+  if (!cristal.dessin) cristal.dessin = scene.add.image(cristal.x, cristal.y, cristal.image).setScale(2).setDepth(3);
+  cristal.dessin.x = cristal.x;
+  cristal.dessin.y = cristal.y;
+  // Le cristal monte de 6 pixels en 600 ms puis redescend, sauf pendant son trajet vers le joueur.
+  if (!cristal.attire) {
+    cristal.dessin.y -= 3 - 3 * Math.cos(Math.PI * (scene.tempsSurvie - cristal.depart) / 600);
+  }
+}
+
+function gagnerExperience(scene, points) {
+  // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
+  scene.xp = Math.round((scene.xp + points) * 10) / 10;
+  let gains = 0;
+  // Avec 80 XP au niveau 1, on paie 30 puis 40. Il reste 10 XP et deux choix à proposer.
+  while (scene.xp >= scene.seuil) {
+    scene.xp = Math.round((scene.xp - scene.seuil) * 10) / 10;
+    scene.niveau++;
+    scene.seuil += 10;
+    gains++;
+  }
+  return gains;
+}
+
+function afficherExperience(scene) {
+  // Met à jour la barre et les valeurs visibles en bas de l’écran.
+  document.querySelector("#niveau").textContent = "Niv. " + scene.niveau;
+  document.querySelector("#points").textContent = scene.xp + " / " + scene.seuil + " XP";
+  const barre = document.querySelector("#experience");
+  barre.max = scene.seuil;
+  barre.value = scene.xp;
+}
+
+function ramasserCristaux(scene, delta) {
+  // Un cristal attiré continue de suivre le joueur même s’il fait un dash.
+  let points = 0;
+  const attraction = 64 + 24 * (scene.competences?.Aimant || 0);
+  // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
+  for (let i = scene.cristaux.length - 1; i >= 0; i--) {
+    const cristal = scene.cristaux[i];
+    const dx = scene.joueur.x - cristal.x;
+    const dy = scene.joueur.y - cristal.y;
+    // La plupart des cristaux sont encore hors de portée.
+    if (!cristal.attire && (Math.abs(dx) > attraction || Math.abs(dy) > attraction)) {
+      dessinerCristal(scene, cristal);
+      continue;
+    }
+    const distance = Math.hypot(dx, dy);
+    if (!cristal.attire && distance <= attraction) {
+      cristal.attire = true;
+      // Le trajet vers le joueur part de la hauteur affichée pour éviter un saut du dessin.
+      if (cristal.dessin) cristal.y = cristal.dessin.y;
+    }
+    if (!cristal.attire) {
+      dessinerCristal(scene, cristal);
+      continue;
+    }
+
+    const pas = 720 * delta / 1000;
+    if (distance <= pas + 8) {
+      scene.cristaux.splice(i, 1);
+      cristal.destroy();
+      points += scene.competences?.Savoir ? cristal.points * 1.2 : cristal.points;
+    } else {
+      cristal.x += dx / distance * pas;
+      cristal.y += dy / distance * pas;
+      dessinerCristal(scene, cristal);
+    }
+  }
+
+  if (points === 0) return;
+  const gains = gagnerExperience(scene, points);
+  afficherExperience(scene);
+  if (gains === 0) return;
+
+  if (scene.competences?.Secouriste) {
+    const joueur = scene.joueur;
+    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 5 * gains);
+    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+  }
+  scene.proposerCompetences(gains);
+}

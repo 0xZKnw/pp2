@@ -1,63 +1,117 @@
-const epeeMetal = { id: "epee", nom: "Épée en métal", rang: 0, degats: 30 };
+const choixMaximum = 2;
 
-// Chaque objet a une rareté fixe et son propre délai en millisecondes.
-const catalogueArmes = [
-  epeeMetal,
-  { id: "batte", nom: "Batte", rang: 0, degats: 22, delai: 550 },
-  { id: "hache", nom: "Hache", rang: 0, degats: 36, delai: 900 },
-  pistolet,
-  { id: "marteau", nom: "Marteau", rang: 1, degats: 60, delai: 950 },
-  { id: "givre", nom: "Lame de givre", rang: 2, degats: 50, delai: 650 },
-  { id: "katana", nom: "Katana", rang: 3, degats: 45, delai: 400 },
-  mitraillette,
-  rpg,
-  { id: "poings", nom: "Poings divins", rang: 4, degats: 85, delai: 500 },
-  { id: "laser", nom: "Épée laser", rang: 5, degats: 100, delai: 320 },
-];
-
-// Les chances par rang vivent dans js/gacha.js (chancesRaretesArme), base commune des tirages.
-const chancesArmes = chancesRaretesArme;
-
-function proposerArme(etat, inventaire, hasard = Math.random) {
-  // Tire d'abord si une arme est proposée : la chance vient du compteur de pitié de l'état.
-  // Le compteur grimpe à chaque niveau sans arme choisie et retombe à zéro quand une arme est choisie.
-  const chance = chanceArmePourcentage(etat);
-  if (hasard() * 100 >= chance) {
-    return null;
-  }
-
-  const rang = tirerRangArmeDisponible(etat, inventaire, hasard);
-  if (rang === null) {
-    return null;
-  }
-  const possibles = [];
-  for (const arme of catalogueArmes) {
-    if (arme.rang === rang && !inventaire.includes(arme)) {
-      possibles.push(arme);
+function optionsArmes(scene, type = "toutes") {
+  // Propose les racines absentes et les enfants directs des armes équipées.
+  const options = [];
+  if (type === "nouvelle" || type === "toutes") {
+    for (const famille of famillesArmes) {
+      if (!scene.emplacements[famille]) options.push(armesParId.get(famille));
     }
   }
-  if (possibles.length === 0) {
-    return null;
+  if (type === "evolution" || type === "toutes") {
+    for (const famille of famillesArmes) {
+      const arme = scene.emplacements[famille];
+      if (!arme) continue;
+      for (const id of arme.suites) options.push(armesParId.get(id));
+    }
   }
-  return possibles[Math.floor(hasard() * possibles.length)];
+  return options;
+}
+
+function tirerOptions(choix, hasard) {
+  // Tire jusqu’à deux armes différentes : d’abord une rareté disponible, puis une arme de ce rang.
+  const restantes = [...choix];
+  const options = [];
+  while (options.length < choixMaximum && restantes.length) {
+    const poids = chancesRaretesArme.map((chance, rang) =>
+      restantes.some(arme => arme.rang === rang) ? chance : 0);
+    const rang = tirerIndicePondere(poids, hasard);
+    const groupe = restantes.filter(arme => arme.rang === rang);
+    const index = Math.min(groupe.length - 1, Math.floor(hasard() * groupe.length));
+    const arme = groupe[index];
+    options.push(arme);
+    restantes.splice(restantes.indexOf(arme), 1);
+  }
+  return options;
+}
+
+function offrirArme(scene, type = "toutes") {
+  // Prépare un tirage de deux propositions parmi les familles et évolutions possibles.
+  if (!optionsArmes(scene, type).length) return false;
+  scene.lots.push({ type, choix: null });
+  scene.revelerLot = true;
+  return true;
+}
+
+function choixArmes(scene, hasard = Math.random) {
+  // Chaque récompense garde ses propositions une fois tirées.
+  if (!scene.lots.length) return [];
+  const lot = scene.lots[0];
+  let options = optionsArmes(scene, lot.type);
+  if (!options.length && lot.type !== "toutes") {
+    // La catégorie demandée peut être épuisée depuis le précédent choix.
+    lot.type = lot.type === "nouvelle" ? "evolution" : "nouvelle";
+    options = optionsArmes(scene, lot.type);
+    lot.choix = null;
+  }
+  if (!options.length) {
+    scene.lots.length = 0;
+    return [];
+  }
+  if (!lot.choix) {
+    lot.choix = tirerOptions(options, hasard);
+    // Si le tirage propose un élément, laisser le joueur choisir entre les deux.
+    const lame = scene.emplacements.epee;
+    if (lame?.id === "elementaire" && lot.choix.some(arme => arme.famille === "epee")) {
+      lot.choix = lame.suites.map(id => armesParId.get(id));
+    }
+  }
+  return lot.choix;
+}
+
+function confirmerArme(scene, arme) {
+  // Vérifie de nouveau le chemin avant de consommer une seule récompense.
+  if (!choixArmes(scene).includes(arme)) return false;
+  scene.obtenirArme(arme);
+  scene.lots.shift();
+  scene.revelerLot = scene.lots.length > 0 && choixArmes(scene).length > 0;
+  return true;
 }
 
 function degatsMelee(scene, arme = epeeMetal) {
-  // Tranchant ajoute 50 % aux dégâts de chaque arme de mêlée.
-  const base = arme.degats;
-  if (scene.competences?.Tranchant) {
-    return Math.round(base * 1.5);
-  }
-  return base;
+  // Toute la famille de l’épée conserve Tranchant.
+  if (arme.famille === "epee") return degatsLame(scene, arme);
+  return degatsAvecBonus(scene, arme.degats);
 }
 
-function detailsArme(scene, arme) {
-  // Affiche les dégâts d’un coup ou d’un projectile dans les menus.
-  if (arme.zone) {
-    return arme.degats + " dégâts de zone";
+function degatsBalle(scene, arme) {
+  // Partage la valeur par balle entre le tir réel et les cartes.
+  return degatsAvecBonus(scene, arme.degats);
+}
+
+function degatsArme(scene, arme) {
+  // Choisit le calcul du jeu pour une explosion, une balle ou une frappe.
+  if (arme.balle) return degatsBalle(scene, arme);
+  return degatsMelee(scene, arme);
+}
+
+function detailsArme(scene, arme, multiplicateur = 1) {
+  // Le tirage montre les dégâts habituels, l’inventaire ajoute les bonus en cours.
+  const degats = degatsArme(scene, arme) * multiplicateur;
+  if (arme.incendie) return degats + " dégâts par coup + " + arme.incendie * multiplicateur + " toutes les 0,5 s pendant 2 s.";
+  if (!arme.balle) return degats + " dégâts par coup.";
+  const bonus = scene.competences || {};
+  let nombre = 1;
+  if (arme === mitraillette && bonus["Tir croisé"]) nombre += 2;
+  if (arme.famille === "pistolet") {
+    if (bonus["Double détente"]) nombre++;
+    if (bonus["Tir arrière"]) nombre++;
+    if (bonus.Rosace) nombre += 8;
   }
-  if (arme.balle) {
-    return arme.degats + " dégâts par tir";
-  }
-  return degatsMelee(scene, arme) + " dégâts par coup";
+  let precision = "";
+  if (bonus["Double détente"] || (arme === mitraillette && bonus["Tir croisé"])) precision += " · tirs doubles ou latéraux à 60 %";
+  if (bonus.Rosace) precision += " · rosace à 40 %";
+  if (arme.zone) return degats + " dégâts par explosion · rayon " + arme.zone + " px · ×" + nombre + precision;
+  const balles = nombre === 1 ? "1 balle" : nombre + " balles";
+  return degats + " dégâts par balle · " + balles + " par tir" + precision;
 }

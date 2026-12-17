@@ -1,0 +1,144 @@
+#histoire {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-top: 5dvh;
+  overflow: hidden;
+  background: url("../assets/images/chemin.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  font-size: clamp(16px, min(3.1dvh, 2.1vw), 52px);
+}
+
+#titre-histoire {
+  font-size: min(8.5dvh, 10vw);
+  text-transform: uppercase;
+  color: #ffe487;
+  text-shadow: 0 .06em #e58337, 0 .12em #281333, .055em .12em #281333;
+}
+
+#titre-histoire::before, #titre-histoire::after {
+  content: "";
+  display: inline-block;
+  width: .32em;
+  height: .32em;
+  margin: 0 .4em .15em;
+  background: #fff3bc;
+  clip-path: polygon(40% 0,60% 0,60% 25%,75% 25%,75% 40%,100% 40%,100% 60%,75% 60%,75% 75%,60% 75%,60% 100%,40% 100%,40% 75%,25% 75%,25% 60%,0 60%,0 40%,25% 40%,25% 25%,40% 25%);
+}
+
+/* Chaque bouton est ancré au centre du socle dessiné sur le chemin. */
+#epoques {
+  position: absolute;
+  inset: 0;
+  font-size: min(2.35vw, 4.3dvh);
+}
+
+#histoire #epoques button {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -4.6em;
+  margin: 0;
+  padding: 5.65em 0 0;
+  width: 7em;
+  max-width: 17vw;
+  background: none;
+  box-shadow: none;
+  color: #fff6db;
+  font-size: inherit;
+  line-height: .96;
+  text-transform: none;
+  text-shadow: 0 2px #160f37, 2px 0 #160f37, -2px 0 #160f37, 0 -2px #160f37, 0 3px 4px #160f37;
+}
+
+/* Six silhouettes côte à côte dans la même image. */
+#epoques button::after {
+  content: "";
+  display: block;
+  width: 6.4em;
+  height: 5.6em;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  background: url("../assets/images/monuments.png") var(--icone) 0 / 600% 100%;
+  pointer-events: none;
+}
+
+#epoques button:nth-child(1) { --x: 9.17%;  --y: 71.11%; --icone: 0%; }
+#epoques button:nth-child(2) { --x: 24.38%; --y: 37.78%; --icone: 20%; }
+#epoques button:nth-child(3) { --x: 41.25%; --y: 65.19%; --icone: 40%; }
+#epoques button:nth-child(4) { --x: 58.96%; --y: 38.52%; --icone: 60%; }
+#epoques button:nth-child(5) { --x: 74.79%; --y: 72.96%; --icone: 80%; }
+#epoques button:nth-child(6) { --x: 90.83%; --y: 37.41%; --icone: 100%; }
+
+#histoire #epoques button:is([aria-current], :focus, :hover) { color: #ffda71; }
+
+#epoques button[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -.85em;
+  left: 50%;
+  translate: -50% 0;
+  width: 1.25em;
+  height: .85em;
+  background: #ffdc64;
+  clip-path: polygon(0 0,100% 0,100% 40%,80% 40%,80% 70%,60% 70%,60% 100%,40% 100%,40% 70%,20% 70%,20% 40%,0 40%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #epoques button[aria-current]::before { animation: repere .7s ease-in-out infinite alternate; }
+}
+
+@keyframes repere {
+  to { transform: translateY(-.35em); }
+}
+
+#etat-histoire, #aide-histoire {
+  position: absolute;
+  bottom: 3.5dvh;
+  margin: 0;
+  font-size: .95em;
+  text-shadow: 0 2px #1a1135, 1px 1px 3px #1a1135;
+}
+
+#etat-histoire { right: 3vw; }
+
+#etat-histoire svg {
+  height: .75em;
+  margin-right: .25em;
+  fill: #ffdc7f;
+}
+
+#histoire #retour {
+  position: absolute;
+  bottom: 3dvh;
+  left: 3vw;
+  width: 6em;
+  font-size: 1.1em;
+}
+
+#aide-histoire {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* En portrait, le chemin descend en lacets sur trois rangées. */
+@media (max-aspect-ratio: 1/1) {
+  #histoire { background-image: url("../assets/images/chemin-portrait.png"); }
+  #titre-histoire { font-size: min(8vw, 6dvh); }
+  #titre-histoire::before, #titre-histoire::after { display: none; }
+  #epoques { font-size: min(5vw, 2.85dvh); }
+  #histoire #epoques button { max-width: 40vw; }
+  #epoques button:nth-child(1) { --x: 21.67%; --y: 27.90%; }
+  #epoques button:nth-child(2) { --x: 76.25%; --y: 23.46%; }
+  #epoques button:nth-child(3) { --x: 73.75%; --y: 52.10%; }
+  #epoques button:nth-child(4) { --x: 22.08%; --y: 53.58%; }
+  #epoques button:nth-child(5) { --x: 22.92%; --y: 79.01%; }
+  #epoques button:nth-child(6) { --x: 76.67%; --y: 75.31%; }
+  #epoques button[aria-current]::before { top: -.5em; }
+}
+
+@media (max-width: 580px) {
+  #aide-histoire { display: none; }
+}
