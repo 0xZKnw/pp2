@@ -103,6 +103,36 @@ async function verifierEpee() {
   await lire('window.sensInitial = partieTest.sensCoup');
   await verifier('partieTest.sensCoup !== window.sensInitial');
 
+  await lire(`{
+    const scene = partieTest;
+    creerEnnemi(scene, colosse, 76, 0);
+    const cible = scene.ennemis.at(-1);
+    cible.vitesse = 0;
+    cible.porteeTir = 0;
+    window.chocTest = null;
+    function observerChoc() {
+      // Capture le premier contact avant que le flash disparaisse entre deux lectures de Chrome.
+      const flash = scene.flashs.find(f => f.cible === cible.sprite);
+      if (!flash?.image.visible) return;
+      const reduit = scene.decors.mouvementReduit.matches;
+      window.chocTest = [
+        cible.pvMax - cible.pv, flash.image.width === cible.sprite.frame.cutWidth,
+        scene.impacts.some(choc => choc.id === "epee"),
+        reduit ? scene.arretImpact === 0 : scene.arretImpact > 0,
+        scene.cameras.main.shakeEffect.isRunning === !reduit,
+      ];
+      scene.events.off("postupdate", observerChoc);
+      scene.ennemis.splice(scene.ennemis.indexOf(cible), 1);
+      cible.destroy();
+    }
+    scene.events.on("postupdate", observerChoc);
+    true;
+  }`);
+  await verifier('window.chocTest && partieTest.flashs.every(f => !f.image.visible) && !partieTest.arretImpact');
+  assert.deepEqual(await lire('chocTest'), [30, true, true, true, true]);
+  await verifier('sonsCombat.lame.currentTime > 0 && !sonsCombat.lame.error && sonsCombat.lame.playbackRate === 1');
+  await verifier('sonsCombat.impact.currentTime > 0 && !sonsCombat.impact.error');
+
   const impacts = await lire(`(() => {
     // Compare deux coups sur une cible résistante avec des tirs devant et derrière.
     const cible = partieTest.add.rectangle(70, 0, 20, 20);

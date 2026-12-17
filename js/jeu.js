@@ -241,6 +241,10 @@ function preparerEnnemis(scene, enfer) {
 
 function terminerImage(temps, delta) {
   // Phaser a fini les déplacements. Cet ordre garde les armes, les effets et le corps au même endroit.
+  if (this.pauseImpact > 0 && !this.estMort) {
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
@@ -251,6 +255,7 @@ function terminerImage(temps, delta) {
     dessinerTirs(this);
     animerImpacts(this, delta);
   }
+  if (this.flashs?.length) animerFlashs(this, delta);
   // Après le dernier sort, effacer le calque une dernière fois pour enlever aussi le décompte.
   if (this.sorts.length || this.effetsActifs.visible) {
     this.effetsActifs.setVisible(this.sorts.length > 0);
@@ -554,6 +559,14 @@ function avancerApparitions(scene, delta) {
 function update(temps, delta) {
   // Phaser appelle cette fonction une fois par image de jeu, hors pause.
   if (this.estMort) return;
+  // Conserve la fraction de l’image qui suit la reprise, même sur un écran lent.
+  this.pauseImpact = Math.min(delta, this.arretImpact || 0);
+  if (this.pauseImpact > 0) {
+    this.arretImpact -= this.pauseImpact;
+    this.dureePauses += this.pauseImpact;
+    delta -= this.pauseImpact;
+    if (delta <= 0) return;
+  }
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
