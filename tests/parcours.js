@@ -765,6 +765,13 @@ async function verifierEnfer() {
   await verifier("sonSurvol.currentTime > 0");
   await appuyer("Enter", "Enter", 13);
   await verifier('window.partieTest?.enfer && partieTest.scene.isActive()');
+  if (!(await lire("Boolean(window.chuteVerifiee)"))) {
+    // La première partie montre la chute d’arrivée, puis le joueur retrouve son corps et son épée.
+    await verifier("partieTest.chuteTemporelle && !partieTest.corpsJoueur.visible");
+    await verifier("!partieTest.chuteTemporelle && partieTest.corpsJoueur.visible && partieTest.epee.visible");
+    // Les parties suivantes commencent sans chute pour garder le rythme des autres vérifications.
+    await lire("window.chuteVerifiee = true; lancerChuteTemporelle = scene => { scene.chuteTemporelle = false; }; true");
+  }
   assert.ok(await lire("partieTest.chronoVague.hidden && partieTest.alerteVague.hidden"));
   assert.ok(await lire('!partieTest.cartes && partieTest.prairie.texture.key === "prairie"'));
   await appuyer("c", "KeyC", 67);

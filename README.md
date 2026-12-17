@@ -56,6 +56,7 @@ Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update
 | Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
 | Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/stanley.js) → les constantes `STANLEY_…` |
 | Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
+| Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
 | Où régler les nombres de dégâts ? | [degats.js](js/degats.js) → `afficherDegats` et `animerDegats` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
 | Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
@@ -72,7 +73,7 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet à la scène de jeu `enfer` et `bossDemo`, l’identifiant du bouton de démo choisi.
-3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis.
+3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis. Il termine par `lancerChuteTemporelle` dans [chute-temporelle.js](js/chute-temporelle.js) : un rayon et un cadran apparaissent pendant 450 millisecondes, puis le joueur tombe du haut de l’écran en 320 millisecondes en accélérant. À l’impact, `frapperSol` écrase un instant son image, secoue la caméra avec un léger coup de zoom, fissure le sol avec `dessinerFissures` de la Foreuse et projette des débris avec `projeterDebris`. Il reste un genou à terre pendant 380 millisecondes avec l’image [joueur-genou.png](assets/images/joueur-genou.png), puis `releverJoueur` le redresse d’un petit bond. Tant que `scene.chuteTemporelle` vaut `true`, `update` le traite comme pendant l’arrivée d’un boss : il ne peut ni bouger ni être blessé, et `terminerImage` laisse son corps et son épée cachés. Avec les animations réduites du système, le joueur apparaît tout de suite.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
 
 ### Cartes du mode Normal
@@ -460,6 +461,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 
 ### À la main
 
+- **Arrivée.** Lancez Infini → Normal en maintenant D. Le personnage doit tomber dans un rayon sur un cadran doré, atterrir un genou à terre et se relever, sans bouger ni attaquer avant, puis partir vers la droite.
 - **Déplacement.** Lancez Infini → Normal. Essayez D, puis D et → ensemble. La vitesse doit rester identique. Faites un dash et relâchez la direction. Le personnage doit terminer son trajet, laisser des silhouettes qui s’effacent et jouer un seul bruitage.
 - **Dégâts.** Frappez plusieurs ennemis en même temps. Un seul nombre rouge doit apparaître près d’eux, avec la somme, puis s’effacer. Mettez en pause, ouvrez Paramètres, désactivez « Afficher les dégâts » et reprenez. Les nombres ne doivent plus apparaître.
 - **Compétences.** Appuyez sur C, entrez `/give sprint` deux fois puis fermez avec Échap. Les deux bonus de 15 % déclenchent la course. Ouvrez I pour vérifier le cumul. Revenez au menu et relancez une partie pour vérifier la remise à zéro.
