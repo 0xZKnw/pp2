@@ -159,6 +159,7 @@ function dessinerTrace(scene, angle) {
     }
   }
   for (const lame of scene.fantomes || []) {
+    if (lame.visible === false) continue;
     croissant(scene, lame.rotation, .61, 32 + longueurLame(scene), 15, couleurs, .48);
   }
 }

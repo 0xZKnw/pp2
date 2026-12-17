@@ -3,6 +3,8 @@ const debutFrappe = 70;
 const finFrappe = dureeCoup - debutFrappe;
 const amplitude = Math.PI / 2;
 const portee = 89;
+// Entrées en scène, transformations et défaites des boss, plus la poursuite du Sphinx où Anubis est intouchable.
+const etatsSansAttaque = ["arrivee", "demarrage", "enrage", "rugissement", "blindage", "poursuite", "vaincu"];
 
 function creerEpee(scene) {
   // Place le point de rotation sous la main mécanique, à 13,5 pixels du bord gauche du dessin.
@@ -29,6 +31,12 @@ function creerEpee(scene) {
   scene.sensCoup = 1;
   scene.coupCombo = 0;
   scene.coupLame = 0;
+}
+
+function attaquesSuspendues(scene) {
+  // Le joueur n’attaque pas pendant les scènes d’un boss, ni pendant la pluie de cristaux qui suit sa défaite.
+  const boss = scene.boss;
+  return Boolean(boss && (boss.cinematique || boss.recompense || etatsSansAttaque.includes(boss.etat)));
 }
 
 function angleDuCoup(temps, tourComplet) {
@@ -248,12 +256,14 @@ function animerEpee(scene, delta) {
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
     if (!tourComplet) scene.visee = direction;
   }
+  const suspendu = attaquesSuspendues(scene);
   if (scene.corpsJoueur) scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
   if (scene.rage) delta *= 2;
   if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;
   if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;
   scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
-  if (scene.competences?.["Lames fantômes"]) tournerFantomes(scene, delta);
+  if (scene.competences?.["Lames fantômes"] && !suspendu) tournerFantomes(scene, delta);
+  for (const lame of scene.fantomes || []) lame.setVisible(!suspendu);
   avancerCombo(scene, delta, tourComplet);
   placerEpees(scene, tourComplet);
 }
@@ -263,8 +273,8 @@ function avancerCombo(scene, delta, tourComplet) {
   const debutActif = tourComplet ? 0 : debutFrappe;
   const finActive = tourComplet ? dureeCoup : finFrappe;
   while (delta > 0) {
-    // Pendant une scène d’Anubis, le coup en cours se termine puis l’épée attend.
-    if (scene.boss?.cinematique && scene.tempsCoup === 0) return;
+    // Pendant la scène d’un boss, le coup en cours se termine puis l’épée attend.
+    if (scene.tempsCoup === 0 && attaquesSuspendues(scene)) return;
     const duree = dureeCoupActuel(scene);
     // Si Excalibur arrive pendant le long coup laser, le temps déjà écoulé ne doit pas dépasser le coup ordinaire.
     const avant = Math.min(scene.tempsCoup, duree);
@@ -363,7 +373,7 @@ function lancerVagues(scene) {
   // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
   const onde = scene.competences?.["Onde de choc"];
   const tempete = scene.competences?.Tempête;
-  if (scene.boss?.etat === "enrage" || (!onde && !tempete)) return;
+  if (attaquesSuspendues(scene) || (!onde && !tempete)) return;
   scene.coupsOnde++;
   if (scene.coupsOnde < 3) return;
   scene.coupsOnde = 0;
@@ -408,8 +418,8 @@ function tournerFantomes(scene, delta) {
 
 function directionEnnemiProche(scene, origine, ignorer) {
   // Cherche depuis le joueur ou le projectile et garde la première cible en cas d’égalité.
-  // Sans cible pendant le cri, les armes et les ombres attendent sans accumuler de tirs.
-  if (scene.boss?.etat === "enrage") return undefined;
+  // Sans cible pendant la scène d’un boss, les armes et les ombres attendent sans accumuler de tirs.
+  if (attaquesSuspendues(scene)) return undefined;
   let distance = Infinity;
   let direction;
   const proches = scene.grilleHorde?.autour(origine.x, origine.y, 160);

@@ -265,6 +265,8 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
+**Attaques en pause** — Le joueur cesse d’attaquer pendant l’entrée en scène, la transformation et la défaite de chaque boss, pendant les scènes d’Anubis et pendant toute la poursuite du Sphinx. Le coup déjà lancé se termine, puis il attend la reprise du combat. Dans [epee.js](js/armes/epee.js), `etatsSansAttaque` donne la liste de ces moments. Les compétences actives restent utilisables quand le joueur garde le contrôle.
+
 **Boss par époque** — À chaque combat, `tirerBoss` effectue un nouveau tirage. Le même adversaire peut donc revenir aux vagues 5 et 10.
 
 | Époque | Mini-boss et boss de fin de monde |

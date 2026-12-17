@@ -140,3 +140,22 @@ test("Excalibur garde l’angle de la lame quand on l’obtient en plein coup", 
     }
   }
 });
+
+test("le joueur range ses attaques pendant les scènes de boss et la poursuite du Sphinx", () => {
+  // Le coup déjà lancé se termine, puis aucun autre ne part avant la reprise du combat.
+  const scenes = ["arrivee", "demarrage", "enrage", "rugissement", "blindage", "poursuite", "vaincu"].map(etat => ({ etat }));
+  scenes.push({ etat: "saisie", cinematique: true }, { etat: "execution", recompense: {} });
+  for (const boss of scenes) {
+    const scene = sceneDeTest();
+    scene.animer(scene, 200);
+    scene.boss = boss;
+    scene.animer(scene, 300);
+    assert.equal(scene.tempsCoup, 0, boss.etat);
+    const coups = scene.coups.length;
+    for (let i = 0; i < 100; i++) scene.animer(scene, 16);
+    assert.equal(scene.coups.length, coups, boss.etat);
+    scene.boss = { etat: "combat" };
+    scene.animer(scene, 300);
+    assert.equal(scene.coups.length, coups + 1, boss.etat);
+  }
+});
