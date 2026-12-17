@@ -129,6 +129,11 @@ function sillageExcalibur(scene, rotation, rayon, decalage) {
 
 function dessinerTrace(scene, angle) {
   // Suit les tours d’Excalibur et des Lames fantômes. Les entailles des coups simples sont dans lame.js.
+  if (scene.garde > 0) {
+    // Une lame rangée ne laisse aucun sillage.
+    if (scene.lamesLaser) rangerLaser(scene);
+    return;
+  }
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
   const arme = scene.lameEquipee;
   const laser = comboLaser(scene);

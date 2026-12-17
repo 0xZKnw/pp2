@@ -158,7 +158,7 @@ function etatDuo(scene) {
       const pose = objet.posture;
       if (!pose) continue;
       cle = pose.planche;
-      image = vuesCorps[pose.vue].ligne * 16 + pose.image;
+      image = caseDuCorps(pose);
       retourne = pose.retourne;
     }
     // Phaser trie par profondeur. Un identifiant stable évite de confondre deux ennemis qui se croisent.

@@ -386,6 +386,7 @@ function frapperEnCinematique(scene, sens) {
   scene.tempsCoup = debutFrappe;
   scene.visee = sens > 0 ? 0 : Math.PI;
   scene.faceCorps = scene.visee;
+  scene.garde = 0;
 }
 
 function jaillir(boss, x, y, nombre, sens) {

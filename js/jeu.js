@@ -111,7 +111,7 @@ function preload() {
   planche("colosse", 56, 44, "colosse-marche");
   planche("tireur", 40, 36, "tireur-marche");
   planche("fantassin", 64, 36);
-  for (const nom of ["joueur-attente", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
+  for (const nom of ["joueur-attente", "joueur-marche", "joueur-course", "joueur-marche-sans-bras", "joueur-course-sans-bras", "joueur-dash-sans-bras"]) {
     planche(nom, 32, 48);
   }
   planche("joueur-bras", 44, 44);

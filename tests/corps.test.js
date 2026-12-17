@@ -242,3 +242,33 @@ test("le dash laisse une silhouette tous les 30 pixels environ puis les efface",
   jeu.laisserSilhouette(scene, posture);
   assert.equal(silhouettes.length, 5);
 });
+
+test("le joueur range sa lame, court les bras libres, puis dégaine pour reprendre le combat", () => {
+  // Suit une poursuite du Sphinx sans navigateur, jusqu’à la reprise.
+  const { avancerRepos, choisirPosture, caseDuCorps } = runInNewContext(
+    lireScripts("armes/epee", "joueur/corps", "joueur/lame", "joueur/repos") + "\n({ avancerRepos, choisirPosture, caseDuCorps })", { Phaser });
+  const scene = { ...sceneDeTest(), garde: 0, tempsSurvie: 0, boss: { etat: "poursuite", x: 0, y: -500 } };
+  scene.joueur.marcheY = 1;
+  for (let i = 0; i < 40; i++) avancerRepos(scene, 16);
+  assert.equal(scene.garde, 1);
+  assert.ok(Math.abs(scene.visee - Math.PI / 2) < 0.01);
+  assert.equal(scene.joueur.court, true);
+  const course = choisirPosture(scene, 16);
+  assert.equal(course.planche, "joueur-course");
+  assert.equal(course.vue, "bas");
+
+  // À l’arrêt pendant une scène, il se tourne vers le boss. L’attente n’a qu’une ligne d’images.
+  scene.joueur.marcheY = 0;
+  scene.boss = { etat: "vaincu", x: 500, y: 0 };
+  for (let i = 0; i < 40; i++) {
+    avancerRepos(scene, 16);
+    choisirPosture(scene, 16);
+  }
+  const attente = choisirPosture(scene, 16);
+  assert.equal(attente.planche, "joueur-attente");
+  assert.ok(caseDuCorps(attente) < 16);
+
+  scene.boss = { etat: "execution", cinematique: true, x: 500, y: 0 };
+  for (let i = 0; i < 10; i++) avancerRepos(scene, 16);
+  assert.equal(scene.garde, 0);
+});

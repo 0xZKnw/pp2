@@ -31,6 +31,7 @@ function creerEpee(scene) {
   scene.sensCoup = 1;
   scene.coupCombo = 0;
   scene.coupLame = 0;
+  scene.garde = 0;
 }
 
 function attaquesSuspendues(scene) {
@@ -257,6 +258,7 @@ function animerEpee(scene, delta) {
     if (!tourComplet) scene.visee = direction;
   }
   const suspendu = attaquesSuspendues(scene);
+  if (suspendu || scene.garde > 0) avancerRepos(scene, delta);
   if (scene.corpsJoueur) scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
   if (scene.rage) delta *= 2;
   if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;

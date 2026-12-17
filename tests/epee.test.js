@@ -3,7 +3,9 @@ const assert = require("node:assert/strict");
 const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const sourceEpee = lireScripts("armes/epee");
+const sourceEpee = lireScripts("armes/epee", "joueur/corps", "joueur/repos");
+// Le pivot du joueur est contrôlé dans Chrome. Ici, il atteint tout de suite sa cible.
+const Phaser = { Math: { Angle: { RotateTo: (angle, cible) => cible } } };
 
 function sceneDeTest() {
   // Enregistre les angles de frappe sans lancer le navigateur.
@@ -16,7 +18,7 @@ function sceneDeTest() {
     // Le rendu est contrôlé séparément dans Chrome.
   }
   const animer = runInNewContext(sourceEpee +
-    "\ntoucherEnnemis = noterCoup; dessinerTrace = ignorerDessin; animerEpee", { noterCoup, ignorerDessin });
+    "\ntoucherEnnemis = noterCoup; dessinerTrace = ignorerDessin; animerEpee", { noterCoup, ignorerDessin, Phaser });
   return {
     animer, coups, tempsCoup: 0, sensCoup: 1, visee: 0,
     joueur: { x: 1200, y: -500 },
