@@ -424,6 +424,10 @@ function creerMenu() {
   lancerMusiqueMenu();
   jouerDecor();
   ouvrirHistoire.focus();
+  // Sans ce chargement anticipé, la première partie reste figée plusieurs secondes après le portail.
+  // Phaser partage les images entre les scènes : la scène de jeu ne recharge pas celles déjà présentes.
+  preload.call(this);
+  this.load.start();
   infini.disabled = false;
   for (const bouton of [normal, enfer, ...demos]) {
     bouton.disabled = false;
@@ -435,6 +439,10 @@ function creerMenu() {
       musiqueMenu.currentTime = 0;
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         await ouvrirPortail(this);
+      }
+      // Quitter le menu en plein chargement ferait recharger les mêmes images en double.
+      if (this.load.isLoading()) {
+        await new Promise(resolve => this.load.once("complete", resolve));
       }
       decor.pause();
       menu.hidden = true;
