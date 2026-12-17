@@ -42,7 +42,7 @@ function preload() {
   const images = [
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
-    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps",
+    "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -121,6 +121,8 @@ function preload() {
   planche("joueur-second-bras", 44, 44);
   planche("entaille", 65, 116);
   planche("grande-entaille", 76, 152);
+  planche("souffle-batte", 65, 116);
+  planche("souffle-batte-final", 76, 152);
 }
 
 function retirerToilesIllisibles() {
@@ -218,6 +220,8 @@ function touchesJoueur(scene) {
 
 function preparerJoueur(scene) {
   // La caméra et les indicateurs suivent le premier personnage dès la première image.
+  // Hors démo, un coffre propose l’arme de départ après la chute d’arrivée.
+  scene.armeDepart = scene.bossDemo ? tirerArmeDepart() : null;
   creerCombattant(scene);
   scene.cameras.main.startFollow(scene.joueur);
   adapterEcran.call(scene);
@@ -286,6 +290,12 @@ function terminerImage(temps, delta) {
   if (this.pauseImpact > 0 && !this.estMort) {
     delta -= this.pauseImpact;
     if (delta <= 0) return;
+  }
+  if (this.lots?.[0]?.type === "depart" && !this.chuteTemporelle) {
+    // Le combat attend l’arme de départ. Le joueur est déjà dessiné derrière le coffre, les mains vides.
+    dessinerCombattant(this, delta);
+    if (this.autre) dessinerCombattant(this.autre, delta);
+    return ouvrirRecompenseArme(this);
   }
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);

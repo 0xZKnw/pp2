@@ -139,6 +139,16 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
         ennemi.choc = null;
       }
     }
+    if (ennemi.projection && ennemi.reculRestant > 0) {
+      // Le dessin fait une pirouette en l’air. Les collisions suivent toujours la position au sol.
+      const t = 1 - ennemi.reculRestant / ennemi.projection;
+      const scene = joueur.scene;
+      soulevement = Math.round(34 * Math.sin(Math.PI * t));
+      if (!scene?.decors?.mouvementReduit.matches) {
+        sprite.angle = Math.sign(ennemi.reculX || 1) * 360 * (1 - (1 - t) ** 2);
+        if (Math.random() < .4) ajouterPoussiere(scene, ennemi.x, ennemi.y + 14, Math.atan2(-ennemi.reculY, -ennemi.reculX), 60);
+      }
+    }
     sprite.setPosition(ennemi.x, ennemi.y - ennemi.hauteur - soulevement);
     if (sprite.frame.name !== image) sprite.setFrame(image);
   }
@@ -165,7 +175,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   const index = scene.ennemis.indexOf(ennemi);
   if (index === -1 || ennemi.sousTerre) return false;
   if (ennemi.estBoss && ennemi.etat === "enrage") return false;
-  if (ennemi.stanley && !stanleyVulnerable(ennemi, corpsACorps)) {
+  // Un joueur qui n’a que le pistolet peut percer la carapace de Stanley, sinon le combat ne finirait jamais.
+  if (ennemi.stanley && !stanleyVulnerable(ennemi, corpsACorps || pistoletSeul(scene))) {
     ricocherSurStanley(scene, ennemi);
     return false;
   }
@@ -243,6 +254,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
       ennemi.destroy();
     });
     sprite.play("mort-" + ennemi.espece.image);
+    if (impact?.projete) envolerVaincu(scene, sprite, impact.angle);
   } else {
     ennemi.destroy?.();
   }
@@ -736,9 +748,14 @@ function deplacerEnnemis(ennemis, principal, delta, personnages, scene, temps) {
     if (ennemi.reculRestant > 0) {
       const duree = Math.min(delta, ennemi.reculRestant);
       ennemi.reculRestant -= duree;
-      deplacerCarre(ennemi, (ennemi.reculX * duree) / 1000, (ennemi.reculY * duree) / 1000, personnages);
+      let vitesse = 1;
+      // Un ennemi projeté part deux fois plus vite, ralentit jusqu’à l’arrêt et emporte la foule derrière lui.
+      if (ennemi.projection) vitesse = (2 * ennemi.reculRestant + duree) / ennemi.projection;
+      deplacerCarre(ennemi, (ennemi.reculX * vitesse * duree) / 1000, (ennemi.reculY * vitesse * duree) / 1000,
+        personnages, Boolean(ennemi.projection));
       continue;
     }
+    ennemi.projection = 0;
 
     const dx = joueur.x - ennemi.x;
     const dy = joueur.y - ennemi.y;

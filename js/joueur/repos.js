@@ -125,6 +125,8 @@ function rangerLame(scene, posture) {
     lame.scaleX *= 1 + (dos.taille - 1) * t;
     ajusterProfondeur(lame, t < 0.6 ? 2 : dos.profondeur);
   });
+  // Les gants ne se rangent pas dans le dos : ils disparaissent avec les bras de combat.
+  scene.epee.setVisible(!rangee || scene.lameEquipee?.id !== "poings");
   if (scene.lameEquipee?.id === "laser") {
     // Ses lames d’énergie s’éteignent : il ne reste que la poignée.
     scene.epee.setFrame(rangee ? "poignee" : "__BASE");

@@ -382,8 +382,8 @@ function couperMembre(scene, boss, rang) {
 }
 
 function frapperEnCinematique(scene, sens) {
-  // Déclenche un vrai coup d’épée du joueur, calé sur la coupe.
-  scene.tempsCoup = debutFrappe;
+  // Déclenche un vrai coup du joueur, calé sur la coupe. La batte saute sa préparation.
+  scene.tempsCoup = batteEnMain(scene) ? tempsBatte(scene).arme * dureeCoupActuel(scene) : debutFrappe;
   scene.visee = sens > 0 ? 0 : Math.PI;
   scene.faceCorps = scene.visee;
   scene.garde = 0;

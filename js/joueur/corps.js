@@ -35,8 +35,8 @@ function vueVers(angle) {
 }
 
 function angleMoulinet(scene, temps = scene.tempsCoup) {
-  // Au troisième coup, le personnage fait un tour sur lui-même puis rejoint l’angle de la frappe.
-  if (scene.coupCombo !== 2 || scene.competences?.Excalibur || temps >= dureeMoulinet) {
+  // Au troisième coup d’épée, le personnage fait un tour sur lui-même puis rejoint l’angle de la frappe.
+  if (scene.coupCombo !== 2 || batteEnMain(scene) || scene.competences?.Excalibur || temps >= dureeMoulinet) {
     return 0;
   }
   const reste = 1 - temps / dureeMoulinet;
@@ -46,7 +46,8 @@ function angleMoulinet(scene, temps = scene.tempsCoup) {
 function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
-  if (scene.garde === 1) return postureLibre(scene);
+  // Sans épée ni batte, le joueur garde les bras libres. Le pistolet apparaît seulement pendant le tir.
+  if (scene.garde === 1 || scene.armesPossedees?.length === 0 || pistoletSeul(scene)) return postureLibre(scene);
   const posture = postureDuCoup(scene, scene.tempsCoup);
   if (scene.frappe && !scene.joueur.enDash && !scene.rembobinage && !scene.lameEquipee?.double) {
     // L’épaule avance au contact puis revient en arrière, sans déplacer les pieds ni la zone de frappe.
@@ -66,11 +67,12 @@ function postureDuCoup(scene, temps) {
   const tourComplet = scene.competences?.Excalibur;
   // L’épée laser a ses propres angles. Le corps suit alors le bras, pas la lame qui tourne dans la main.
   const laser = comboLaser(scene) ? anglesLaser(scene, temps) : null;
-  const balayage = laser ? laser.bras : scene.sensCoup * angleDuCoup(temps, tourComplet);
+  const balayage = laser ? laser.bras : scene.sensCoup * angleActuel(scene, temps, tourComplet);
   const moulinet = angleMoulinet(scene, temps);
   const duree = dureeCoupActuel(scene);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
+  const batte = batteEnMain(scene) && !tourComplet;
 
   // Le corps fait face à ses pas, ou à la cible à l’arrêt, et se tourne avec la lame.
   let direction = scene.faceCorps;
@@ -78,7 +80,8 @@ function postureDuCoup(scene, temps) {
   if (!tourComplet) direction += 0.35 * balayage + moulinet;
   const { vue, retourne } = vueVers(direction);
 
-  const fente = (final ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
+  // Tous les coups de batte se préparent debout avant la fente.
+  const fente = (final || batte ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -96,7 +99,7 @@ function postureDuCoup(scene, temps) {
   const force = final ? 6 : 5;
   let elan = 0;
   if (!tourComplet) {
-    elan = (final ? 6 : 4) * Math.sin(Math.PI * temps / duree);
+    elan = batte ? elanBatte(scene, temps) : (final ? 6 : 4) * Math.sin(Math.PI * temps / duree);
   }
   const posture = {
     vue, retourne, planche, image,

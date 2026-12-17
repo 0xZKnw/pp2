@@ -3,33 +3,25 @@ function preparerArmes(scene) {
   const poings = scene.textures.get("poings");
   if (!poings.has("gant")) poings.add("gant", 0, 31, 0, 20, 19);
   scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-  document.querySelector("#actives").style.setProperty("--demi-armes", "54px");
+  document.querySelector("#actives").style.setProperty("--demi-armes", "36px");
   scene.obtenirArme = (arme) => {
     // Réserve le remplacement direct au démarrage, à la confirmation et aux tests.
     if (armesParId.get(arme.id) !== arme || scene.emplacements[arme.famille] === arme) return;
+    const melee = famillesMelee.includes(arme.famille);
+    // L’épée et la batte se tiennent dans la même main : la nouvelle arme chasse l’ancienne.
+    if (melee) for (const famille of famillesMelee) delete scene.emplacements[famille];
     scene.emplacements[arme.famille] = arme;
-    scene.armesPossedees = Object.values(scene.emplacements);
-    if (arme.famille === "epee") {
-      scene.lameEquipee = arme;
-      scene.joueur.arme = arme.id;
-      const poignee = arme.id === "epee" || arme.modele === "epee" ? 13.5 : 6.5;
-      scene.epee.setTexture(arme.id).setOrigin(arme.double ? .5 : poignee / scene.epee.width, .5);
-      scene.lameJumelle?.destroy();
-      scene.lameJumelle = null;
-      scene.tempsCoup = 0;
-      scene.coupLame++;
+    scene.armesPossedees = [];
+    for (const famille of famillesArmes) {
+      if (scene.emplacements[famille]) scene.armesPossedees.push(scene.emplacements[famille]);
+    }
+    if (melee) {
+      prendreEnMain(scene, arme);
     } else {
       retirerFamille(scene, arme.famille);
       const image = scene.add.image(0, 0, arme.id).setDepth(2).setVisible(false);
-      image.setOrigin(arme.balle ? .13 : 6.5 / image.width, .5);
-      const objet = { arme, image, attente: 0 };
-      if (arme.id === "poings") {
-        image.setFrame("gant").setOrigin(.5, .5);
-        objet.garde = scene.add.image(0, 0, arme.id, "gant").setDepth(2).setVisible(false);
-      }
-      // Les ombres copient la dernière famille acquise. Son image doit garder le même ordre.
-      const place = scene.armesPossedees.indexOf(arme) - 1;
-      scene.armesActives.splice(place, 0, objet);
+      image.setOrigin(.13, .5);
+      scene.armesActives.push({ arme, image, attente: 0 });
     }
     actualiserCasesArmes(scene);
   };
@@ -37,15 +29,34 @@ function preparerArmes(scene) {
   reinitialiserArmes(scene);
 }
 
+function tirerArmeDepart(hasard = Math.random) {
+  // Les démos de boss commencent sans coffre, avec une des deux armes de corps à corps.
+  return armesParId.get(hasard() < .5 ? "epee" : "batte");
+}
+
+function prendreEnMain(scene, arme) {
+  // Change le dessin tenu par le joueur et recommence le coup en cours.
+  scene.lameEquipee = arme;
+  scene.joueur.arme = arme.id;
+  const milieu = arme.double || arme.id === "poings";
+  scene.epee.setTexture(arme.id, arme.id === "poings" ? "gant" : undefined);
+  scene.epee.setOrigin(milieu ? .5 : poigneeArme(arme) / scene.epee.width, .5);
+  scene.lameJumelle?.destroy();
+  scene.lameJumelle = null;
+  for (const lame of scene.fantomes) lame.destroy();
+  scene.fantomes.length = 0;
+  scene.tempsCoup = scene.coupCombo = 0;
+  scene.coupLame++;
+}
+
 function retirerFamille(scene, famille) {
   // Détruit aussi les projectiles encore en vol de l’ancienne version.
   for (const liste of [scene.armesActives, scene.tirsAllies]) {
     for (let i = liste.length - 1; i >= 0; i--) {
       const objet = liste[i];
-      // Les vagues et renvois d’épée n’ont pas de champ arme.
+      // Les vagues et les tirs renvoyés n’ont pas de champ arme.
       const familleObjet = objet.arme ? objet.arme.famille : "epee";
       if (familleObjet !== famille) continue;
-      objet.garde?.destroy();
       (objet.image || objet).destroy();
       liste.splice(i, 1);
     }
@@ -56,11 +67,14 @@ function reinitialiserArmes(scene) {
   // Réinitialise les armes indépendamment des compétences pour la console.
   for (const famille of famillesArmes) retirerFamille(scene, famille);
   scene.emplacements = {};
+  scene.armesPossedees = [];
+  scene.lameEquipee = null;
   scene.lots = [];
   scene.revelerLot = false;
   scene.salvesMinigun = 0;
   scene.salvesSaturation = 0;
-  scene.obtenirArme(epeeMetal);
+  if (scene.armeDepart) scene.obtenirArme(scene.armeDepart);
+  else offrirArmeDepart(scene);
 }
 
 function animerArmes(scene, delta) {
@@ -70,34 +84,21 @@ function animerArmes(scene, delta) {
   const angle = directionEnnemiProche(scene, scene.joueur);
   const vitesse = 1 + 0.2 * (scene.competences?.Agilité || 0);
   for (const objet of scene.armesActives) {
-    // La mêlée accélère aussi son geste pour que le contact reste à mi-frappe.
-    const avance = objet.arme.balle ? delta : delta * vitesse;
-    objet.attente -= avance;
-    if (objet.direction !== undefined) objet.age += avance;
+    objet.attente -= delta;
+    if (objet.direction !== undefined) objet.age += delta;
     const arme = objet.arme;
-    let delai = arme.delai;
-    if (arme.balle) delai /= vitesse;
+    const delai = arme.delai / vitesse;
     if (angle === undefined) objet.attente = Math.max(0, objet.attente);
     // Une image lente peut couvrir plusieurs tirs. Ajouter le délai conserve le retard restant.
     while (objet.attente <= 0 && angle !== undefined) {
       objet.attente += delai;
       objet.direction = angle;
-      objet.sens = -(objet.sens || -1);
       objet.age = delai - objet.attente;
-      if (arme.balle) tirerSalve(scene, arme, angle);
+      tirerSalve(scene, arme, angle);
     }
     if (objet.direction === undefined) continue;
     // Le geste finit même quand le dernier ennemi vient de disparaître.
-    if (arme.balle) {
-      animerRecul(scene, objet, angle);
-    } else {
-      if (objet.age >= 120 && objet.age - avance < 120) {
-        const arc = arme.arc ?? .96;
-        if (arme.onde) animerCercle(scene, scene.joueur.x, scene.joueur.y, 0, longueurLame(scene, arme), 0xffcb43);
-        toucherEnnemis(scene, objet.direction - arc, objet.direction + arc, false, arme);
-      }
-      animerFrappe(scene, objet);
-    }
+    animerRecul(scene, objet, angle);
   }
 }
 

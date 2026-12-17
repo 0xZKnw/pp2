@@ -840,7 +840,6 @@ dialog footer button:hover, dialog footer button:focus-visible {
 }
 
 /* Le terrain reste visible dans les espaces entre les trois machines. */
-#arbre,
 dialog:has(#choix:not([hidden])) {
   --nuit: #140f2b;
   width: min(46em, 98vw);
@@ -858,10 +857,8 @@ dialog:has(#choix:not([hidden])) {
   visibility: hidden;
 }
 
-#arbre::backdrop,
 dialog:has(#choix:not([hidden]))::backdrop { background: #100d293d; }
 
-#arbre h2,
 dialog:has(#choix:not([hidden])) #titre {
   margin: 0 0 .2em;
   font-size: 1.85em;
@@ -924,14 +921,14 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-#lots, #choix:not([hidden]) {
+#choix:not([hidden]) {
   gap: 1.3em;
   padding: .9em 0;
   animation: apparition-choix .28s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #montee-niveau, #lots,
+  #montee-niveau,
   #choix:not([hidden]) {
     animation: none;
     transition: none;
@@ -943,7 +940,7 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   to { opacity: 1; translate: 0 0; }
 }
 
-:is(#choix, #lots) button {
+#choix button {
   --fenetre: 7em;
   --boitier: #8e213b;
   --fond: #18132ded;
@@ -965,7 +962,7 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
 }
 
 /* Le bandeau d’ampoules et les deux montants en laiton encadrent la bobine. */
-:is(#choix, #lots) button::before {
+#choix button::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -977,15 +974,15 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   box-shadow: 0 0 0 3px #22132b;
   border-radius: 6px 6px 2px 2px;
 }
-:is(#choix, #lots) .tourne::before { animation: ampoules .28s steps(2) infinite; }
+#choix .tourne::before { animation: ampoules .28s steps(2) infinite; }
 @keyframes ampoules {
   to { background-position: 20% .24em, 0 0; }
 }
 
-:is(#choix, #lots) button:active { transform: translateY(1px); }
-:is(#choix, #lots) button:focus { outline: none; }
-body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
-:is(#choix, #lots):not(.tirage) button:focus-visible, body.au-clavier :is(#choix, #lots):not(.tirage) button:focus {
+#choix button:active { transform: translateY(1px); }
+#choix button:focus { outline: none; }
+body:not(.au-clavier) #choix:not(.tirage) button:hover,
+#choix:not(.tirage) button:focus-visible, body.au-clavier #choix:not(.tirage) button:focus {
   outline: 3px solid #fff9d6;
   outline-offset: 4px;
   --filet: #ffdd6d;
@@ -996,10 +993,10 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   z-index: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(#choix, #lots) button { transition: translate .14s ease-out; }
+  #choix button { transition: translate .14s ease-out; }
 }
 
-:is(#choix, #lots) .infos {
+#choix .infos {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1012,7 +1009,7 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   box-shadow: 0 0 0 3px var(--nuit);
   border-radius: 0 0 7px 7px;
 }
-:is(#choix, #lots) .rarete {
+#choix .rarete {
   display: flex;
   align-items: center;
   gap: .5em;
@@ -1021,22 +1018,22 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   letter-spacing: .08em;
   font-size: .79em;
 }
-:is(#choix, #lots) .rarete::before, :is(#choix, #lots) .rarete::after {
+#choix .rarete::before, #choix .rarete::after {
   content: "";
   width: .36em;
   height: .36em;
   background: currentColor;
   transform: rotate(45deg);
 }
-:is(#choix, #lots) strong {
+#choix strong {
   margin: .12em 0 .08em;
   font-size: 1.55em;
   line-height: .95;
   font-weight: normal;
   text-wrap: balance;
 }
-:is(#choix, #lots) .categorie { color: #ccc2ee; font-size: .87em; }
-:is(#choix, #lots) .effet {
+#choix .categorie { color: #ccc2ee; font-size: .87em; }
+#choix .effet {
   width: 100%;
   margin-top: .52em;
   border-top: 2px solid #594870;
@@ -1044,7 +1041,7 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   line-height: 1.04;
   text-wrap: pretty;
 }
-:is(#choix, #lots) .cumul {
+#choix .cumul {
   color: #91eab8;
   font-size: .81em;
   margin-top: auto;
@@ -1077,12 +1074,6 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   image-rendering: pixelated;
   filter: drop-shadow(0 3px #9a533443);
 }
-.bande canvas {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-}
 .rouleau::before, .rouleau::after {
   content: "";
   position: absolute;
@@ -1098,15 +1089,15 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   clip-path: polygon(0 39%, 7% 50%, 0 61%, 0 49.5%, 100% 49.5%, 100% 39%, 93% 50%, 100% 61%, 100% 49.5%, 0 49.5%);
 }
 
-:is(#choix, #lots) .tourne .infos { opacity: 0; }
+#choix .tourne .infos { opacity: 0; }
 .tourne .bande { will-change: transform; }
-:is(#choix, #lots) .charge::before {
+#choix .charge::before {
   --boitier: #d32b42;
   animation: ampoules .18s steps(2) infinite, attente .35s ease-in-out infinite alternate;
 }
-:is(#choix, #lots) .charge .rouleau { box-shadow: 0 0 0 3px var(--couleur); }
+#choix .charge .rouleau { box-shadow: 0 0 0 3px var(--couleur); }
 /* Une fois le rouleau arrêté, son symbole reste au centre du paysage. */
-:is(#choix, #lots) [data-rang="4"] {
+#choix [data-rang="4"] {
   --paysage: url("../assets/images/soleil-tirage.svg");
   --metal: #ffbe38;
   --reflet: #fff090;
@@ -1114,7 +1105,7 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   --fond: #321c27;
   --selection: #48212a;
 }
-:is(#choix, #lots) [data-rang="5"] {
+#choix [data-rang="5"] {
   --paysage: url("../assets/images/faille-tirage.svg");
   --metal: #f93556;
   --reflet: #ff9091;
@@ -1122,45 +1113,45 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   --fond: #26132c;
   --selection: #401536;
 }
-:is(#choix, #lots) .jackpot:not(.tourne) {
+#choix .jackpot:not(.tourne) {
   --filet: var(--metal);
   --boitier: var(--bois);
   background: var(--metal);
   border-radius: 6px;
   box-shadow: inset 0 -4px var(--bois), 0 0 0 3px var(--nuit);
 }
-:is(#choix, #lots) .jackpot:not(.tourne)::before {
+#choix .jackpot:not(.tourne)::before {
   background-image:
     url("../assets/images/ampoules.svg"),
     linear-gradient(var(--reflet) 0 3px, var(--boitier) 3px 1.15em, var(--metal) 1.15em);
   box-shadow: none;
 }
-:is(#choix, #lots) .jackpot:not(.tourne) .rouleau {
+#choix .jackpot:not(.tourne) .rouleau {
   background: var(--paysage) center / cover;
 }
-:is(#choix, #lots) .jackpot:not(.tourne) .rouleau::before { background: none; box-shadow: none; }
-:is(#choix, #lots) .jackpot:not(.tourne) .rouleau::after,
-:is(#choix, #lots) .jackpot:not(.tourne) .bande span:not(:nth-child(2)) { visibility: hidden; }
-:is(#choix, #lots) .jackpot:not(.tourne) .bande span:nth-child(2) {
+#choix .jackpot:not(.tourne) .rouleau::before { background: none; box-shadow: none; }
+#choix .jackpot:not(.tourne) .rouleau::after,
+#choix .jackpot:not(.tourne) .bande span:not(:nth-child(2)) { visibility: hidden; }
+#choix .jackpot:not(.tourne) .bande span:nth-child(2) {
   scale: 1.18;
   filter: drop-shadow(0 3px var(--nuit));
 }
-:is(#choix, #lots) .jackpot .infos {
+#choix .jackpot .infos {
   z-index: 1;
   box-shadow: none;
   border-radius: 0 0 4px 4px;
   border-top: 3px solid var(--filet);
   padding-top: calc(.55em - 3px);
 }
-:is(#choix, #lots) .jackpot .rarete, :is(#choix, #lots) .jackpot strong { color: var(--reflet); }
-:is(#choix, #lots) .jackpot .categorie { color: #e8cfd2; }
-:is(#choix, #lots) .jackpot .effet { border-color: var(--bois); }
+#choix .jackpot .rarete, #choix .jackpot strong { color: var(--reflet); }
+#choix .jackpot .categorie { color: #e8cfd2; }
+#choix .jackpot .effet { border-color: var(--bois); }
 
-:is(#choix, #lots) .revele .bande { animation: verrou .24s ease-out; }
-:is(#choix, #lots) .revele .infos { animation: decouverte .24s ease-out; }
-:is(#choix, #lots) .jackpot.revele .rouleau::before { animation: reflet .4s ease-out; }
-:is(#choix, #lots) .jackpot.revele { animation: impact .36s ease-out; }
-:is(#choix, #lots) [data-rang="5"].revele { animation: faille .48s ease-out; }
+#choix .revele .bande { animation: verrou .24s ease-out; }
+#choix .revele .infos { animation: decouverte .24s ease-out; }
+#choix .jackpot.revele .rouleau::before { animation: reflet .4s ease-out; }
+#choix .jackpot.revele { animation: impact .36s ease-out; }
+#choix [data-rang="5"].revele { animation: faille .48s ease-out; }
 @keyframes impact {
   0% { scale: .94; }
   32% { scale: 1.05; }
@@ -1189,7 +1180,7 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   from { background-color: #fffbd4; }
   to { background-color: transparent; }
 }
-:is(#choix, #lots) i {
+#choix i {
   position: absolute;
   top: calc(var(--fenetre) / 2 + 1em);
   left: 47%;
@@ -1197,9 +1188,9 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   pointer-events: none;
   animation: jeton .75s both;
 }
-:is(#choix, #lots) i:nth-of-type(odd) { margin-left: -2em; }
-:is(#choix, #lots) i:nth-of-type(even) { margin-left: 2em; }
-:is(#choix, #lots) i::before {
+#choix i:nth-of-type(odd) { margin-left: -2em; }
+#choix i:nth-of-type(even) { margin-left: 2em; }
+#choix i::before {
   content: "";
   display: block;
   width: 1.05em;
@@ -1250,22 +1241,22 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   dialog:has(#choix:not([hidden])) { font-size: clamp(16px, 2.45dvh, 21px); padding: .65em .6em; }
   dialog:has(#choix:not([hidden])) #titre { font-size: 1.52em; margin-bottom: .35em; }
   #choix:not([hidden]) { grid-template-columns: 1fr; gap: .95em; padding: .35em; }
-  :is(#choix, #lots) button {
+  #choix button {
     padding: 0;
     --fenetre: 26%;
     grid-template-columns: var(--fenetre) 1fr;
     grid-template-rows: auto;
     text-align: left;
   }
-  :is(#choix, #lots) button::before {
+  #choix button::before {
     width: var(--fenetre);
     height: 100%;
     background-size: 50% .74em, auto;
   }
-  :is(#choix, #lots) .tourne::before { animation: none; }
+  #choix .tourne::before { animation: none; }
   .rouleau { margin: 1.15em .32em .45em; }
   .bande { height: min(65%, 18vw); }
-  :is(#choix, #lots) .infos {
+  #choix .infos {
     margin: 0;
     border-top: 3px solid var(--filet);
     border-left: none;
@@ -1274,13 +1265,13 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
     align-items: start;
     min-height: 0;
   }
-  :is(#choix, #lots) .jackpot .infos { padding-top: .36em; border-radius: 0 4px 4px 0; }
-  :is(#choix, #lots) .jackpot:not(.tourne) .bande { height: min(65%, 15vw); }
-  :is(#choix, #lots) .rarete { font-size: .73em; }
-  :is(#choix, #lots) strong { font-size: 1.23em; }
-  :is(#choix, #lots) .effet { margin-top: .23em; border: 0; padding: 0; }
-  :is(#choix, #lots) .cumul { padding-top: .2em; }
-  :is(#choix, #lots) i { left: 13%; top: 50%; }
+  #choix .jackpot .infos { padding-top: .36em; border-radius: 0 4px 4px 0; }
+  #choix .jackpot:not(.tourne) .bande { height: min(65%, 15vw); }
+  #choix .rarete { font-size: .73em; }
+  #choix strong { font-size: 1.23em; }
+  #choix .effet { margin-top: .23em; border: 0; padding: 0; }
+  #choix .cumul { padding-top: .2em; }
+  #choix i { left: 13%; top: 50%; }
   #choix:not([hidden]) ~ footer { margin-top: .6em; }
   #choix:not([hidden]) ~ footer .aide-tirage { display: none; }
 }
@@ -1288,11 +1279,11 @@ body:not(.au-clavier) :is(#choix, #lots):not(.tirage) button:hover,
   dialog:has(#choix:not([hidden])) { padding: .25em .6em .5em; font-size: 15px; }
   dialog:has(#choix:not([hidden])) #titre { font-size: 1.45em; }
   #choix:not([hidden]) { padding: .45em 0; }
-  :is(#choix, #lots) button { --fenetre: 4.5em; }
-  :is(#choix, #lots) .infos { min-height: 0; padding: .32em .5em; }
-  :is(#choix, #lots) .jackpot .infos { padding-top: calc(.32em - 3px); }
-  :is(#choix, #lots) strong { font-size: 1.25em; }
-  :is(#choix, #lots) .effet { margin-top: .25em; padding-top: .25em; }
+  #choix button { --fenetre: 4.5em; }
+  #choix .infos { min-height: 0; padding: .32em .5em; }
+  #choix .jackpot .infos { padding-top: calc(.32em - 3px); }
+  #choix strong { font-size: 1.25em; }
+  #choix .effet { margin-top: .25em; padding-top: .25em; }
   #choix:not([hidden]) ~ footer { margin-top: .55em; }
 }
 

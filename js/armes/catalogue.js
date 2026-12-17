@@ -1,5 +1,7 @@
 // Un lien vers un enfant représente une récompense spéciale à dépenser.
 const famillesArmes = ["epee", "batte", "pistolet"];
+// Le joueur tient une seule de ces deux familles à la fois.
+const famillesMelee = ["epee", "batte"];
 const epeeMetal = {
   id: "epee", nom: "Épée", famille: "epee", rang: 0, degats: 30, delai: 500,
   effet: "Balayage alterné vers la cible la plus proche.", suites: ["aiguisee", "elementaire", "longue"]
@@ -23,14 +25,14 @@ const catalogueArmes = [
   { id: "feu", nom: "Lame de feu", famille: "epee", rang: 4, degats: 61, delai: 450,
     modele: "epee", portee: 110, incendie: 18,
     effet: "Inflige 18 dégâts toutes les 0,5 s pendant 2 s. Les coups renouvellent la durée sans cumul.", suites: [] },
-  { id: "batte", nom: "Batte", famille: "batte", rang: 0, degats: 30, delai: 550,
-    arc: .96, recul: 1.5, effet: "Balayage avec 50 % de recul supplémentaire.", suites: ["hache", "masse", "tonfa"] },
+  { id: "batte", nom: "Batte", famille: "batte", rang: 0, degats: 45, delai: 800,
+    recul: 1.5, effet: "Frappe lentement sur un demi-cercle. Le troisième coup projette les ennemis.", suites: ["hache", "masse", "tonfa"] },
   { id: "hache", nom: "Hache", famille: "batte", rang: 2, degats: 39, delai: 475,
-    arc: 1.07, recul: 1.25, effet: "Coupe large et rapide avec 25 % de recul supplémentaire.", suites: ["bipenne"] },
+    recul: 1.25, effet: "Coupe rapide. Le troisième coup projette les ennemis.", suites: ["bipenne"] },
   { id: "poings", nom: "Poings divins", famille: "batte", rang: 4, degats: 62, delai: 375,
-    arc: .2, recul: 2, effet: "Frappes frontales rapprochées, recul doublé.", suites: [] },
+    arc: .2, recul: 2, effet: "Frappes droites et rapprochées. Le troisième coup envoie les ennemis très loin.", suites: [] },
   { id: "marteau", nom: "Masse sismique", famille: "batte", rang: 3, degats: 99, delai: 950,
-    recul: 2.5, onde: 115, effet: "Onde circulaire autour du joueur. Recul multiplié par 2,5.", suites: [] },
+    recul: 2.5, onde: 115, effet: "Chaque coup frappe aussi tout autour du joueur. Le troisième projette le plus loin.", suites: [] },
   { id: "longue", nom: "Épée longue", famille: "epee", rang: 2, degats: 65, delai: 650,
     modele: "epee", portee: 115, effet: "Frappe lourde à distance.", suites: ["claymore"] },
   { id: "claymore", nom: "Claymore", famille: "epee", rang: 3, degats: 88, delai: 700,
@@ -38,17 +40,17 @@ const catalogueArmes = [
   { id: "espadon", nom: "Espadon colossal", famille: "epee", rang: 5, degats: 132, delai: 760,
     modele: "epee", portee: 163, effet: "Très gros dégâts en un seul coup lent.", suites: [] },
   { id: "bipenne", nom: "Hache bipenne", famille: "batte", rang: 3, degats: 49, delai: 465,
-    modele: "hache", arc: 1.24, recul: 1.3, effet: "Balayage élargi.", suites: ["berserker"] },
+    modele: "hache", arc: 1.8, recul: 1.3, effet: "Balayage élargi à 205 degrés.", suites: ["berserker"] },
   { id: "berserker", nom: "Hache berserker", famille: "batte", rang: 4, degats: 57, delai: 450,
-    modele: "hache", arc: 1.4, recul: 1.4, effet: "Fauche les groupes en éventail.", suites: [] },
+    modele: "hache", arc: 2.1, recul: 1.4, effet: "Fauche les groupes sur 240 degrés.", suites: [] },
   { id: "masse", nom: "Marteau", famille: "batte", rang: 1, degats: 49, delai: 700,
-    modele: "marteau", recul: 2, effet: "Coup lourd à recul doublé.", suites: ["massue"] },
+    modele: "marteau", recul: 2, effet: "Coup lourd. Le troisième projette les ennemis plus loin.", suites: ["massue"] },
   { id: "massue", nom: "Marteau de guerre", famille: "batte", rang: 2, degats: 72, delai: 820,
-    modele: "marteau", recul: 2.2, onde: 90, effet: "Onde circulaire de 90 px.", suites: ["marteau"] },
+    modele: "marteau", recul: 2.2, onde: 90, effet: "Chaque coup frappe aussi sur un cercle de 90 px.", suites: ["marteau"] },
   { id: "tonfa", nom: "Tonfa", famille: "batte", rang: 1, degats: 28, delai: 355,
-    modele: "batte", portee: 76, arc: .65, recul: 1.6, effet: "Coups courts et rapides.", suites: ["matraque"] },
+    modele: "batte", portee: 76, recul: 1.6, effet: "Coups courts et rapides.", suites: ["matraque"] },
   { id: "matraque", nom: "Matraque de combat", famille: "batte", rang: 2, degats: 36, delai: 320,
-    modele: "batte", portee: 79, arc: .45, recul: 1.8, effet: "Enchaînement frontal rapide.", suites: ["poings"] },
+    modele: "batte", portee: 79, recul: 1.8, effet: "Enchaînement très rapide.", suites: ["poings"] },
   pistolet, mitraillette, rpg,
   { id: "mp5", nom: "MP5", famille: "pistolet", rang: 1, degats: 18, delai: 175,
     modele: "minigun", balle: "balleRapide", rayon: 2, effet: "Tir automatique léger.", suites: ["assaut"] },
@@ -70,7 +72,9 @@ const armesParId = new Map();
 for (const arme of catalogueArmes) {
   if (armesParId.has(arme.id)) throw new Error("Arme en double " + arme.id);
   armesParId.set(arme.id, arme);
-  arme.compatibilites = arme.compatibilites || [arme.famille];
+  // Les compétences de corps à corps portent le nom « epee » et conviennent aussi à la batte.
+  const famille = arme.famille === "batte" ? "epee" : arme.famille;
+  arme.compatibilites = arme.compatibilites || [famille];
 }
 
 function fichierImageArme(arme) {

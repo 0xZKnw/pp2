@@ -302,7 +302,7 @@ function tenirMarionnette() {
   // Après le dessin normal du joueur, penche son corps et range ses armes pendant qu’Anubis le malmène.
   const corps = this.corpsJoueur;
   const pose = this.estMort ? null : this.boss?.marionnette;
-  const armes = [this.epee, this.bras, this.secondBras, this.lameJumelle, this.effetsLaser?.image, ...(this.lamesLaser || []), ...this.entailles, ...this.armesActives.flatMap((arme) => [arme.image, arme.garde])];
+  const armes = [this.epee, this.bras, this.secondBras, this.lameJumelle, this.effetsLaser?.image, ...(this.lamesLaser || []), ...this.entailles, ...this.armesActives.map((arme) => arme.image)];
   if (!pose) {
     if (!this.marionnetteTenue) return;
     corps.setRotation(0);

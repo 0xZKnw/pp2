@@ -113,7 +113,6 @@ function mettreATerre(combattant) {
     combattant.effetsLaser?.image]) image?.setVisible(false);
   for (const arme of combattant.armesActives) {
     arme.image.setVisible(false);
-    arme.garde?.setVisible(false);
   }
   viderCombat(combattant.tirsAllies);
 }

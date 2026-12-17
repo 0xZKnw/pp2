@@ -138,7 +138,6 @@ function etatDuo(scene) {
     autre.lameJumelle, ...autre.entailles]);
   for (const arme of autre.armesActives) {
     equipement.add(arme.image);
-    if (arme.garde) equipement.add(arme.garde);
   }
   for (const objet of scene.children.list) {
     if (!objet.visible || !objet.alpha || !objet.scrollFactorX) continue;

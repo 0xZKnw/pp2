@@ -8,6 +8,10 @@ const ecartMains = 7.5; // Distance entre les deux mains, en pixels du dessin de
 const petiteEntaille = { image: "entaille", depart: 140 };
 const grandeEntaille = { image: "grande-entaille", depart: 200 };
 const combo = [petiteEntaille, petiteEntaille, grandeEntaille];
+// Les départs de la batte et de ses évolutions suivent le début de leur balayage.
+const souffleBatte = { image: "souffle-batte", depart: 185 };
+const souffleFinal = { image: "souffle-batte-final", depart: 290 };
+const comboBatte = [souffleBatte, souffleBatte, souffleFinal];
 
 function creerLame(scene) {
   // Prépare les images que terminerImage positionne après la marche et le calcul de la posture.
@@ -47,6 +51,15 @@ function positionLame(scene, posture) {
 
 function tenirLame(scene, posture) {
   // Place la lame en main, puis la glisse dans le dos quand les attaques sont suspendues.
+  // Avant le coffre de départ, ou avec le pistolet pour seule arme, aucune lame n’est tenue.
+  const desarme = scene.armesPossedees?.length === 0 || pistoletSeul(scene);
+  scene.epee.setVisible?.(!desarme);
+  if (desarme) {
+    // Les planches complètes contiennent déjà les deux bras.
+    scene.bras.setVisible(false);
+    scene.secondBras.setVisible(false);
+    return;
+  }
   poserLameEnMain(scene, posture);
   if (scene.garde > 0) rangerLame(scene, posture);
 }
@@ -76,6 +89,7 @@ function poserLameEnMain(scene, posture) {
   const deDos = posture.vue === "haut" || posture.vue === "haut-cote";
   ajusterProfondeur(scene.corpsJoueur, deDos && epee.depth === 2 ? 2.2 : 0);
   placerSecondBras(scene, posture);
+  if (scene.lameEquipee?.id === "poings") lancerPoing(scene, posture);
   if (scene.lameJumelle) {
     scene.lameJumelle.setFlipY(epee.flipY).setRotation(posture.angleLame + Math.PI);
     scene.lameJumelle.setPosition(2 * joueur.x - epee.x, 2 * joueur.y - epee.y);
@@ -89,7 +103,9 @@ function placerSecondBras(scene, posture) {
   const epaule = vuesCorps[posture.vue].second;
   const depart = positionEpaule(scene, posture, epaule);
   const deuxMains = !scene.lameEquipee || scene.lameEquipee.id === "epee" || scene.lameEquipee.modele === "epee";
-  const recul = (deuxMains ? ecartMains : 3) * epee.scaleX;
+  let recul = (deuxMains ? ecartMains : 3) * epee.scaleX;
+  // Les longs manches de la famille de la batte se prennent aussi à deux mains.
+  if (batteEnMain(scene)) recul = scene.lameEquipee.id === "poings" ? 4 : 13;
   const mainX = epee.x - recul * Math.cos(posture.angleLame);
   const mainY = epee.y - recul * Math.sin(posture.angleLame);
   const dx = mainX - depart.x;
@@ -109,14 +125,19 @@ function placerSecondBras(scene, posture) {
 
 function animerEntailles(scene) {
   // Choisit l’image de chaque entaille selon le temps écoulé depuis le début du coup.
-  const reglage = combo[scene.coupCombo];
+  // Une hache garde l’entaille d’une lame, avec le rythme de la batte. Les poings n’ont qu’une traînée.
+  const arme = scene.lameEquipee;
+  const batte = batteEnMain(scene);
+  const hache = arme?.id === "hache" || arme?.modele === "hache";
+  const reglage = (batte ? comboBatte : combo)[scene.coupCombo];
+  const image = hache ? combo[scene.coupCombo].image : reglage.image;
   const numero = Math.floor((scene.tempsCoup - reglage.depart) / dureeImageEntaille);
   // La portée dépend de la lame, le bras garde sa longueur. L’arc reste ainsi près de la pointe.
   const grandeur = (longueurBras + longueurLame(scene)) / (longueurBras + portee);
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
     const jumelle = i === 1;
-    if (scene.lameEquipee?.double || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
+    if (arme?.double || arme?.id === "poings" || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
       continue;
@@ -130,6 +151,6 @@ function animerEntailles(scene) {
     entaille.setFlipY(scene.sensCoup < 0);
     entaille.setScale(2 * grandeur);
     // La deuxième ligne de la planche contient les entailles rouges de la rage.
-    entaille.setTexture(reglage.image, numero + (scene.rage ? 8 : 0)).setVisible(true);
+    entaille.setTexture(image, numero + (scene.rage ? 8 : 0)).setVisible(true);
   }
 }

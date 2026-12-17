@@ -5,28 +5,144 @@ const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 const source = lireScripts(
-  "competences/gacha", "competences/competences", "armes/epee",
-  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression"
+  "competences/gacha", "competences/competences", "armes/epee", "armes/batte",
+  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression", "armes/tableaux"
 );
-const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal})");
+const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal, tableauxArmes, couchesTableau})");
 
 function partie() {
   // Remplace les objets graphiques par leurs définitions pour isoler les décisions.
   return {
     emplacements: { epee: jeu.armesParId.get("epee") }, lots: [],
     obtenirArme(arme) {
-      // Remplace une seule case.
+      // Remplace une seule case. Une arme de corps à corps chasse l’autre.
+      if (arme.famille !== "pistolet") {
+        delete this.emplacements.epee;
+        delete this.emplacements.batte;
+      }
       this.emplacements[arme.famille] = arme;
     }
   };
 }
 
+test("une arme de corps à corps chasse l’autre et ramène au début de son arbre", () => {
+  // Passe par la vraie fonction du jeu, avec des images Phaser réduites au minimum.
+  const projectile = runInNewContext(source + lireScripts("armes/projectile") + `
+    actualiserCasesArmes = Object;
+    ({ preparerArmes, tirerArmeDepart, armesParId, optionsArmes })`, {
+    document: { querySelector: () => ({ style: { setProperty() {} } }) },
+  });
+  function image(x, y, id) {
+    // Retient la texture et sa destruction.
+    return { id, width: 51, setTexture(nom) { this.id = nom; return this; }, setOrigin() { return this; }, setScale() { return this; },
+      setDepth() { return this; }, setVisible() { return this; }, destroy() { this.detruite = true; } };
+  }
+  assert.equal(projectile.tirerArmeDepart(() => 0).id, "epee");
+  assert.equal(projectile.tirerArmeDepart(() => .499).id, "epee");
+  assert.equal(projectile.tirerArmeDepart(() => .5).id, "batte");
+  assert.equal(projectile.tirerArmeDepart(() => .999).id, "batte");
+  for (const depart of ["epee", "batte"]) {
+    const autre = depart === "epee" ? "batte" : "epee";
+    const scene = {
+      armeDepart: projectile.armesParId.get(depart), joueur: {}, epee: image(), fantomes: [], tirsAllies: [], coupLame: 0,
+      textures: { get: () => ({ has: () => true }) },
+      add: { image, container: () => ({ setScrollFactor() { return this; }, setDepth() { return this; } }) },
+    };
+    const ids = () => scene.armesPossedees.map(arme => arme.id).join(",");
+    projectile.preparerArmes(scene);
+    assert.equal(ids(), depart);
+    scene.obtenirArme(projectile.armesParId.get("pistolet"));
+    scene.obtenirArme(projectile.armesParId.get(projectile.armesParId.get(depart).suites[0]));
+    const fantome = image();
+    scene.fantomes.push(fantome);
+    // La progression de l’ancienne branche est perdue, le pistolet reste.
+    assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === autre));
+    scene.obtenirArme(projectile.armesParId.get(autre));
+    assert.equal(ids(), autre + ",pistolet");
+    assert.equal(scene.lameEquipee.id, autre);
+    assert.equal(scene.epee.id, autre);
+    assert.equal(scene.armesActives.length, 1);
+    assert.equal(fantome.detruite, true);
+    for (const id of projectile.armesParId.get(autre).suites) {
+      assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === id));
+    }
+    assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === depart));
+  }
+});
+
+test("le coffre de départ propose deux des trois armes de base", () => {
+  // Chaque tirage retire une seule famille. La console reprend ensuite l’arme choisie.
+  const projectile = runInNewContext(source + lireScripts("armes/projectile") + `
+    actualiserCasesArmes = Object;
+    ({ preparerArmes, offrirArmeDepart, choixArmes, confirmerArme, optionsArmes, pistoletSeul, armesParId, reinitialiserArmes })`, {
+    document: { querySelector: () => ({ style: { setProperty() {} } }) },
+  });
+  function image() {
+    // Image Phaser réduite à ce que les armes utilisent.
+    return { width: 30, setTexture() { return this; }, setOrigin() { return this; }, setScale() { return this; },
+      setDepth() { return this; }, setVisible() { return this; }, destroy() {} };
+  }
+  const paires = [];
+  for (const hasard of [0, .4, .8]) {
+    const scene = { lots: [] };
+    projectile.offrirArmeDepart(scene, () => hasard);
+    paires.push(scene.lots[0].choix.map(arme => arme.id).join(","));
+    assert.equal(scene.revelerLot, true);
+  }
+  assert.deepEqual(paires, ["batte,pistolet", "epee,pistolet", "epee,batte"]);
+
+  const scene = {
+    armeDepart: null, joueur: {}, epee: image(), fantomes: [], tirsAllies: [], coupLame: 0,
+    textures: { get: () => ({ has: () => true }) },
+    add: { image, container: () => ({ setScrollFactor() { return this; }, setDepth() { return this; } }) },
+  };
+  projectile.preparerArmes(scene);
+  assert.equal(scene.armesPossedees.length, 0);
+  assert.equal(scene.lots[0].type, "depart");
+  const pistolet = projectile.armesParId.get("pistolet");
+  scene.lots[0].choix = [projectile.armesParId.get("epee"), pistolet];
+  assert.ok(projectile.confirmerArme(scene, pistolet));
+  assert.equal(scene.armeDepart, pistolet);
+  assert.equal(scene.lots.length, 0);
+  assert.ok(projectile.pistoletSeul(scene));
+  // Sans arme de corps à corps, l’épée et la batte restent proposées même quand le pistolet est au bout.
+  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,carabine,epee,magnum,mp5");
+  scene.obtenirArme(projectile.armesParId.get("antimateriel"));
+  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,epee");
+  // Dès qu’il tient une lame, il frappe de nouveau au corps à corps.
+  scene.obtenirArme(projectile.armesParId.get("batte"));
+  assert.ok(!projectile.pistoletSeul(scene));
+  projectile.reinitialiserArmes(scene);
+  assert.equal(scene.armesPossedees.map(arme => arme.id).join(), "pistolet");
+});
+
+test("Stanley perd sa carapace face au pistolet seulement si le joueur n’a ni épée ni batte", () => {
+  // Les balles ricochent dès que le joueur porte aussi une arme de corps à corps.
+  const sources = lireScripts("boss/stanley", "armes/pistolet", "ennemis/combat");
+  const jeu = runInNewContext(sources + "\n({ stanleyVulnerable, pistoletSeul })");
+  const boss = { etat: "carapace", pv: 900, pvMax: 2000 };
+  const pistolet = jeu.pistoletSeul({ lameEquipee: null, emplacements: { pistolet: {} } });
+  const avecEpee = jeu.pistoletSeul({ lameEquipee: { id: "epee" }, emplacements: { pistolet: {}, epee: {} } });
+  assert.equal(jeu.stanleyVulnerable(boss, false || pistolet), true);
+  assert.equal(jeu.stanleyVulnerable(boss, false || avecEpee), false);
+});
+
+test("changer d’arme de corps à corps n’est jamais la seule proposition", () => {
+  // Le choix d’un boss est obligatoire. Un joueur arrivé au bout ne doit pas perdre son arme finale.
+  const scene = partie();
+  scene.emplacements = { epee: jeu.armesParId.get("laser"), pistolet: jeu.armesParId.get("minigun") };
+  assert.equal(jeu.offrirArme(scene), false);
+  scene.emplacements = { batte: jeu.armesParId.get("marteau"), pistolet: jeu.armesParId.get("mp5") };
+  assert.ok(jeu.offrirArme(scene));
+  assert.equal(jeu.choixArmes(scene, () => 0).map(arme => arme.id).sort().join(","), "assaut,epee");
+});
+
 test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee, elementaire et longue.
+  // Avec l’épée équipée, les options sont pistolet, aiguisee, elementaire, longue et batte.
   const scene = partie();
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
-  assert.equal(choix.join(","), "pistolet,batte");
+  assert.equal(choix.join(","), "batte,pistolet");
   // Le lot garde ses propositions même si le hasard change ensuite.
   assert.equal(jeu.choixArmes(scene, () => 0).map(arme => arme.id).join(","), choix.join(","));
 });
@@ -35,10 +151,10 @@ test("les chances d’un rang restent proportionnelles à sa rareté", () => {
   // 500 chances sur 980 pour la commune : .50 reste commune, .52 passe peu commune.
   const commun = partie();
   jeu.offrirArme(commun);
-  assert.equal(jeu.choixArmes(commun, () => .50).map(arme => arme.id).join(","), "pistolet,batte");
+  assert.equal(jeu.choixArmes(commun, () => .50).map(arme => arme.id).join(","), "batte,pistolet");
   const rare = partie();
   jeu.offrirArme(rare);
-  assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,pistolet");
+  assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,batte");
   const tresRare = partie();
   jeu.offrirArme(tresRare);
   assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "elementaire,longue");
@@ -103,9 +219,22 @@ test("chaque famille possède au moins deux branches jouables et des images exis
   }
 });
 
+test("chaque arme a son propre décor de récompense, fait de couches existantes", () => {
+  // Une arme ajoutée au catalogue sans tableau bloquerait l’ouverture du coffre.
+  const decors = new Set();
+  for (const arme of jeu.catalogueArmes) {
+    const tableau = jeu.tableauxArmes[arme.id];
+    assert.ok(tableau, "Décor absent pour " + arme.id);
+    for (const [nom] of tableau.couches) assert.ok(jeu.couchesTableau[nom], "Couche inconnue : " + nom);
+    decors.add(JSON.stringify(tableau));
+  }
+  assert.equal(decors.size, jeu.catalogueArmes.length);
+  assert.equal(Object.keys(jeu.tableauxArmes).length, jeu.catalogueArmes.length);
+});
+
 test("le tirage de compétences exclut les armes et conserve les compatibilités après évolution", () => {
   // Vérifie que Katana double et Épée laser double gardent les compétences d’épée.
-  for (const id of ["aiguisee", "katana", "double", "laser", "givre"]) {
+  for (const id of ["aiguisee", "katana", "double", "laser", "givre", "batte", "marteau", "poings"]) {
     const arme = jeu.armesParId.get(id);
     const groupes = jeu.regrouperCompetences(arme.compatibilites, {});
     const cartes = groupes.flat();
@@ -201,9 +330,11 @@ test("la console ne propose que les récompenses disponibles pour chaque équipe
   ]);
   for (const epee of familles[0]) {
     for (const batte of familles[1]) {
+      // Le joueur tient toujours une seule des deux armes de corps à corps.
+      if (Boolean(epee) === Boolean(batte)) continue;
       for (const pistolet of familles[2]) {
         const armes = [epee, batte, pistolet];
-        const nouvelle = armes.includes(null);
+        const nouvelle = !pistolet;
         const evolution = armes.some(arme => arme && arme.suites.length > 0);
         for (const [commande, type, possible] of [
           ["/roll", "toutes", nouvelle || evolution],

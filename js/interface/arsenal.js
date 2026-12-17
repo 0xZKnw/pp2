@@ -1,6 +1,6 @@
 const infosFamillesArsenal = {
-  epee: { role: "Corps à corps agile · Lame de départ", couleur: "#66faff" },
-  batte: { role: "Chocs lourds · Recul et zone", couleur: "#ffcb43" },
+  epee: { role: "Corps à corps agile · Départ possible", couleur: "#66faff" },
+  batte: { role: "Chocs lourds · Départ possible", couleur: "#ffcb43" },
   pistolet: { role: "Attaque à distance · Cadence et explosions", couleur: "#ff8047" },
 };
 
@@ -60,7 +60,7 @@ function detailsStatsArsenal(arme) {
   if (arme.portee) attributs.push("Portée " + arme.portee + " px");
   if (arme.zone) attributs.push("Explosion " + arme.zone + " px");
   if (arme.onde) attributs.push("Onde " + arme.onde + " px");
-  if (arme.recul) attributs.push("Recul ×" + formaterNombreArsenal(arme.recul, 1));
+  if (arme.recul) attributs.push("Troisième coup : recul ×" + formaterNombreArsenal(arme.recul, 1));
   if (arme.givre) attributs.push("Givre " + formaterNombreArsenal(arme.givre / 1000, 1) + " s");
   return attributs;
 }
@@ -201,7 +201,7 @@ function selectionnerArmeArsenal(arme) {
   const parent = parentsArsenal.get(arme.id);
   let origine = "Arme de base de la famille (obtenue via un boss).";
   if (parent) origine = comparerParentArsenal(arme, parent);
-  else if (arme.id === "epee") origine = "Arme de départ de chaque partie.";
+  else if (famillesMelee.includes(arme.id)) origine = "Arme de départ, tirée au sort entre l’épée et la batte.";
 
   let suite = "Évolution finale de cette branche.";
   if (arme.suites.length) {
