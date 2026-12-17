@@ -543,8 +543,10 @@ function dessinerImpactsLaser(scene, grille) {
 function preparerEffetsLaser(scene) {
   // Crée une seule fois l’image affichée, la grille de couleurs et le tableau de pixels.
   if (!scene.effetsLaser) {
-    const texture = scene.textures.get("laser-effets");
-    const image = scene.add.image(0, 0, "laser-effets").setScale(3).setDepth(-1.5);
+    const cle = scene.joueur.numero === 2 ? "laser-partenaire" : "laser-effets";
+    if (!scene.textures.exists(cle)) scene.textures.createCanvas(cle, tailleEffetsLaser, tailleEffetsLaser);
+    const texture = scene.textures.get(cle);
+    const image = scene.add.image(0, 0, cle).setScale(3).setDepth(-1.5);
     const pixels = texture.getContext().createImageData(tailleEffetsLaser, tailleEffetsLaser);
     scene.effetsLaser = { texture, image, pixels, grille: new Uint8Array(tailleEffetsLaser * tailleEffetsLaser) };
   }

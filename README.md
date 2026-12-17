@@ -13,6 +13,20 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
+### Jouer en coop en ligne
+
+Ouvrez chacun la même version de `index.html` et choisissez **Infini → Coop**. J1 clique sur **Créer un salon** et partage le code à six chiffres avec J2. J2 choisit **Rejoindre un salon**, saisit le code et valide. Gardez les deux fenêtres ouvertes et au premier plan. Si un joueur quitte la partie, le salon ferme.
+
+Chacun se déplace, esquive et attaque avec son propre personnage. J1 héberge le combat, choisit les améliorations communes et déclenche les capacités actives. Les deux joueurs partagent le niveau et les éliminations. Chacun peut mettre le jeu en pause avec Échap.
+
+Pour relever votre allié, approchez-vous à 90 pixels ou moins et **maintenez F pendant 3 secondes**. Bouger, subir des dégâts ou relâcher F interrompt le secours. Chaque joueur peut être relevé une fois par partie, avec 30 % de ses PV et 1,2 seconde de protection. La partie se termine quand les deux joueurs sont à terre.
+
+En coop, les ennemis et les boss ont deux fois plus de PV et infligent 1,5 fois les dégâts du mode Normal.
+
+Le [relais Cloudflare](cloudflare/salon.mjs) met les joueurs en relation par WebSocket sécurisé, une connexion qui reste ouverte sur le port 443. Il transmet les commandes et les positions dès le début. Si les navigateurs réussissent à communiquer directement par WebRTC, ils passent par cette liaison pour ces envois fréquents. Le relais reste ouvert pour les pauses et le bilan et reprend le trafic si la liaison directe coupe. Il faut donc que le réseau autorise les WebSockets vers `survecrasement-coop.model-watch-bot.workers.dev`. Un réseau universitaire peut les filtrer.
+
+Partagez le code uniquement avec votre coéquipier. Le premier à le saisir prend la deuxième place. Comme pour toute liaison WebRTC directe, l’autre joueur peut connaître votre adresse IP. Le relais ne conserve pas de sauvegarde de la partie.
+
 ### Commandes
 
 | Action | Touches ou geste |
@@ -34,6 +48,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Écran | Comportement |
 | --- | --- |
 | Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss arrive seul aux vagues 5, 15, 25… Un boss arrive seul aux vagues 10, 20, 30… |
+| Infini → Coop | Deux joueurs sur les vagues du mode Normal. Ennemis et boss ont le double de PV et infligent 1,5 fois les dégâts habituels, arrondis avant les réductions. |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Colosse (démo) | Duel contre le Colosse de cuivre. |
 | Mammouth alpha (démo) | Duel contre le Mammouth alpha. |
@@ -55,6 +70,7 @@ Dans `js/`, [jeu.js](js/jeu.js) coordonne la partie et [sons.js](js/sons.js) gè
 
 | Dossier | Ce qu’on y trouve |
 | --- | --- |
+| [coop](js/coop/) | Salons, échanges entre navigateurs, combat à deux et réanimation |
 | [joueur](js/joueur/) | Déplacements, dash, pose du corps, arrivée et vie du joueur |
 | [armes](js/armes/) | Épée, tirs, catalogue et améliorations |
 | [competences](js/competences/) | Expérience, tirage des cartes et sorts |
@@ -533,6 +549,15 @@ node tests/parcours.js --complet
 ```
 
 La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les trois démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
+
+Les tests facultatifs suivants ouvrent deux fenêtres locales et contactent le relais en ligne. Ils vérifient la connexion par code, la réanimation, la pause et le bilan commun.
+
+- `node tests/parcours.js --coop` vérifie le trafic WebRTC dans les deux sens, puis coupe la liaison directe pour tester la reprise par le relais.
+- `node tests/parcours.js --coop --relais` désactive WebRTC dans les deux fenêtres dès le départ.
+
+Pour tester deux réseaux différents, rejouez le parcours sur deux ordinateurs.
+
+Le Worker, le petit programme hébergé par Cloudflare, exécute [cloudflare/salon.mjs](cloudflare/salon.mjs). Pour le maintenir, le service `survecrasement-coop` utilise une instance de la classe `Salon` par code (Durable Object SQLite, liaison `SALONS`, migration initiale `v1`). La limite `ENTREES` autorise 30 tentatives de connexion par minute et par adresse IP dans chaque centre de données. Le [quota gratuit de Cloudflare](https://developers.cloudflare.com/durable-objects/platform/pricing/) est partagé dans le compte. Son épuisement peut rendre la coop indisponible. Le mode solo ne contacte pas ce service.
 
 Si le navigateur ne s’appelle pas `google-chrome`, définissez la variable `CHROME` avec le chemin de son exécutable dans le terminal de test. Par exemple, sous macOS avec Brave déjà présent, utilisez `export CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"`.
 

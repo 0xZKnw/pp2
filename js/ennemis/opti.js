@@ -10,7 +10,8 @@ function preparerCollisions(scene) {
   // Les derniers survivants légers ont encore besoin de leur dessin à l'approche du joueur.
   const horde = scene.ennemis.length >= seuilHorde || scene.ennemis.some(e => e.actifLeger);
   if (scene.grilleHorde) scene.grilleHorde = null;
-  const personnages = scene.ennemis.concat(scene.joueur);
+  const joueurs = scene.membres || [scene.joueur];
+  const personnages = scene.ennemis.concat(joueurs);
   if (!horde && scene.ennemis.length < seuilGrille) return personnages;
 
   const lignes = new Map();
@@ -22,7 +23,7 @@ function preparerCollisions(scene) {
 
   function placer(ennemi) {
     // Met à jour la case dès qu'un déplacement franchit une frontière.
-    if (ennemi.estBoss || ennemi === scene.joueur) return;
+    if (ennemi.estBoss || joueurs.includes(ennemi)) return;
     const x = Math.floor(ennemi.x / tailleCase);
     const y = Math.floor(ennemi.y / tailleCase);
     const ancienne = positions.get(ennemi);
@@ -67,7 +68,7 @@ function preparerCollisions(scene) {
 
   function nombre() {
     // Le joueur fait partie de la grille mais ne compte pas comme ennemi.
-    return ordre.size - 1;
+    return ordre.size - joueurs.length;
   }
 
   function voisins(carre, axe, pas, pousse) {
@@ -108,8 +109,10 @@ function preparerCollisions(scene) {
     // Retrouve les cibles locales dans le même ordre que la liste du jeu.
     const proches = chercher(Math.floor((x - rayon) / tailleCase), Math.floor((x + rayon) / tailleCase),
       Math.floor((y - rayon) / tailleCase), Math.floor((y + rayon) / tailleCase));
-    const joueur = proches.indexOf(scene.joueur);
-    if (joueur !== -1) proches.splice(joueur, 1);
+    for (const joueur of joueurs) {
+      const index = proches.indexOf(joueur);
+      if (index !== -1) proches.splice(index, 1);
+    }
     // Les balles ne trient que les ennemis dont le dessin peut croiser leur trajet.
     if (limitesTir) {
       let nombre = 0;
@@ -140,7 +143,7 @@ function preparerCollisions(scene) {
 
   for (const personnage of personnages) {
     ordre.set(personnage, ordre.size);
-    if (personnage.estBoss || personnage === scene.joueur) {
+    if (personnage.estBoss || joueurs.includes(personnage)) {
       toujours.push(personnage);
     } else {
       marge = Math.max(marge, espace + Math.max(personnage.displayWidth, personnage.displayHeight) / 2);
@@ -234,7 +237,7 @@ function creerEnnemiLeger(x, y, taille) {
 function actualiserHorde(scene, delta, personnages) {
   // Traite les monstres proches à chaque image et répartit les autres sur huit images.
   const proches = [];
-  const joueur = scene.joueur;
+  const joueur = scene.centreDuo || scene.joueur;
   const camera = scene.cameras.main;
   const largeur = camera.width / (2 * camera.zoom) + 180 + Math.abs(camera.followOffset?.x || 0);
   const hauteur = camera.height / (2 * camera.zoom) + 180;

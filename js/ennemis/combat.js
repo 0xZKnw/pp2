@@ -25,6 +25,7 @@ function creerEnnemi(scene, type, x, y) {
     ennemi.pvMax = stats.pvMax;
     ennemi.degats = stats.degats;
   }
+  if (scene.coop) ennemi.pvMax *= 2;
   ennemi.pv = ennemi.pvMax;
   ennemi.porteeTir = type.porteeTir || 0;
   if (scene.vague && type.porteeInfini) ennemi.porteeTir = type.porteeInfini;
@@ -227,7 +228,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     if (scene.eliminations === 5) {
       scene.eliminations = 0;
       const joueur = scene.joueur;
-      joueur.pv = Math.min(joueur.pvMax, joueur.pv + 3);
+      if (!joueur.aTerre) joueur.pv = Math.min(joueur.pvMax, joueur.pv + 3);
       dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
     }
   }
@@ -282,7 +283,7 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     // Élimine les voisins derrière ou trop loin avant les tests de saut.
     const place = horizontal ? voisin.x : voisin.y;
     const devant = (place - origine) * sens;
-    if (devant <= 0 || voisin.sousTerre) continue;
+    if (devant <= 0 || voisin.sousTerre || voisin.aTerre || (carre.numero && voisin.numero)) continue;
     const largeurVoisin = horizontal ? voisin.displayWidth : voisin.displayHeight;
     const ecart = (largeur + largeurVoisin) / 2 + espace;
     const placeLibre = devant - ecart;
@@ -714,11 +715,12 @@ function avancerMelee(ennemi, joueur, delta, temps, scene) {
   return true;
 }
 
-function deplacerEnnemis(ennemis, joueur, delta, personnages, scene, temps) {
+function deplacerEnnemis(ennemis, principal, delta, personnages, scene, temps) {
   // Chaque ennemi avance vers le joueur ou annonce son tir s’il est à distance.
   if (scene && scene.telegraphes) scene.telegraphes.clear();
 
   for (const ennemi of ennemis) {
+    const joueur = scene?.coop ? cibleDuo(scene, ennemi) : principal;
     ennemi.enCourse = ennemi.ruee > 0;
     // Le boss gère lui-même ses déplacements et ignore gel, arrêt et recul.
     if (ennemi.estBoss || ennemi.gelFin > scene?.tempsSurvie) continue;
@@ -812,7 +814,11 @@ function repousserJoueur(joueur, ennemis, delta, personnages) {
 
 function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
   // Applique les dégâts au joueur avec secousse d’écran, flash rouge et recul.
-  if (scene.invincible || scene.invincibleTerminal) return;
+  if (scene.invincible || scene.invincibleTerminal || joueur.aTerre) return;
+  if (scene.coop) {
+    degats = Math.round(degats * 1.5);
+    joueur.touche = true;
+  }
   if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
   if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
   joueur.pv = Math.max(0, joueur.pv - degats);
@@ -851,7 +857,7 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
 
 function verifierContactEnnemis(joueur, ennemis, temps, scene) {
   // Inflige des dégâts au joueur si un ennemi est au contact, avec un court délai d’invulnérabilité.
-  if (scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) return false;
+  if (joueur.aTerre || scene.tempsFige || typeof joueur.pv !== "number" || temps < joueur.prochainDegat) return false;
 
   for (const ennemi of ennemis) {
     // Le boss ne blesse pas au simple contact : seules ses attaques annoncées comptent.
@@ -880,38 +886,29 @@ function mettreAJourProjectiles(scene, delta, temps) {
 
   if (scene.competences?.Chronos) delta /= 2;
   let touche = false;
+  const joueurs = scene.membres || [scene.joueur];
   for (let i = scene.projectiles.length - 1; i >= 0; i--) {
     const p = scene.projectiles[i];
-    let impact;
     if (p.missile) {
       const arrive = p.teleguide ? avancerRoquetteStanley(scene, p, delta) : avancerMissile(scene, p, delta);
       if (!arrive) continue;
-      impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= rayonExplosion;
     } else {
       const dx = (p.vx * delta) / 1000;
       const dy = (p.vy * delta) / 1000;
       p.x += dx;
       p.y += dy;
       p.distanceParcourue += Math.hypot(dx, dy);
-      // Seules les pierres ont une zone de contact aussi grande que leur dessin.
-      const pierre = p.texture?.key === "caillou";
-      const largeur = pierre ? p.displayWidth : p.width;
-      const hauteur = pierre ? p.displayHeight : p.height;
-      const margeX = Math.abs(scene.joueur.x - p.x) - (scene.joueur.displayWidth + largeur) / 2 - espace;
-      const margeY = Math.abs(scene.joueur.y - p.y) - (scene.joueur.displayHeight + hauteur) / 2 - espace;
-      if (p.vapeurBoss) {
-        // Seul le noyau touche le buste. La traînée derrière lui est décorative.
-        p.setFrame(p.premiereImage + Math.floor(p.distanceParcourue / 12) % 8);
-        impact = Math.hypot(scene.joueur.x - p.x, scene.joueur.y - p.y) <= p.rayonNoyau + 12;
-      } else {
-        impact = margeX <= 0 && margeY <= 0;
-      }
+      if (p.vapeurBoss) p.setFrame(p.premiereImage + Math.floor(p.distanceParcourue / 12) % 8);
     }
-    if (impact) {
-      if (typeof scene.joueur.pv === "number" && temps >= scene.joueur.prochainDegat) {
-        infligerDegatsJoueur(scene.joueur, p.degats, p.x, p.y, temps, scene);
+    let impact = false;
+    for (const joueur of joueurs) {
+      if (joueur.aTerre || !projectileToucheJoueur(p, joueur)) continue;
+      impact = true;
+      if (typeof joueur.pv === "number" && temps >= joueur.prochainDegat) {
+        infligerDegatsJoueur(joueur, p.degats, p.x, p.y, temps, scene);
         touche = true;
       }
+      if (!p.missile) break;
     }
     if (impact || p.missile || p.distanceParcourue > (p.portee || 900)) {
       p.destroy();
@@ -919,4 +916,17 @@ function mettreAJourProjectiles(scene, delta, temps) {
     }
   }
   return touche;
+}
+
+function projectileToucheJoueur(p, joueur) {
+  // Une explosion peut toucher les deux joueurs. Une balle s’arrête au premier.
+  const dx = joueur.x - p.x;
+  const dy = joueur.y - p.y;
+  if (p.missile) return Math.hypot(dx, dy) <= rayonExplosion;
+  if (p.vapeurBoss) return Math.hypot(dx, dy) <= p.rayonNoyau + 12;
+  const pierre = p.texture?.key === "caillou";
+  const largeur = pierre ? p.displayWidth : p.width;
+  const hauteur = pierre ? p.displayHeight : p.height;
+  return Math.abs(dx) <= (joueur.displayWidth + largeur) / 2 + espace &&
+    Math.abs(dy) <= (joueur.displayHeight + hauteur) / 2 + espace;
 }

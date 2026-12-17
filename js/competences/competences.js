@@ -309,6 +309,7 @@ function preparerCompetences(scene) {
   function afficherIndicateurs(visible) {
     // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
     for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
+      if (scene.coop && indicateur === scene.barreVie) continue;
       indicateur.setVisible(visible);
     }
   }
@@ -326,8 +327,10 @@ function preparerCompetences(scene) {
       }
     }
     if (competence.nom === "Vitalité") {
-      scene.joueur.pvMax += competence.gain;
-      scene.joueur.pv += competence.gain;
+      for (const membre of scene.membres || [scene.joueur]) {
+        membre.pvMax += competence.gain;
+        if (!membre.aTerre) membre.pv += competence.gain;
+      }
       dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
     }
   };
