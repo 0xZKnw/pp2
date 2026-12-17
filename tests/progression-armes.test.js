@@ -21,7 +21,7 @@ function partie() {
 }
 
 test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee et givre.
+  // Avec l’épée équipée, les options sont batte, pistolet, aiguisee, givre et longue.
   const scene = partie();
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
@@ -31,16 +31,16 @@ test("un tirage propose deux choix maximum, familles et évolutions mélangées"
 });
 
 test("les chances d’un rang restent proportionnelles à sa rareté", () => {
-  // 500 chances sur 840 pour la commune : .59 reste commune, .6 passe peu commune.
+  // 500 chances sur 980 pour la commune : .50 reste commune, .52 passe peu commune.
   const commun = partie();
   jeu.offrirArme(commun);
-  assert.equal(jeu.choixArmes(commun, () => .59).map(arme => arme.id).join(","), "pistolet,batte");
+  assert.equal(jeu.choixArmes(commun, () => .50).map(arme => arme.id).join(","), "pistolet,batte");
   const rare = partie();
   jeu.offrirArme(rare);
-  assert.equal(jeu.choixArmes(rare, () => .6).map(arme => arme.id).join(","), "aiguisee,pistolet");
+  assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,pistolet");
   const tresRare = partie();
   jeu.offrirArme(tresRare);
-  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "givre,aiguisee");
+  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "givre,longue");
 });
 
 test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout est terminé", () => {
@@ -76,7 +76,7 @@ test("une catégorie forcée bascule si elle est épuisée", () => {
   scene.lots.push({ type: "nouvelle", choix: null });
   const choix = jeu.choixArmes(scene, () => 0).map(arme => arme.id);
   assert.equal(scene.lots[0].type, "evolution");
-  assert.equal(choix.join(","), "aiguisee,hache");
+  assert.equal(choix.join(","), "aiguisee,masse");
 });
 
 test("les arbres refusent les cycles, doublons, liens cassés et nœuds isolés", () => {
@@ -135,4 +135,30 @@ test("les outils de l’Arsenal calculent correctement les lignées et écarts",
   assert.match(comparaison, /−85 ms de délai/);
   const statsLaser = arsenal.detailsStatsArsenal(jeu.armesParId.get("laser"));
   assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Portée 112 px"));
+});
+
+test("chaque famille offre trois chemins dont les dégâts par seconde augmentent", () => {
+  for (const id of jeu.famillesArmes) {
+    assert.equal(jeu.armesParId.get(id).suites.length, 3);
+  }
+  for (const arme of jeu.catalogueArmes) {
+    for (const id of arme.suites) {
+      const suite = jeu.armesParId.get(id);
+      assert.ok(suite.degats / suite.delai > arme.degats / arme.delai, id);
+    }
+  }
+});
+
+test("les dégâts et les deux effets visuels utilisent le rayon de chaque explosif", () => {
+  const rayons = [];
+  const explosion = runInNewContext(source + "\nexplosionRpg", {
+    blesserDansRayon: (_, cible, rayon) => rayons.push(rayon),
+    exploserMissile: (_, cible, rayon) => rayons.push(rayon),
+    noterImpact: (_, cible, angle, id, rayon) => rayons.push(rayon),
+  });
+  for (const id of ["grenade", "rpg"]) {
+    const arme = jeu.armesParId.get(id);
+    explosion({}, {}, 1, arme.degats, arme.zone);
+  }
+  assert.deepEqual(rayons, [58, 58, 58, 90, 90, 90]);
 });

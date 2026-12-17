@@ -1,7 +1,7 @@
 const mitraillette = {
-  famille: "pistolet", suites: [], effet: "Tirs rapides et accès aux capacités de mitraillette.",
+  famille: "pistolet", suites: [], effet: "Tirs rapides et accès aux capacités du Minigun.",
   id: "minigun", // Identifiant utilisé par les cartes, même si le nom affiché change.
-  nom: "Mitraillette",
+  nom: "Minigun",
   compatibilites: ["pistolet", "minigun"],
   rang: 4,
   delai: 100, // Millisecondes entre deux tirs.

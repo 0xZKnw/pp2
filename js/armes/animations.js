@@ -27,8 +27,8 @@ function dessinerTextureArme(toile, arme, source) {
   } else {
     g.drawImage(source, 0, 0);
     g.globalCompositeOperation = "source-atop";
-    g.fillStyle = "#ffb71988";
-    g.fillRect(17, 0, source.width, source.height);
+    g.fillStyle = arme.teinte || "#ffb71988";
+    g.fillRect(arme.teinte ? 0 : 17, 0, source.width, source.height);
   }
 }
 
@@ -190,7 +190,7 @@ function animerFrappe(scene, objet) {
   image.setVisible(age < 240);
   objet.garde?.setVisible(age < 240);
   if (!image.visible) return;
-  const id = arme.id;
+  const id = arme.modele || arme.id;
   const sens = id === "marteau" ? (Math.cos(direction) < 0 ? -1 : 1) : objet.sens;
   const geste = gesteMelee(id, age);
   const a = direction + sens * geste.angle;
@@ -265,7 +265,7 @@ function animerRecul(scene, objet, cible) {
   // Distingue la détente du pistolet, la rotation du minigun et le départ de la roquette.
   const { arme, image, age, direction } = objet;
   const rapide = arme === mitraillette;
-  const lourd = arme === rpg;
+  const lourd = !!arme.zone;
   if (lourd && objet.attente < 250 && cible !== undefined) {
     chargerRpg(scene, objet, cible);
     return;
@@ -333,7 +333,7 @@ function dessinerTirs(scene) {
   }
 }
 
-function noterImpact(scene, cible, angle, id) {
+function noterImpact(scene, cible, angle, id, rayon) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
   if (["epee", "aiguisee", "katana", "double", "givre", "hache", "laser"].includes(id)) {
     scene.sonCombat?.("lame");
@@ -341,7 +341,7 @@ function noterImpact(scene, cible, angle, id) {
     scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
   }
   if (scene.impacts.length >= 32) scene.impacts.shift();
-  scene.impacts.push({ x: cible.x, y: cible.y, angle, id, age: 0 });
+  scene.impacts.push({ x: cible.x, y: cible.y, angle, id, rayon, age: 0 });
 }
 
 function animerImpacts(scene, delta) {
@@ -364,7 +364,7 @@ function animerImpacts(scene, delta) {
     }
     choc.age += delta;
     if (id === "rpg") {
-      souffleRpg(scene, x, y, t);
+      souffleRpg(scene, x, y, t, choc.rayon);
       continue;
     }
     const couleurs = couleursCoups[id] || couleursCoups.epee;

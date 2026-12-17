@@ -305,11 +305,11 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 
 | Famille | Chemins possibles |
 | --- | --- |
-| Épée | Épée → Épée aiguisée → Katana → Katana double → Épée laser double ou Épée → Lame de givre |
-| Batte | Batte → Hache → Poings divins ou Batte → Marteau sismique |
-| Pistolet | Pistolet → Mitraillette ou Pistolet → RPG |
+| Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame de givre → Lame de banquise → Blizzard · Épée longue → Claymore → Espadon colossal |
+| Batte | Hache → Hache bipenne → Hache berserker · Masse → Masse de guerre → Marteau sismique · Tonfa → Matraque de combat → Poings divins |
+| Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
-Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. La mitraillette garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
 
 #### Repères d’équilibrage
 
@@ -318,10 +318,10 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
 | Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. Le givre atteint 120 dès le premier choix et ralentit les groupes. |
-| Batte | 47 au départ, puis 93 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
-| Pistolet | 100 au départ, puis 140 pour la mitraillette ou 131 par cible pour le RPG. |
+| Batte | 47 au départ, puis 68, 100 et 138 sur le chemin des poings. Le marteau atteint 97 par cible sur tout le cercle. |
+| Pistolet | 100 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
-La mitraillette et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
+Le Minigun et le RPG atteignaient respectivement 100 et environ 71 avant la refonte. Ils remplacent désormais le pistolet. Les bonus ajoutés à chaque projectile favorisent la cadence, tandis que les explosions gagnent en efficacité face aux groupes.
 
 #### Tester une récompense
 
@@ -341,7 +341,7 @@ Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme 
 #### Ajouter une branche
 
 1. Dans [catalogue.js](js/armes/catalogue.js), copiez une définition proche et donnez-lui un `id` unique. Conservez sa `famille`. Réglez le nom, les dégâts, le délai en millisecondes, le rang visuel de 0 à 5 et la description `effet`. Indiquez `suites: []` pour une forme finale.
-2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple de la mitraillette.
+2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple du Minigun.
 3. Ajoutez le PNG correspondant dans `assets/images`. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
 4. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
 

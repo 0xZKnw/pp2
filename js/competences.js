@@ -97,7 +97,7 @@ const actives = definirCartes("active", 1, [
 ]);
 
 const catalogue = [...boosts, ...passives, ...capacites, ...actives];
-const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Mitraillette" };
+const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Minigun" };
 
 function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction prend 55 tickets communs.

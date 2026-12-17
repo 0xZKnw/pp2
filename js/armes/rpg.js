@@ -10,11 +10,11 @@ const rpg = {
   zone: 90, // Rayon de l’effet en pixels, distinct de la taille du dessin.
 };
 
-function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance) {
+function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance, rayon = rpg.zone) {
   // La même portée détermine les dégâts et le cercle visible.
-  blesserDansRayon(scene, cible, rpg.zone, degats);
-  exploserMissile(scene, cible, rpg.zone);
-  noterImpact(scene, cible, 0, "rpg");
+  blesserDansRayon(scene, cible, rayon, degats);
+  exploserMissile(scene, cible, rayon);
+  noterImpact(scene, cible, 0, "rpg", rayon);
 }
 
 function chargerRpg(scene, objet, direction) {
@@ -100,11 +100,10 @@ function sillageRoquette(g, tir, trajet) {
   }
 }
 
-function souffleRpg(scene, x, y, t) {
+function souffleRpg(scene, x, y, t, rayon = rpg.zone) {
   // Le cercle marque la zone réelle. Les fragments retombent après la boule de feu.
   const sol = scene.trace;
   const g = scene.etincelles;
-  const rayon = rpg.zone;
   const choc = Math.min(1, t * 3);
   const distance = rayon * (1 - (1 - choc) ** 3);
   const alpha = 1 - t;

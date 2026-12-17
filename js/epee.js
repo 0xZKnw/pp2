@@ -453,7 +453,7 @@ function verifierTrajet(scene, tir, trajet) {
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else {
-        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene));
+        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene), tir.arme?.zone);
         if (tir.singularite) attirerEnnemis(scene, ennemi);
         if (tir.lourde && !ennemi.estBoss) ennemi.arretRestant = 400;
         if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;

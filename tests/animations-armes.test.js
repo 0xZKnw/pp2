@@ -16,7 +16,7 @@ test("chaque mêlée secondaire atteint l’axe à 120 ms et disparaît à 240 m
     if (arme.famille !== "batte") continue;
     const poses = [];
     for (let age = 0; age <= 240; age++) {
-      const pose = jeu.gesteMelee(arme.id, age);
+      const pose = jeu.gesteMelee(arme.modele || arme.id, age);
       assert.ok(Math.abs(pose.angle) <= Math.PI / 2);
       assert.ok(pose.allonge > 0 && pose.allonge <= 1);
       assert.ok(pose.alpha >= 0 && pose.alpha <= 1);
@@ -65,7 +65,7 @@ test("l’animation ne répète pas la frappe quand la cible disparaît", () => 
     animer(scene, 119);
     assert.deepEqual(scene.coups, []);
     animer(scene, 1);
-    const arc = arme.id === "poings" ? .2 : arme.id === "hache" ? 1.07 : .96;
+    const arc = arme.arc ?? .96;
     assert.deepEqual(scene.coups, [-arc, arc]);
     animer(scene, arme.delai - 120);
     assert.equal(objet.sens, -1);
