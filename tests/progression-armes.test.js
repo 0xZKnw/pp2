@@ -1,12 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync, existsSync } = require("node:fs");
+const { existsSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-let source = readFileSync("js/gacha.js", "utf8") + "\n" + readFileSync("js/competences.js", "utf8") + "\n" + readFileSync("js/epee.js", "utf8") + "\n";
-for (const fichier of ["pistolet", "mitraillette", "rpg", "catalogue", "progression"]) {
-  source += readFileSync("js/armes/" + fichier + ".js", "utf8") + "\n";
-}
+const source = lireScripts(
+  "competences/gacha", "competences/competences", "armes/epee",
+  "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression"
+);
 const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal})");
 
 function partie() {
@@ -123,7 +124,7 @@ test("le tirage de compétences exclut les armes et conserve les compatibilités
 test("les outils de l’Arsenal calculent correctement les lignées et écarts", () => {
   // Isole les fonctions d’analyse sans dépendre du DOM du navigateur.
   const arsenal = runInNewContext(
-    source + readFileSync("js/arsenal.js", "utf8") + "\n({ detailsStatsArsenal, collecterCheminArsenal, comparerParentArsenal, parentsArsenal })",
+    source + lireScripts("interface/arsenal") + "\n({ detailsStatsArsenal, collecterCheminArsenal, comparerParentArsenal, parentsArsenal })",
     { document: { getElementById: () => null }, window: {}, ouvrirArsenal: {}, retourArsenal: {} }
   );
   const katana = jeu.armesParId.get("katana");
@@ -193,7 +194,7 @@ test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
 
 test("la console ne propose que les récompenses disponibles pour chaque équipement", () => {
   // Essaie chaque arme de chaque famille, y compris une case vide.
-  const terminal = readFileSync("js/terminal.js", "utf8");
+  const terminal = lireScripts("interface/terminal");
   const donner = runInNewContext(source + terminal + "\ndonnerObjet");
   const familles = jeu.famillesArmes.map(famille => [
     null, ...jeu.catalogueArmes.filter(arme => arme.famille === famille),
@@ -241,7 +242,7 @@ test("Puissance augmente proportionnellement toutes les armes et chaque évoluti
 
 test("le Minigun ne guide que sa balle principale et réduit les tirs supplémentaires", () => {
   // Reproduit une dixième salve avec les compétences qui ajoutent des projectiles.
-  const projectile = readFileSync("js/armes/projectile.js", "utf8");
+  const projectile = lireScripts("armes/projectile");
   const scene = {
     joueur: { x: 0, y: 0 }, tirsAllies: [], salvesSaturation: 9,
     competences: { Guidage: 1, Rosace: 1, Saturation: 1, "Tir croisé": 1, "Double détente": 1 },

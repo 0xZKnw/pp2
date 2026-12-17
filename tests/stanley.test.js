@@ -1,9 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const jeu = runInNewContext(readFileSync("js/stanley.js", "utf8") + `
+const jeu = runInNewContext(lireScripts("boss/stanley") + `
   // Le test suit les décisions du boss sans produire de dessin ni de son.
   const bestiaire = [{ image: "tireur", epoque: "moderne" }, { image: "fantassin", epoque: "moderne" }];
   const explosions = [];
@@ -170,7 +171,7 @@ test("Stanley ne se coupe pas la parole et change de phrase", () => {
 
 test("les durées des voix sont celles des fichiers", () => {
   // Les fichiers WAV contiennent 44 octets d’en-tête puis 22 050 échantillons de deux octets par seconde.
-  const noms = readFileSync("js/sons.js", "utf8").matchAll(/(stanley\w+): document\.getElementById\("([\w-]+)"\)/g);
+  const noms = lireScripts("sons").matchAll(/(stanley\w+): document\.getElementById\("([\w-]+)"\)/g);
   const fichiers = new Map([...noms].map((ligne) => [ligne[1], ligne[2]]));
   for (const [voix, duree] of Object.entries(jeu.STANLEY_VOIX)) {
     const octets = readFileSync("assets/audio/" + fichiers.get(voix) + ".wav").length - 44;

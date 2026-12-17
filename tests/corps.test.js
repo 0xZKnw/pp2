@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 const Phaser = { Math: {
@@ -22,7 +23,7 @@ const Phaser = { Math: {
   },
 } };
 
-const source = ["epee", "corps", "lame"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
+const source = lireScripts("armes/epee", "joueur/corps", "joueur/lame");
 const jeu = runInNewContext(source + `
   ({ trajectoireEpee, positionLame, vueVers, vuesCorps, angleMoulinet, choisirPosture, postureDash, laisserSilhouette, decalageLigne, vitessePivot,
     positionEpaule, placerSecondBras })`, { Phaser });

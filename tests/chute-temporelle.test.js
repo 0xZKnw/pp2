@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 function objetFactice() {
@@ -38,7 +38,7 @@ function preparer(animationsReduites) {
     poussiereImpact: () => {},
     dessinerFissures: () => {},
   };
-  const lancer = runInNewContext(readFileSync("js/chute-temporelle.js", "utf8") + "\nlancerChuteTemporelle", contexte);
+  const lancer = runInNewContext(lireScripts("joueur/chute-temporelle") + "\nlancerChuteTemporelle", contexte);
   const animations = [];
   const scene = {
     joueur: { x: 0, y: 0, flipX: false },

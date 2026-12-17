@@ -1,10 +1,11 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 // Garde les règles du combat et remplace uniquement les dessins et les particules.
-const source = ["ennemis", "boss", "foreuse"].map(nom => readFileSync("js/" + nom + ".js", "utf8")).join("\n");
+const source = lireScripts("ennemis/bestiaire", "ennemis/vagues", "ennemis/combat", "boss/boss", "boss/foreuse");
 const jeu = runInNewContext(source + `
   semerTerre = gerbeTerre = couronneTerre = dessinerAttaqueForeuse = placerSurChenilles = Object;
   ({ imageCap, tournerVers, preparerAttaqueForeuse, avancerAttaqueForeuse, dureePhaseForeuse, blesserEnnemi,
@@ -271,8 +272,8 @@ test("chaque étape possède ses images et chaque bruitage son fichier WAV", () 
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [largeur, hauteur]);
   }
   const page = readFileSync("index.html", "utf8");
-  const sons = readFileSync("js/sons.js", "utf8");
-  const demandes = new Set(readFileSync("js/foreuse.js", "utf8").match(/foreuse(?=[A-Z])\w+(?=")/g));
+  const sons = lireScripts("sons");
+  const demandes = new Set(lireScripts("boss/foreuse").match(/foreuse(?=[A-Z])\w+(?=")/g));
   assert.equal(demandes.size, 10);
   for (const nom of demandes) {
     const id = "foreuse-" + nom.slice(7).toLowerCase();

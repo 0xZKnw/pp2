@@ -1,9 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = readFileSync("js/opti.js", "utf8") + "\n" + readFileSync("js/experience.js", "utf8");
+const source = lireScripts("ennemis/opti", "competences/experience");
 const { gagnerExperience, ramasserCristaux } = runInNewContext(
   source + "\n({ gagnerExperience, ramasserCristaux })",
   { document: { querySelector: Object } }
@@ -128,7 +128,7 @@ test("chaque palier coûte 10 XP de plus que le précédent", () => {
 
 test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", () => {
   // Applique deux coups puis simule un deuxième signal de mort du même ennemi.
-  const ennemis = readFileSync("js/ennemis.js", "utf8");
+  const ennemis = lireScripts("ennemis/combat");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
   const cible = {
     x: 12, y: 25, pv: 30,
@@ -176,7 +176,7 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
 
 test("XP des vagues, des élites et du mode Enfer", () => {
   // Élimine un ennemi de chaque type et relève le dessin et la valeur du cristal.
-  const ennemis = readFileSync("js/ennemis.js", "utf8");
+  const ennemis = lireScripts("ennemis/combat");
   const blesser = runInNewContext(source + "\n" + ennemis + "\nblesserEnnemi");
   const scene = nouvellePartie();
   for (const [numero, elite, valeurs] of [[0, false, [20, 10, 10]], [24, false, [10, 1, 5]], [26, true, [15, 6, 10]], [50, false, [5, 1, 3]]]) {

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 test("la fin d’image respecte la mort, le rembobinage et la disparition du dernier sort", () => {
@@ -15,7 +15,7 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
       appels.push(nom);
     };
   }
-  const terminer = runInNewContext(readFileSync("js/jeu.js", "utf8") + "\nterminerImage", contexte);
+  const terminer = runInNewContext(lireScripts("jeu") + "\nterminerImage", contexte);
   for (const estMort of [true, false]) {
     for (const rembobinage of [true, false]) {
       for (const visible of [true, false]) {
@@ -66,7 +66,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
     // Aucune attaque adverse pendant la mesure.
     return false;
   }
-  const jeu = runInNewContext(readFileSync("js/jeu.js", "utf8") + `
+  const jeu = runInNewContext(lireScripts("ennemis/vagues", "jeu") + `
     lireDirection = Object;
     actualiserDash = Object;
     ({ update, terminerImage })`, contexte);
@@ -91,7 +91,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
 
 test("une zone touche son bord et ne saute aucune cible éliminée", () => {
   // Trois ennemis meurent pendant la boucle. Celui placé juste après la limite doit rester intact.
-  const source = readFileSync("js/ennemis.js", "utf8");
+  const source = lireScripts("ennemis/combat");
   const toucher = runInNewContext(source + "\nblesserDansRayon", {
     deposerCristal: Object,
   });

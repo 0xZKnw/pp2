@@ -50,20 +50,34 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 Pour une première lecture, ouvrez [js/jeu.js](js/jeu.js) à la fonction `update`. Suivez un seul exemple, comme le déplacement vers la droite. Revenez ensuite à `create` pour voir d’où viennent les valeurs de départ.
 
+Dans `js/`, [jeu.js](js/jeu.js) coordonne la partie et [sons.js](js/sons.js) gère les sons communs. Les autres scripts sont regroupés par rôle.
+
+| Dossier | Ce qu’on y trouve |
+| --- | --- |
+| [joueur](js/joueur/) | Déplacements, dash, pose du corps, arrivée et vie du joueur |
+| [armes](js/armes/) | Épée, tirs, catalogue et améliorations |
+| [competences](js/competences/) | Expérience, tirage des cartes et sorts |
+| [ennemis](js/ennemis/) | Bestiaire, vagues, attaques et collisions |
+| [boss](js/boss/) | Règles communes des duels et comportement de chaque boss |
+| [monde](js/monde/) | Cartes, végétation et décors animés |
+| [interface](js/interface/) | Menus, inventaire, console et affichage des dégâts |
+
+Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa balise dans [index.html](index.html), avant `js/jeu.js`. Par exemple, `js/joueur/vie.js` regroupe la barre de vie et la défaite du joueur.
+
 | Question | Fichiers et points de départ |
 | --- | --- |
-| Comment passe-t-on du menu au terrain ? | [intro.js](js/intro.js), [menu.js](js/menu.js) → `creerMenu`, [portail.js](js/portail.js), [histoire.js](js/histoire.js) |
+| Comment passe-t-on du menu au terrain ? | [intro.js](js/interface/intro.js), [menu.js](js/interface/menu.js) → `creerMenu`, [portail.js](js/interface/portail.js), [histoire.js](js/interface/histoire.js) |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
-| Qui déplace le joueur et choisit sa pose ? | [jeu.js](js/jeu.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/marche.js), [corps.js](js/corps.js) et [lame.js](js/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [ennemis.js](js/ennemis.js) → `creerVague`, [boss.js](js/boss.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/stanley.js) → les constantes `STANLEY_…` |
-| Qui décide si un coup touche ? | [epee.js](js/epee.js) → `toucherEnnemis`, `avancerTirs`. [ennemis.js](js/ennemis.js) → `blesserEnnemi` |
-| Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
-| Où régler les nombres de dégâts ? | [degats.js](js/degats.js) → `afficherDegats` et `animerDegats` |
+| Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
+| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `CHEVALIER_DUREES` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…` |
+| Qui décide si un coup touche ? | [epee.js](js/armes/epee.js) → `toucherEnnemis`, `avancerTirs`. [combat.js](js/ennemis/combat.js) → `blesserEnnemi` |
+| Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/joueur/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
+| Où régler les nombres de dégâts ? | [degats.js](js/interface/degats.js) → `afficherDegats` et `animerDegats` |
 | Où sont les armes et leurs délais ? | [catalogue.js](js/armes/catalogue.js), [pistolet.js](js/armes/pistolet.js), [mitraillette.js](js/armes/mitraillette.js), [rpg.js](js/armes/rpg.js) et [projectile.js](js/armes/projectile.js) |
-| Où consulter les arbres d’armes ? | [arsenal.js](js/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
+| Où consulter les arbres d’armes ? | [arsenal.js](js/interface/arsenal.js) → `afficherArbresArsenal`, à partir des `suites` de [catalogue.js](js/armes/catalogue.js) |
 | Comment sont dessinées les armes ? | Les [images PNG](assets/images/) sont chargées par `preload` dans [jeu.js](js/jeu.js). [armes/animations.js](js/armes/animations.js) dessine les mouvements et les impacts. |
-| Comment passe-t-on d’un cristal aux trois cartes ? | [experience.js](js/experience.js) → `gagnerExperience`, [competences.js](js/competences.js) → `tirerCompetences`, [gacha.js](js/gacha.js) pour les probabilités et [tirage.js](js/tirage.js) pour les rouleaux |
-| Où tester et régler un sort ? | [terminal.js](js/terminal.js) → `donnerObjet`, [actives.js](js/actives.js) pour les règles et [animations.js](js/animations.js) pour le dessin |
+| Comment passe-t-on d’un cristal aux trois cartes ? | [experience.js](js/competences/experience.js) → `gagnerExperience`, [competences.js](js/competences/competences.js) → `tirerCompetences`, [gacha.js](js/competences/gacha.js) pour les probabilités et [tirage.js](js/competences/tirage.js) pour les rouleaux |
+| Où tester et régler un sort ? | [terminal.js](js/interface/terminal.js) → `donnerObjet`, [actives.js](js/competences/actives.js) pour les règles et [animations.js](js/competences/animations.js) pour le dessin |
 | Où modifier la présentation ? | [style.css](css/style.css) pour les menus et les indicateurs, [histoire.css](css/histoire.css) pour la carte des époques, [arsenal.css](css/arsenal.css) pour les arbres d’armes |
 
 ## Comprendre le code du jeu
@@ -74,12 +88,12 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 1. Le navigateur lit [index.html](index.html). Grâce à `defer`, il attend la fin de la lecture du HTML puis exécute les scripts dans leur ordre d’apparition. Ils partagent leurs fonctions. Par exemple, `gacha.js` définit les poids utilisés dans `competences.js`.
 2. À la fin de [jeu.js](js/jeu.js), `new Phaser.Game` démarre le menu. L’introduction bloque temporairement les boutons avec `inert`. Une fois le mode choisi, `creerMenu` transmet à la scène de jeu `enfer` et `bossDemo`, l’identifiant du bouton de démo choisi.
-3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis. Il termine par `lancerChuteTemporelle` dans [chute-temporelle.js](js/chute-temporelle.js) : un rayon et un cadran apparaissent pendant 450 millisecondes, puis le joueur tombe du haut de l’écran en 320 millisecondes en accélérant. À l’impact, `frapperSol` écrase un instant son image, secoue la caméra avec un léger coup de zoom, fissure le sol avec `dessinerFissures` de la Foreuse et projette des débris avec `projeterDebris`. Il reste un genou à terre pendant 380 millisecondes avec l’image [joueur-genou.png](assets/images/joueur-genou.png), puis `releverJoueur` le redresse d’un petit bond. Tant que `scene.chuteTemporelle` vaut `true`, `update` le traite comme pendant l’arrivée d’un boss : il ne peut ni bouger ni être blessé, et `terminerImage` laisse son corps et son épée cachés. Avec les animations réduites du système, le joueur apparaît tout de suite.
+3. `preload` charge les images. L’option `HTMLImageElement` permet de charger les fichiers locaux depuis une adresse `file://`. `create` prépare ensuite le joueur, la caméra, les touches, les compétences et les ennemis. Il termine par `lancerChuteTemporelle` dans [chute-temporelle.js](js/joueur/chute-temporelle.js) : un rayon et un cadran apparaissent pendant 450 millisecondes, puis le joueur tombe du haut de l’écran en 320 millisecondes en accélérant. À l’impact, `frapperSol` écrase un instant son image, secoue la caméra avec un léger coup de zoom, fissure le sol avec `dessinerFissures` de la Foreuse et projette des débris avec `projeterDebris`. Il reste un genou à terre pendant 380 millisecondes avec l’image [joueur-genou.png](assets/images/joueur-genou.png), puis `releverJoueur` le redresse d’un petit bond. Tant que `scene.chuteTemporelle` vaut `true`, `update` le traite comme pendant l’arrivée d’un boss : il ne peut ni bouger ni être blessé, et `terminerImage` laisse son corps et son épée cachés. Avec les animations réduites du système, le joueur apparaît tout de suite.
 4. La caméra suit le joueur. Le sol est un motif répété sur la taille de l’écran. `positionnerPrairie` décale ce motif à mesure que le joueur avance. Le jeu donne ainsi l’impression d’un terrain infini avec une seule image.
 
 ### Cartes du mode Normal
 
-[cartes.js](js/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
+[cartes.js](js/monde/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
 
 Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 11 puis 21. Chaque époque dure dix vagues. Le mode Enfer et Stanley utilisent la ville moderne. La Foreuse et le Colosse utilisent le sol industriel, le Chevalier le Moyen Âge, le Mammouth la Préhistoire et le Spinosaure le Jurassique.
 
@@ -100,23 +114,23 @@ Dans `update(temps, delta)`, **`this` désigne la scène en cours**. Quand on li
 
 Prenons **Éclair en chaîne**. En Normal, ouvrez la console avec C, tapez `/give éclair en chaîne`, validez et fermez avec Échap. Attendez d’avoir plusieurs ennemis proches puis appuyez sur la lettre indiquée dans la barre des capacités.
 
-1. Dans [actives.js](js/actives.js), `lancerActive` garde la direction de départ du joueur. `avancerEclair` cherche ensuite une première cible, de préférence devant lui.
+1. Dans [actives.js](js/competences/actives.js), `lancerActive` garde la direction de départ du joueur. `avancerEclair` cherche ensuite une première cible, de préférence devant lui.
 2. Chaque impact ajoute la cible à `sort.touches` pour éviter de la frapper deux fois. Il ajoute aussi ses coordonnées et la date prévue à `sort.points`. Le rebond suivant cherche un ennemi à moins de 320 pixels du dernier impact. Au niveau 3, il peut y avoir jusqu’à six impacts, espacés de 145 ms. Les dégâts de base passent de 100 à 90, 80, 70, 60 puis 50. Un boss reçoit la moitié de la valeur correspondant à sa place dans la chaîne. Amplification augmente les dégâts de chaque impact.
-3. Dans [animations.js](js/animations.js), cherchez `"Éclair en chaîne"` dans `dessins`. Cette fonction relie les points et fait pâlir chaque segment selon son âge. Pour modifier la couleur, commencez ici. Pour changer le nombre de rebonds, ouvrez `avancerEclair`.
+3. Dans [animations.js](js/competences/animations.js), cherchez `"Éclair en chaîne"` dans `dessins`. Cette fonction relie les points et fait pâlir chaque segment selon son âge. Pour modifier la couleur, commencez ici. Pour changer le nombre de rebonds, ouvrez `avancerEclair`.
 
-Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du dossier `js` dessine les capacités actives. Celui de [js/armes](js/armes/animations.js) dessine les effets de l’équipement.
+Les deux fichiers nommés `animations.js` ont des rôles différents. Celui du dossier [js/competences](js/competences/animations.js) dessine les capacités actives. Celui de [js/armes](js/armes/animations.js) dessine les effets de l’équipement.
 
 ### Comment marche et court le personnage
 
 [La planche de marche](assets/images/joueur-marche-sans-bras.png) contient cinq lignes de 16 images de 32 × 48 pixels. De haut en bas, ce sont les vues de face, de trois quarts face, de profil, de trois quarts dos et de dos. Elles sont tournées vers la droite. Pour les trois directions de gauche, le jeu retourne l’image.
 
-`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/marche.js](js/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 mais `regardX` et `regardY` gardent la dernière direction pour les compétences actives. Le corps, lui, se tourne vers l’ennemi le plus proche.
+`avancerJoueur` note la direction dans `marcheX` et `marcheY`. Après chaque déplacement, `animerMarche` dans [js/joueur/marche.js](js/joueur/marche.js) choisit la ligne à jouer. Par exemple, `marcheX = -1` et `marcheY = 0` donnent la vue de profil retournée. À l’arrêt, les deux valeurs sont à 0 mais `regardX` et `regardY` gardent la dernière direction pour les compétences actives. Le corps, lui, se tourne vers l’ennemi le plus proche.
 
-À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [js/jeu.js](js/jeu.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
+À partir de 30 % de vitesse en plus, le personnage court avec [la planche de course](assets/images/joueur-course-sans-bras.png), rangée comme celle de la marche. `avancerJoueur` compare la vitesse au `seuilCourse` défini en haut de [deplacements.js](js/joueur/deplacements.js). Par exemple, une prise de Sprint (+15 %) ne suffit pas, mais la deuxième (+30 %) déclenche la course. Le dash ne compte pas dans ce calcul.
 
 Les sons de départ du pistolet et de la mitraillette utilisent deux extraits de [Gunshots de kurt](https://opengameart.org/content/gunshots), sous licence CC0, recoupés et mixés pour le jeu.
 
-Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-dash-sans-bras.png), rangée comme les deux autres. `postureDash` dans [js/corps.js](js/corps.js) tourne le corps dans le sens du dash, alors que le bras et l’épée continuent leur coup. Un dash de base dure seulement 120 millisecondes. Pour le rendre visible, `laisserSilhouette` dépose tous les 30 pixels environ une copie du corps qui s’efface en 250 millisecondes. `actualiserDash` lance [le bruitage](assets/audio/dash.wav) au départ, au volume du curseur Bruitages.
+Pendant un dash, `animerMarche` joue [la planche de dash](assets/images/joueur-dash-sans-bras.png), rangée comme les deux autres. `postureDash` dans [js/joueur/corps.js](js/joueur/corps.js) tourne le corps dans le sens du dash, alors que le bras et l’épée continuent leur coup. Un dash de base dure seulement 120 millisecondes. Pour le rendre visible, `laisserSilhouette` dépose tous les 30 pixels environ une copie du corps qui s’efface en 250 millisecondes. `actualiserDash` lance [le bruitage](assets/audio/dash.wav) au départ, au volume du curseur Bruitages.
 
 ### Où modifier le dessin d’une arme ?
 
@@ -126,11 +140,11 @@ Les [poings](assets/images/poings.png) illustrent le découpage d’une image. L
 
 ### Comment fonctionne l’épée
 
-Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin, sous la main mécanique. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
+Dans [js/armes/epee.js](js/armes/epee.js), `creerEpee` place le centre de rotation sur la poignée du dessin, sous la main mécanique. Après chaque déplacement, `animerEpee` oriente la frappe vers l’ennemi le plus proche du joueur. Sans ennemi, l’épée conserve sa dernière direction.
 
 `animerEpee` choisit la direction, `avancerCombo` vérifie les passages de la lame et `placerEpees` actualise les images. Un coup de base dure 500 millisecondes. L’épée balaie 180 degrés en ralentissant à chaque extrémité. Seule la partie du coup entre 70 et 430 ms élimine les ennemis. Le coup suivant repart en sens inverse. Entre deux images, le jeu recalcule la position de la poignée et de la pointe toutes les 3 ms au maximum, et toutes les 1 ms au troisième coup. Phaser vérifie si chaque segment traverse la zone de la cible.
 
-[js/corps.js](js/corps.js) et [js/lame.js](js/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et ses deux bras ont des images séparées.
+[js/joueur/corps.js](js/joueur/corps.js) et [js/joueur/lame.js](js/joueur/lame.js) dessinent ce coup sans changer les dégâts. Le personnage et ses deux bras ont des images séparées.
 
 1. `choisirPosture` lit le temps écoulé dans le coup et choisit la pose : la direction du corps, l’image des jambes, la position de la tête et l’élan vers l’ennemi.
 2. `dessinerCorps` recopie le personnage ligne par ligne. La tête se décale de quelques pixels, les pieds restent au sol et les lignes du milieu suivent. Le personnage penche ainsi sans devenir flou.
@@ -139,7 +153,7 @@ Dans [js/epee.js](js/epee.js), `creerEpee` place le centre de rotation sur la po
 
 Les coups forment un combo de trois qui se répète. Le corps s’étire quand la lame est en haut, se jette en avant au milieu du coup et se baisse quand elle est en bas. Chaque coup repart dans l’autre sens, avec l’autre jambe devant. Au troisième, le personnage fait d’abord un tour sur lui-même. Les deux premiers coups ouvrent [une entaille en croissant](assets/images/entaille.png). Le troisième en ouvre [une plus grande](assets/images/grande-entaille.png).
 
-Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche de dash contient déjà le bras en tissu, tendu vers l’avant, et `placerSecondBras` cache alors l’autre. Pour rapprocher ou écarter les mains, change `ecartMains` dans [js/lame.js](js/lame.js).
+Le personnage tient l’épée à deux mains, sauf pendant un dash. La planche de dash contient déjà le bras en tissu, tendu vers l’avant, et `placerSecondBras` cache alors l’autre. Pour rapprocher ou écarter les mains, change `ecartMains` dans [js/joueur/lame.js](js/joueur/lame.js).
 
 `coupCombo` contient le numéro du coup, de 0 à 2. Pour modifier les entailles, change leur image ou leur départ dans `petiteEntaille` et `grandeEntaille`, ou leur vitesse avec `dureeImageEntaille`. Pour un corps plus ou moins penché, change `force` et `elan` dans `choisirPosture`.
 
@@ -147,15 +161,15 @@ Les objets Phaser gardent chacun un rôle. `scene.joueur` est invisible pendant 
 
 ### Comment s’affichent les dégâts
 
-Toutes les attaques passent par `blesserEnnemi`, qui prévient `afficherDegats` dans [js/degats.js](js/degats.js). Un seul nombre rouge réunit les dégâts infligés à tous les ennemis pendant 400 millisecondes, soit environ un coup d’épée. Par exemple, 90 points sur un rat et 60 sur une momie affichent 150. Les bonus du joueur sont compris et le résultat est arrondi.
+Toutes les attaques passent par `blesserEnnemi`, qui prévient `afficherDegats` dans [js/interface/degats.js](js/interface/degats.js). Un seul nombre rouge réunit les dégâts infligés à tous les ennemis pendant 400 millisecondes, soit environ un coup d’épée. Par exemple, 90 points sur un rat et 60 sur une momie affichent 150. Les bonus du joueur sont compris et le résultat est arrondi.
 
 Le nombre se place au milieu des ennemis touchés, monte de 22 pixels et disparaît au bout de 800 millisecondes. Il n’y en a donc jamais plus de deux à l’écran. Si l’attaque entoure le joueur, le nombre passe au-dessus de sa tête.
 
-Le bouton « Afficher les dégâts » des paramètres appelle `reglerDegats` dans [js/menu.js](js/menu.js). La fonction change `affichageDegats`, que `afficherDegats` consulte avant de créer un nombre. Les ennemis perdent les mêmes points de vie dans les deux cas.
+Le bouton « Afficher les dégâts » des paramètres appelle `reglerDegats` dans [js/interface/menu.js](js/interface/menu.js). La fonction change `affichageDegats`, que `afficherDegats` consulte avant de créer un nombre. Les ennemis perdent les mêmes points de vie dans les deux cas.
 
 ### Pourquoi les personnages restent séparés
 
-En Normal, `faireEntrerVague` dans [ennemis.js](js/ennemis.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les ennemis du rôle Rapide peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
+En Normal, `faireEntrerVague` dans [vagues.js](js/ennemis/vagues.js) utilise les dimensions de la caméra Phaser pour placer toute la vague en même temps autour du joueur. Le jeu tire au hasard des positions libres à différentes distances, au moins 96 pixels au-delà du bord de l’écran. Les ennemis les plus proches peuvent donc arriver avant les autres. Les ennemis du rôle Rapide peuvent venir d’un seul côté, de deux côtés voisins, de deux côtés opposés ou des quatre côtés. Chaque formation a 25 % de chances d’être choisie au début de la vague. Les snipers et les tanks peuvent toujours venir des quatre côtés et avancent jusqu’à être visibles et à portée avant de viser.
 
 En Enfer, `ajouterEnnemiEnfer` cherche une place libre à 450–700 pixels du joueur et abandonne après 50 essais.
 
@@ -171,7 +185,7 @@ Les positions désignent le **centre** des personnages. Pour un joueur de 64 pix
 
 ### Bestiaire
 
-Dans [ennemis.js](js/ennemis.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
+Dans [bestiaire.js](js/ennemis/bestiaire.js), chaque espèce reprend les statistiques de son rôle. Pour sélectionner une époque, utilisez par exemple `bestiaire.filter(type => type.epoque === "jurassique")`. Dans une scène de combat, `creerEnnemi(scene, type, x, y)` place directement une espèce à une position libre choisie par la scène. Sans vague, elle utilise les valeurs de départ.
 
 Les 15 ennemis simples poursuivent le joueur et le blessent uniquement au contact. Leur champ `allure` indique « lente » ou « rapide ». En Enfer, ils gardent 20 PV. En Normal, une seule espèce par époque commence à 15 PV. Toutes les autres résistent à une frappe de l’épée de départ. Les nombres du tableau donnent leur vitesse en pixels par seconde.
 
@@ -186,7 +200,7 @@ Les 15 ennemis simples poursuivent le joueur et le blessent uniquement au contac
 
 L’époque moderne compte six espèces et les cinq autres époques en comptent cinq. Les 31 espèces ont chacune 16 images de déplacement. Sur les nouvelles planches, une pose mesure 48 × 44 pixels, ou 80 × 44 pour laisser au gobelin la place de tendre le bras. Le CRS, le mineur, le chevalier, l’archer, les deux Cro-Magnon et le tricératops ont des poses de 80 × 72 pixels. Chaque attaque animée ajoute deux lignes de huit images. Les 16 dernières poses de chaque planche montrent la mort en 480 ms. Dès le coup fatal, la cible quitte le combat et laisse un seul cristal.
 
-Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pixels de côté, ou 42 pour une élite. La zone de contact suit cette taille. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le fantassin suit les mêmes règles avec sa baïonnette. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [ennemis.js](js/ennemis.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
+Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pixels de côté, ou 42 pour une élite. La zone de contact suit cette taille. Son caillou continue sur la trajectoire annoncée si le joueur se décale. Le gobelin arme son geste à 32 pixels du contact. Le couteau ne change pas sa portée. Le fantassin suit les mêmes règles avec sa baïonnette. Le chevalier lève son épée puis frappe dans un rayon de 42 pixels autour de la position visée, sans cercle au sol. Un éclat bleu marque l’impact du bouclier du CRS. Le spectre annonce trois trajectoires, Anubis huit et le dilophosaure cinq. Dans [combat.js](js/ennemis/combat.js), `angleSalve` donne la direction utilisée à la fois pour le trait et pour le tir.
 
 À 280 pixels ou moins, le mammouth marque la position du joueur. Il se tasse pendant 350 ms puis bondit vers cette position en 600 ms. Sortez du cercle de 110 pixels de rayon avant sa réception. Le tricératops baisse ses cornes pendant 900 ms puis charge pendant 420 ms. Écartez-vous de la ligne dès qu’elle apparaît. Au contact, il donne un coup de tête après 540 ms. Cro-Magnon abat sa massue après 450 ms. Entre 85 et 280 pixels, le mineur plonge pendant 320 ms. Sous terre, il traverse les personnages et reste intouchable durant 820 ms. Les mottes marquent son trajet. Il cesse de suivre le joueur 200 ms avant de remonter. Sa sortie prend 320 ms, puis il donne un coup de pioche après 495 ms si le joueur est à portée. Le CRS avance à 72 pixels par seconde et frappe avec son bouclier après 585 ms. Pour les quatre coups, la dixième pose déclenche les dégâts si le joueur est encore devant et à portée. Le drone s’arrête à 380 pixels, vise pendant 650 ms puis tire cinq balles à 125 ms d’intervalle. Sortez de la ligne annoncée pour éviter la rafale entière.
 
@@ -211,7 +225,7 @@ Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur 
 
 En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineurs, 4 araignées et 4 rats. Ces 13 ennemis dépensent les 30 points. L’automate commence avec 90 PV et inflige 8 dégâts. Le mineur commence avec 45 PV et inflige 12 dégâts à la sortie du tunnel.
 
-Le jeu répartit les types d’ennemis au hasard autour du joueur. Les renforts rejoignent les survivants après 22 secondes aux vagues 1 à 4. Ce délai augmente de 5 secondes après chaque mini-boss ou boss et atteint son maximum de 60 secondes à la vague 41. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. La fonction `dureeVague` dans [ennemis.js](js/ennemis.js) renvoie le délai en millisecondes.
+Le jeu répartit les types d’ennemis au hasard autour du joueur. Les renforts rejoignent les survivants après 22 secondes aux vagues 1 à 4. Ce délai augmente de 5 secondes après chaque mini-boss ou boss et atteint son maximum de 60 secondes à la vague 41. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive immédiatement, même si des ennemis plus anciens survivent. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. La fonction `dureeVague` dans [vagues.js](js/ennemis/vagues.js) renvoie le délai en millisecondes.
 
 Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le boss de fin de monde, la couleur passe au violet.
 
@@ -242,25 +256,25 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 | Jurassique | Spinosaure des marais |
 | Antiquité | Stanley, Mammouth, Foreuse, Colosse ou Chevalier, 20 % chacun |
 
-**Spinosaure des marais** — Le [Spinosaure](js/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Le Spinosaure a 4 200 PV dans sa démo. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
+**Spinosaure des marais** — Le [Spinosaure](js/boss/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Le Spinosaure a 4 200 PV dans sa démo. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
 
 Les cris d’entrée et de rage combinent deux sons sous licence [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [T-Rex Calls de CaveboyTup](https://freesound.org/people/CaveboyTup/sounds/529462/) et [G12-47-Lions Roaring de craigsmith](https://freesound.org/people/craigsmith/sounds/437980/). Les extraits ont été ralentis, filtrés et mixés pour le jeu, puis exportés en WAV mono 16 bits à 24 kHz.
 
-**Mammouth alpha** — Le [Mammouth alpha](js/mammouth-alpha.js) a 2 700 PV dans sa démo. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
+**Mammouth alpha** — Le [Mammouth alpha](js/boss/mammouth-alpha.js) a 2 700 PV dans sa démo. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu indique sa direction 720 ms avant le jet. Sortez par les côtés. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
 La carte détermine le boss, la vague détermine ses PV. Aux vagues 5, 10, 15, 20 et 25, les boss ont respectivement 1 200, 2 200, 3 400, 4 600 et 6 200 PV. Chaque cycle de 25 vagues ajoute 5 500 PV à ce barème. Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
-Le Colosse suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
+Le Colosse suit une **machine à états**, une liste d’étapes dont une seule est active à la fois. Dans [boss.js](js/boss/boss.js), `boss.etat` passe par `arrivee`, `demarrage`, puis alterne entre `repos` et `attaque` jusqu’à `vaincu`. Pendant ce combat, les apparitions ordinaires sont suspendues.
 
-Le dirigeable transporte le Colosse avant de le lâcher. Une fois au sol, chaque pas avance selon la distance parcourue. Le jeu change de pose tous les 4 pixels et boucle après 16 poses. À l’arrêt, le moteur continue de tourner et les pieds restent au sol.
+Le dirigeable transporte le [Colosse](js/boss/colosse.js) avant de le lâcher. Une fois au sol, chaque pas avance selon la distance parcourue. Le jeu change de pose tous les 4 pixels et boucle après 16 poses. À l’arrêt, le moteur continue de tourner et les pieds restent au sol.
 
 Chaque attaque a trois phases. L’annonce montre la cible, la phase active exécute le geste et le retour prépare le repos. Le poing vise un cercle, les trois projectiles suivent les lignes et le saut se termine dans le cercle annoncé. Le poing vérifie la position du centre du joueur une seule fois à pleine extension, le saut à la réception. Revenir dans le cercle après le choc ne coûte aucun point de vie. Pour les projectiles, seul le noyau lumineux peut toucher le joueur ou être renvoyé avec l’épée. Si une image de 16 ms commence 10 ms avant la fin de l’annonce, la boucle poursuit la phase active pendant les 6 ms restantes.
 
 Le Colosse entre en phase 2 à la moitié de ses points de vie. Son cri repousse le joueur et bloque brièvement ses déplacements. Après une seconde de charge, le blindage se déploie et les projectiles deviennent bleus. Les attaques accélèrent et le repos entre deux attaques passe de 650 à 280 ms. Les [tests du boss](tests/boss.test.js) vérifient ces durées et la direction du recul au contact.
 
-**Chevalier écarlate** — Ce boss possède 2 400 PV dans sa démo. [chevalier-ecarlate.js](js/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
+**Chevalier écarlate** — Ce boss possède 2 400 PV dans sa démo. [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) décide de ses coups et reprend de `boss.js` la barre de vie et la défaite. Les zones rouges et les cercles annoncent chaque coup. À plus de 330 pixels, il choisit l’estocade, les lames ou la chute. Il ne joue jamais deux fois de suite le même coup. Comme le Colosse, il est intouchable pendant son cri et sa défaite donne un tirage d’arme.
 
 | Coup | Dégâts | Comment l’éviter |
 |---|---:|---|
@@ -278,7 +292,7 @@ Ses 17 bruitages sont les fichiers `chevalier-….wav` de [assets/audio/](assets
 
 Sa [planche](assets/images/chevalier-ecarlate.png) contient 13 gestes de huit images. `CHEVALIER_GESTES` donne la ligne de chaque geste. La [planche de rage](assets/images/chevalier-ecarlate-rage.png) reprend les mêmes dessins avec d’autres couleurs.
 
-**Colonnel Stanley** — Ce mini-boss a 2 000 PV dans sa démo. [stanley.js](js/stanley.js) décide de ses actions et reprend de `boss.js` la barre de vie et la défaite. Il tombe du ciel, enchaîne cinq poses de musculation, puis lance le combat avec son grand V. `boss.etat` passe par `arrivee`, `combat`, `blindage`, `carapace` puis `vaincu`.
+**Colonnel Stanley** — Ce mini-boss a 2 000 PV dans sa démo. [stanley.js](js/boss/stanley.js) décide de ses actions et reprend de `boss.js` la barre de vie et la défaite. Il tombe du ciel, enchaîne cinq poses de musculation, puis lance le combat avec son grand V. `boss.etat` passe par `arrivee`, `combat`, `blindage`, `carapace` puis `vaincu`.
 
 | Étape | Ce qu’il fait | Comment répondre |
 |---|---|---|
@@ -295,7 +309,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 
 #### La Foreuse titan
 
-[foreuse.js](js/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle peut apparaître en Révolution industrielle ou en Antiquité. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
+[foreuse.js](js/boss/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle peut apparaître en Révolution industrielle ou en Antiquité. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
@@ -325,7 +339,7 @@ Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger,
 
 Chaque partie commence avec l’épée. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
-Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
+Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/competences/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. La carte affiche la rareté obtenue et adapte la durée de son rouleau. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée pendant la rotation passe l’animation. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
 
 Chaque flèche coûte une récompense d’amélioration. L’arme obtenue remplace la précédente jusqu’à la fin de la partie. Les attaques restent automatiques.
 
@@ -371,11 +385,11 @@ Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme 
 3. Ajoutez le PNG correspondant dans `assets/images`. Chaque arme simple utilise son propre PNG nommé selon son identifiant. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
 4. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
 
-Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)` une fois. [progression.js](js/armes/progression.js) détermine les options proposées. La fonction `creerVague` de [ennemis.js](js/ennemis.js) fixe les vagues de boss. La scène ouvre le tirage au prochain moment disponible.
+Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)` une fois. [progression.js](js/armes/progression.js) détermine les options proposées. La fonction `creerVague` de [vagues.js](js/ennemis/vagues.js) fixe les vagues de boss. La scène ouvre le tirage au prochain moment disponible.
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, un ennemi rapporte son coût en points de danger. Une élite ajoute 5 XP. Après la vague 25, la part liée au danger diminue de 2 points de pourcentage par vague jusqu’à 50 %, avec un minimum de 1 XP après arrondi. Les ennemis lourds laissent un cristal jaune. En Enfer, les cristaux bleus et jaunes valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/experience.js](js/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts. En Normal, un ennemi rapporte son coût en points de danger. Une élite ajoute 5 XP. Après la vague 25, la part liée au danger diminue de 2 points de pourcentage par vague jusqu’à 50 %, avec un minimum de 1 XP après arrondi. Les ennemis lourds laissent un cristal jaune. En Enfer, les cristaux bleus et jaunes valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/competences/experience.js](js/competences/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -383,7 +397,7 @@ Le premier palier coûte 30 XP, le suivant 40, puis 50, et ainsi de suite. Ramas
 
 ### Comment sont proposées les compétences
 
-Dans [competences.js](js/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Dash prolongé.
+Dans [competences.js](js/competences/competences.js), `definirCartes` donne à chaque famille une catégorie et un nombre maximal de prises. La valeur `null` signifie « sans limite ». Une carte peut préciser une autre limite, comme les trois prises de Dash prolongé.
 
 À chaque niveau, choisissez une carte parmi trois différentes. Le tirage préfère les cartes absentes de l’offre précédente. Il peut échanger une commune et une peu commune si tout le rang vient de sortir. Après trois bonus de statistiques, la prochaine offre réserve une place à une capacité si une carte rare de ce type est disponible. La touche I permet de consulter son inventaire et de revenir aux mêmes choix. Gagner plusieurs niveaux donne autant de tirages successifs. Une nouvelle partie remet l’inventaire à zéro.
 
@@ -432,7 +446,7 @@ Chaque ombre utilise la dernière arme obtenue à 20, 30 ou 40 % de ses dégâts
 
 **Time Travel** remonte jusqu’à quatre secondes de déplacements en 1,5 s et restaure le meilleur total de PV observé. Les ennemis éliminés restent morts. Six doubles rejouent le trajet en tirant sur les ennemis puis se rejoignent pour infliger 1 800, 2 400 ou 3 000 dégâts aux ennemis à l’écran. Le joueur reste invincible pendant les 7,7 s de la séquence. La recharge de base dure 45 s.
 
-Dans [actives.js](js/actives.js), `memoriser` enregistre au maximum 81 instantanés sur quatre secondes. Chaque ennemi et chaque projectile possède un numéro pour retrouver ses coordonnées. Si la date recherchée tombe entre deux instantanés, `trajetPasse` calcule une position intermédiaire. Par exemple, à mi-chemin entre x = 40 et x = 60, il choisit x = 50. Ce calcul s’appelle une interpolation.
+Dans [actives.js](js/competences/actives.js), `memoriser` enregistre au maximum 81 instantanés sur quatre secondes. Chaque ennemi et chaque projectile possède un numéro pour retrouver ses coordonnées. Si la date recherchée tombe entre deux instantanés, `trajetPasse` calcule une position intermédiaire. Par exemple, à mi-chemin entre x = 40 et x = 60, il choisit x = 50. Ce calcul s’appelle une interpolation.
 
 Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
 
@@ -440,14 +454,14 @@ Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’
 
 #### Chances par carte
 
-[Le tirage](js/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu cherche un rang inférieur disponible, puis supérieur si nécessaire. Les probabilités ci-dessous précèdent les ajustements de diversité et de rareté.
+[Le tirage](js/competences/competences.js) choisit d’abord une rareté, puis une carte au hasard parmi les cartes disponibles de cette rareté. Si le groupe est vide, le jeu cherche un rang inférieur disponible, puis supérieur si nécessaire. Les probabilités ci-dessous précèdent les ajustements de diversité et de rareté.
 
 | Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
 | Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
 
-Le jeu suit un compteur de rareté dans [gacha.js](js/gacha.js).
+Le jeu suit un compteur de rareté dans [gacha.js](js/competences/gacha.js).
 
 - **Offres sans épique ou mieux.** Après cinq offres, le poids des trois rangs supérieurs est multiplié par 1,5. Il atteint ×3 après huit offres. Après douze, `tirerRang` ne tire plus que ces trois rangs pour les compétences. Si les cartes du rang sont épuisées, la recherche descend toujours vers un rang disponible. Une carte épique ou meilleure affichée suffit à remettre ce compteur à zéro.
 
@@ -461,11 +475,11 @@ Les collisions utilisent une grille de cases de 40 pixels dès 48 ennemis. Les d
 
 Trois règles évitent que le jeu ralentisse au fil d’une longue partie.
 
-- **Un seul objet Phaser par ennemi.** Sa position, sa taille et ses points de vie sont dans un objet JavaScript simple créé par `creerEnnemiLeger`, dans [opti.js](js/opti.js). Phaser ne gère que le dessin, masqué quand il sort de l’écran.
-- **Des cristaux sans dessin hors champ.** `dessinerCristal`, dans [experience.js](js/experience.js), crée l’image à l’approche de la caméra et la supprime quand elle s’éloigne. La position et les points restent. À partir de 80 cristaux, un nouveau dépôt rejoint un cristal de même couleur situé à 24 pixels ou moins.
-- **Un comptage par cases pour les météorites.** Avant chaque impact, `compterVoisins`, dans [actives.js](js/actives.js), regarde neuf cases de 120 pixels au lieu de comparer chaque ennemi à tous les autres.
+- **Un seul objet Phaser par ennemi.** Sa position, sa taille et ses points de vie sont dans un objet JavaScript simple créé par `creerEnnemiLeger`, dans [opti.js](js/ennemis/opti.js). Phaser ne gère que le dessin, masqué quand il sort de l’écran.
+- **Des cristaux sans dessin hors champ.** `dessinerCristal`, dans [experience.js](js/competences/experience.js), crée l’image à l’approche de la caméra et la supprime quand elle s’éloigne. La position et les points restent. À partir de 80 cristaux, un nouveau dépôt rejoint un cristal de même couleur situé à 24 pixels ou moins.
+- **Un comptage par cases pour les météorites.** Avant chaque impact, `compterVoisins`, dans [actives.js](js/competences/actives.js), regarde neuf cases de 120 pixels au lieu de comparer chaque ennemi à tous les autres.
 
-Tous les scripts partagent leurs noms de fonctions. Si deux fichiers déclarent le même nom, le dernier chargé remplace l’autre sans message d’erreur. [noms.test.js](tests/noms.test.js) refuse ces doublons.
+Tous les scripts partagent leurs noms de fonctions. Si deux fichiers déclarent le même nom, le dernier chargé remplace l’autre sans message d’erreur. [noms.test.js](tests/noms.test.js) refuse ces doublons et vérifie que la page charge chaque script une fois, avec `jeu.js` en dernier.
 
 Avec le même navigateur et les autres applications au repos, comparez deux versions en lançant les commandes séparément depuis le dépôt.
 

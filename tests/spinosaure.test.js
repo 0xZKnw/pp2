@@ -1,12 +1,12 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 const { rugirSpinosaure, viserSpinosaure, morsureSpinosaure, griffesSpinosaure, tourbillonSpinosaure, etauSpinosaure, plongeeSpinosaure, poursuivreSpino } = runInNewContext(
-  readFileSync("js/spinosaure.js", "utf8") + "\n({ rugirSpinosaure, viserSpinosaure, morsureSpinosaure, griffesSpinosaure, tourbillonSpinosaure, etauSpinosaure, plongeeSpinosaure, poursuivreSpino })",
+  lireScripts("boss/spinosaure") + "\n({ rugirSpinosaure, viserSpinosaure, morsureSpinosaure, griffesSpinosaure, tourbillonSpinosaure, etauSpinosaure, plongeeSpinosaure, poursuivreSpino })",
   {
-    joueurDansRuee: runInNewContext(readFileSync("js/foreuse.js", "utf8") + "\njoueurDansRuee"),
+    joueurDansRuee: runInNewContext(lireScripts("boss/foreuse") + "\njoueurDansRuee"),
     blesserParForeuse: () => true,
     noteBoss: Object,
     dessinerCouloir(dessin, x, y, angle, longueur, largeur) {
@@ -98,7 +98,7 @@ test("les griffes annoncent la diagonale avant de frapper une seule fois", () =>
 });
 
 const { tournerSpino, gesteSpino } = runInNewContext(
-  readFileSync("js/animation-spinosaure.js", "utf8") + `
+  lireScripts("boss/animation-spinosaure") + `
 ({ tournerSpino, gesteSpino })`
 );
 

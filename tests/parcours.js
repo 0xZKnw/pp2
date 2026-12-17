@@ -1409,6 +1409,12 @@ async function partie(nombre) {
   await verifier("!musiqueMenu.paused && musiqueMenu.currentTime > 0");
 }
 
+async function ouvrirTerminal() {
+  // Le champ peut recevoir le clavier avant que Phaser ait mis la partie en pause.
+  await appuyer("c", "KeyC", 67);
+  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+}
+
 async function verifierTerminal() {
   // Attribue des cartes au clavier sans consommer de niveau ni lancer de sort.
   await envoyer("Input.dispatchKeyEvent", { type: "keyDown", key: "c", code: "KeyC", text: "c", windowsVirtualKeyCode: 67 });
@@ -1460,8 +1466,7 @@ async function verifierTerminal() {
   await verifier('partieTest.sorts.some(sort => sort.nom === "Vague de mammouths")');
 
   // Remplit deux fois l’inventaire pour vérifier que les bonus ne se cumulent pas.
-  await appuyer("c", "KeyC", 67);
-  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+  await ouvrirTerminal();
   for (let i = 0; i < 2; i++) {
     await envoyer("Input.insertText", { text: "/give all" });
     await appuyer("Enter", "Enter", 13);
@@ -1483,8 +1488,7 @@ async function verifierTerminal() {
 
 async function verifierRetraitInventaire() {
   // Vérifie que la lame de départ attaque encore après deux remises à zéro.
-  await appuyer("c", "KeyC", 67);
-  await verifier('partieTest.scene.isPaused() && document.activeElement.id === "commande"');
+  await ouvrirTerminal();
   await envoyer("Input.insertText", { text: "/invincible" });
   await appuyer("Enter", "Enter", 13);
   assert.ok(await lire("partieTest.invincibleTerminal"));
@@ -1500,8 +1504,7 @@ async function verifierRetraitInventaire() {
   await verifier("partieTest.scene.isActive() && partieTest.epee.visible");
   await attendre(200);
   assert.ok(await lire("partieTest.tempsCoup > 0 && !partieTest.tirsAllies.length && !partieTest.fantomes.length"));
-  await appuyer("c", "KeyC", 67);
-  await verifier('document.activeElement.id === "commande"');
+  await ouvrirTerminal();
   const impact = "infligerDegatsJoueur(partieTest.joueur, 5, 0, 0, partieTest.tempsSurvie, partieTest); partieTest.joueur.pv";
   const pv = await lire("partieTest.joueur.pv");
   assert.equal(await lire(impact), pv);
