@@ -22,7 +22,7 @@ function demarrerAlpha(scene) {
   boss.brume = scene.add.container(0, 0).setDepth(-0.5).setVisible(false);
   for (let i = 0; i < 45; i++) boss.brume.add(scene.add.image(0, 0, "brume-alpha", i % 8));
   boss.cretes = scene.add.container(0, 0).setDepth(1.9).setVisible(false);
-  for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(2));
+  for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(3));
   scene.boss = boss;
   creerHudBoss(scene, boss);
   noteBoss(scene, 65, 1, 0.2, 0, "triangle", 230);
