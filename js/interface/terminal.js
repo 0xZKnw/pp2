@@ -4,10 +4,8 @@ function nomCommande(texte) {
 }
 
 function remplirInventaire(scene) {
-  // Donne les armes avant leurs capacités et conserve les niveaux déjà obtenus.
-  for (const famille of famillesArmes) {
-    if (!scene.emplacements[famille]) scene.obtenirArme(armesParId.get(famille));
-  }
+  // Donne le pistolet avant leurs capacités et conserve les niveaux déjà obtenus.
+  if (!scene.emplacements.pistolet) scene.obtenirArme(pistolet);
   for (const carte of catalogue) {
     if (!scene.competences[carte.nom]) scene.ajouterRecompense(carte);
   }
@@ -45,11 +43,11 @@ function donnerObjet(scene, commande) {
   }
   if (action === "/deny") {
     viderInventaire(scene);
-    return "Compétences retirées. Seule l’épée de départ reste équipée.";
+    return "Compétences retirées. Seule l’arme de départ reste équipée.";
   }
   if (action === "/resetarmes") {
     reinitialiserArmes(scene);
-    return "Épée de départ restaurée.";
+    return "Arme de départ restaurée.";
   }
   if (action === "/roll" || action === "/evolution" || action === "/nouvelle") {
     const type = action === "/roll" ? "toutes" : action.slice(1);
@@ -102,11 +100,11 @@ function aideTerminal() {
   const lignes = [
     "/help — Affiche les commandes",
     "/invincible — Active ou désactive l’invincibilité pour cette partie",
-    "/deny — Retire les compétences et garde uniquement l’épée de départ",
+    "/deny — Retire les compétences et garde uniquement l’arme de départ",
     "Vague — Entre un numéro de 1 à 999 puis clique sur Aller à la vague.",
     "/roll · /nouvelle · /evolution · /resetarmes",
     "/arme <id> — " + [...armesParId.keys()].join(", "),
-    "/give all — Ouvre les trois familles et ajoute les compétences",
+    "/give all — Ajoute le pistolet et toutes les compétences",
     "/give <nom> — Ajoute une arme ou une compétence",
     "Un nom partiel suffit s’il est unique, par exemple /give mammouths.",
   ];

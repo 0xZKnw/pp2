@@ -118,6 +118,8 @@ function preload() {
   planche("joueur-second-bras", 44, 44);
   planche("entaille", 65, 116);
   planche("grande-entaille", 76, 152);
+  planche("souffle-batte", 65, 116);
+  planche("souffle-batte-final", 76, 152);
 }
 
 function retirerToilesIllisibles() {
@@ -215,6 +217,8 @@ function touchesJoueur(scene) {
 
 function preparerJoueur(scene) {
   // La caméra et les indicateurs suivent le premier personnage dès la première image.
+  // En duo, le partenaire lit la même arme de départ.
+  scene.armeDepart = tirerArmeDepart();
   creerCombattant(scene);
   scene.cameras.main.startFollow(scene.joueur);
   adapterEcran.call(scene);

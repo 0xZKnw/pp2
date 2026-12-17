@@ -383,7 +383,6 @@ function avancerTemps(scene, sort) {
     }
     for (const objet of scene.armesActives) {
       objet.image.setVisible(false);
-      objet.garde?.setVisible(false);
     }
     scene.trace.clear();
     joueur.setPosition(instant.x, instant.y);
@@ -507,6 +506,7 @@ function avancerSort(scene, sort, delta) {
         ennemi.reculX = dx * 610;
         ennemi.reculY = dy * 610;
         ennemi.reculRestant = 350;
+        ennemi.projection = 0;
         frapperParSort(scene, sort, ennemi, sort.carte.degats);
       }
       return age < 2100;

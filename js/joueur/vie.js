@@ -25,7 +25,6 @@ function declencherMort(scene) {
   scene.etincelles.clear();
   for (const objet of scene.armesActives) {
     objet.image.setVisible(false);
-    objet.garde?.setVisible(false);
   }
   for (const image of [...scene.fantomes, ...scene.tirsAllies, ...scene.entailles]) image.setVisible(false);
 

@@ -1455,6 +1455,7 @@ async function partie(nombre) {
     assert.deepEqual(await lire('[partieTest.equipees, partieTest.recharges, partieTest.sorts]'), [[], {}, []]);
     assert.deepEqual(await lire('[partieTest.xp, partieTest.joueur.pv, partieTest.competences]'), [0, 100, {}]);
     assert.ok(await lire("partieTest.armesPossedees.length === 1 && partieTest.armesPossedees[0] === epeeMetal"));
+    await verifierBatte();
     await verifierProgressionArmes();
     await verifierVagues();
     await verifierLimitesCartes();
@@ -1534,9 +1535,9 @@ async function verifierTerminal() {
   for (let i = 0; i < 2; i++) {
     await envoyer("Input.insertText", { text: "/give all" });
     await appuyer("Enter", "Enter", 13);
-    assert.ok(await lire("famillesArmes.every(id => partieTest.emplacements[id])"));
+    assert.ok(await lire("partieTest.armesPossedees.some(arme => arme.famille === \"pistolet\")"));
     assert.ok(await lire("catalogue.every(carte => partieTest.competences[carte.nom] > 0)"));
-    assert.ok(await lire("partieTest.armesPossedees.length === 3"));
+    assert.ok(await lire("partieTest.armesPossedees.length === 2"));
     assert.deepEqual(await lire('[partieTest.joueur.pvMax, partieTest.competences["Dash prolongé"], partieTest.competences.Sprint]'), [110, 3, 1]);
   }
   await appuyer("Escape", "Escape", 27);
@@ -1771,6 +1772,43 @@ async function verifierVagues() {
   }
 }
 
+async function verifierBatte() {
+  // Donne trois vrais coups à une cible résistante, puis rend l’épée.
+  assert.deepEqual(await lire("[0, .49, .5, .99].map(valeur => tirageDepart(() => valeur).id)"), ["epee", "epee", "batte", "batte"]);
+  await lire(`{
+    const scene = partieTest;
+    scene.prochainSpawnEnnemi = Infinity;
+    window.avantBatte = scene.ennemis.splice(0);
+    scene.obtenirArme(armesParId.get("batte"));
+    creerEnnemi(scene, colosse, scene.joueur.x + 80, scene.joueur.y);
+    const cible = scene.ennemis.at(-1);
+    cible.vitesse = cible.porteeTir = 0;
+    cible.pv = cible.pvMax = 100000;
+    window.cibleBatte = cible;
+    window.distancesBatte = [];
+    window.imagesBatte = new Set();
+    function suivreBatte() {
+      // Note la planche affichée et la distance atteinte à la fin de chaque recul.
+      for (const entaille of scene.entailles) if (entaille.visible) imagesBatte.add(entaille.texture.key);
+      if (cible.reculRestant > 0) window.reculBatte = true;
+      else if (window.reculBatte) {
+        window.reculBatte = false;
+        distancesBatte.push(Math.round(cible.x - scene.joueur.x - 80));
+        cible.setPosition(scene.joueur.x + 80, scene.joueur.y);
+      }
+      if (distancesBatte.length === 3) scene.events.off("postupdate", suivreBatte);
+    }
+    scene.events.on("postupdate", suivreBatte);
+    true;
+  }`);
+  await verifier("distancesBatte.length === 3");
+  const distances = await lire("distancesBatte");
+  assert.ok(distances[0] < 60 && distances[1] < 60 && distances[2] > 130, distances.join(", "));
+  assert.deepEqual(await lire("[...imagesBatte].sort()"), ["souffle-batte", "souffle-batte-final"]);
+  assert.equal(await lire("cibleBatte.pvMax - cibleBatte.pv"), 45 + 45 + 68);
+  await lire(`partieTest.ennemis.splice(0)[0].destroy(); partieTest.ennemis.push(...avantBatte); partieTest.obtenirArme(epeeMetal); true`);
+}
+
 async function verifierProgressionArmes() {
   // Parcourt le chemin principal avec une récompense par étape.
   await lire("partieTest.prochainSpawnEnnemi = Infinity; window.ciblesTest = partieTest.ennemis; partieTest.ennemis = []; true");
@@ -1806,8 +1844,9 @@ async function verifierProgressionArmes() {
   // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
   await appuyer("t", "KeyT", 84);
   await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]") && !partieTest.inventaireArmes.list.some(objet => objet.type === "Zone")');
-  await lire('partieTest.obtenirArme(armesParId.get("katana")); partieTest.obtenirArme(armesParId.get("batte")); partieTest.obtenirArme(pistolet); partieTest.obtenirArme(rpg); partieTest.ennemis = ciblesTest; true');
-  assert.equal(await lire("partieTest.armesActives.length"), 2);
+  await lire('partieTest.obtenirArme(armesParId.get("batte")); partieTest.obtenirArme(armesParId.get("katana")); partieTest.obtenirArme(pistolet); partieTest.obtenirArme(rpg); partieTest.ennemis = ciblesTest; true');
+  // La batte a laissé la main au katana, sans devenir une arme flottante.
+  assert.deepEqual(await lire("[partieTest.armesPossedees.map(arme => arme.id), partieTest.armesActives.length]"), [["katana", "rpg"], 1]);
   assert.ok(await lire(`(() => {
     // Une évolution supprime les tirs de la version précédente et conserve l’ordre des familles.
     const scene = partieTest;
@@ -1816,8 +1855,10 @@ async function verifierProgressionArmes() {
     const ancien = scene.tirsAllies.at(-1);
     scene.obtenirArme(rpg);
     scene.obtenirArme(armesParId.get("marteau"));
-    return !ancien.active && !scene.tirsAllies.includes(ancien) &&
-      scene.armesActives.length === 2 && scene.armesActives.at(-1).arme === rpg;
+    const marteau = scene.lameEquipee.id === "marteau" && scene.epee.texture.key === "marteau" && !scene.emplacements.epee;
+    scene.obtenirArme(armesParId.get("katana"));
+    return marteau && !ancien.active && !scene.tirsAllies.includes(ancien) && !scene.emplacements.batte &&
+      scene.armesActives.length === 1 && scene.armesActives[0].arme === rpg;
   })()`));
   const explosion = await lire(`(() => {
     // Mesure la zone réelle du RPG et le diamètre de l’animation au bord de la zone.
@@ -1859,7 +1900,7 @@ async function verifierProgressionArmes() {
   await lire('Object.assign(partieTest.competences, { Tranchant: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isPaused() && document.querySelector("#armes").textContent.includes("Katana")');
-  assert.ok(await lire('document.querySelectorAll("#armes button").length === 3'));
+  assert.ok(await lire('document.querySelectorAll("#armes button").length === 2'));
   assert.ok(await lire(`[...document.querySelectorAll("#armes button")].every((bouton, index) => {
     // Vérifie chaque aperçu dans l’ordre d’acquisition, sans modifier l’équipement.
     bouton.click();
@@ -1871,14 +1912,14 @@ async function verifierProgressionArmes() {
   assert.match(await lire('document.querySelector("#passifs").textContent'), /Tranchant.*Onde de choc/);
   await lire('document.querySelector("#passifs button").click()');
   assert.ok(await lire('document.querySelector(".silhouette canvas.repos")'));
-  assert.match(await lire('document.querySelector("#fiche").textContent'), /Tranchant.*Épée.*15/s);
+  assert.match(await lire('document.querySelector("#fiche").textContent'), /Tranchant.*Corps à corps.*15/s);
   const attente = await lire("partieTest.armesActives[0].attente");
   await attendre(150);
   assert.equal(await lire("partieTest.armesActives[0].attente"), attente);
   await appuyer("i", "KeyI", 73);
   await verifier('partieTest.scene.isActive()');
   await lire('declencherMort(partieTest)');
-  assert.ok(await lire('partieTest.armesActives.every(o => !o.image.visible && !o.garde?.visible)'));
+  assert.ok(await lire('partieTest.armesActives.every(o => !o.image.visible)'));
   await verifier('finPartie.open');
   await appuyer("Enter", "Enter", 13);
   await verifier('!partieTest.estMort && partieTest.armesPossedees.length === 1 && !partieTest.armesActives.length');
@@ -2244,6 +2285,11 @@ async function tester() {
       // Garde la scène accessible au test sans ajouter de variable au jeu publié.
       window.partieTest = scene;
       creerDansLeJeu(scene);
+    };
+    window.tirageDepart = tirerArmeDepart;
+    tirerArmeDepart = function () {
+      // Les mesures de l’épée demandent toujours la même arme de départ.
+      return epeeMetal;
     };`);
   await verifierIntro();
   if (process.argv.includes("--coop")) return verifierCoop();

@@ -26,7 +26,7 @@ const boosts = definirCartes("boostStat", null, [
   { niveauMax: 4, rang: 1, icone: 5, nom: "Recharge rapide", gain: 25, effet: "+{n} % de vitesse de recharge du dash." },
   { niveauMax: 4, rang: 2, icone: 6, nom: "Agilité", gain: 20, effet: "+{n} % de cadence pour toutes les armes." },
   { niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 60, effet: "Ton dash parcourt {n} px de plus." },
-  { niveauMax: 5, rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, effet: "+{n} % des dégâts de base de l’épée et de ses vagues." },
+  { niveauMax: 5, rang: 2, arme: "epee", icone: 9, nom: "Tranchant", gain: 15, effet: "+{n} % des dégâts de base de ton arme de corps à corps et de ses vagues." },
   { niveauMax: 3, rang: 2, arme: "epee", icone: 10, nom: "Knockback", gain: 50, effet: "Les coups de mêlée repoussent les ennemis {n} % plus vite." },
   { niveauMax: 5, rang: 1, icone: 62, nom: "Concentration", gain: 10, effet: "+{n} % de vitesse de recharge pour tes compétences actives." },
   { rang: 2, icone: 63, nom: "Amplification", gain: 15, effet: "+{n} % de dégâts pour tes compétences actives." },
@@ -51,14 +51,14 @@ const passives = definirCartes("passive", 1, [
 ]);
 
 const capacites = definirCartes("capaciteArme", 1, [
-  { arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Tous les 3 coups d’épée, une vague part vers l’ennemi le plus proche." },
+  { arme: "epee", rang: 2, icone: 26, nom: "Onde de choc", effet: "Tous les 3 coups de mêlée, une vague part vers l’ennemi le plus proche." },
   { arme: "epee", rang: 2, icone: 27, nom: "Brise-garde", effet: "Un coup de mêlée inflige 20 % de dégâts en plus à une cible qui a tous ses PV." },
   { arme: "epee", rang: 3, icone: 28, nom: "Contre-attaque", effet: "Tes épées et battes renvoient les tirs des ennemis ordinaires vers la cible la plus proche." },
-  { arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Après un coup de mêlée, les ennemis reculent pendant 0,36 s au lieu de 0,18 s." },
-  { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux lames tournent autour de toi et frappent les ennemis sur leur passage." },
-  { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "À chaque coup d’épée, une lame frappe derrière toi. Sur une arme double, +20 % de dégâts." },
-  { arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Ton épée frappe tout autour de toi à chaque coup." },
-  { arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Tous les 3 coups d’épée, tu projettes 8 vagues autour de toi." },
+  { arme: "epee", rang: 3, icone: 29, nom: "Bourrasque", effet: "Après un coup de mêlée, les ennemis reculent deux fois plus longtemps." },
+  { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", effet: "Deux copies de ton arme tournent autour de toi et frappent les ennemis sur leur passage." },
+  { arme: "epee", rang: 4, icone: 31, nom: "Lame jumelle", effet: "À chaque coup de mêlée, une seconde arme frappe derrière toi. Sur une arme double, +20 % de dégâts." },
+  { arme: "epee", rang: 5, icone: 32, nom: "Excalibur", effet: "Ton arme de corps à corps frappe tout autour de toi à chaque coup." },
+  { arme: "epee", rang: 5, icone: 33, nom: "Tempête", effet: "Tous les 3 coups de mêlée, tu projettes 8 vagues autour de toi." },
 
   { arme: "pistolet", rang: 2, icone: 34, nom: "Tir arrière", effet: "À chaque tir, une balle supplémentaire part derrière toi." },
   { arme: "pistolet", rang: 2, icone: 35, nom: "Tir lointain", effet: "Chaque balle inflige 30 % de dégâts en plus à partir de 300 px." },
@@ -132,7 +132,7 @@ const actives = definirCartes("active", 3, [
 ]).map(carte => activeAuNiveau(carte, 1));
 
 const catalogue = [...boosts, ...passives, ...capacites, ...actives];
-const nomsArmes = { epee: "Épée", pistolet: "Pistolet", minigun: "Minigun" };
+const nomsArmes = { epee: "Corps à corps", pistolet: "Pistolet", minigun: "Minigun" };
 
 function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction prend 55 tickets communs.

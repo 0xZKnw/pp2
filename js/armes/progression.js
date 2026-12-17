@@ -1,11 +1,11 @@
 const choixMaximum = 2;
 
 function optionsArmes(scene, type = "toutes") {
-  // Propose les racines absentes et les enfants directs des armes équipées.
+  // Propose le pistolet absent et les enfants directs des armes équipées.
   const options = [];
   if (type === "nouvelle" || type === "toutes") {
     for (const famille of famillesArmes) {
-      if (!scene.emplacements[famille]) options.push(armesParId.get(famille));
+      if (!famillesMelee.includes(famille) && !scene.emplacements[famille]) options.push(armesParId.get(famille));
     }
   }
   if (type === "evolution" || type === "toutes") {
@@ -13,6 +13,13 @@ function optionsArmes(scene, type = "toutes") {
       const arme = scene.emplacements[famille];
       if (!arme) continue;
       for (const id of arme.suites) options.push(armesParId.get(id));
+    }
+  }
+  // Changer d’arme de corps à corps ramène au début de l’autre arbre.
+  // Cet échange n’est jamais la seule proposition : le choix est obligatoire et ferait perdre une arme finale.
+  if (type !== "evolution" && options.length > 0) {
+    for (const famille of famillesMelee) {
+      if (!scene.emplacements[famille]) options.push(armesParId.get(famille));
     }
   }
   return options;
@@ -35,8 +42,14 @@ function tirerOptions(choix, hasard) {
   return options;
 }
 
+function armeRemplacee(scene, arme) {
+  // Une arme de corps à corps chasse celle que le joueur tient, même si elle vient de l’autre famille.
+  if (famillesMelee.includes(arme.famille)) return scene.emplacements.epee || scene.emplacements.batte;
+  return scene.emplacements[arme.famille];
+}
+
 function offrirArme(scene, type = "toutes") {
-  // Prépare un tirage de deux propositions parmi les familles et évolutions possibles.
+  // Prépare un tirage de deux propositions parmi les évolutions, le pistolet et l’autre arme de corps à corps.
   if (!optionsArmes(scene, type).length) return false;
   scene.lots.push({ type, choix: null });
   scene.revelerLot = true;
@@ -78,12 +91,6 @@ function confirmerArme(scene, arme) {
   return true;
 }
 
-function degatsMelee(scene, arme = epeeMetal) {
-  // Toute la famille de l’épée conserve Tranchant.
-  if (arme.famille === "epee") return degatsLame(scene, arme);
-  return degatsAvecBonus(scene, arme.degats);
-}
-
 function degatsBalle(scene, arme) {
   // Partage la valeur par balle entre le tir réel et les cartes.
   return degatsAvecBonus(scene, arme.degats);
@@ -92,13 +99,14 @@ function degatsBalle(scene, arme) {
 function degatsArme(scene, arme) {
   // Choisit le calcul du jeu pour une explosion, une balle ou une frappe.
   if (arme.balle) return degatsBalle(scene, arme);
-  return degatsMelee(scene, arme);
+  return degatsLame(scene, arme);
 }
 
 function detailsArme(scene, arme, multiplicateur = 1) {
   // L’inventaire affiche les dégâts avec les bonus en cours.
   const degats = degatsArme(scene, arme) * multiplicateur;
   if (arme.incendie) return degats + " dégâts par coup + " + arme.incendie * multiplicateur + " toutes les 0,5 s pendant 2 s.";
+  if (arme.famille === "batte") return degats + " dégâts par coup, " + Math.round(degats * forceFinaleBatte) + " au troisième.";
   if (!arme.balle) return degats + " dégâts par coup.";
   const bonus = scene.competences || {};
   let nombre = 1;

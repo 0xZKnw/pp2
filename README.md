@@ -382,9 +382,9 @@ Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger,
 
 ### Armes et récompenses spéciales
 
-Chaque partie commence avec l’épée. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’épée est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Chaque partie commence avec l’épée ou la batte, tirée au sort avec une chance sur deux (`tirerArmeDepart` dans [projectile.js](js/armes/projectile.js)). Ce sont deux armes de corps à corps : le joueur en tient une seule à la fois. En duo, les deux joueurs commencent avec la même. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’arme de départ est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
-Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les nouvelles familles encore absentes et les améliorations possibles des armes équipées. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/competences/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. Un coffre tombe, tremble et change de couleur jusqu’à la rareté de la meilleure arme, puis s’ouvre ([coffre.js](js/armes/coffre.js)). Chaque carte montre seulement le nom de l’arme et son dessin devant un décor animé qui lui est propre ([tableaux.js](js/armes/tableaux.js)). La couleur et le nombre de losanges donnent la rareté. La forme du cadre et l’emblème donnent la famille : pointe et lames croisées pour l’épée, créneaux et marteau pour la batte, arrondi et viseur pour le pistolet. Une amélioration rappelle en petit l’arme remplacée. Quand les trois armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée ouvre le coffre tout de suite. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. Un **+** marque les familles disponibles et une croix indique une famille absente.
+Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les améliorations possibles des armes équipées, le pistolet s’il manque encore et l’autre arme de corps à corps. Prendre cette dernière remplace l’arme tenue et ramène au début de l’autre arbre : la progression de l’ancienne branche est perdue. Cet échange n’est jamais la seule proposition. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/competences/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. Un coffre tombe, tremble et change de couleur jusqu’à la rareté de la meilleure arme, puis s’ouvre ([coffre.js](js/armes/coffre.js)). Chaque carte montre seulement le nom de l’arme et son dessin devant un décor animé qui lui est propre ([tableaux.js](js/armes/tableaux.js)). La couleur et le nombre de losanges donnent la rareté. La forme du cadre et l’emblème donnent la famille : pointe et lames croisées pour l’épée, créneaux et marteau pour la batte, arrondi et viseur pour le pistolet. Une amélioration rappelle en petit l’arme remplacée. Quand les deux armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée ouvre le coffre tout de suite. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. En bas de l’écran, la première case montre l’arme de corps à corps et la seconde le pistolet. Un **+** marque une proposition disponible et une croix indique que le pistolet manque.
 
 Chaque flèche coûte une récompense d’amélioration. L’arme obtenue remplace la précédente jusqu’à la fin de la partie. Les attaques restent automatiques.
 
@@ -394,7 +394,15 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 | Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
-Tranchant et les autres capacités d’épée suivent toute la famille. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+Tranchant et les autres capacités de corps à corps suivent l’épée, la batte et toutes leurs évolutions. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+
+#### Comment fonctionne la batte
+
+La batte et ses évolutions frappent en trois temps : l’arme part en arrière, balaie 180 degrés, puis retombe. Elle frappe moins souvent que l’épée (800 ms par coup au lieu de 500) mais plus fort (45 dégâts au lieu de 30). Le troisième coup se prépare plus longtemps, inflige 50 % de dégâts en plus et projette les ennemis ordinaires à 160 pixels environ. Ils emportent ceux qui se trouvent derrière eux. Les boss ne reculent pas.
+
+Le joueur choisit sa cible pendant la préparation. Dès que le balayage commence, la direction ne change plus. Seul le balayage blesse.
+
+[batte.js](js/armes/batte.js) contient le geste (`angleBatte`), la visée, l’onde de choc, la poussière et le bruit du troisième coup. Pour changer le rythme, modifie `gesteBatte`, `gesteFinalBatte` et `dureeFinaleBatte`. La force du recul se trouve dans `toucherEnnemis` ([epee.js](js/armes/epee.js)) et le ralentissement en l’air dans `deplacerEnnemis` ([combat.js](js/ennemis/combat.js)). Les planches [souffle-batte.png](assets/images/souffle-batte.png) et [souffle-batte-final.png](assets/images/souffle-batte-final.png) contiennent huit images par ligne ; la seconde ligne sert pendant la rage. Les haches gardent l’entaille blanche des lames. Les tests se trouvent dans [batte.test.js](tests/batte.test.js).
 
 #### Repères d’équilibrage
 
@@ -403,10 +411,10 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 | Famille | Dégâts théoriques par seconde, arrondis |
 | --- | --- |
 | Épée | 60 au départ, puis 86, 119, 144 et 194 sur le chemin du laser. La branche lourde atteint 100, 126 et 174. La lame élémentaire atteint 96, puis le givre 137 ou le feu 136 avec 36 dégâts supplémentaires par seconde de brûlure. |
-| Batte | 55 au départ. Les poings atteignent 165 sur un angle étroit, la hache berserker 127 en éventail et la masse sismique 104 sur tout le cercle. |
+| Batte | 61 au départ en comptant le troisième coup, plus fort et plus long. Les poings atteignent 178 sur un angle étroit, la hache berserker 136 sur 240 degrés et la masse sismique 112 sur tout le cercle. |
 | Pistolet | 80 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
-Puissance et Tranchant s’additionnent sur les dégâts de base avant arrondi. Agilité accélère les trois familles. Les tirs supplémentaires de Double détente et Tir croisé infligent 60 % des dégâts, ceux de Rosace et Saturation 40 %. Guidage ne pilote que la balle principale du Minigun.
+Puissance et Tranchant s’additionnent sur les dégâts de base avant arrondi. Agilité accélère toutes les armes. Les tirs supplémentaires de Double détente et Tir croisé infligent 60 % des dégâts, ceux de Rosace et Saturation 40 %. Guidage ne pilote que la balle principale du Minigun.
 
 #### Tester une récompense
 
@@ -416,9 +424,9 @@ En Normal ou en démo, ouvrez la console avec **C**. Entrez une commande puis fe
 | --- | --- |
 | `/roll` | Simule le tirage spécial d’un boss |
 | `/nouvelle` ou `/evolution` | Force la catégorie si elle reste possible |
-| `/arme batte` ou `/arme pistolet` | Équipe la racine indiquée |
+| `/arme epee`, `/arme batte` ou `/arme pistolet` | Équipe la racine indiquée. L’épée et la batte se remplacent |
 | `/arme laser` ou `/give katana` | Force une évolution, même sur une branche abandonnée |
-| `/resetarmes` | Revient à l’épée et vide les récompenses, en conservant les compétences |
+| `/resetarmes` | Revient à l’arme de départ et vide les récompenses, en conservant les compétences |
 | `/help` | Affiche les identifiants et les commandes |
 
 Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme katana`, `/arme double` puis `/arme laser`, ou utilisez `/roll` en choisissant l’épée à chaque tirage. Pour tester une vraie victoire, rejoignez la vague 5 dans la console puis terminez-la.
@@ -427,7 +435,7 @@ Pour tester le chemin principal, entrez successivement `/arme aiguisee`, `/arme 
 
 1. Dans [catalogue.js](js/armes/catalogue.js), copiez une définition proche et donnez-lui un `id` unique. Conservez sa `famille`. Réglez le nom, les dégâts, le délai en millisecondes, le rang visuel de 0 à 5 et la description `effet`. Indiquez `suites: []` pour une forme finale.
 2. Ajoutez cet identifiant dans les `suites` d’un seul parent. Par défaut, la famille indique les compétences compatibles. Pour inclure une seconde série de cartes, suivez l’exemple du Minigun.
-3. Ajoutez le PNG correspondant dans `assets/images`. Chaque arme simple utilise son propre PNG nommé selon son identifiant. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes, `recul` comme multiplicateur et `onde` en pixels. Une nouvelle animation secondaire se règle dans `gesteMelee` et `couleursCoups`.
+3. Ajoutez le PNG correspondant dans `assets/images`. Chaque arme simple utilise son propre PNG nommé selon son identifiant. Pour une lame double, indiquez `double: true` et le `modele` d’une lame simple. [animations.js](js/armes/animations.js) assemble les deux extrémités sur une seule image. Les effets existants incluent `givre` en millisecondes et `onde` en pixels. Pour la famille de la batte, `recul` règle la distance du troisième coup et `arc` la moitié du balayage en radians. Les couleurs des impacts se règlent dans `couleursCoups`.
 4. Décrivez son décor de récompense dans `tableauxArmes`, dans [tableaux.js](js/armes/tableaux.js) : trois couleurs de ciel et une liste de couches.
 5. Lancez `node --test tests/progression-armes.test.js`, puis ouvrez `index.html` et testez avec `/arme`. Au démarrage, le catalogue refuse les doublons, les liens cassés, les cycles et les définitions inaccessibles.
 
@@ -435,7 +443,7 @@ Pour offrir un tirage lors d’un futur événement, appelez `offrirArme(scene)`
 
 ### Ramasser de l’expérience et monter de niveau
 
-L’épée inflige 30 points de dégâts. En Normal, un ennemi rapporte son coût en points de danger. Une élite ajoute 5 XP. Après la vague 25, la part liée au danger diminue de 2 points de pourcentage par vague jusqu’à 50 %, avec un minimum de 1 XP après arrondi. Les ennemis lourds laissent un cristal jaune. En Enfer, les cristaux bleus et jaunes valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/competences/experience.js](js/competences/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
+L’épée inflige 30 points de dégâts, la batte 45. En Normal, un ennemi rapporte son coût en points de danger. Une élite ajoute 5 XP. Après la vague 25, la part liée au danger diminue de 2 points de pourcentage par vague jusqu’à 50 %, avec un minimum de 1 XP après arrondi. Les ennemis lourds laissent un cristal jaune. En Enfer, les cristaux bleus et jaunes valent respectivement 10 et 20 XP. Les cristaux flottent de haut en bas jusqu’à leur ramassage. Ils ne disparaissent jamais, mais seuls ceux qui sont proches de l’écran ont un dessin. Approchez-vous à 64 pixels ou moins pour les attirer. [js/competences/experience.js](js/competences/experience.js) ajoute les points quand le cristal atteint le joueur. La barre en bas indique le niveau et l’XP restante dans le palier en cours.
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
@@ -456,7 +464,7 @@ Sprint passe de commune à peu commune, puis rare et enfin épique. Après quatr
 | Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+7 % des dégâts de base des armes) |
 | Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
 | Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
-| Rare, épée | Tranchant (+15 % des dégâts de base de l’épée), Knockback (+50 % de vitesse de recul) |
+| Rare, corps à corps | Tranchant (+15 % des dégâts de base de l’arme tenue), Knockback (+50 % de vitesse de recul) |
 
 Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
 
@@ -468,7 +476,7 @@ Chaque capacité s’apprend une seule fois par partie. Les passives restent act
 | --- | --- | --- | --- | --- |
 | Active | Boule de feu, Nova de glace, Éclair en chaîne, Tornade | Vague de mammouths, Pluie de météorites, Berserker, Égide | Trou noir, Armée d’ombres, Arrêt du temps, Apocalypse | Time Travel |
 | Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
-| Épée | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
+| Corps à corps | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
 | Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
 | Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
 

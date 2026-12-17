@@ -208,7 +208,7 @@ function creerEnnemiLeger(x, y, taille) {
     sprite: undefined, galerie: undefined, sousTerre: undefined, enCourse: undefined,
     ruee: undefined, frappe: undefined, tempsMelee: undefined, animationTir: undefined, ballesRestantes: undefined,
     delaiBalle: undefined, cibleX: undefined, cibleY: undefined, prochainTunnel: undefined, attenteMarche: undefined,
-    reculRestant: undefined, reculX: undefined, reculY: undefined, givreRestant: undefined, incendie: null, arretRestant: undefined,
+    reculRestant: undefined, reculX: undefined, reculY: undefined, projection: undefined, givreRestant: undefined, incendie: null, arretRestant: undefined,
     gelFin: undefined, coupLameRecu: undefined, prochainCoupFantome: undefined, coupsRecus: undefined,
     numeroTemps: undefined,
     setPosition(x, y) {

@@ -492,9 +492,9 @@ test("les cartes affichent leur catégorie et leur arme liée, sans symbole déc
   assert.equal(familleCarte(parNom.get("Sprint")), "Boosts de stats");
   assert.equal(lienCarte(parNom.get("Sprint")), "");
   assert.equal(familleCarte(parNom.get("Tranchant")), "Boosts de stats");
-  assert.equal(lienCarte(parNom.get("Tranchant")), "Épée");
+  assert.equal(lienCarte(parNom.get("Tranchant")), "Corps à corps");
   assert.equal(familleCarte(parNom.get("Onde de choc")), "Capacités d'armes");
-  assert.equal(lienCarte(parNom.get("Onde de choc")), "Épée");
+  assert.equal(lienCarte(parNom.get("Onde de choc")), "Corps à corps");
   assert.equal(familleCarte(parNom.get("Réflexes")), "Capacités passives");
   assert.equal(familleCarte({ id: "pistolet", nom: "Pistolet" }), "Arme");
   for (const carte of catalogue) {

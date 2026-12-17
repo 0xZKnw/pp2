@@ -7,76 +7,7 @@ const source = lireScripts(
   "competences/gacha", "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression",
   "armes/animations", "armes/projectile"
 );
-const jeu = runInNewContext(source + "({ catalogueArmes, gesteMelee, noterImpact, animerImpacts })");
-
-test("chaque mêlée secondaire atteint l’axe à 120 ms et disparaît à 240 ms", () => {
-  // Contrôle chaque milliseconde des quatre gestes, sans imposer leur forme entre les bornes.
-  const gestes = new Set();
-  for (const arme of jeu.catalogueArmes) {
-    if (arme.famille !== "batte") continue;
-    const poses = [];
-    for (let age = 0; age <= 240; age++) {
-      const pose = jeu.gesteMelee(arme.modele || arme.id, age);
-      assert.ok(Math.abs(pose.angle) <= Math.PI / 2);
-      assert.ok(pose.allonge > 0 && pose.allonge <= 1);
-      assert.ok(pose.alpha >= 0 && pose.alpha <= 1);
-      if (age === 0 || age === 240) assert.equal(pose.alpha, 0);
-      if (age === 120) {
-        assert.ok(pose.angle === 0);
-        assert.equal(pose.allonge, 1);
-        assert.equal(pose.alpha, 1);
-      }
-      poses.push(pose.angle);
-    }
-    gestes.add(JSON.stringify(poses));
-  }
-  assert.equal(gestes.size, 4);
-});
-
-test("l’animation ne répète pas la frappe quand la cible disparaît", () => {
-  // Simule deux passages à mi-course et une fin de geste sans cible pour chaque arme.
-  const scene = { joueur: {}, coups: [], cible: 0 };
-  const animer = runInNewContext(source + `
-    function animerCercle() {
-      // Ignore le cercle dessiné par Phaser.
-    }
-    function longueurLame(scene, arme) {
-      // Utilise le rayon de base.
-      return arme.onde;
-    }
-    function directionEnnemiProche(scene) {
-      // Vise la droite tant que la cible existe.
-      return scene.cible;
-    }
-    function toucherEnnemis(scene, debut, fin) {
-      // Retient les bornes réellement envoyées au calcul des dégâts.
-      scene.coups.push(debut, fin);
-    }
-    animerFrappe = function () {
-      // Le rendu est contrôlé avec Phaser dans le parcours Chrome.
-    };
-    animerArmes`);
-  for (const arme of jeu.catalogueArmes) {
-    if (arme.famille !== "batte") continue;
-    const objet = { arme, attente: 0 };
-    scene.armesActives = [objet];
-    scene.coups = [];
-    scene.cible = 0;
-    animer(scene, 119);
-    assert.deepEqual(scene.coups, []);
-    animer(scene, 1);
-    const arc = arme.arc ?? .96;
-    assert.deepEqual(scene.coups, [-arc, arc]);
-    animer(scene, arme.delai - 120);
-    assert.equal(objet.sens, -1);
-    animer(scene, 133);
-    scene.cible = undefined;
-    animer(scene, 110);
-    animer(scene, 1000);
-    assert.deepEqual(scene.coups, [-arc, arc, -arc, arc]);
-    assert.ok(objet.age > 240);
-  }
-});
+const jeu = runInNewContext(source + "({ catalogueArmes, noterImpact, animerImpacts })");
 
 test("les impacts restent bornés et disparaissent après la dernière image", () => {
   // Vérifie la durée de vie de l’effet le plus long, même en cas de foule.
