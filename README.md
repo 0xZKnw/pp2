@@ -58,7 +58,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. |
 | Spinosaure (démo) | Duel contre le Spinosaure des marais. |
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
-| Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il n’apparaît pas encore dans les vagues. |
+| Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il alterne avec Nekhâros en Antiquité. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
@@ -269,16 +269,16 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 
 [repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
 
-**Boss par époque** — À chaque combat, `tirerBoss` effectue un nouveau tirage. Le même adversaire peut donc revenir aux vagues 5 et 10.
+**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, Nekhâros puis Anubis alternent à chaque combat de la partie. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi. Les autres époques n’ont qu’un boss, toujours le même.
 
 | Époque | Mini-boss et boss de fin de monde |
 |---|---|
 | Moderne | Stanley |
 | Préhistoire | Mammouth alpha |
-| Révolution industrielle | Foreuse titan ou Colosse de cuivre, 50 % chacun |
+| Révolution industrielle | Colosse de cuivre puis Foreuse titan, en alternance |
 | Moyen Âge | Chevalier écarlate |
 | Jurassique | Spinosaure des marais |
-| Antiquité | Stanley, Mammouth, Foreuse, Colosse ou Chevalier, 20 % chacun |
+| Antiquité | Nekhâros puis Anubis, en alternance |
 
 **Spinosaure des marais** — Le [Spinosaure](js/boss/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Le Spinosaure a 4 200 PV dans sa démo. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
 
@@ -355,7 +355,7 @@ Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent
 
 #### La Foreuse titan
 
-[foreuse.js](js/boss/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle peut apparaître en Révolution industrielle ou en Antiquité. Pour lancer une de ces vagues, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
+[foreuse.js](js/boss/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, le Colosse de cuivre puis la Foreuse titan alternent en Révolution industrielle. Pour lancer une vague de cette époque, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
