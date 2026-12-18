@@ -93,6 +93,14 @@ function preload() {
   for (const nom of ["anubis-corps", "anubis-chute", "anubis-ruee", "anubis-charge", "anubis-epuise"]) planche(nom, 280, 236);
   planche("joueur-malmene", 64, 64);
   planche("anubis-rage", 210, 177);
+  planche("nekharos-1", 240, 208);
+  planche("nekharos-2", 240, 208);
+  planche("nekharos-bandes", 240, 208);
+  chargement.image("nekharos-tombeau", "assets/images/nekharos-tombeau.png");
+  planche("nekharos-dalle", 256, 256);
+  planche("nekharos-pied", 144, 180);
+  planche("nekharos-vent", 128, 144);
+  chargement.image("nekharos-bloc", "assets/images/nekharos-bloc.png");
   planche("anubis-sable", 64, 72);
   planche("anubis-soleil", 240, 240);
   planche("anubis-bouclier", 180, 180);
@@ -324,6 +332,7 @@ function terminerImage(temps, delta) {
 
   ramasserCristaux(this, delta);
   if (!this.joueur.aTerre) dessinerCombattant(this, delta);
+  if (this.boss?.nekharos && this.boss.cinematique) animerEpeeNekharos(this.boss);
 }
 
 function dessinerCombattant(scene, delta) {

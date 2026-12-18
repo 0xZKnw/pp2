@@ -4,7 +4,7 @@
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure"],
-  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier"],
+  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier", "nekharos"],
   moderne: ["stanley"],
   prehistoire: ["mammouth"],
   industrie: ["foreuse", "colosse"],
@@ -216,6 +216,17 @@ function cadrerBoss(scene, delta) {
   const limite = transformation ? Math.abs(ecart) : Math.max(0, demiEcran - 52);
   const cible = -Math.sign(ecart) * Math.min(manque, limite);
   const interpolation = 1 - Math.exp(-delta / 120);
+  if (boss.nekharos && boss.age < 5400) {
+    // Garde la dalle dans le cadre pendant son vol puis revient doucement au joueur.
+    const poids = 1 - fractionNekharos(boss.age, 4300, 1100);
+    const suivi = fractionNekharos(boss.age, 1350, 620);
+    const marge = scene.scale.width * 0.16 * suivi;
+    const cadre = cible + (-ecart - marge - cible) * poids;
+    const levee = fractionNekharos(boss.age, 1050, 500) - fractionNekharos(boss.age, 2350, 500);
+    const hauteur = Math.min(690, scene.scale.height) * (0.193 + 0.09 * levee) * poids;
+    camera.setFollowOffset(camera.followOffset.x + (cadre - camera.followOffset.x) * interpolation, hauteur);
+    return;
+  }
   let vertical = 0;
   if (boss.mammouthAlpha && boss.etat === "arrivee") {
     // Relâche le cadrage de l’entrée avant que le joueur reprenne la main.
@@ -335,7 +346,7 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
-  if (boss.spinosaure) return;
+  if (boss.spinosaure || boss.nekharos) return;
   if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
@@ -362,10 +373,12 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
+    if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
     return demarrerForeuse(scene);
   }
   const nom = tirerBoss(scene.vague.epoque);
+  if (nom === "nekharos") return demarrerNekharos(scene);
   if (nom === "spinosaure") return demarrerSpinosaure(scene);
   if (nom === "mammouth") return demarrerAlpha(scene);
   if (nom === "chevalier") return demarrerChevalier(scene);
@@ -430,6 +443,9 @@ function ecarterJoueurDuBoss(scene, boss) {
 
 function interrompreAttaqueBoss(scene, boss) {
   // Coupe le saut et les tirs avant la transformation ou la défaite.
+  if (boss.attaque?.vents) {
+    for (const vent of boss.attaque.vents) vent.destroy();
+  }
   boss.attaque = null;
   boss.hauteurSaut = 0;
   boss.jitterX = 0;
@@ -485,6 +501,15 @@ function demarrerDefaiteBoss(scene, boss) {
   boss.poing?.setVisible(false);
   // Repart d’une teinte normale avant la surchauffe, même si un coup venait d’éclaircir le boss.
   if (boss.sprite?.active) boss.sprite.clearTint();
+  if (boss.nekharos) {
+    boss.cinematique = true;
+    boss.heros = scene.membres?.[0].aTerre ? scene.autre : scene;
+    boss.acteur = scene.membres ? scene.membres[boss.heros === scene ? 0 : 1] : scene.joueur;
+    boss.depart = { x: boss.acteur.x, y: boss.acteur.y };
+    boss.sens = Math.sign(boss.depart.x - boss.x) || boss.sens;
+    boss.course = false;
+    return;
+  }
   if (boss.aeronef) {
     boss.aeronef.destroy();
     boss.aeronef = null;

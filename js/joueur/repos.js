@@ -19,6 +19,7 @@ const rebondCourse = [1, 1, 2, 2, 0, 0, 0, 2];
 function veutRanger(scene) {
   // Pendant l’exécution d’Anubis, la lame reste en main entre les coups.
   const boss = scene.boss;
+  if (boss?.nekharos && boss.cinematique && boss.heros === scene && boss.vaincuTemps >= 590) return false;
   if (scene.tempsCoup !== 0 || !attaquesSuspendues(scene)) return false;
   return boss.etat !== "execution" || Boolean(boss.recompense);
 }
