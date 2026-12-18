@@ -4,10 +4,10 @@
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure"],
-  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier", "nekharos"],
+  antiquite: ["nekharos", "anubis"],
   moderne: ["stanley"],
   prehistoire: ["mammouth"],
-  industrie: ["foreuse", "colosse"],
+  industrie: ["colosse", "foreuse"],
   "moyen-age": ["chevalier"],
 };
 
@@ -348,10 +348,14 @@ function encaisserCoupBoss(scene, boss, degats) {
   }
 }
 
-function tirerBoss(epoque, hasard = Math.random) {
-  // Chaque combat repart de la liste de son époque.
+function tirerBoss(scene) {
+  // Fait tourner les boss de l'époque dans l'ordre de leur liste à chaque combat.
+  const epoque = scene.vague.epoque;
   const choix = BOSS_PAR_EPOQUE[epoque];
-  return choix[Math.floor(hasard() * choix.length)];
+  if (!scene.bossCompteurs) scene.bossCompteurs = {};
+  const rang = scene.bossCompteurs[epoque] || 0;
+  scene.bossCompteurs[epoque] = rang + 1;
+  return choix[rang % choix.length];
 }
 
 function demarrerBoss(scene) {
@@ -373,13 +377,14 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
   }
-  const nom = tirerBoss(scene.vague.epoque);
+  const nom = tirerBoss(scene);
   if (nom === "spinosaure") return demarrerSpinosaure(scene);
   if (nom === "mammouth") return demarrerAlpha(scene);
   if (nom === "chevalier") return demarrerChevalier(scene);
   if (nom === "foreuse") return demarrerForeuse(scene);
   if (nom === "stanley") return demarrerStanley(scene);
   if (nom === "nekharos") return demarrerNekharos(scene);
+  if (nom === "anubis") return demarrerAnubis(scene);
   return demarrerColosse(scene);
 }
 

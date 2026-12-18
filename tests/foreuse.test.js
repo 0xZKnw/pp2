@@ -41,8 +41,8 @@ function rencontre(type, joueurX, joueurY, options = {}) {
   return { scene, joueur, foreuse };
 }
 
-test("chaque combat tire un boss de son époque, même si le précédent était identique", () => {
-  // Parcourt les probabilités par pas de 1 % pour les deux types de combat.
+test("chaque combat alterne les boss de son époque ou garde le même s’il est unique", () => {
+  // Remplace les créations de boss pour observer seulement le nom choisi.
   const lancer = runInNewContext(source + `
     demarrerForeuse = () => "foreuse";
     demarrerColosse = () => "colosse";
@@ -51,29 +51,27 @@ test("chaque combat tire un boss de son époque, même si le précédent était 
     var demarrerChevalier = () => "chevalier";
     var demarrerAlpha = () => "mammouth";
     var demarrerNekharos = () => "nekharos";
+    var demarrerAnubis = () => "anubis";
     retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
-    (scene, valeur) => {
-      Math.random = () => valeur;
-      return demarrerBoss(scene);
-    }`);
-  const tous = { stanley: 17, mammouth: 17, foreuse: 16, colosse: 17, chevalier: 17, nekharos: 16 };
-  const repartition = {
-    moderne: { stanley: 100 }, prehistoire: { mammouth: 100 }, "moyen-age": { chevalier: 100 },
-    industrie: { foreuse: 50, colosse: 50 }, antiquite: tous, jurassique: { spinosaure: 100 },
+    demarrerBoss`);
+  const suites = {
+    moderne: "stanley,stanley,stanley,stanley",
+    prehistoire: "mammouth,mammouth,mammouth,mammouth",
+    "moyen-age": "chevalier,chevalier,chevalier,chevalier",
+    industrie: "colosse,foreuse,colosse,foreuse",
+    antiquite: "nekharos,anubis,nekharos,anubis",
+    jurassique: "spinosaure,spinosaure,spinosaure,spinosaure",
   };
-  for (const [epoque, attendu] of Object.entries(repartition)) {
+  for (const [epoque, attendu] of Object.entries(suites)) {
     const scene = {};
-    for (const numero of [5, 10]) {
-      scene.vague = { numero, epoque, boss: numero === 10, miniBoss: numero === 5 };
-      const passages = {};
-      for (let i = 0; i < 100; i++) {
-        scene.ennemis = ["survivant"];
-        const nom = lancer(scene, i / 100);
-        passages[nom] = (passages[nom] || 0) + 1;
-        assert.equal(scene.ennemis.length, 0);
-      }
-      assert.deepEqual(passages, attendu);
+    const choisis = [];
+    for (const numero of [5, 10, 15, 20]) {
+      scene.vague = { numero, epoque, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 };
+      scene.ennemis = ["survivant"];
+      choisis.push(lancer(scene));
+      assert.equal(scene.ennemis.length, 0);
     }
+    assert.equal(choisis.join(","), attendu);
   }
 });
 
