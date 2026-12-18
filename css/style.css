@@ -40,8 +40,9 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
   to { transform: scale(1.7); opacity: 0; }
 }
 
-/* La carte de titre d’Anubis cache le jeu et ses indicateurs. Ses pixels restent nets quand le navigateur l’agrandit. */
-#carte-anubis {
+/* Les cartes de titre d’Anubis et d’Aratyr cachent le jeu et ses indicateurs. Leurs pixels restent nets quand le navigateur les agrandit. */
+#carte-anubis,
+#carte-aratyr {
   position: fixed;
   z-index: 4;
   inset: 0;

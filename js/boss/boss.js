@@ -121,6 +121,7 @@ function afficherBanniereVictoire(scene) {
   if (scene.boss?.stanley) message = "COLONNEL VAINCU !";
   if (scene.boss?.foreuse) message = "FOREUSE VAINCUE !";
   if (scene.boss?.anubis) message = "ANUBIS VAINCU !";
+  if (scene.boss?.aratyr) message = "ARATYR VAINCU !";
   const titre = scene.add.text(0, 0, message, {
     font: tailleTitre + 'px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -137,6 +138,7 @@ function dessinerBarreBoss(boss) {
   // Redessine le panneau et la jauge : la traînée orange montre les PV perdus récemment.
   if (!boss.hud || !boss.hudFond || !boss.hudBarre) return;
   if (boss.hudAnkhs) return dessinerHudAnubis(boss);
+  if (boss.barreChaos) return dessinerBarreChaosAratyr(boss);
   const w = boss.hudLargeur;
   const fond = boss.hudFond;
   fond.clear();
@@ -188,6 +190,7 @@ function cadrerBoss(scene, delta) {
     return;
   }
   if (boss.anubis) return cadrerAnubis(scene, boss, delta);
+  if (boss.aratyr) return cadrerAratyr(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -239,6 +242,7 @@ function creerHudBoss(scene, boss) {
   if (boss.chevalier) titre = "Chevalier écarlate";
   if (boss.stanley) titre = "Colonnel Stanley";
   if (boss.anubis) titre = "Anubis";
+  if (boss.aratyr) titre = "Aratyr du Chaos";
   const nom = scene.add.text(0, -16, titre.toUpperCase(), {
     font: '24px "Jersey 10", monospace',
     color: "#ffe6a8",
@@ -295,7 +299,7 @@ function encaisserCoupBoss(scene, boss, degats) {
   const maintenant = scene.time ? scene.time.now : 0;
   if (maintenant >= boss.prochainSonImpact) {
     boss.prochainSonImpact = maintenant + 70;
-    if (boss.anubis) {
+    if (boss.anubis || boss.aratyr) {
       scene.sonCombat?.("impact");
     } else if (boss.chevalier) {
       scene.sonChevalier?.("touche");
@@ -319,7 +323,7 @@ function encaisserCoupBoss(scene, boss, degats) {
     return;
   }
   if (boss.spinosaure) return;
-  if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.aratyr && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -345,6 +349,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
+    if (scene.bossDemo === "ouvrir-aratyr-demo") return demarrerAratyr(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
     return demarrerForeuse(scene);
   }
@@ -697,6 +702,7 @@ function mettreAJourBoss(scene, delta, temps) {
   if (boss.foreuse) return avancerForeuse(scene, boss, delta, temps);
   if (boss.stanley) return avancerStanley(scene, boss, delta, temps);
   if (boss.anubis) return avancerAnubis(scene, boss, delta, temps);
+  if (boss.aratyr) return avancerAratyr(scene, boss, delta, temps);
   if (boss.chevalier && boss.etat !== "vaincu") return avancerChevalier(scene, boss, delta, temps);
   if (boss.etat === "arrivee") {
     mettreAJourEntreeBoss(scene, boss, delta);

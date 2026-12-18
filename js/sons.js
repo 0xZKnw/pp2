@@ -82,6 +82,17 @@ const sonsCombat = {
   anubisTranche: document.getElementById("anubis-tranche"),
   anubisDecapite: document.getElementById("anubis-decapite"),
   anubisMort: document.getElementById("anubis-mort"),
+  aratyrBrume: document.getElementById("aratyr-brume"),
+  aratyrPas: document.getElementById("aratyr-pas"),
+  aratyrCri: document.getElementById("aratyr-cri"),
+  aratyrCriDemon: document.getElementById("aratyr-cri-demon"),
+  aratyrCriFureur: document.getElementById("aratyr-cri-fureur"),
+  aratyrOeil: document.getElementById("aratyr-oeil"),
+  aratyrRacle: document.getElementById("aratyr-racle"),
+  aratyrPoigne: document.getElementById("aratyr-poigne"),
+  aratyrTaille: document.getElementById("aratyr-taille"),
+  aratyrFracas: document.getElementById("aratyr-fracas"),
+  aratyrPilier: document.getElementById("aratyr-pilier"),
 };
 for (const nom of ["rafale", "balle", "roquette", "explosion", "impact", "acier", "lame", "boss"]) {
   sonsCombat[nom] = document.getElementById("combat-" + nom);
@@ -115,7 +126,7 @@ function preparerSonsCombat(scene) {
   const prochain = {};
   const delais = { impact: 85, balle: 30, rafale: 30, roquette: 220, acier: 120, lame: 120, explosion: 220, boss: 300,
     stanleyTir: 60, stanleyVerrou: 60, stanleyRicochet: 130, stanleyArmure: 90,
-    anubisTranche: 60, anubisPas: 120, anubisSable: 200 };
+    anubisTranche: 60, anubisPas: 120, anubisSable: 200, aratyrPas: 200, aratyrFracas: 120 };
   scene.sonCombat = (nom, vitesse = 1) => {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
@@ -125,7 +136,7 @@ function preparerSonsCombat(scene) {
       son.preservesPitch = false;
       son.playbackRate = vitesse;
     }
-    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse, de Stanley et d’Anubis.
+    prochain[nom] = scene.time.now + (delais[nom] ?? 300); // Même délai pour les autres sons de la Foreuse, de Stanley, d’Anubis et d’Aratyr.
     jouerSon(son);
   };
   scene.events.once("shutdown", () => {

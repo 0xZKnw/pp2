@@ -47,6 +47,10 @@ const decorsParSol = {
     touffe: [[390, 432], [912, 568], [1384, 112], [1784, 746], [864, 877], [384, 1112],
       [1202, 1256], [112, 1506], [636, 1720], [1332, 1850], [1758, 1844], [1990, 1206]],
   },
+  // Autour de la cathédrale d’Aratyr, la nuit ne laisse voir aucun décor.
+  cathedrale: {},
+  // Autour du disque de l’abîme, il n’y a que le vide.
+  abime: {},
   jurassique: {
     brins: touffesParSol.jurassique,
     cycas: [[284, 252], [1086, 368], [1596, 132], [1806, 774], [524, 718],

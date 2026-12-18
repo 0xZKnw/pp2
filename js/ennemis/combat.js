@@ -185,6 +185,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     blesserAnubis(scene, ennemi, degats);
     return false;
   }
+  if (ennemi.aratyr) {
+    // À zéro, Aratyr ne meurt pas : il hurle, et la suite de son combat commence.
+    blesserAratyr(scene, ennemi, degats);
+    return false;
+  }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.
   if ((ennemi.stanley || ennemi.spinosaure) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);

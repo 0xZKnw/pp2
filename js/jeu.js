@@ -38,6 +38,7 @@ function preload() {
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
     "joueur-genou", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps",
+    "cathedrale", "sol-cathedrale", "aratyr-disque", "sol-abime", "aratyr-lame-chaos", "aratyr-espadon",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -90,6 +91,20 @@ function preload() {
   planche("anubis-ankh", 30, 40);
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
+  planche("cathedrale-pilier", 64, 140);
+  planche("aratyr", 256, 256);
+  planche("aratyr-casque", 320, 180);
+  planche("aratyr-plans", 320, 180);
+  planche("aratyr-coups", 384, 256);
+  planche("aratyr-eclats", 96, 96);
+  planche("aratyr-taillade", 160, 296);
+  planche("aratyr-lame-geante", 160, 520);
+  planche("aratyr-demon", 256, 256);
+  planche("aratyr-demon-coups", 384, 256);
+  planche("aratyr-duel", 384, 256);
+  planche("aratyr-touches", 36, 36);
+  planche("aratyr-espace", 72, 36);
+  planche("aratyr-halo", 192, 192);
   planche("sphinx-patte", 76, 118);
   planche("sphinx-piques", 20, 30);
   planche("sphinx-tete", 54, 39);

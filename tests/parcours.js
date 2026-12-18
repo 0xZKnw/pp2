@@ -2091,6 +2091,8 @@ async function tester() {
   await appuyer("ArrowUp", "ArrowUp", 38);
   await verifier('document.activeElement.id === "ouvrir-credits"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement.id === "ouvrir-aratyr-demo"');
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement.id === "ouvrir-anubis-demo"');
   await appuyer("ArrowLeft", "ArrowLeft", 37);
   await verifier('document.activeElement.id === "ouvrir-mammouth-demo"');
@@ -2106,6 +2108,7 @@ async function tester() {
   await verifier('document.activeElement === chevalierDemo');
   await appuyer("ArrowRight", "ArrowRight", 39);
   await verifier('document.activeElement === bossDemo');
+  await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);
   await appuyer("ArrowRight", "ArrowRight", 39);

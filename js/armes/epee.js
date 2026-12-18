@@ -99,6 +99,11 @@ function zoneTouchee(cible) {
       zone.setTo(cible.x - 58, cible.y - 150 - cible.hauteurSaut, 116, 260);
       return zone;
     }
+    if (cible.aratyr) {
+      // Sa position est le milieu de son corps : la zone le couvre de la tête aux pieds, sans l’épée.
+      zone.setTo(cible.x - 60, cible.y - 115, 120, 230);
+      return zone;
+    }
     const x = cible.estBoss ? cible.sprite.x : cible.x;
     const y = cible.estBoss ? cible.sprite.y : cible.y - (cible.hauteur || 0);
     zone.setTo(x - largeur / 2, y - hauteur / 2, largeur, hauteur);
@@ -414,7 +419,7 @@ function directionEnnemiProche(scene, origine, ignorer) {
   for (const groupe of groupes) {
     for (const ennemi of groupe) {
       if (ennemi.sousTerre || ennemi === ignorer || origine.traverses?.has(ennemi)) continue;
-      const cible = ennemi.estBoss && ennemi.sprite && !ennemi.anubis ? ennemi.sprite : ennemi;
+      const cible = ennemi.estBoss && ennemi.sprite && !ennemi.anubis && !ennemi.aratyr ? ennemi.sprite : ennemi;
       const dx = cible.x - origine.x;
       const dy = cible.y - origine.y;
       const ecart = dx * dx + dy * dy;
