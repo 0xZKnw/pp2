@@ -20,8 +20,8 @@ function positionnerPrairie(scene) {
   // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
   const prairie = scene.prairie;
   if (scene.autre) {
-    prairie.tilePositionX = Math.round(scene.centreDuo.x - prairie.width / 2);
-    prairie.tilePositionY = Math.round(scene.centreDuo.y - prairie.height / 2);
+    prairie.tilePositionX = Math.round(scene.centreDuo.x - scene.cameras.main.followOffset.x - prairie.width / 2);
+    prairie.tilePositionY = Math.round(scene.centreDuo.y - scene.cameras.main.followOffset.y - prairie.height / 2);
     return;
   }
   const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
@@ -418,7 +418,7 @@ function update(temps, delta) {
     if (this.autre) this.joueur = cibleDuo(this, this.boss);
     degatsBoss = mettreAJourBoss(this, delta, temps);
     this.joueur = joueur;
-    if (!this.autre) cadrerBoss(this, delta);
+    if (!this.autre || this.boss?.nekharos) cadrerBoss(this, delta);
   }
   animerEnnemis(proches, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);

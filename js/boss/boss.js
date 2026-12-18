@@ -208,6 +208,7 @@ function cadrerBoss(scene, delta) {
     camera.setFollowOffset(0, 0);
     return;
   }
+  if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
   if (boss.anubis) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
@@ -240,6 +241,11 @@ function adapterHudBoss(scene) {
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
   boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
   boss.hud.setScale(1).setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  if (boss.nekharos && scene.scale.height < 600) {
+    // Dégage le visage et les mains levées sur les petits écrans.
+    boss.hudLargeur = Math.min(300, largeur - 40);
+    boss.hud.setScale(0.72).setPosition(largeur / 2, Math.max(56, basEntete + 23));
+  }
   // Le Sphinx occupe le haut de l’écran : les trois ankhs d’Anubis passent à gauche, en plus petit sur un écran étroit.
   if (boss.hudAnkhs) {
     const echelle = largeur >= 1000 ? 1 : 0.6;
