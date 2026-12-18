@@ -4,7 +4,7 @@
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure"],
-  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier"],
+  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier", "nekharos"],
   moderne: ["stanley"],
   prehistoire: ["mammouth"],
   industrie: ["foreuse", "colosse"],
@@ -208,6 +208,7 @@ function cadrerBoss(scene, delta) {
     camera.setFollowOffset(0, 0);
     return;
   }
+  if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
   if (boss.anubis) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
@@ -240,6 +241,11 @@ function adapterHudBoss(scene) {
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
   boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
   boss.hud.setScale(1).setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  if (boss.nekharos && scene.scale.height < 600) {
+    // Dégage le visage et les mains levées sur les petits écrans.
+    boss.hudLargeur = Math.min(300, largeur - 40);
+    boss.hud.setScale(0.72).setPosition(largeur / 2, Math.max(56, basEntete + 23));
+  }
   // Le Sphinx occupe le haut de l’écran : les trois ankhs d’Anubis passent à gauche, en plus petit sur un écran étroit.
   if (boss.hudAnkhs) {
     const echelle = largeur >= 1000 ? 1 : 0.6;
@@ -335,7 +341,8 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
-  if (boss.spinosaure) return;
+  // Le Spinosaure et Nekhâros lancent eux-mêmes leur seconde phase.
+  if (boss.spinosaure || boss.nekharos) return;
   if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
@@ -363,6 +370,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
+    if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
   }
   const nom = tirerBoss(scene.vague.epoque);
@@ -371,6 +379,7 @@ function demarrerBoss(scene) {
   if (nom === "chevalier") return demarrerChevalier(scene);
   if (nom === "foreuse") return demarrerForeuse(scene);
   if (nom === "stanley") return demarrerStanley(scene);
+  if (nom === "nekharos") return demarrerNekharos(scene);
   return demarrerColosse(scene);
 }
 
@@ -513,7 +522,8 @@ function demarrerDefaiteBoss(scene, boss) {
     scene.sonChevalier?.("defaite");
     return;
   }
-  if (boss.stanley) return;
+  // Stanley et Nekhâros jouent leur propre scène de défaite.
+  if (boss.stanley || boss.nekharos) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }

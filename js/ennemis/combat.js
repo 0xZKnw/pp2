@@ -199,7 +199,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.
-  if ((ennemi.stanley || ennemi.spinosaure) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  if ((ennemi.stanley || ennemi.spinosaure || ennemi.nekharos) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
   if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.

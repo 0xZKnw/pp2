@@ -50,12 +50,13 @@ test("chaque combat tire un boss de son époque, même si le précédent était 
     var demarrerSpinosaure = () => "spinosaure";
     var demarrerChevalier = () => "chevalier";
     var demarrerAlpha = () => "mammouth";
+    var demarrerNekharos = () => "nekharos";
     retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
     (scene, valeur) => {
       Math.random = () => valeur;
       return demarrerBoss(scene);
     }`);
-  const tous = { stanley: 20, mammouth: 20, foreuse: 20, colosse: 20, chevalier: 20 };
+  const tous = { stanley: 17, mammouth: 17, foreuse: 16, colosse: 17, chevalier: 17, nekharos: 16 };
   const repartition = {
     moderne: { stanley: 100 }, prehistoire: { mammouth: 100 }, "moyen-age": { chevalier: 100 },
     industrie: { foreuse: 50, colosse: 50 }, antiquite: tous, jurassique: { spinosaure: 100 },

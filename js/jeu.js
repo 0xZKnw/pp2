@@ -20,8 +20,8 @@ function positionnerPrairie(scene) {
   // La caméra suit le joueur. Le coin supérieur gauche donne le point de départ du motif.
   const prairie = scene.prairie;
   if (scene.autre) {
-    prairie.tilePositionX = Math.round(scene.centreDuo.x - prairie.width / 2);
-    prairie.tilePositionY = Math.round(scene.centreDuo.y - prairie.height / 2);
+    prairie.tilePositionX = Math.round(scene.centreDuo.x - scene.cameras.main.followOffset.x - prairie.width / 2);
+    prairie.tilePositionY = Math.round(scene.centreDuo.y - scene.cameras.main.followOffset.y - prairie.height / 2);
     return;
   }
   const decalage = scene.boss ? scene.cameras.main.followOffset.x : 0;
@@ -43,6 +43,7 @@ function preload() {
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
     "joueur-genou", "joueur-dos", "anubis-eclot", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
+    "nekharos-dalle", "nekharos-bloc", "nekharos-monticule", "nekharos-jambe",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -99,6 +100,8 @@ function preload() {
   planche("anubis-ankh", 30, 40);
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
+  planche("nekharos-corps", 340, 276);
+  planche("nekharos-tombeau", 216, 92);
   planche("sphinx-patte", 76, 118);
   planche("sphinx-piques", 20, 30);
   planche("sphinx-tete", 54, 39);
@@ -415,7 +418,7 @@ function update(temps, delta) {
     if (this.autre) this.joueur = cibleDuo(this, this.boss);
     degatsBoss = mettreAJourBoss(this, delta, temps);
     this.joueur = joueur;
-    if (!this.autre) cadrerBoss(this, delta);
+    if (!this.autre || this.boss?.nekharos) cadrerBoss(this, delta);
   }
   animerEnnemis(proches, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);
