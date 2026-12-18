@@ -43,6 +43,7 @@ function preload() {
     "cristal", "cristal-jaune", "poing-cuivre", "aeronef-boss", "poing-surchauffe",
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
     "joueur-genou", "joueur-dos", "anubis-eclot", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
+    "nekharos-dalle", "nekharos-bloc", "nekharos-monticule", "nekharos-jambe",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
@@ -99,6 +100,8 @@ function preload() {
   planche("anubis-ankh", 30, 40);
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
+  planche("nekharos-corps", 340, 276);
+  planche("nekharos-tombeau", 216, 92);
   planche("sphinx-patte", 76, 118);
   planche("sphinx-piques", 20, 30);
   planche("sphinx-tete", 54, 39);

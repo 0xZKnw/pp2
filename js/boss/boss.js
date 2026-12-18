@@ -4,7 +4,7 @@
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure"],
-  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier"],
+  antiquite: ["stanley", "mammouth", "foreuse", "colosse", "chevalier", "nekharos"],
   moderne: ["stanley"],
   prehistoire: ["mammouth"],
   industrie: ["foreuse", "colosse"],
@@ -335,7 +335,8 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
-  if (boss.spinosaure) return;
+  // Le Spinosaure et Nekhâros lancent eux-mêmes leur seconde phase.
+  if (boss.spinosaure || boss.nekharos) return;
   if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
@@ -363,6 +364,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
+    if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
   }
   const nom = tirerBoss(scene.vague.epoque);
@@ -371,6 +373,7 @@ function demarrerBoss(scene) {
   if (nom === "chevalier") return demarrerChevalier(scene);
   if (nom === "foreuse") return demarrerForeuse(scene);
   if (nom === "stanley") return demarrerStanley(scene);
+  if (nom === "nekharos") return demarrerNekharos(scene);
   return demarrerColosse(scene);
 }
 
@@ -513,7 +516,8 @@ function demarrerDefaiteBoss(scene, boss) {
     scene.sonChevalier?.("defaite");
     return;
   }
-  if (boss.stanley) return;
+  // Stanley et Nekhâros jouent leur propre scène de défaite.
+  if (boss.stanley || boss.nekharos) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }
