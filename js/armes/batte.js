@@ -87,7 +87,7 @@ function fracasserBatte(scene) {
   // Marque le choc du troisième coup une seule fois, même si toute une foule décolle.
   if (scene.coupFracas === scene.coupLame) return;
   scene.coupFracas = scene.coupLame;
-  scene.fracas = { x: scene.joueur.x, y: scene.joueur.y, angle: scene.visee, age: 0, rage: scene.rage };
+  scene.fracas = { x: scene.joueur.x, y: scene.joueur.y, angle: scene.visee, age: 0, rage: scene.rage, sang: comboHaches(scene) };
   noteBoss(scene, 150, .3, .34, 0, "sine", 38);
   noteBoss(scene, 620, .07, .09, 0, "square", 170);
   if (scene.decors?.mouvementReduit.matches) return;
@@ -108,7 +108,7 @@ function ajouterPoussiere(scene, x, y, angle, force) {
 function animerBatte(scene, delta) {
   // Dessine ce qui entoure le geste : reflet de la préparation, poussière et onde de choc.
   const reduit = scene.decors?.mouvementReduit.matches;
-  if (batteEnMain(scene) && !scene.garde && !scene.competences?.Excalibur && !reduit) {
+  if (batteEnMain(scene) && !comboHaches(scene) && !scene.garde && !scene.competences?.Excalibur && !reduit) {
     const geste = tempsBatte(scene);
     const u = scene.tempsCoup / dureeCoupActuel(scene);
     if (coupFinalBatte(scene) && u > .06 && u < geste.arme) dessinerCharge(scene, (u - .06) / (geste.arme - .06));
@@ -160,7 +160,9 @@ function dessinerCharge(scene, t) {
 function dessinerFracas(scene, fracas, reduit) {
   // L’onde part du joueur sur 180 degrés. Elle est faite de blocs pour rester dans le style du jeu.
   const t = fracas.age / dureeFracas;
-  const couleurs = fracas.rage ? [0xfff2c8, 0xff9a3c, 0xee352a] : [0xfffbe5, 0xffd973, 0xef8f2c];
+  let couleurs = fracas.rage ? [0xfff2c8, 0xff9a3c, 0xee352a] : [0xfffbe5, 0xffd973, 0xef8f2c];
+  // Le croisement de la Double hache projette une onde de sang.
+  if (fracas.sang) couleurs = [0xff8a7a, 0xd01f33, 0x6e0a18];
   const g = scene.trace;
   const ouverture = 1 - (1 - t) ** 3;
   for (let anneau = 0; anneau < (reduit ? 1 : 3); anneau++) {

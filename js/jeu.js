@@ -171,6 +171,7 @@ function create(options) {
   preparerJoueur(this);
   preparerCompetences(this);
   preparerActives(this);
+  preparerUniques(this);
   preparerExperience(this);
   creerMarche(this);
   creerLame(this);
@@ -303,12 +304,16 @@ function terminerImage(temps, delta) {
   if (this.cartes && !this.estMort) avancerCartes(this, delta);
   if (!this.estMort) animerDecors(this, delta);
   this.etincelles.clear();
+  // Pendant le gros plan d’une compétence unique, seul le joueur est dessiné.
+  if (this.ultime?.phase === "gros-plan") return dessinerUnique(this, delta);
   if (!this.estMort && !this.rembobinage && !this.chuteTemporelle) {
     this.trace.clear();
     if (!this.joueur.aTerre) {
-      animerEpee(this, delta);
+      // Une compétence unique remplace le combo le temps de son attaque.
+      if (!this.ultime) animerEpee(this, delta);
       animerArmes(this, delta);
     }
+    dessinerUnique(this, delta);
     if (this.autre) animerPartenaire(this.autre, delta);
     dessinerTirs(this);
     animerImpacts(this, delta);
@@ -364,6 +369,8 @@ function update(temps, delta) {
     delta -= this.pauseImpact;
     if (delta <= 0) return;
   }
+  // Une compétence unique peut figer tout le combat pendant son gros plan.
+  if (this.ultime && avancerUnique(this, delta, temps - (this.dureePauses || 0))) return;
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
@@ -372,7 +379,7 @@ function update(temps, delta) {
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
   const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0);
+  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0 || Boolean(this.ultime));
   if (this.autre) preparerMouvementDuo(this, temps, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
@@ -404,6 +411,8 @@ function update(temps, delta) {
   if (this.autre) deplacerPartenaire(this, delta, personnages, proches, joueurBloque);
   if (joueur.pv <= 0 && this.autre) {
     joueur.marcheX = joueur.marcheY = 0;
+  } else if (this.ultime) {
+    // La compétence unique déplace elle-même le joueur, à travers la foule.
   } else if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);
   } else {

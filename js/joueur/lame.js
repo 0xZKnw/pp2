@@ -82,7 +82,8 @@ function poserLameEnMain(scene, posture) {
   scene.bras.setPosition(position.brasX, position.brasY);
 
   // Le tranchant blanc passe toujours en premier, dans les deux sens de frappe.
-  epee.setFlipY(scene.sensCoup < 0).setRotation(posture.angleLame);
+  // La Double hache retourne chaque hache selon le sens de son propre coup.
+  epee.setFlipY(posture.flip ? posture.flip[0] : scene.sensCoup < 0).setRotation(posture.angleLame);
   epee.setPosition(position.x, position.y);
   const hauteur = Math.sin(posture.angleLame);
   ajusterProfondeur(epee, hauteur < -0.5 ? -1 : 2);
@@ -102,12 +103,14 @@ function poserLameEnMain(scene, posture) {
 
 function placerSecondeHache(scene, posture) {
   // Met la seconde hache de la Double hache au bout de l’autre bras, un peu en retard sur la première.
+  // Pendant son combo, elle suit son propre geste, ou vole quand elle est lancée.
   const hache = scene.secondeHache;
   const epee = scene.epee;
-  const angle = posture.angleLame - scene.sensCoup * retardSecondeHache;
+  const angle = posture.angleLame2 ?? posture.angleLame - scene.sensCoup * retardSecondeHache;
   const epaule = positionEpaule(scene, posture, vuesCorps[posture.vue].second);
-  hache.setFlipY(epee.flipY).setRotation(angle).setScale(epee.scaleX, epee.scaleY);
+  hache.setFlipY(posture.flip ? posture.flip[1] : epee.flipY).setRotation(angle).setScale(epee.scaleX, epee.scaleY);
   hache.setPosition(epaule.x + longueurBras * Math.cos(angle), epaule.y + longueurBras * Math.sin(angle));
+  if (posture.vol) hache.setRotation(posture.vol.angle).setPosition(posture.vol.x, posture.vol.y);
 }
 
 function placerSecondBras(scene, posture) {
@@ -123,8 +126,10 @@ function placerSecondBras(scene, posture) {
   let mainX = epee.x - recul * Math.cos(posture.angleLame);
   let mainY = epee.y - recul * Math.sin(posture.angleLame);
   if (scene.secondeHache) {
-    mainX = scene.secondeHache.x;
-    mainY = scene.secondeHache.y;
+    // La main vide reste tendue vers la hache lancée.
+    const angle = posture.angleLame2 ?? scene.secondeHache.rotation;
+    mainX = posture.vol ? depart.x + longueurBras * Math.cos(angle) : scene.secondeHache.x;
+    mainY = posture.vol ? depart.y + longueurBras * Math.sin(angle) : scene.secondeHache.y;
   }
   const dx = mainX - depart.x;
   const dy = mainY - depart.y;
@@ -149,15 +154,17 @@ function animerEntailles(scene) {
   const arme = scene.lameEquipee;
   const batte = batteEnMain(scene);
   const hache = arme?.id === "hache" || arme?.modele === "hache";
-  const reglage = (batte ? comboBatte : combo)[scene.coupCombo];
-  const image = hache ? combo[scene.coupCombo].image : reglage.image;
+  // Le combo de la Double hache n’a pas d’entailles : ses haches laissent une traînée de sang.
+  const coup = scene.coupCombo % 3;
+  const reglage = (batte ? comboBatte : combo)[coup];
+  const image = hache ? combo[coup].image : reglage.image;
   const numero = Math.floor((scene.tempsCoup - reglage.depart) / dureeImageEntaille);
   // La portée dépend de la lame, le bras garde sa longueur. L’arc reste ainsi près de la pointe.
   const grandeur = (longueurBras + longueurLame(scene)) / (longueurBras + portee);
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
     const jumelle = i === 1;
-    if (arme?.double || arme?.id === "poings" || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
+    if (arme?.double || arme?.id === "poings" || comboChoregraphie(scene) || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
       continue;

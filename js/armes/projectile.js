@@ -54,6 +54,8 @@ function prendreEnMain(scene, arme) {
   scene.fantomes.length = 0;
   scene.tempsCoup = scene.coupCombo = 0;
   scene.coupLame++;
+  // Le réservoir de l’ultime apparaît ou disparaît avec l’arme. Il est plein la première fois qu’on l’obtient.
+  if (scene.caseUnique) offrirUnique(scene);
 }
 
 function retirerFamille(scene, famille) {

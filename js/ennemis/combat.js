@@ -210,6 +210,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     scene.grilleHorde?.oublier(ennemi);
     scene.ennemis.splice(index, 1);
     scene.totalEliminations++;
+    if (scene.chargeUnique !== undefined) eliminationUnique(scene, ennemi);
     demarrerDefaiteBoss(scene, ennemi);
     return true;
   }
@@ -229,6 +230,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   scene.grilleHorde?.oublier(ennemi);
   scene.ennemis.splice(index, 1);
   scene.totalEliminations++;
+  // L’élimination recharge l’ultime de l’arme spéciale tenue.
+  if (scene.chargeUnique !== undefined) eliminationUnique(scene, ennemi);
   // Les survivants des vagues précédentes ne retardent pas la suivante.
   if (scene.vague && !scene.boss && ennemi.numeroVague === scene.vague.numero &&
       !scene.ennemis.some(e => e.numeroVague === scene.vague.numero)) {
