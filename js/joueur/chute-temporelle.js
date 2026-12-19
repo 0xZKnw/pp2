@@ -17,6 +17,7 @@ function lancerChuteTemporelle(scene) {
   const haut = joueur.y - camera.height / (2 * camera.zoom) - 10;
   scene.corpsJoueur.setVisible(false);
   scene.epee.setVisible(false);
+  scene.secondeHache?.setVisible(false);
   scene.bras.setVisible(false);
   scene.secondBras.setVisible(false);
   jouerSon(sonChute);
@@ -135,6 +136,7 @@ function releverJoueur(scene, silhouette) {
       scene.chuteTemporelle = false;
       scene.corpsJoueur.setVisible(true);
       scene.epee.setVisible(true);
+      scene.secondeHache?.setVisible(true);
       scene.bras.setVisible(true);
       scene.secondBras.setVisible(true);
     },

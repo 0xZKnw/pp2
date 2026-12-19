@@ -2,6 +2,10 @@ function preparerArmes(scene) {
   // Prépare une barre fixe dont chaque case correspond toujours à la même famille.
   const poings = scene.textures.get("poings");
   if (!poings.has("gant")) poings.add("gant", 0, 31, 0, 20, 19);
+  // La Double hache empile ses deux haches : la main n’affiche que celle du haut.
+  const haches = scene.textures.get("doublehache");
+  const paire = haches.getSourceImage?.();
+  if (paire && !haches.has("hache")) haches.add("hache", 0, 0, 0, paire.width, paire.height / 2);
   scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
   document.querySelector("#actives").style.setProperty("--demi-armes", "36px");
   scene.obtenirArme = (arme) => {
@@ -39,10 +43,13 @@ function prendreEnMain(scene, arme) {
   scene.lameEquipee = arme;
   scene.joueur.arme = arme.id;
   const milieu = arme.double || arme.id === "poings";
-  scene.epee.setTexture(arme.id, arme.id === "poings" ? "gant" : undefined);
+  scene.epee.setTexture(arme.id, cadreEnMain(arme));
   scene.epee.setOrigin(milieu ? .5 : poigneeArme(arme) / scene.epee.width, .5);
   scene.lameJumelle?.destroy();
   scene.lameJumelle = null;
+  scene.secondeHache?.destroy();
+  scene.secondeHache = null;
+  if (arme.paire) scene.secondeHache = scene.add.image(0, 0, arme.id, "hache").setOrigin(scene.epee.originX, .5);
   for (const lame of scene.fantomes) lame.destroy();
   scene.fantomes.length = 0;
   scene.tempsCoup = scene.coupCombo = 0;

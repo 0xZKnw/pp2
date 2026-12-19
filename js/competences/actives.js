@@ -375,7 +375,7 @@ function avancerTemps(scene, sort) {
   const age = sort.age;
   if (scene.rembobinage) {
     const instant = trajetPasse(passe, Math.max(0, 1 - age / 1500));
-    for (const arme of [scene.epee, scene.lameJumelle, ...scene.fantomes]) {
+    for (const arme of [scene.epee, scene.lameJumelle, scene.secondeHache, ...scene.fantomes]) {
       if (arme) {
         arme.x += instant.x - joueur.x;
         arme.y += instant.y - joueur.y;
