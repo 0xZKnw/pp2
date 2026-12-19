@@ -49,7 +49,7 @@ const couleursCoups = {
   feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
-  chaos: [0x5a1f9c, 0xff6ad5], langue: [0xb3261e, 0xffb03c],
+  chaos: [0x5a1f9c, 0xff6ad5], langue: [0xb3261e, 0xffb03c], sang: [0x6e0a18, 0xe0243a],
   balle: [0xd75b18, 0xffdb55], balleRapide: [0xb43b14, 0xffac40],
   rpg: [0xd53820, 0xffb12e],
 };
@@ -133,6 +133,7 @@ function dessinerTrace(scene, angle) {
   if (scene.garde > 0) {
     // Une lame rangée ne laisse aucun sillage.
     if (scene.lamesLaser) rangerLaser(scene);
+    rangerHaches(scene);
     return;
   }
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
@@ -143,6 +144,8 @@ function dessinerTrace(scene, angle) {
   } else if (scene.lamesLaser) {
     rangerLaser(scene);
   }
+  if (comboHaches(scene)) dessinerHaches(scene);
+  else rangerHaches(scene);
   if (!laser && (arme?.double || arme?.id === "katana")) {
     const rayon = longueurLame(scene);
     for (const decalage of arme.double ? [0, Math.PI] : [0]) {
@@ -317,7 +320,7 @@ function animerFlashs(scene, delta) {
 function noterImpact(scene, cible, angle, id, rayon, frappe) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
   if (["epee", "aiguisee", "longue", "claymore", "espadon", "katana", "double", "fine",
-      "elementaire", "feu", "givre", "hache", "laser", "chaos", "langue"].includes(id)) {
+      "elementaire", "feu", "givre", "hache", "laser", "chaos", "langue", "sang"].includes(id)) {
     scene.sonCombat?.("lame");
     scene.sonCombat?.("impact", frappe?.lourd ? .78 : 1);
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {

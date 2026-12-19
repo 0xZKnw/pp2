@@ -17,6 +17,7 @@
   <script defer src="js/interface/inventaire.js"></script>
   <script defer src="js/ennemis/opti.js"></script>
   <script defer src="js/competences/actives.js"></script>
+  <script defer src="js/competences/uniques.js"></script>
   <script defer src="js/competences/animations.js"></script>
   <script defer src="js/interface/degats.js"></script>
   <script defer src="js/ennemis/bestiaire.js"></script>
@@ -61,6 +62,7 @@
   <script defer src="js/armes/progression.js"></script>
   <script defer src="js/armes/animations.js"></script>
   <script defer src="js/armes/laser.js"></script>
+  <script defer src="js/armes/double-hache.js"></script>
   <script defer src="js/armes/projectile.js"></script>
   <script defer src="js/interface/portail.js"></script>
   <script defer src="js/interface/menu.js"></script>
@@ -426,6 +428,8 @@
         <span id="alerte-vague" role="status" hidden></span>
       </header>
       <div id="actives"></div>
+      <div id="unique" hidden><div class="reservoir"><span class="sang"></span></div><i></i><kbd>Espace</kbd></div>
+      <p id="nom-unique" hidden></p>
       <div id="progression">
         <span id="niveau">Niv. 1</span>
         <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>

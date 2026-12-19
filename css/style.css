@@ -1345,6 +1345,126 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   }
 }
 
+/* Ultime d’une arme spéciale : un réservoir rond en haut à droite, qui se remplit de sang.
+   La surface ondule, le globe brille une fois plein et se ternit pendant le repos qui suit un ultime. */
+#unique {
+  position: fixed;
+  z-index: 1;
+  top: 12px;
+  right: 14px;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: 2px 4px;
+  pointer-events: none;
+}
+#unique[hidden] { display: none; }
+#unique .reservoir {
+  grid-column: 1 / 3;
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  overflow: hidden;
+  /* Verre sombre, bague de métal sur deux tons et ombre portée en pixels. */
+  background: radial-gradient(circle at 50% 60%, #2a1736, #140a1f 70%);
+  border: 4px solid #6d5f9d;
+  box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, inset 0 -6px 0 #0d0716;
+}
+#unique .sang {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--charge, 0%);
+  background: linear-gradient(#e0243a, #a8142a 30%, #6e0a18);
+  transition: height 300ms steps(6);
+}
+/* La surface : une bande de vagues en pixels qui défile de gauche à droite. */
+#unique .sang::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: -24px;
+  top: -6px;
+  height: 8px;
+  background:
+    radial-gradient(circle at 6px 8px, #ff6a5a 5px, transparent 5.5px) 0 0 / 12px 8px repeat-x,
+    radial-gradient(circle at 6px 0, transparent 5px, #e0243a 5.5px) 6px 2px / 12px 6px repeat-x;
+  image-rendering: pixelated;
+  animation: vagues-unique 900ms steps(6) infinite linear;
+}
+/* Quelques bulles remontent dans le sang. */
+#unique .sang::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#ff8a7a, #ff8a7a) 22% 70% / 4px 4px no-repeat,
+    linear-gradient(#ff8a7a, #ff8a7a) 64% 40% / 2px 2px no-repeat,
+    linear-gradient(#ff8a7a, #ff8a7a) 46% 85% / 2px 2px no-repeat;
+  animation: bulles-unique 1.6s steps(8) infinite;
+}
+/* Reflet du verre, toujours par-dessus le sang. */
+#unique .reservoir::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  width: 14px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff55;
+  box-shadow: 16px -2px 0 -2px #ffffff30;
+}
+#unique i {
+  width: 28px;
+  height: 28px;
+  background: url("../assets/images/doublehache.png") center / 26px auto no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px #120d2b);
+}
+#unique kbd { font-size: 15px; padding: 0 4px; }
+#unique.prete .reservoir { border-color: #ff8a7a; animation: unique-prete 700ms steps(4) infinite alternate; }
+#unique.vide .sang { visibility: hidden; }
+#unique.repos .reservoir { filter: grayscale(.85) brightness(.75); }
+@keyframes unique-prete { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #ff3048; } }
+@keyframes vagues-unique { to { translate: -12px 0; } }
+@keyframes bulles-unique { to { background-position: 22% 0%, 64% -10%, 46% 20%; opacity: .2; } }
+
+#nom-unique {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: 14%;
+  margin: 0;
+  translate: -50% 0;
+  font-size: clamp(42px, 9vw, 110px);
+  color: #ffe9e4;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  -webkit-text-stroke: 8px #3a0510;
+  paint-order: stroke fill;
+  text-shadow: 0 .07em #e0243a;
+  pointer-events: none;
+}
+#nom-unique:not([hidden]) { animation: nom-unique 1.1s steps(10) both; }
+@keyframes nom-unique {
+  0% { opacity: 0; scale: 1.8; }
+  15% { opacity: 1; scale: 1; }
+  80% { opacity: 1; scale: 1.04; }
+  100% { opacity: 0; scale: 1.04; }
+}
+#partie.unique-en-cours > :is(header, #actives, #progression, #unique) { visibility: hidden; }
+
+@media (max-width: 620px) {
+  #unique { top: 8px; right: 8px; }
+  #unique .reservoir { width: 58px; height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #unique .reservoir, #unique .sang::before, #unique .sang::after, #nom-unique:not([hidden]) { animation: none; }
+}
+
 #salon h2 { margin: 0 0 2.5dvh; font-size: 1.55em; }
 #salon #retour-salon { width: 7em; font-size: 1em; }
 #etat-salon { margin: 2.5dvh auto; width: min(91vw, 22em); line-height: 1.1; text-wrap: balance; }

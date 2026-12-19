@@ -26,7 +26,7 @@ const Phaser = {
     },
   },
 };
-const source = lireScripts("competences/gacha", "armes/epee", "armes/batte", "armes/pistolet", "armes/mitraillette", "armes/rpg",
+const source = lireScripts("competences/gacha", "armes/epee", "armes/double-hache", "armes/batte", "armes/pistolet", "armes/mitraillette", "armes/rpg",
   "armes/catalogue", "joueur/repos", "ennemis/combat");
 const jeu = runInNewContext(source + `
   vitessePivot = 0;

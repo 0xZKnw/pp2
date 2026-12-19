@@ -56,7 +56,8 @@ const catalogueArmes = [
     modele: "hache", arc: 2.1, recul: 1.4, effet: "Fauche les groupes sur 240 degrés.", suites: ["doublehache"] },
   // Son image contient deux haches : une dans chaque main du joueur.
   { id: "doublehache", nom: "Double hache", famille: "batte", rang: 5, degats: 76, delai: 430, paire: true,
-    modele: "hache", arc: 2.4, recul: 1.6, effet: "Une hache dans chaque main. Fauche presque tout autour du joueur, sur 275 degrés.", suites: [] },
+    modele: "hache", arc: 2.4, recul: 1.6, unique: "Saignée",
+    effet: "Une hache dans chaque main : un combo de huit coups, le dernier des deux haches projette. Compétence unique : Saignée.", suites: [] },
   { id: "masse", nom: "Marteau", famille: "batte", rang: 1, degats: 49, delai: 700,
     modele: "marteau", recul: 2, effet: "Coup lourd. Le troisième projette les ennemis plus loin.", suites: ["massue"] },
   { id: "massue", nom: "Marteau de guerre", famille: "batte", rang: 2, degats: 72, delai: 820,

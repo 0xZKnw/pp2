@@ -46,6 +46,8 @@ function angleMoulinet(scene, temps = scene.tempsCoup) {
 function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
+  // Une compétence unique impose sa propre pose.
+  if (scene.ultime) return competencesUniques[scene.ultime.arme].posture(scene);
   // Sans épée ni batte, le joueur garde les bras libres. Le pistolet apparaît seulement pendant le tir.
   if (scene.garde === 1 || scene.armesPossedees?.length === 0 || pistoletSeul(scene)) return postureLibre(scene);
   const posture = postureDuCoup(scene, scene.tempsCoup);
@@ -67,8 +69,11 @@ function postureDuCoup(scene, temps) {
   const tourComplet = scene.competences?.Excalibur;
   // L’épée laser a ses propres angles. Le corps suit alors le bras, pas la lame qui tourne dans la main.
   const laser = comboLaser(scene) ? anglesLaser(scene, temps) : null;
-  const balayage = laser ? laser.bras : scene.sensCoup * angleActuel(scene, temps, tourComplet);
-  const moulinet = angleMoulinet(scene, temps);
+  // La Double hache aussi : chaque main suit son propre geste.
+  const haches = comboHaches(scene) ? anglesHaches(scene, temps) : null;
+  let balayage = laser ? laser.bras : scene.sensCoup * angleActuel(scene, temps, tourComplet);
+  if (haches) balayage = haches.bras;
+  const moulinet = haches ? haches.tour : angleMoulinet(scene, temps);
   const duree = dureeCoupActuel(scene);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
@@ -81,7 +86,8 @@ function postureDuCoup(scene, temps) {
   const { vue, retourne } = vueVers(direction);
 
   // Tous les coups de batte se préparent debout avant la fente.
-  const fente = (final || batte ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
+  let fente = (final || batte ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
+  if (haches) fente = haches.fente;
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -101,6 +107,7 @@ function postureDuCoup(scene, temps) {
   if (!tourComplet) {
     elan = batte ? elanBatte(scene, temps) : (final ? 6 : 4) * Math.sin(Math.PI * temps / duree);
   }
+  if (haches) elan = haches.elan;
   const posture = {
     vue, retourne, planche, image,
     angleBras: scene.visee + (laser ? laser.bras : balayage * (tourComplet ? 1 : 0.75)) + moulinet,
@@ -110,6 +117,19 @@ function postureDuCoup(scene, temps) {
     elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
     elanY: 2 * Math.round(elan * Math.sin(scene.faceCorps)),
   };
+  if (haches) {
+    // La main mécanique tient la première hache, la seconde main tient l’autre, ou la lance.
+    posture.angleBras = posture.angleLame = scene.visee + haches.l0 + moulinet;
+    posture.angleLame2 = scene.visee + haches.l1 + moulinet;
+    posture.flip = haches.flip;
+    if (haches.vol) {
+      posture.vol = {
+        x: joueur.x + haches.vol.distance * Math.cos(scene.visee),
+        y: joueur.y + haches.vol.distance * Math.sin(scene.visee),
+        angle: scene.visee + haches.vol.rotation,
+      };
+    }
+  }
   return joueur.enDash ? postureDash(joueur, posture) : posture;
 }
 
@@ -122,6 +142,9 @@ function postureDash(joueur, posture) {
     image: joueur.anims.currentFrame.index - 1,
     angleBras: posture.angleBras,
     angleLame: posture.angleLame,
+    angleLame2: posture.angleLame2,
+    flip: posture.flip,
+    vol: posture.vol,
     // Le personnage est déjà penché dans la planche de dash.
     teteX: 0, teteY: 0, elanX: 0, elanY: 0,
   };

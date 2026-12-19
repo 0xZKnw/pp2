@@ -88,6 +88,8 @@ function comboLaser(scene) {
 function dureeCoupActuel(scene) {
   // Le troisième coup laser dure comme deux coups : les lames ont le temps de faire le tour du joueur.
   if (comboLaser(scene) && scene.coupCombo === 2) return 2 * dureeCoup;
+  // Chaque coup de la Double hache a sa propre durée.
+  if (comboHaches(scene)) return coupHaches(scene).duree;
   // La batte arme son troisième coup plus longtemps.
   if (batteEnMain(scene) && scene.coupCombo === 2 && !scene.competences?.Excalibur) return dureeFinaleBatte;
   return dureeCoup;
@@ -219,14 +221,16 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
       }
       const impact = {
         angle: Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x),
-        id: profil?.famille === "batte" ? profil.modele || profil.id : profil?.id || "epee",
+        id: profil?.id === "doublehache" ? "sang" : profil?.famille === "batte" ? profil.modele || profil.id : profil?.id || "epee",
         direct: !fantome,
-        final: !arme && scene.coupCombo === 2,
+        final: !arme && coupFinalCombo(scene),
         projete: projette,
       };
       const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
       const pvAvant = ennemi.pv;
       const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
+      // Les coups de l’arme tenue remplissent la jauge de sa compétence unique.
+      if (!fantome && !arme && profil?.unique) chargerUnique(scene, pointsCoupUnique * (projette ? 2 : 1));
       if (projette) fracasserBatte(scene);
       if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
         enflammer(ennemi, profil.incendie);
@@ -295,12 +299,15 @@ function animerEpee(scene, delta) {
   if (tourComplet && scene.ageExcalibur == null) {
     // Recale le tour sur la position du demi-coup interrompu par le choix de la carte.
     const temps = Math.min(scene.tempsCoup, dureeCoup);
+    // Le combo de huit coups de la Double hache reprend sur trois coups.
+    scene.coupCombo %= 3;
     scene.visee += scene.sensCoup * (angleActuel(scene, temps, false) - angleDuCoup(temps, true));
   }
   if (direction !== undefined) {
     joueur.flipX = Math.cos(direction) < 0;
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
-    if (batteEnMain(scene) && !tourComplet) viserBatte(scene, direction, delta);
+    if (comboHaches(scene)) viserHaches(scene, direction, delta);
+    else if (batteEnMain(scene) && !tourComplet) viserBatte(scene, direction, delta);
     else if (!tourComplet) scene.visee = direction;
   }
   const suspendu = attaquesSuspendues(scene);
@@ -317,11 +324,22 @@ function animerEpee(scene, delta) {
   avancerCombo(scene, delta, tourComplet);
   placerEpees(scene, tourComplet);
   if (batteEnMain(scene) || scene.fracas || scene.poussieres?.length) animerBatte(scene, delaiImage);
+  if (scene.gouttesSang?.length || scene.flaquesSang?.length || scene.marquesSang?.length) animerSang(scene, delaiImage);
+}
+
+function nombreCoupsCombo(scene) {
+  // La Double hache enchaîne huit coups. Les autres armes en enchaînent trois.
+  return comboHaches(scene) ? coupsHaches.length : 3;
+}
+
+function coupFinalCombo(scene) {
+  // Vrai pendant le dernier coup du combo : le troisième, ou le huitième de la Double hache.
+  return scene.coupCombo === nombreCoupsCombo(scene) - 1;
 }
 
 function coupFinalBatte(scene) {
-  // Seul le troisième coup de la batte et de ses évolutions projette les ennemis, même avec Excalibur.
-  return batteEnMain(scene) && scene.coupCombo === 2;
+  // Seul le dernier coup de la batte et de ses évolutions projette les ennemis, même avec Excalibur.
+  return batteEnMain(scene) && coupFinalCombo(scene);
 }
 
 function avancerCombo(scene, delta, tourComplet) {
@@ -344,6 +362,8 @@ function avancerCombo(scene, delta, tourComplet) {
     const apres = Math.min(avant + delta, duree);
     if (comboLaser(scene)) {
       frapperLaser(scene, avant, apres);
+    } else if (comboHaches(scene)) {
+      frapperHaches(scene, avant, apres);
     } else if (avant < finActive && apres >= debutActif) {
       const debut = angleActuel(scene, Math.max(avant, debutActif), tourComplet);
       const fin = angleActuel(scene, Math.min(apres, finActive), tourComplet);
@@ -361,8 +381,8 @@ function avancerCombo(scene, delta, tourComplet) {
     if (apres < duree) break;
     delta -= duree - avant;
     scene.sensCoup *= -1;
-    // Les coups 0, 1 et 2 forment un combo qui recommence.
-    scene.coupCombo = (scene.coupCombo + 1) % 3;
+    // Les coups forment un combo qui recommence : trois coups, ou huit avec la Double hache.
+    scene.coupCombo = (scene.coupCombo + 1) % nombreCoupsCombo(scene);
     scene.coupLame = (scene.coupLame || 0) + 1;
     scene.tempsCoup = 0;
   }

@@ -7,7 +7,7 @@ test("la fin d’image respecte la mort, le rembobinage et la disparition du der
   // Remplace les dessins par un journal pour vérifier leur ordre sans dépendre de la vitesse de Phaser.
   const appels = [];
   const contexte = { window: {}, document: { querySelector: Object } };
-  const combat = ["animerEpee", "animerArmes", "dessinerTirs", "animerImpacts"];
+  const combat = ["animerEpee", "animerArmes", "dessinerUnique", "dessinerTirs", "animerImpacts"];
   const suite = ["ramasserCristaux", "animerMarche", "choisirPosture", "dessinerCorps", "tenirLame", "animerEntailles"];
   for (const nom of ["animerDecors", ...combat, "dessinerActives", "animerDegats", ...suite]) {
     contexte[nom] = () => {
@@ -54,7 +54,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
     window: {}, document: { querySelector: Object },
     preparerCollisions: Array, repousserJoueur: Object, animerEnnemis: Object,
     verifierContactEnnemis: aucunDegat, mettreAJourProjectiles: aucunDegat,
-    animerDecors: Object, animerArmes: Object, dessinerTirs: Object, animerImpacts: Object,
+    animerDecors: Object, animerArmes: Object, dessinerUnique: Object, dessinerTirs: Object, animerImpacts: Object,
     animerDegats: Object, ramasserCristaux: Object, animerMarche: Object, choisirPosture: Object,
     dessinerCorps: Object, tenirLame: Object, animerEntailles: Object,
     animerEpee(scene, delta) {
