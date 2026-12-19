@@ -11,6 +11,7 @@ const plafondUnique = 5; // Points gagnés au plus par seconde, quoi qu’il arr
 const reposUnique = 10000; // En millisecondes après un ultime, pendant lesquelles la jauge ne se remplit pas.
 const competencesUniques = {
   doublehache: { nom: "Saignée", lancer: lancerSaignee, avancer: avancerSaignee, dessiner: dessinerSaignee, posture: postureSaignee },
+  chaos: { nom: "Constellation", lancer: lancerConstellation, avancer: avancerConstellation, dessiner: dessinerConstellation, posture: postureConstellation },
   laser: { nom: "Cyclone", lancer: lancerCycloneLaser, avancer: avancerCycloneLaser, dessiner: dessinerCycloneLaser, posture: postureCycloneLaser },
 };
 
@@ -264,10 +265,11 @@ function ouvrirGrosPlan(scene, nom, arme) {
   for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
     indicateur?.setVisible(false);
   }
+  // Du fond vers l’avant : fond sombre (9), aura (9.5), joueur et arme (10 à 13), effets devant lui (13.5), bandes (14).
   scene.fondUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(9);
-  scene.airUnique ||= scene.add.graphics().setDepth(10.5);
   scene.auraUnique ||= scene.add.graphics().setDepth(9.5);
-  scene.bandesUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(12);
+  scene.airUnique ||= scene.add.graphics().setDepth(13.5);
+  scene.bandesUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(14);
   const titre = document.getElementById("nom-unique");
   titre.textContent = nom;
   titre.dataset.arme = arme;
@@ -321,10 +323,11 @@ function remplirFondUnique(scene, couleur, alpha) {
 
 function poserJoueurGrosPlan(scene, posture) {
   // Dessine le joueur et son arme au-dessus du fond sombre du gros plan.
+  // Une lame levée passe derrière le corps (profondeur -1) : on décale tout de 11 pour qu’elle reste devant l’aura.
   dessinerCorps(scene, posture);
   tenirLame(scene, posture);
   for (const objet of [scene.corpsJoueur, scene.bras, scene.secondBras, scene.epee, scene.secondeHache]) {
-    objet?.setDepth(objet.depth + 10);
+    objet?.setDepth(objet.depth + 11);
   }
 }
 
