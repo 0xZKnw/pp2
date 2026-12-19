@@ -11,6 +11,7 @@ const plafondUnique = 5; // Points gagnés au plus par seconde, quoi qu’il arr
 const reposUnique = 10000; // En millisecondes après un ultime, pendant lesquelles la jauge ne se remplit pas.
 const competencesUniques = {
   doublehache: { nom: "Saignée", lancer: lancerSaignee, avancer: avancerSaignee, dessiner: dessinerSaignee, posture: postureSaignee },
+  laser: { nom: "Cyclone", lancer: lancerCycloneLaser, avancer: avancerCycloneLaser, dessiner: dessinerCycloneLaser, posture: postureCycloneLaser },
 };
 
 // La Saignée : gros plan sur le joueur, puis une ruée sur toute la largeur de l’écran qui tranche tout sur son passage.
@@ -91,6 +92,8 @@ function afficherUnique(scene) {
   caseUnique.hidden = !unique;
   if (!unique) return;
   caseUnique.title = unique.nom;
+  // Le réservoir prend l’icône et la couleur de l’arme : du sang pour la hache, de l’énergie pour le laser.
+  caseUnique.dataset.arme = scene.lameEquipee.id;
   caseUnique.style.setProperty("--charge", part + "%");
   caseUnique.classList.toggle("prete", part >= 100);
   caseUnique.classList.toggle("repos", repos);
@@ -141,21 +144,9 @@ function lancerSaignee(scene) {
   scene.traineeSaignee = { points: [{ x: joueur.x, y: joueur.y }], age: 0 };
   rangerHaches(scene);
   for (const entaille of scene.entailles) entaille.setVisible(false);
-  // Les indicateurs fixés à l’écran grossiraient avec le zoom : ils disparaissent le temps du gros plan.
-  for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
-    indicateur?.setVisible(false);
-  }
-  scene.fondUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(9);
-  scene.airUnique ||= scene.add.graphics().setDepth(10.5);
-  scene.auraUnique ||= scene.add.graphics().setDepth(9.5);
-  scene.bandesUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(12);
-  const nom = document.getElementById("nom-unique");
-  nom.textContent = "Saignée";
-  nom.hidden = false;
-  document.getElementById("partie").classList.add("unique-en-cours");
+  ouvrirGrosPlan(scene, "Saignée", "doublehache");
   noteBoss(scene, 70, .5, .3, 0, "sawtooth", 40);
   noteBoss(scene, 900, .25, .05, .1, "square", 300);
-  secouerLaser(scene, 180, 10);
 }
 
 function avancerSaignee(scene, delta, temps) {
@@ -163,28 +154,11 @@ function avancerSaignee(scene, delta, temps) {
   const ultime = scene.ultime;
   ultime.age += delta;
   if (ultime.phase === "gros-plan") {
-    scene.dureePauses += delta;
-    const camera = scene.cameras.main;
-    // Le zoom avance vite au début, tient, puis revient juste avant la ruée.
-    const entree = 1 - (1 - Math.min(1, ultime.age / 160)) ** 3;
-    const sortie = Math.min(1, Math.max(0, (ultime.age - dureeGrosPlan + 200) / 200));
-    camera.setZoom(ultime.zoom + (zoomGrosPlan - ultime.zoom) * entree * (1 - sortie * sortie * (3 - 2 * sortie)));
-    if (ultime.age >= dureeGrosPlan) {
-      camera.setZoom(ultime.zoom);
-      ultime.phase = "ruee";
-      ultime.age = 0;
-      document.getElementById("nom-unique").hidden = true;
-      document.getElementById("partie").classList.remove("unique-en-cours");
-      for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
-        indicateur?.setVisible(true);
-      }
-      scene.fondUnique.clear();
-      scene.bandesUnique.clear();
-      scene.airUnique.clear();
-      scene.auraUnique.clear();
-      jouerSon(sonDash);
-      noteBoss(scene, 1400, .12, .2, 0, "sawtooth", 120);
-    }
+    if (avancerGrosPlan(scene, ultime, delta)) return true;
+    ultime.phase = "ruee";
+    ultime.age = 0;
+    jouerSon(sonDash);
+    noteBoss(scene, 1400, .12, .2, 0, "sawtooth", 120);
     return true;
   }
   const joueur = scene.joueur;
@@ -280,7 +254,78 @@ function postureSaignee(scene) {
 
 function dessinerUnique(scene, delta) {
   // Dessine la compétence en cours et ce qu’elle laisse derrière elle, comme la traînée de la Saignée.
-  if (scene.ultime || scene.traineeSaignee) dessinerSaignee(scene, delta);
+  if (scene.ultime) competencesUniques[scene.ultime.arme].dessiner(scene, delta);
+  else if (scene.traineeSaignee) dessinerSaignee(scene, delta);
+}
+
+function ouvrirGrosPlan(scene, nom, arme) {
+  // Cache les indicateurs fixés à l’écran (ils grossiraient avec le zoom), prépare les calques du gros plan
+  // et affiche le nom de l’ultime en grand.
+  for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
+    indicateur?.setVisible(false);
+  }
+  scene.fondUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(9);
+  scene.airUnique ||= scene.add.graphics().setDepth(10.5);
+  scene.auraUnique ||= scene.add.graphics().setDepth(9.5);
+  scene.bandesUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(12);
+  const titre = document.getElementById("nom-unique");
+  titre.textContent = nom;
+  titre.dataset.arme = arme;
+  titre.hidden = false;
+  document.getElementById("partie").classList.add("unique-en-cours");
+  secouerLaser(scene, 180, 10);
+}
+
+function avancerGrosPlan(scene, ultime, delta) {
+  // Fige le combat, zoome vite sur le joueur puis revient. Vrai tant que le gros plan dure.
+  scene.dureePauses += delta;
+  const camera = scene.cameras.main;
+  const entree = 1 - (1 - Math.min(1, ultime.age / 160)) ** 3;
+  const sortie = Math.min(1, Math.max(0, (ultime.age - dureeGrosPlan + 200) / 200));
+  camera.setZoom(ultime.zoom + (zoomGrosPlan - ultime.zoom) * entree * (1 - sortie * sortie * (3 - 2 * sortie)));
+  if (ultime.age < dureeGrosPlan) return true;
+  camera.setZoom(ultime.zoom);
+  document.getElementById("nom-unique").hidden = true;
+  document.getElementById("partie").classList.remove("unique-en-cours");
+  for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
+    indicateur?.setVisible(true);
+  }
+  for (const calque of [scene.fondUnique, scene.bandesUnique, scene.airUnique, scene.auraUnique]) calque.clear();
+  return false;
+}
+
+function forceGrosPlan(age) {
+  // Monte vite à 1 à l’ouverture, puis redescend à 0 pendant les 200 dernières millisecondes.
+  return Math.min(1, age / 140) * (1 - Math.min(1, Math.max(0, (age - dureeGrosPlan + 200) / 200)));
+}
+
+function dessinerBandesCinema(scene, force) {
+  // Deux bandes noires de cinéma. Le zoom agrandit ce calque depuis le centre : on divise par le zoom
+  // pour qu’elles gardent 12 % de la hauteur de l’écran.
+  const { width: largeur, height: hauteur } = scene.scale;
+  const bandes = scene.bandesUnique;
+  bandes.clear();
+  const zoom = scene.cameras.main.zoom;
+  const marge = (1 - 1 / zoom) * hauteur / 2;
+  const bande = hauteur * .12 * force;
+  bandes.fillStyle(0x050208, 1);
+  bandes.fillRect(-largeur, marge - 90 / zoom, 3 * largeur, (bande + 90) / zoom);
+  bandes.fillRect(-largeur, hauteur - marge - bande / zoom, 3 * largeur, (bande + 90) / zoom);
+}
+
+function remplirFondUnique(scene, couleur, alpha) {
+  // Couvre tout l’écran d’une couleur, sous le joueur du gros plan.
+  const { width: largeur, height: hauteur } = scene.scale;
+  if (alpha > 0) scene.fondUnique.fillStyle(couleur, alpha).fillRect(-largeur, -hauteur, 3 * largeur, 3 * hauteur);
+}
+
+function poserJoueurGrosPlan(scene, posture) {
+  // Dessine le joueur et son arme au-dessus du fond sombre du gros plan.
+  dessinerCorps(scene, posture);
+  tenirLame(scene, posture);
+  for (const objet of [scene.corpsJoueur, scene.bras, scene.secondBras, scene.epee, scene.secondeHache]) {
+    objet?.setDepth(objet.depth + 10);
+  }
 }
 
 function dessinerSaignee(scene, delta) {
@@ -466,27 +511,14 @@ function dessinerAuraSaignee(scene, ultime, force) {
 function dessinerGrosPlan(scene, ultime, delta) {
   // Le joueur apparaît seul sur un fond rouge sombre, entre deux bandes noires. Ses haches dégoulinent de sang.
   const joueur = scene.joueur;
-  const posture = postureSaignee(scene);
-  dessinerCorps(scene, posture);
-  tenirLame(scene, posture);
-  for (const objet of [scene.corpsJoueur, scene.bras, scene.secondBras, scene.epee, scene.secondeHache]) {
-    objet?.setDepth(objet.depth + 10);
-  }
-  const { width: largeur, height: hauteur } = scene.scale;
-  const camera = scene.cameras.main;
+  poserJoueurGrosPlan(scene, postureSaignee(scene));
   const age = ultime.age;
-  const entree = Math.min(1, age / 140);
-  const sortie = Math.min(1, Math.max(0, (age - dureeGrosPlan + 200) / 200));
-  const force = entree * (1 - sortie);
-  const fond = scene.fondUnique;
-  fond.clear();
-  fond.fillStyle(0x12020a, .88 * force);
-  fond.fillRect(-largeur, -hauteur, 3 * largeur, 3 * hauteur);
+  const force = forceGrosPlan(age);
+  scene.fondUnique.clear();
+  remplirFondUnique(scene, 0x12020a, .88 * force);
   // Un éclair blanc à l’ouverture, un éclair rouge juste avant la ruée.
-  const eclair = Math.max(0, 1 - age / 90);
-  const rouge = Math.max(0, 1 - Math.abs(age - dureeGrosPlan + 170) / 70);
-  if (eclair) fond.fillStyle(0xfff1e4, .8 * eclair).fillRect(-largeur, -hauteur, 3 * largeur, 3 * hauteur);
-  if (rouge) fond.fillStyle(0xe0243a, .45 * rouge).fillRect(-largeur, -hauteur, 3 * largeur, 3 * hauteur);
+  remplirFondUnique(scene, 0xfff1e4, .8 * Math.max(0, 1 - age / 90));
+  remplirFondUnique(scene, 0xe0243a, .45 * Math.max(0, 1 - Math.abs(age - dureeGrosPlan + 170) / 70));
   dessinerAuraSaignee(scene, ultime, force);
 
   // Des traits de vitesse filent vers le joueur depuis les bords.
@@ -561,16 +593,7 @@ function dessinerGrosPlan(scene, ultime, delta) {
     if (Math.abs(flaque.y - sol) < 6) bloc(air, flaque.x, flaque.y, flaque.taille + 2, 0x8c1022, force);
   }
 
-  // Deux bandes noires de cinéma. Le zoom agrandit ce calque depuis le centre : on divise par le zoom
-  // pour qu’elles gardent 12 % de la hauteur de l’écran.
-  const bandes = scene.bandesUnique;
-  bandes.clear();
-  const zoom = camera.zoom;
-  const marge = (1 - 1 / zoom) * hauteur / 2;
-  const bande = hauteur * .12 * force;
-  bandes.fillStyle(0x050208, 1);
-  bandes.fillRect(-largeur, marge - 90 / zoom, 3 * largeur, (bande + 90) / zoom);
-  bandes.fillRect(-largeur, hauteur - marge - bande / zoom, 3 * largeur, (bande + 90) / zoom);
+  dessinerBandesCinema(scene, force);
   scene.trace.clear();
   animerSang(scene, delta);
 }

@@ -1427,6 +1427,17 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #unique kbd { font-size: 15px; padding: 0 4px; }
 #unique.prete .reservoir { border-color: #ff8a7a; animation: unique-prete 700ms steps(4) infinite alternate; }
 #unique.vide .sang { visibility: hidden; }
+/* Avec l’Épée laser double, le réservoir se remplit d’énergie bleue et violette. */
+#unique[data-arme="laser"] i { background-image: url("../assets/images/laser.png"); }
+#unique[data-arme="laser"] .sang { background: linear-gradient(#a6f6ff, #1fc8ff 25%, #5b2fd1 70%, #3a1170); }
+#unique[data-arme="laser"] .sang::before {
+  background:
+    radial-gradient(circle at 6px 8px, #ffffff 5px, transparent 5.5px) 0 0 / 12px 8px repeat-x,
+    radial-gradient(circle at 6px 0, transparent 5px, #a6f6ff 5.5px) 6px 2px / 12px 6px repeat-x;
+}
+#unique[data-arme="laser"].prete .reservoir { border-color: #a6f6ff; animation-name: unique-prete-laser; }
+@keyframes unique-prete-laser { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #1fc8ff; } }
+#nom-unique[data-arme="laser"] { color: #f2fdff; -webkit-text-stroke-color: #1b0c45; text-shadow: 0 .07em #1fc8ff, .05em .1em #ff2a7f; }
 #unique.repos .reservoir { filter: grayscale(.85) brightness(.75); }
 @keyframes unique-prete { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #ff3048; } }
 @keyframes vagues-unique { to { translate: -12px 0; } }
