@@ -134,6 +134,7 @@ function dessinerTrace(scene, angle) {
     // Une lame rangée ne laisse aucun sillage.
     if (scene.lamesLaser) rangerLaser(scene);
     rangerHaches(scene);
+    rangerChaos(scene);
     return;
   }
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
@@ -146,6 +147,8 @@ function dessinerTrace(scene, angle) {
   }
   if (comboHaches(scene)) dessinerHaches(scene);
   else rangerHaches(scene);
+  if (comboChaos(scene)) dessinerChaos(scene);
+  else rangerChaos(scene);
   if (!laser && (arme?.double || arme?.id === "katana")) {
     const rayon = longueurLame(scene);
     for (const decalage of arme.double ? [0, Math.PI] : [0]) {

@@ -164,7 +164,7 @@ function animerEntailles(scene) {
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
     const jumelle = i === 1;
-    if (arme?.double || arme?.id === "poings" || comboHaches(scene) || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
+    if (arme?.double || arme?.id === "poings" || comboChoregraphie(scene) || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
       continue;

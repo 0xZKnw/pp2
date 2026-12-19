@@ -5,7 +5,7 @@ const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
 const source = lireScripts(
-  "competences/gacha", "competences/competences", "armes/epee", "armes/double-hache", "armes/batte",
+  "competences/gacha", "competences/competences", "armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos", "armes/batte",
   "armes/pistolet", "armes/mitraillette", "armes/rpg", "armes/catalogue", "armes/progression", "armes/tableaux"
 );
 const jeu = runInNewContext(source + "({famillesArmes, catalogueArmes, armesParId, fichierImageArme, verifierArbres, offrirArme, choixArmes, confirmerArme, detailsArme, regrouperCompetences, epeeMetal, tableauxArmes, couchesTableau})");

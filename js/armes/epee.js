@@ -89,7 +89,7 @@ function dureeCoupActuel(scene) {
   // Le troisième coup laser dure comme deux coups : les lames ont le temps de faire le tour du joueur.
   if (comboLaser(scene) && scene.coupCombo === 2) return 2 * dureeCoup;
   // Chaque coup de la Double hache a sa propre durée.
-  if (comboHaches(scene)) return coupHaches(scene).duree;
+  if (comboChoregraphie(scene)) return coupChoregraphie(scene).duree;
   // La batte arme son troisième coup plus longtemps.
   if (batteEnMain(scene) && scene.coupCombo === 2 && !scene.competences?.Excalibur) return dureeFinaleBatte;
   return dureeCoup;
@@ -306,7 +306,7 @@ function animerEpee(scene, delta) {
   if (direction !== undefined) {
     joueur.flipX = Math.cos(direction) < 0;
     // Excalibur garde un axe fixe pour terminer son tour même si la cible change.
-    if (comboHaches(scene)) viserHaches(scene, direction, delta);
+    if (comboChoregraphie(scene)) viserChoregraphie(scene, direction, delta);
     else if (batteEnMain(scene) && !tourComplet) viserBatte(scene, direction, delta);
     else if (!tourComplet) scene.visee = direction;
   }
@@ -325,11 +325,12 @@ function animerEpee(scene, delta) {
   placerEpees(scene, tourComplet);
   if (batteEnMain(scene) || scene.fracas || scene.poussieres?.length) animerBatte(scene, delaiImage);
   if (scene.gouttesSang?.length || scene.flaquesSang?.length || scene.marquesSang?.length) animerSang(scene, delaiImage);
+  if (scene.astresChaos?.length) animerAstres(scene, delaiImage);
 }
 
 function nombreCoupsCombo(scene) {
   // La Double hache enchaîne huit coups. Les autres armes en enchaînent trois.
-  return comboHaches(scene) ? coupsHaches.length : 3;
+  return comboChoregraphie(scene) ? choregraphie(scene).coups.length : 3;
 }
 
 function coupFinalCombo(scene) {
@@ -362,8 +363,8 @@ function avancerCombo(scene, delta, tourComplet) {
     const apres = Math.min(avant + delta, duree);
     if (comboLaser(scene)) {
       frapperLaser(scene, avant, apres);
-    } else if (comboHaches(scene)) {
-      frapperHaches(scene, avant, apres);
+    } else if (comboChoregraphie(scene)) {
+      frapperChoregraphie(scene, avant, apres);
     } else if (avant < finActive && apres >= debutActif) {
       const debut = angleActuel(scene, Math.max(avant, debutActif), tourComplet);
       const fin = angleActuel(scene, Math.min(apres, finActive), tourComplet);

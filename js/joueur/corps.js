@@ -69,11 +69,11 @@ function postureDuCoup(scene, temps) {
   const tourComplet = scene.competences?.Excalibur;
   // L’épée laser a ses propres angles. Le corps suit alors le bras, pas la lame qui tourne dans la main.
   const laser = comboLaser(scene) ? anglesLaser(scene, temps) : null;
-  // La Double hache aussi : chaque main suit son propre geste.
-  const haches = comboHaches(scene) ? anglesHaches(scene, temps) : null;
+  // Les combos chorégraphiés aussi, comme la Double hache : chaque main suit son propre geste.
+  const gestes = comboChoregraphie(scene) ? anglesChoregraphie(scene, temps) : null;
   let balayage = laser ? laser.bras : scene.sensCoup * angleActuel(scene, temps, tourComplet);
-  if (haches) balayage = haches.bras;
-  const moulinet = haches ? haches.tour : angleMoulinet(scene, temps);
+  if (gestes) balayage = gestes.bras;
+  const moulinet = gestes ? gestes.tour : angleMoulinet(scene, temps);
   const duree = dureeCoupActuel(scene);
   const enMarche = joueur.marcheX !== 0 || joueur.marcheY !== 0;
   const final = scene.coupCombo === 2 && !tourComplet;
@@ -87,7 +87,7 @@ function postureDuCoup(scene, temps) {
 
   // Tous les coups de batte se préparent debout avant la fente.
   let fente = (final || batte ? fenteFinale : fenteSimple)[Math.min(9, Math.floor(temps * 10 / duree))];
-  if (haches) fente = haches.fente;
+  if (gestes) fente = gestes.fente;
   let planche = joueur.texture.key;
   let image = joueur.anims.currentFrame.index - 1;
   if (!enMarche) {
@@ -107,7 +107,7 @@ function postureDuCoup(scene, temps) {
   if (!tourComplet) {
     elan = batte ? elanBatte(scene, temps) : (final ? 6 : 4) * Math.sin(Math.PI * temps / duree);
   }
-  if (haches) elan = haches.elan;
+  if (gestes) elan = gestes.elan;
   const posture = {
     vue, retourne, planche, image,
     angleBras: scene.visee + (laser ? laser.bras : balayage * (tourComplet ? 1 : 0.75)) + moulinet,
@@ -117,16 +117,16 @@ function postureDuCoup(scene, temps) {
     elanX: 2 * Math.round(elan * Math.cos(scene.faceCorps)),
     elanY: 2 * Math.round(elan * Math.sin(scene.faceCorps)),
   };
-  if (haches) {
-    // La main mécanique tient la première hache, la seconde main tient l’autre, ou la lance.
-    posture.angleBras = posture.angleLame = scene.visee + haches.l0 + moulinet;
-    posture.angleLame2 = scene.visee + haches.l1 + moulinet;
-    posture.flip = haches.flip;
-    if (haches.vol) {
+  if (gestes) {
+    // La main mécanique tient la première lame, la seconde main tient l’autre, ou la lance.
+    posture.angleBras = posture.angleLame = scene.visee + gestes.l0 + moulinet;
+    posture.angleLame2 = scene.visee + gestes.l1 + moulinet;
+    posture.flip = gestes.flip;
+    if (gestes.vol) {
       posture.vol = {
-        x: joueur.x + haches.vol.distance * Math.cos(scene.visee),
-        y: joueur.y + haches.vol.distance * Math.sin(scene.visee),
-        angle: scene.visee + haches.vol.rotation,
+        x: joueur.x + gestes.vol.distance * Math.cos(scene.visee),
+        y: joueur.y + gestes.vol.distance * Math.sin(scene.visee),
+        angle: scene.visee + gestes.vol.rotation,
       };
     }
   }

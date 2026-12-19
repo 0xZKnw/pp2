@@ -1,7 +1,6 @@
 // Le combo de la Double hache : huit coups secs, une hache puis l’autre, et le dernier des deux à la fois.
 // Chaque coup s’arme, reste un instant suspendu, part d’un coup sec puis se fige avant de revenir.
-// Les temps sont des fractions du coup (u, de 0 à 1). Les angles sont en degrés, par rapport à la cible.
-// Main 0 : la main mécanique. Main 1 : la seconde main.
+// Le mécanisme qui enchaîne les coups est dans choregraphie.js.
 
 const reposHaches = [-55, 55]; // Les deux haches attendent écartées devant le joueur.
 const longueurVolHache = 250; // Distance atteinte par la hache lancée au sixième coup, en pixels.
@@ -10,8 +9,6 @@ const rayonAnneauSang = 100; // Rayon de l’onde de sang du bond, en pixels.
 const reculAnneauSang = 60; // L’onde du bond naît devant le joueur, en pixels.
 const paletteSang = [null, [52, 6, 16], [110, 12, 28], [170, 20, 40], [222, 42, 58], [255, 128, 112]];
 
-// mouvement : « arme » s’élance en douceur, « frappe » part d’un coup sec, « tenue » ne bouge pas.
-// coupes : moments où la hache blesse. nouveau : ce passage peut toucher de nouveau les mêmes ennemis.
 const coupsHaches = [
   {
     nom: "Entaille", duree: 380, force: 1, sens: [1, -1],
@@ -121,127 +118,11 @@ const coupsHaches = [
   },
 ];
 
-// Chaque clé ne donne que ce qui change : on complète avec la clé précédente.
-for (const coup of coupsHaches) {
-  let avant = { u: 0, l0: reposHaches[0], l1: reposHaches[1], tour: 0, elan: 0, fente: 0 };
-  const pleines = [avant];
-  for (const cle of coup.cles) {
-    avant = { ...avant, mouvement: "arme", ...cle };
-    pleines.push(avant);
-  }
-  coup.cles = pleines;
-  coup.evenements ||= [];
-}
+completerCoups(coupsHaches, reposHaches);
 
 function comboHaches(scene) {
   // La Double hache a son propre combo de huit coups. Excalibur garde son tour complet autour du joueur.
   return scene.lameEquipee?.id === "doublehache" && !scene.competences?.Excalibur && !!scene.corpsJoueur;
-}
-
-function coupHaches(scene) {
-  // Donne la description du coup en cours.
-  return coupsHaches[scene.coupCombo % coupsHaches.length];
-}
-
-function courbeHaches(mouvement, p) {
-  // Un coup sec atteint presque toute sa course dans le premier quart du temps.
-  if (mouvement === "frappe") return 1 - (1 - p) ** 4;
-  if (mouvement === "lineaire") return p;
-  return p * p * (3 - 2 * p);
-}
-
-function anglesHaches(scene, temps) {
-  // Donne, à cet instant du coup, l’angle de chaque hache, le pivot du corps, l’élan et la fente.
-  const coup = coupHaches(scene);
-  const u = Math.min(1, temps / dureeCoupActuel(scene));
-  const cles = coup.cles;
-  let i = 1;
-  while (i < cles.length - 1 && u > cles[i].u) i++;
-  const a = cles[i - 1];
-  const b = cles[i];
-  const k = courbeHaches(b.mouvement, Math.min(1, Math.max(0, (u - a.u) / (b.u - a.u))));
-  const valeur = nom => a[nom] + (b[nom] - a[nom]) * k;
-  const l0 = valeur("l0") * degre;
-  const l1 = valeur("l1") * degre;
-  // Le bras qui frappe entraîne le haut du corps.
-  const meneuse = coup.cles.some(cle => cle.l0 !== reposHaches[0]) ? l0 - reposHaches[0] * degre : 0;
-  const seconde = coup.cles.some(cle => cle.l1 !== reposHaches[1]) ? l1 - reposHaches[1] * degre : 0;
-  let vol = null;
-  if (coup.vol && u > coup.vol[0] && u < coup.vol[1]) {
-    // La hache lancée s’éloigne puis revient, en faisant quatre tours sur elle-même.
-    const p = (u - coup.vol[0]) / (coup.vol[1] - coup.vol[0]);
-    vol = { distance: 30 + longueurVolHache * Math.sin(Math.PI * p), rotation: 8 * Math.PI * p };
-  }
-  return {
-    l0, l1, vol,
-    bras: .5 * (meneuse + seconde),
-    tour: valeur("tour") * degre,
-    elan: valeur("elan"),
-    fente: valeur("fente") > .5 ? 7 : valeur("fente") > .2 ? 5 : 0,
-    flip: coup.sens.map(sens => sens < 0),
-  };
-}
-
-function poseHaches(scene, temps) {
-  // Place les deux haches à cet instant. Le dessin, la traînée et les collisions utilisent ce même calcul.
-  const posture = postureDuCoup(scene, temps);
-  const main = positionLame(scene, posture);
-  const haches = [{ x: main.x, y: main.y, angle: posture.angleLame }];
-  if (posture.vol) {
-    haches.push({ x: posture.vol.x, y: posture.vol.y, angle: posture.vol.angle, volante: true });
-  } else {
-    const epaule = positionEpaule(scene, posture, vuesCorps[posture.vue].second);
-    const angle = posture.angleLame2;
-    haches.push({ x: epaule.x + longueurBras * Math.cos(angle), y: epaule.y + longueurBras * Math.sin(angle), angle });
-  }
-  return haches;
-}
-
-function segmentsHaches(scene, debut, fin, mains) {
-  // Relève les tranchants toutes les 3 unités pour ne sauter aucun ennemi entre deux images.
-  const segments = [];
-  const longueur = longueurLame(scene);
-  const etapes = Math.max(1, Math.ceil((fin - debut) / 3));
-  for (let i = 0; i <= etapes; i++) {
-    const haches = poseHaches(scene, debut + (fin - debut) * i / etapes);
-    for (const numero of mains) {
-      const hache = haches[numero];
-      if (hache.volante) {
-        // En vol, toute la hache coupe, de part et d’autre de son centre, avec un peu de marge.
-        const demi = .5 * longueur;
-        segments.push({ x: hache.x - demi * Math.cos(hache.angle), y: hache.y - demi * Math.sin(hache.angle), angle: hache.angle, longueur: 2 * demi });
-      } else {
-        segments.push({ x: hache.x, y: hache.y, angle: hache.angle, longueur });
-      }
-    }
-  }
-  return segments;
-}
-
-function frapperHaches(scene, avant, apres) {
-  // Touche les ennemis sur le passage des haches et déclenche les effets propres à chaque coup.
-  const coup = coupHaches(scene);
-  const duree = dureeCoupActuel(scene);
-  for (const coupe of coup.coupes) {
-    const debut = coupe.de * duree;
-    const fin = coupe.a * duree;
-    if (avant >= fin || apres < debut) continue;
-    // Un nouveau passage peut toucher de nouveau les ennemis du passage précédent.
-    if (coupe.nouveau && avant <= debut) scene.coupLame++;
-    const segments = segmentsHaches(scene, Math.max(avant, debut), Math.min(apres, fin), coupe.mains);
-    toucherEnnemis(scene, 0, 0, false, null, scene.joueur, coup.force, segments);
-  }
-  for (const evenement of coup.evenements) {
-    const moment = evenement.u * duree;
-    if (avant < moment && apres >= moment) effetsHaches[evenement.effet](scene);
-  }
-}
-
-function segmentsRayonnants(x, y, rayon, nombre) {
-  // Couvre un disque avec des rayons partant du centre : chaque ennemi touché par un rayon est dans le disque.
-  const segments = [];
-  for (let i = 0; i < nombre; i++) segments.push({ x, y, angle: i * 2 * Math.PI / nombre, longueur: rayon });
-  return segments;
 }
 
 const effetsHaches = {
@@ -298,7 +179,7 @@ function dessinerHaches(scene) {
   // Dessine la traînée de sang des haches sur une grille de gros pixels centrée sur le joueur.
   const temps = scene.tempsCoup;
   const duree = dureeCoupActuel(scene);
-  const coup = coupHaches(scene);
+  const coup = coupChoregraphie(scene);
   const effets = preparerEffetsHaches(scene);
   const grille = effets.grille;
   grille.fill(0);
@@ -314,7 +195,7 @@ function dessinerHaches(scene) {
       traineeSang(scene, grille, Math.max(debut, Math.min(temps, fin) - 110), Math.min(temps, fin), main, niveau);
       // Quelques gouttes s’échappent de la tête pendant la frappe.
       if (temps < fin && hasard(temps + main) < .35) {
-        const hache = poseHaches(scene, temps)[main];
+        const hache = poseChoregraphie(scene, temps)[main];
         const bout = hache.volante ? 0 : .85 * longueurLame(scene);
         const sens = coup.sens[main];
         projeterGoutte(scene, hache.x + bout * Math.cos(hache.angle), hache.y + bout * Math.sin(hache.angle),
@@ -332,7 +213,7 @@ function traineeSang(scene, grille, debut, fin, main, niveau) {
   const longueur = longueurLame(scene);
   let avant = null;
   for (let i = 0; i <= 12; i++) {
-    const hache = poseHaches(scene, debut + (fin - debut) * i / 12)[main];
+    const hache = poseChoregraphie(scene, debut + (fin - debut) * i / 12)[main];
     const dx = Math.cos(hache.angle);
     const dy = Math.sin(hache.angle);
     // Une hache en vol tourne sur elle-même : seule sa tête, d’un côté, laisse du sang.
@@ -379,7 +260,7 @@ function bandeSang(grille, pointe, base, age, niveau) {
 function chargerCiseaux(scene, grille, u) {
   // Pendant que les haches sont levées, le sang perle sur leurs têtes avant le croisement.
   if (u < .3 || u > .52) return;
-  const haches = poseHaches(scene, scene.tempsCoup);
+  const haches = poseChoregraphie(scene, scene.tempsCoup);
   const longueur = longueurLame(scene);
   for (let main = 0; main < 2; main++) {
     const hache = haches[main];
@@ -406,35 +287,13 @@ function etincellePixelSang(grille, x, y, taille) {
 }
 
 function preparerEffetsHaches(scene) {
-  // Crée une seule fois l’image affichée, la grille de couleurs et le tableau de pixels.
-  if (!scene.effetsHaches) {
-    const cle = scene.joueur.numero === 2 ? "sang-partenaire" : "sang-effets";
-    if (!scene.textures.exists(cle)) scene.textures.createCanvas(cle, tailleEffetsLaser, tailleEffetsLaser);
-    const texture = scene.textures.get(cle);
-    const image = scene.add.image(0, 0, cle).setScale(3).setDepth(-1.5);
-    const pixels = texture.getContext().createImageData(tailleEffetsLaser, tailleEffetsLaser);
-    scene.effetsHaches = { texture, image, pixels, grille: new Uint8Array(tailleEffetsLaser * tailleEffetsLaser) };
-  }
-  return scene.effetsHaches;
+  // Crée une seule fois la grille de la traînée de sang.
+  return preparerGrilleEffets(scene, "effetsHaches", scene.joueur.numero === 2 ? "sang-partenaire" : "sang-effets");
 }
 
 function peindreEffetsHaches(scene, effets) {
   // Recopie la grille dans la toile avec les couleurs du sang.
-  const donnees = effets.pixels.data;
-  for (let i = 0; i < effets.grille.length; i++) {
-    const couleur = paletteSang[effets.grille[i]];
-    if (couleur) {
-      donnees[4 * i] = couleur[0];
-      donnees[4 * i + 1] = couleur[1];
-      donnees[4 * i + 2] = couleur[2];
-      donnees[4 * i + 3] = 255;
-    } else {
-      donnees[4 * i + 3] = 0;
-    }
-  }
-  effets.texture.getContext().putImageData(effets.pixels, 0, 0);
-  effets.texture.refresh();
-  effets.image.setVisible(true).setPosition(Math.round(scene.joueur.x), Math.round(scene.joueur.y));
+  peindreGrilleEffets(scene, effets, paletteSang);
 }
 
 function rangerHaches(scene) {
@@ -540,9 +399,5 @@ function dessinerMarqueSang(sol, air, marque, t) {
   }
 }
 
-function viserHaches(scene, direction, delta) {
-  // Vise pendant que la hache s’arme, puis garde l’axe : chaque coup part sec dans une direction figée.
-  const duree = dureeCoupActuel(scene);
-  if (scene.tempsCoup >= coupHaches(scene).coupes[0].de * duree && scene.tempsCoup < .85 * duree) return;
-  scene.visee = Phaser.Math.Angle.RotateTo(scene.visee, direction, .03 * delta);
-}
+// Le combo chorégraphié de la Double hache : ses coups, la pose de repos, ses effets et la portée du lancer.
+const choregraphieHaches = { coups: coupsHaches, repos: reposHaches, effets: effetsHaches, longueurVol: longueurVolHache };

@@ -138,7 +138,7 @@ test("le flash reste lisible après les éclats et une rafale ne le prolonge pas
 
 test("le sillage d’Excalibur reste visible à chaque inversion et suit les deux lames", () => {
   // Contrôle le dessin à l’instant exact où le compteur de tour repasse à zéro.
-  const dessiner = runInNewContext(source + lireScripts("armes/epee", "armes/double-hache") + "\ndessinerTrace");
+  const dessiner = runInNewContext(source + lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos") + "\ndessinerTrace");
   for (const sens of [-1, 1]) {
     const arcs = [];
     const scene = {
@@ -265,7 +265,7 @@ test("les sons de combat regroupent les contacts simultanés et respectent le si
 
 test("une salve sonne au départ même sans cible et sans doubler les tirs bonus", () => {
   // Essaie toutes les combinaisons de projectiles supplémentaires des deux armes.
-  const armes = runInNewContext(source + lireScripts("armes/epee", "armes/double-hache") +
+  const armes = runInNewContext(source + lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos") +
     "\n({ tirerSalve, pistolet, mitraillette })");
   for (const arme of [armes.pistolet, armes.mitraillette]) {
     const pistolet = arme === armes.pistolet;
@@ -289,7 +289,7 @@ test("une salve sonne au départ même sans cible et sans doubler les tirs bonus
 
 test("la transformation suspend les tirs sans accumuler de salves à la reprise", () => {
   // Simule chaque milliseconde du cri avec un autre ennemi encore à portée.
-  const armes = runInNewContext(source + lireScripts("armes/epee", "armes/double-hache") + `
+  const armes = runInNewContext(source + lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos") + `
     animerRecul = Object;
     ({ animerArmes, lancerVagues, catalogueArmes })`);
   for (const arme of armes.catalogueArmes) {
