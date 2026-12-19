@@ -1,15 +1,21 @@
-const infosFamillesArsenal = {
-  epee: { role: "Corps à corps agile · Départ possible", couleur: "#66faff" },
-  batte: { role: "Chocs lourds · Départ possible", couleur: "#ffcb43" },
-  pistolet: { role: "Attaque à distance · Cadence et explosions", couleur: "#ff8047" },
-};
+// La couleur des traits de l’arbre change avec la famille.
+const couleursFamillesArsenal = { epee: "#66faff", batte: "#ffcb43", pistolet: "#ff8047" };
 
+// Une arme peut avoir deux parents : la Lame élémentaire vient du givre ou du feu.
 const parentsArsenal = new Map();
 for (const arme of catalogueArmes) {
   for (const enfant of arme.suites) {
-    parentsArsenal.set(enfant, arme);
+    if (!parentsArsenal.has(enfant)) parentsArsenal.set(enfant, []);
+    parentsArsenal.get(enfant).push(arme);
   }
 }
+
+// Décors du coffre posés dans l’Arsenal, rangés par famille, plus celui de la grande carte.
+const decorsArsenal = { epee: [], batte: [], pistolet: [] };
+let decorFicheArsenal = null;
+let familleArsenal = "epee";
+let animationArsenal = 0;
+let dernierDecorArsenal = -Infinity;
 
 function elementArsenal(balise, classe, texte) {
   // Crée un élément de la fiche en gardant le texte séparé du HTML.
@@ -19,14 +25,12 @@ function elementArsenal(balise, classe, texte) {
   return element;
 }
 
-function iconeArsenal(arme, classe) {
-  // Dessine l’arme avec sa vraie apparence, en appliquant seulement les assemblages du jeu.
-  const cadre = elementArsenal("div", classe);
-  const canvas = elementArsenal("canvas", "icone-arme");
+function iconeArsenal(arme, classe, largeur) {
+  // Dessine l’arme avec sa vraie apparence. La largeur dépend de la taille de l’image, comme dans le coffre.
+  const canvas = elementArsenal("canvas", classe);
   canvas.width = 1;
   canvas.height = 1;
   canvas.setAttribute("aria-hidden", "true");
-  cadre.append(canvas);
   const image = new Image();
   image.onload = () => {
     // Les lames doubles sont assemblées sur une toile deux fois plus large, sauf l’épée laser déjà complète.
@@ -40,33 +44,37 @@ function iconeArsenal(arme, classe) {
       g.imageSmoothingEnabled = false;
       g.drawImage(image, 0, 0);
     }
+    canvas.style.width = largeur(canvas.width) + "%";
     canvas.classList.add("chargee");
   };
   image.src = fichierImageArme(arme);
-  return cadre;
+  return canvas;
 }
 
-function formaterNombreArsenal(valeur, decimales = 2) {
-  // Formate un nombre selon la notation française avec au plus deux décimales.
-  return valeur.toLocaleString("fr-FR", { maximumFractionDigits: decimales });
+function decorArsenal(arme) {
+  // Prépare le décor du coffre de l’arme et le peint une première fois.
+  const tableau = creerTableau(arme);
+  dessinerTableau(tableau, 2.65);
+  return tableau;
 }
 
 function detailsStatsArsenal(arme) {
-  // Rassemble les caractéristiques clés affichées sur la carte et dans le panneau de comparaison.
-  const delai = formaterNombreArsenal(arme.delai / 1000) + " s";
-  const cadence = formaterNombreArsenal(1000 / arme.delai) + " / s";
-  const attributs = [arme.degats + " dégâts", delai + " (" + cadence + ")"];
+  // Nomme les particularités de l’arme, sans aucun chiffre : ni dégâts, ni cadence.
+  const attributs = [];
   if (arme.double) attributs.push("Double lame");
-  if (arme.portee) attributs.push("Portée " + arme.portee + " px");
-  if (arme.zone) attributs.push("Explosion " + arme.zone + " px");
-  if (arme.onde) attributs.push("Onde " + arme.onde + " px");
-  if (arme.recul) attributs.push("Troisième coup : recul ×" + formaterNombreArsenal(arme.recul, 1));
-  if (arme.givre) attributs.push("Givre " + formaterNombreArsenal(arme.givre / 1000, 1) + " s");
+  if (arme.paire) attributs.push("Une arme dans chaque main");
+  if (arme.portee) attributs.push("Longue portée");
+  if (arme.arc > 2) attributs.push("Balayage large");
+  if (arme.zone) attributs.push("Explosion");
+  if (arme.onde) attributs.push("Onde de choc");
+  if (arme.recul) attributs.push("Projette au troisième coup");
+  if (arme.givre) attributs.push("Gel");
+  if (arme.incendie) attributs.push("Brûlure");
   return attributs;
 }
 
 function afficherLegendeArsenal() {
-  // Affiche les six niveaux de rareté pour lire immédiatement la couleur de chaque carte.
+  // Affiche une fois les six couleurs de cadre : ce sont elles qui montrent la rareté.
   const legende = document.getElementById("legende-arsenal");
   if (!legende || legende.childElementCount) return;
   for (let rang = 0; rang < raretes.length; rang++) {
@@ -80,34 +88,31 @@ function afficherLegendeArsenal() {
 }
 
 function creerCarteArsenal(arme) {
-  // Présente une arme avec sa rareté, ses valeurs, son statut dans l’arbre et son effet.
+  // Présente une arme devant son décor de coffre. La couleur du cadre donne la rareté.
   const fiche = elementArsenal("article", "carte-arsenal");
   fiche.tabIndex = 0;
   fiche.setAttribute("role", "button");
   fiche.setAttribute("aria-pressed", "false");
+  fiche.setAttribute("aria-label", arme.nom + ", " + raretes[arme.rang].nom);
+  fiche.setAttribute("aria-description", arme.effet);
   fiche.dataset.arme = arme.id;
   fiche.dataset.rang = arme.rang;
   fiche.style.setProperty("--couleur", raretes[arme.rang].couleur);
 
-  const cadre = iconeArsenal(arme, "cadre-icone");
-  const infos = elementArsenal("div", "infos-arme");
-  const entete = elementArsenal("div", "entete-carte-arsenal");
-  entete.append(elementArsenal("strong", "", arme.nom));
-  const meta = elementArsenal("div", "meta-arme");
-  const rarete = elementArsenal("span", "rarete-arme", raretes[arme.rang].nom);
-  const secondes = formaterNombreArsenal(arme.delai / 1000);
-  const stats = elementArsenal("span", "stats-arme", arme.degats + " dég. · " + secondes + " s");
-  meta.append(rarete, stats);
+  const tableau = decorArsenal(arme);
+  decorsArsenal[arme.famille].push(tableau);
+  const vitre = elementArsenal("span", "vitre");
+  vitre.append(tableau.toile, iconeArsenal(arme, "icone-arme", largeur => Math.min(94, 34 + largeur * .62)));
+  const cadre = elementArsenal("span", "cadre-tuile");
+  cadre.append(vitre);
+  fiche.append(cadre, elementArsenal("strong", "", arme.nom));
 
-  fiche.setAttribute("aria-description", arme.effet);
-  infos.append(entete, meta);
-  fiche.append(cadre, infos);
   fiche.onclick = () => {
     // Révèle la fiche détaillée sans quitter la famille.
     selectionnerArmeArsenal(arme);
   };
   fiche.onkeydown = (event) => {
-    // Entrée ou Espace permet aussi de comparer une arme sélectionnée au clavier.
+    // Entrée ou Espace permet aussi de choisir une arme au clavier.
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       selectionnerArmeArsenal(arme);
@@ -116,14 +121,36 @@ function creerCarteArsenal(arme) {
   return fiche;
 }
 
-function creerNoeudArsenal(arme) {
+function suiteCommune(enfants) {
+  // Renvoie la suite partagée par toutes les armes d’un même choix, comme le givre et le feu.
+  const premiere = enfants[0].suites.join();
+  if (enfants.length < 2 || !premiere) return null;
+  for (const enfant of enfants) {
+    if (enfant.suites.join() !== premiere) return null;
+  }
+  return enfants[0].suites;
+}
+
+function creerNoeudArsenal(arme, cacherSuites = false) {
   // Place une arme dans l’arbre et accroche ses évolutions en dessous.
   const noeud = document.createElement("li");
   noeud.append(creerCarteArsenal(arme));
-  if (arme.suites.length) {
-    const liste = document.createElement("ul");
-    for (const id of arme.suites) liste.append(creerNoeudArsenal(armesParId.get(id)));
-    noeud.append(liste);
+  if (!arme.suites.length || cacherSuites) return noeud;
+  const enfants = arme.suites.map(id => armesParId.get(id));
+  const commune = suiteCommune(enfants);
+  const liste = document.createElement("ul");
+  for (const enfant of enfants) {
+    const branche = creerNoeudArsenal(enfant, Boolean(commune));
+    if (commune) branche.append(elementArsenal("span", "vers-jonction"));
+    liste.append(branche);
+  }
+  noeud.append(liste);
+  if (commune) {
+    // Les branches se rejoignent : la suite commune n’est dessinée qu’une fois, sous elles toutes.
+    const jonction = elementArsenal("ul", "jonction");
+    jonction.style.setProperty("--branches", enfants.length);
+    for (const id of commune) jonction.append(creerNoeudArsenal(armesParId.get(id)));
+    noeud.append(jonction);
   }
   return noeud;
 }
@@ -131,10 +158,12 @@ function creerNoeudArsenal(arme) {
 function collecterCheminArsenal(arme) {
   // Rassemble les ancêtres et les évolutions accessibles depuis l’arme choisie.
   const chemin = new Set([arme.id]);
-  let curseur = parentsArsenal.get(arme.id);
-  while (curseur) {
-    chemin.add(curseur.id);
-    curseur = parentsArsenal.get(curseur.id);
+  const aRemonter = [arme.id];
+  while (aRemonter.length) {
+    for (const parent of parentsArsenal.get(aRemonter.pop()) || []) {
+      chemin.add(parent.id);
+      aRemonter.push(parent.id);
+    }
   }
   function ajouterDescendants(noeud) {
     // Descend dans les branches encore accessibles après ce choix.
@@ -147,22 +176,22 @@ function collecterCheminArsenal(arme) {
   return chemin;
 }
 
-function comparerParentArsenal(arme, parent) {
-  // Calcule les écarts de dégâts et de cadence par rapport à l’arme remplacée.
-  const differences = [];
-  function comparer(ecart, unite) {
-    // Garde le signe de chaque écart et ignore les valeurs identiques.
-    if (ecart === 0) return;
-    const signe = ecart > 0 ? "+" : "−";
-    differences.push(signe + Math.abs(ecart) + unite);
-  }
-  comparer(arme.degats - parent.degats, " dégâts");
-  comparer(arme.delai - parent.delai, " ms de délai");
-  return differences.length ? "Par rapport à " + parent.nom + " : " + differences.join(" · ") : "Mêmes valeurs de base que " + parent.nom;
+function creerGrandeCarteArsenal(arme) {
+  // Reprend en grand la carte du coffre : contour de la famille, décor, arme et emblème.
+  const carte = elementArsenal("div", "carte-fiche");
+  carte.dataset.famille = arme.famille;
+  decorFicheArsenal = decorArsenal(arme);
+  const taille = arme.famille === "pistolet" ? largeur => 48 + largeur * .9 : largeur => 76 + largeur * .5;
+  const tableau = elementArsenal("span", "tableau");
+  tableau.append(decorFicheArsenal.toile, iconeArsenal(arme, "arme-offerte", largeur => 100 * taille(largeur) / largeurTableau));
+  const cadre = elementArsenal("span", "cadre");
+  cadre.append(tableau);
+  carte.append(cadre, elementArsenal("span", "embleme"));
+  return carte;
 }
 
 function selectionnerArmeArsenal(arme) {
-  // Met en valeur la lignée de l’arme et affiche ses détails complets.
+  // Met en valeur la lignée de l’arme et affiche sa grande carte.
   const detail = document.getElementById("detail-arsenal");
   if (!detail) return;
   let carteActive;
@@ -181,28 +210,21 @@ function selectionnerArmeArsenal(arme) {
   detail.replaceChildren();
   detail.style.setProperty("--couleur", raretes[arme.rang].couleur);
 
-  const apercu = iconeArsenal(arme, "detail-icone");
-  const corps = elementArsenal("div", "detail-corps");
-
-  const titre = elementArsenal("div", "detail-entete");
+  const gemmes = elementArsenal("span", "gemmes");
+  gemmes.setAttribute("aria-label", raretes[arme.rang].nom);
+  for (let i = 0; i <= arme.rang; i++) gemmes.append(document.createElement("b"));
   const nom = elementArsenal("h3", "", arme.nom);
-  const rarete = elementArsenal("span", "rarete-arme", raretes[arme.rang].nom);
-  const famille = elementArsenal("span", "detail-famille", "Famille " + armesParId.get(arme.famille).nom);
-  titre.append(nom, rarete, famille);
-
   const effet = elementArsenal("p", "detail-effet", arme.effet);
-
   const stats = elementArsenal("div", "detail-stats");
   for (const texteStat of detailsStatsArsenal(arme)) {
     stats.append(elementArsenal("span", "", texteStat));
   }
 
   const relations = elementArsenal("div", "detail-relations");
-  const parent = parentsArsenal.get(arme.id);
+  const parents = parentsArsenal.get(arme.id);
   let origine = "Arme de base de la famille (obtenue via un boss).";
-  if (parent) origine = comparerParentArsenal(arme, parent);
+  if (parents) origine = "Évolution de " + parents.map(parent => parent.nom).join(" ou de ") + ".";
   else if (famillesMelee.includes(arme.id)) origine = "Arme de départ, tirée au sort entre l’épée et la batte.";
-
   let suite = "Évolution finale de cette branche.";
   if (arme.suites.length) {
     const noms = arme.suites.map(id => armesParId.get(id).nom);
@@ -210,8 +232,7 @@ function selectionnerArmeArsenal(arme) {
   }
   relations.append(elementArsenal("p", "", origine), elementArsenal("p", "", suite));
 
-  corps.append(titre, effet, stats, relations);
-  detail.append(apercu, corps);
+  detail.append(creerGrandeCarteArsenal(arme), gemmes, nom, effet, stats, relations);
   detail.scrollTop = 0;
   carteActive?.scrollIntoView({ block: "nearest" });
 }
@@ -223,24 +244,25 @@ function afficherArbresArsenal() {
   if (!conteneur.childElementCount) {
     for (const famille of famillesArmes) {
       const racine = armesParId.get(famille);
-      const info = infosFamillesArsenal[famille] || { role: "", couleur: "#ffda71" };
       const colonne = elementArsenal("section", "famille-arme");
       colonne.dataset.famille = famille;
-      colonne.style.setProperty("--famille-couleur", info.couleur);
+      colonne.style.setProperty("--famille-couleur", couleursFamillesArsenal[famille] || "#ffda71");
 
-      const onglet = elementArsenal("button", "", racine.nom);
+      // L’onglet porte l’emblème de la famille, le même que sur les cartes du coffre.
+      const onglet = elementArsenal("button");
       onglet.dataset.famille = famille;
+      const embleme = elementArsenal("span", "embleme-famille");
+      embleme.setAttribute("aria-hidden", "true");
+      onglet.append(embleme, racine.nom);
       onglet.onclick = () => {
         // Un changement de famille revient toujours à sa racine.
         choisirFamilleArsenal(famille);
       };
       document.getElementById("familles-arsenal").append(onglet);
 
-      const role = elementArsenal("p", "role-famille", info.role);
-
       const liste = elementArsenal("ul", "arbre-arme");
       liste.append(creerNoeudArsenal(racine));
-      colonne.append(role, liste);
+      colonne.append(liste);
       conteneur.append(colonne);
     }
   }
@@ -249,6 +271,7 @@ function afficherArbresArsenal() {
 
 function choisirFamilleArsenal(famille) {
   // Garde un seul arbre visible et synchronise la fiche et les onglets.
+  familleArsenal = famille;
   for (const bouton of document.querySelectorAll("#familles-arsenal button")) {
     bouton.setAttribute("aria-pressed", bouton.dataset.famille === famille);
   }
@@ -257,6 +280,17 @@ function choisirFamilleArsenal(famille) {
   }
   selectionnerArmeArsenal(armesParId.get(famille));
   document.getElementById("arbres-armes").scrollTop = 0;
+}
+
+function animerArsenal(maintenant) {
+  // Anime 15 fois par seconde les décors de la famille affichée et celui de la grande carte.
+  if (maintenant - dernierDecorArsenal > 66) {
+    dernierDecorArsenal = maintenant;
+    for (const tableau of [...decorsArsenal[familleArsenal], decorFicheArsenal]) {
+      dessinerTableau(tableau, maintenant / 1000);
+    }
+  }
+  animationArsenal = requestAnimationFrame(animerArsenal);
 }
 
 function naviguerArsenal(event) {
@@ -283,16 +317,19 @@ function naviguerArsenal(event) {
 }
 
 ouvrirArsenal.onclick = () => {
-  // Arrête le décor du menu pendant la consultation des arbres.
+  // Arrête le décor du menu pendant la consultation des arbres. Sans animation, les décors restent fixes.
   decor.pause();
   afficherArbresArsenal();
   accueil.hidden = true;
   arsenal.hidden = false;
   document.getElementById("arbres-armes").scrollTop = 0;
   retourArsenal.focus({ preventScroll: true });
+  cancelAnimationFrame(animationArsenal);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animationArsenal = requestAnimationFrame(animerArsenal);
 };
 
 retourArsenal.onclick = () => {
-  // Revient au bouton Arsenal.
+  // Arrête les décors puis revient au bouton Arsenal.
+  cancelAnimationFrame(animationArsenal);
   revenirAccueil(arsenal, ouvrirArsenal);
 };

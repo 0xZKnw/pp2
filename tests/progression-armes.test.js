@@ -253,18 +253,23 @@ test("le tirage de compétences exclut les armes et conserve les compatibilités
 test("les outils de l’Arsenal calculent correctement les lignées et écarts", () => {
   // Isole les fonctions d’analyse sans dépendre du DOM du navigateur.
   const arsenal = runInNewContext(
-    source + lireScripts("interface/arsenal") + "\n({ detailsStatsArsenal, collecterCheminArsenal, comparerParentArsenal, parentsArsenal })",
+    source + lireScripts("interface/arsenal") + "\n({ detailsStatsArsenal, collecterCheminArsenal, parentsArsenal })",
     { document: { getElementById: () => null }, window: {}, ouvrirArsenal: {}, retourArsenal: {} }
   );
   const katana = jeu.armesParId.get("katana");
   const chemin = arsenal.collecterCheminArsenal(katana);
   assert.deepEqual([...chemin].sort(), ["aiguisee", "double", "epee", "katana", "laser"]);
   assert.equal(chemin.has("givre"), false);
-  const comparaison = arsenal.comparerParentArsenal(katana, arsenal.parentsArsenal.get("katana"));
-  assert.match(comparaison, /\+5 dégâts/);
-  assert.match(comparaison, /−85 ms de délai/);
+  // La Lame élémentaire remonte par ses deux parents jusqu’à l’épée.
+  const elementaire = arsenal.collecterCheminArsenal(jeu.armesParId.get("elementaire"));
+  assert.deepEqual([...elementaire].sort(), ["chaos", "elementaire", "epee", "feu", "fine", "givre"]);
+  assert.equal(arsenal.parentsArsenal.get("elementaire").map(arme => arme.id).join(), "givre,feu");
   const statsLaser = arsenal.detailsStatsArsenal(jeu.armesParId.get("laser"));
-  assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Portée 130 px"));
+  assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Longue portée"));
+  // L’Arsenal ne donne aucun chiffre : ni dégâts, ni cadence, ni portée.
+  for (const arme of jeu.catalogueArmes) {
+    assert.ok(!arsenal.detailsStatsArsenal(arme).some(texte => /\d/.test(texte)), arme.id);
+  }
 });
 
 test("chaque famille offre trois chemins dont les dégâts par seconde augmentent", () => {
