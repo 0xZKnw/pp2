@@ -138,7 +138,7 @@ test("changer d’arme de corps à corps n’est jamais la seule proposition", (
 });
 
 test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont pistolet, aiguisee, elementaire, longue et batte.
+  // Avec l’épée équipée, les options sont pistolet, aiguisee, fine, longue et batte.
   const scene = partie();
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
@@ -148,16 +148,16 @@ test("un tirage propose deux choix maximum, familles et évolutions mélangées"
 });
 
 test("les chances d’un rang restent proportionnelles à sa rareté", () => {
-  // 500 chances sur 980 pour la commune : .50 reste commune, .52 passe peu commune.
+  // 500 chances sur 920 pour la commune : .54 reste commune, .55 passe peu commune.
   const commun = partie();
   jeu.offrirArme(commun);
-  assert.equal(jeu.choixArmes(commun, () => .50).map(arme => arme.id).join(","), "batte,pistolet");
+  assert.equal(jeu.choixArmes(commun, () => .54).map(arme => arme.id).join(","), "batte,pistolet");
   const rare = partie();
   jeu.offrirArme(rare);
-  assert.equal(jeu.choixArmes(rare, () => .52).map(arme => arme.id).join(","), "aiguisee,batte");
+  assert.equal(jeu.choixArmes(rare, () => .55).map(arme => arme.id).join(","), "fine,aiguisee");
   const tresRare = partie();
   jeu.offrirArme(tresRare);
-  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "elementaire,longue");
+  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "longue,fine");
 });
 
 test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout est terminé", () => {
@@ -165,10 +165,10 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   const scene = partie();
   jeu.offrirArme(scene);
   jeu.choixArmes(scene, () => .99);
-  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")));
-  assert.equal(scene.emplacements.epee.id, "elementaire");
+  assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("fine")));
+  assert.equal(scene.emplacements.epee.id, "fine");
   assert.equal(scene.lots.length, 0);
-  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("elementaire")), false);
+  assert.equal(jeu.confirmerArme(scene, jeu.armesParId.get("fine")), false);
   jeu.offrirArme(scene);
   const choix = jeu.choixArmes(scene).map(arme => arme.id);
   assert.equal(choix.includes("katana"), false);
@@ -177,7 +177,7 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   assert.equal(scene.lots.length, 1);
   // Quand les trois familles sont au bout de leur arbre, plus aucun tirage n’est proposé.
   scene.emplacements = {
-    epee: jeu.armesParId.get("laser"), batte: jeu.armesParId.get("marteau"),
+    epee: jeu.armesParId.get("laser"), batte: jeu.armesParId.get("tambour"),
     pistolet: jeu.armesParId.get("rpg"),
   };
   scene.lots = [];
@@ -193,7 +193,7 @@ test("une catégorie forcée bascule si elle est épuisée", () => {
   scene.lots.push({ type: "nouvelle", choix: null });
   const choix = jeu.choixArmes(scene, () => 0).map(arme => arme.id);
   assert.equal(scene.lots[0].type, "evolution");
-  assert.equal(choix.join(","), "aiguisee,masse");
+  assert.equal(choix.join(","), "aiguisee,fine");
 });
 
 test("les arbres refusent les cycles, doublons, liens cassés et nœuds isolés", () => {
@@ -293,14 +293,35 @@ test("les dégâts et les deux effets visuels utilisent le rayon de chaque explo
   assert.deepEqual(rayons, [58, 58, 58, 90, 90, 90]);
 });
 
-test("le tirage élémentaire permet de choisir chacune des deux lames", () => {
+test("après la Lame fine, le tirage permet de choisir le givre ou le feu, qui mènent tous deux à la Lame élémentaire", () => {
   for (const id of ["feu", "givre"]) {
     const scene = partie();
-    scene.emplacements.epee = jeu.armesParId.get("elementaire");
+    scene.emplacements.epee = jeu.armesParId.get("fine");
     jeu.offrirArme(scene);
     assert.equal(jeu.choixArmes(scene, () => .999).map(a => a.id).join(","), "givre,feu");
     assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get(id)));
     assert.equal(scene.emplacements.epee.id, id);
+    assert.deepEqual([...scene.emplacements.epee.suites], ["elementaire"]);
+  }
+});
+
+test("chaque arme mythique demande au moins trois améliorations depuis l’arme de base", () => {
+  // Compte les évolutions du plus court chemin entre la racine de la famille et chaque arme.
+  for (const famille of jeu.famillesArmes) {
+    const etapes = new Map([[famille, 0]]);
+    const file = [famille];
+    while (file.length) {
+      const arme = jeu.armesParId.get(file.shift());
+      for (const id of arme.suites) {
+        if (etapes.has(id)) continue;
+        etapes.set(id, etapes.get(arme.id) + 1);
+        file.push(id);
+      }
+    }
+    for (const [id, nombre] of etapes) {
+      // Le pistolet sera revu plus tard.
+      if (jeu.armesParId.get(id).rang === 5 && famille !== "pistolet") assert.ok(nombre >= 4, id + " : " + nombre);
+    }
   }
 });
 

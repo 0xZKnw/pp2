@@ -49,6 +49,7 @@ const couleursCoups = {
   feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
+  chaos: [0x5a1f9c, 0xff6ad5], langue: [0xb3261e, 0xffb03c],
   balle: [0xd75b18, 0xffdb55], balleRapide: [0xb43b14, 0xffac40],
   rpg: [0xd53820, 0xffb12e],
 };
@@ -315,8 +316,8 @@ function animerFlashs(scene, delta) {
 
 function noterImpact(scene, cible, angle, id, rayon, frappe) {
   // Copie le point de contact avant la disparition de la cible, sans accumuler les effets.
-  if (["epee", "aiguisee", "longue", "claymore", "espadon", "katana", "double",
-      "elementaire", "feu", "givre", "hache", "laser"].includes(id)) {
+  if (["epee", "aiguisee", "longue", "claymore", "espadon", "katana", "double", "fine",
+      "elementaire", "feu", "givre", "hache", "laser", "chaos", "langue"].includes(id)) {
     scene.sonCombat?.("lame");
     scene.sonCombat?.("impact", frappe?.lourd ? .78 : 1);
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {

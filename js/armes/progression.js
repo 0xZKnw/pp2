@@ -87,9 +87,9 @@ function choixArmes(scene, hasard = Math.random) {
   }
   if (!lot.choix) {
     lot.choix = tirerOptions(options, hasard);
-    // Si le tirage propose un élément, laisser le joueur choisir entre les deux.
+    // Après la Lame fine, un tirage qui propose un élément laisse choisir entre le givre et le feu.
     const lame = scene.emplacements.epee;
-    if (lame?.id === "elementaire" && lot.choix.some(arme => arme.famille === "epee")) {
+    if (lame?.id === "fine" && lot.choix.some(arme => arme.famille === "epee")) {
       lot.choix = lame.suites.map(id => armesParId.get(id));
     }
   }

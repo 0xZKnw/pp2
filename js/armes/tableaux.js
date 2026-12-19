@@ -31,10 +31,21 @@ const tableauxArmes = {
     couches: [["astre", 60, 72, 32, "#ffcf5c"], ["stores", 72, 32, "#8b1468"], ["ville", 92, 26, "#12062e", "#38deff", 9],
       ["grille", 92, "#12062e", "#38deff"], ["traits", 9, "#a6f6ff", 150, 0, 16]],
   },
+  fine: {
+    ciel: ["#173b3a", "#4f9a78", "#f2f0c2"],
+    couches: [["astre", 84, 36, 13, "#fffbe0"], ["nuages", 52, "#d9f2d6", 3], ["relief", 110, 22, "#2f6a52", 4],
+      ["sapins", 132, 30, "#1c4a3c", 2], ["points", 26, ["#c8ffd0", "#6fd38a", "#ffffff"], 22, 12, 2]],
+  },
   elementaire: {
     ciel: ["#1a1145", "#6b2a8f", "#ff9a5c"],
     couches: [["flammes", 132, 46, ["#b3263f", "#ff6a2b", "#ffd45c"], 60, 120], ["cristaux", 132, 48, ["#3d7fe0", "#8ee9ff"], 0, 60],
       ["spirale", 60, 62, 44, ["#8ee9ff", "#ffb03c", "#ff7ae0"]]],
+  },
+  chaos: {
+    ciel: ["#030108", "#160a33", "#3d1466"],
+    couches: [["nebuleuse", 28, 38, 34, "#7a2fd0"], ["nebuleuse", 96, 100, 30, "#ff6ad5"],
+      ["points", 46, ["#ffffff", "#7ef7ff", "#ffd2f4"], 1, 2, 1], ["faille", "#ff6ad5", "#7ef7ff"],
+      ["astre", 96, 28, 9, "#7ef7ff"], ["anneaux", 96, 28, 2, 18, "#ffd2f4", .4]],
   },
   givre: {
     ciel: ["#071a3f", "#1c5fa6", "#a8f0ff"],
@@ -60,6 +71,11 @@ const tableauxArmes = {
     ciel: ["#12060f", "#5a0f22", "#e0402f"],
     couches: [["astre", 60, 52, 38, "#ffd9a0"], ["astre", 60, 52, 33, "#1a0711"], ["lamesPlantees", 122, "#2c0c18"], ["relief", 128, 9, "#14050c", 7],
       ["points", 30, ["#ff8a5c", "#ffcf8a"], 5, -15, 1]],
+  },
+  langue: {
+    ciel: ["#0a0306", "#3a0a10", "#a8261a"],
+    couches: [["oeilDragon", 38, 30, 26, 10, "#ffb03c"], ["relief", 112, 30, "#1c070c", 9],
+      ["flammes", 132, 34, ["#7a1018", "#ff5a1f", "#ffd45c"], 0, 120], ["points", 44, ["#ffd45c", "#ff7a2e", "#ff3a1f"], 6, -40, 2]],
   },
   batte: {
     ciel: ["#0c2a33", "#1f6a52", "#8ed06a"],
@@ -88,6 +104,11 @@ const tableauxArmes = {
     ciel: ["#190508", "#6e1414", "#ff5a24"],
     couches: [["volcan", 120, "#2a0a10", "#ff8a2e"], ["eclair", 26, "#ffd0b0", 1.9], ["points", 60, ["#ff5a24", "#ffc247", "#ff2f45"], 8, -38, 2]],
   },
+  doublehache: {
+    ciel: ["#12060c", "#4a1020", "#c0303a"],
+    couches: [["astre", 60, 46, 28, "#ff8080"], ["eclair", 3.1, "#ffe0e0", 30], ["relief", 104, 40, "#260a14", 23],
+      ["relief", 124, 18, "#14050a", 6], ["traits", 36, "#ffc0c0", 40, 120, 4]],
+  },
   masse: {
     ciel: ["#241a30", "#6b4038", "#e8964a"],
     couches: [["engrenage", 18, 34, 22, "#4a2c38", .4], ["engrenage", 98, 46, 34, "#3d2433", -.26], ["engrenage", 30, 104, 28, "#2c1a2b", .32],
@@ -98,6 +119,11 @@ const tableauxArmes = {
     couches: [["nuages", 24, "#12295c", 10], ["eclair", 34, "#f0fbff", 1.5], ["eclair", 92, "#9fe0ff", 2.3], ["relief", 118, 24, "#0c1d47", 17],
       ["anneaux", 60, 118, 3, 70, "#8fd6ff", .6]],
   },
+  tambour: {
+    ciel: ["#1a0f08", "#5a3418", "#e0a040"],
+    couches: [["rayons", 60, 62, 8, "#ffe27a", .1], ["colonnes", "#2c1810", "#ffd06a"],
+      ["anneaux", 60, 62, 4, 90, "#fff2b0", .7], ["points", 20, ["#ffe27a", "#fff6db"], 0, -16, 2]],
+  },
   tonfa: {
     ciel: ["#f0d9a8", "#f7b27a", "#e8634a"],
     couches: [["astre", 60, 58, 34, "#d8313c"], ["bambous", "#4f8a4a", "#2c5a3c"], ["points", 18, ["#6fae58", "#3f7a48"], 12, 18, 2]],
@@ -105,6 +131,11 @@ const tableauxArmes = {
   matraque: {
     ciel: ["#07061f", "#2a1a66", "#8a3fe0"],
     couches: [["ville", 118, 74, "#0d0a2c", "#38deff", 12], ["gyrophares", "#ff2f6a", "#38a8ff"], ["traits", 24, "#8fa8ff", -10, 150, 5]],
+  },
+  tonfadente: {
+    ciel: ["#0e0a24", "#3a2466", "#b886f0"],
+    couches: [["astre", 34, 32, 15, "#f3e8ff"], ["bambous", "#2a1a52", "#140c30"],
+      ["traits", 30, "#d5a4ff", -18, 170, 6], ["points", 16, ["#ffffff", "#d5a4ff"], -30, 60, 1]],
   },
   pistolet: {
     ciel: ["#23305e", "#4a6aa8", "#c9dcf2"],
@@ -612,6 +643,72 @@ const couchesTableau = {
       for (let f = 1; f < 7; f++) disque(g, x - f * 7, y + f * 3.3, Math.ceil(f * .7), f < 3 ? flamme : "#b89aa8");
       g.globalAlpha = 1;
       ligne(g, x - 5, y + 2, x + 4, y - 2, couleur, 4);
+    }
+  },
+  nebuleuse(g, t, x, y, rayon, couleur) {
+    // Pose un nuage de gaz tramé qui ondule lentement : plus dense au centre, effiloché au bord.
+    g.fillStyle = couleur;
+    g.globalAlpha = .4;
+    for (let py = y - rayon; py < y + rayon; py += 2) {
+      for (let px = x - rayon; px < x + rayon; px += 2) {
+        const angle = Math.atan2(py - y, px - x);
+        const distance = Math.hypot(px - x, py - y) / rayon + .18 * Math.sin(angle * 3 + t * .7);
+        if (distance < 1 && hasardFixe(px * 7 + py * 13) > distance * distance) g.fillRect(px, py, 2, 2);
+      }
+    }
+    g.globalAlpha = 1;
+  },
+  faille(g, t, lueur, coeur) {
+    // Déchire le ciel d’une faille brisée dont la lueur respire.
+    let x = -4;
+    let y = 22;
+    const force = .5 + .5 * Math.sin(t * 2.2);
+    for (let i = 1; i <= 8; i++) {
+      const suivantX = i * 16;
+      const suivantY = 22 + i * 11 + (hasardFixe(i * 5) - .5) * 18;
+      g.globalAlpha = .18 + .2 * force;
+      ligne(g, x, y - 2, suivantX, suivantY - 2, lueur, 5);
+      g.globalAlpha = 1;
+      ligne(g, x, y, suivantX, suivantY, lueur, 2);
+      ligne(g, x, y, suivantX, suivantY, coeur);
+      x = suivantX;
+      y = suivantY;
+    }
+  },
+  oeilDragon(g, t, x, y, largeur, hauteur, couleur) {
+    // Ouvre un œil de dragon dans le ciel. Il cligne toutes les cinq secondes.
+    const cycle = t % 5;
+    const ouverture = cycle < .3 ? Math.abs(cycle - .15) / .15 : 1;
+    const demiHauteur = Math.max(1, Math.round(hauteur * ouverture));
+    for (let dy = -demiHauteur; dy <= demiHauteur; dy++) {
+      const demi = Math.round(largeur * (1 - (dy / (demiHauteur + 1)) ** 2));
+      g.fillStyle = "#1a0508";
+      g.fillRect(x - demi - 2, y + dy, demi * 2 + 4, 1);
+      g.fillStyle = Math.abs(dy) > demiHauteur * .6 ? "#c2410f" : couleur;
+      g.fillRect(x - demi, y + dy, demi * 2, 1);
+    }
+    if (ouverture < .5) return;
+    // La pupille fendue suit lentement le joueur de gauche à droite.
+    const regard = x + Math.round(Math.sin(t * .6) * 6);
+    g.fillStyle = "#1a0508";
+    for (let dy = -demiHauteur + 1; dy < demiHauteur; dy++) {
+      const demi = Math.abs(dy) < demiHauteur * .5 ? 2 : 1;
+      g.fillRect(regard - demi, y + dy, demi * 2, 1);
+    }
+    g.fillStyle = "#fff0a0";
+    g.fillRect(regard + 5, y - 4, 2, 2);
+  },
+  colonnes(g, t, couleur, clair) {
+    // Dresse deux grandes colonnes cannelées dont le chapiteau capte la lumière.
+    for (const x of [2, 100]) {
+      g.fillStyle = couleur;
+      g.fillRect(x, 14, 18, hauteurTableau);
+      g.fillRect(x - 3, 8, 24, 7);
+      g.fillStyle = clair;
+      g.fillRect(x - 3, 8, 24, 2);
+      g.globalAlpha = .35;
+      for (let cannelure = x + 3; cannelure < x + 17; cannelure += 5) g.fillRect(cannelure, 16, 1, hauteurTableau);
+      g.globalAlpha = 1;
     }
   },
   oiseaux(g, t, nombre, couleur) {
