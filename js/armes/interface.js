@@ -11,7 +11,8 @@ function actualiserCasesArmes(scene) {
     const fond = scene.add.rectangle(x, 0, 33, 28, 0x211d51);
     fond.setStrokeStyle(2, disponible ? 0xffce52 : arme ? 0x9b8cea : 0x565078);
     const image = scene.add.image(x, 0, arme?.id || (i === 0 ? "epee" : "pistolet"));
-    image.setScale(28 / image.width).setAlpha(arme ? 1 : .35);
+    // Une image haute, comme la paire de haches, tient aussi dans la case.
+    image.setScale(Math.min(28 / image.width, 26 / image.height)).setAlpha(arme ? 1 : .35);
     const texte = scene.add.text(x, 11, disponible ? "+" : arme ? "" : "×",
       { font: "bold 16px monospace", color: "#ffdb76", stroke: "#181335", strokeThickness: 3 }).setOrigin(.5);
     barre.add([fond, image, texte]);

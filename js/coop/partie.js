@@ -135,7 +135,7 @@ function etatDuo(scene) {
   const dangers = [];
   const autre = scene.autre;
   const equipement = new Set([autre.corpsJoueur, autre.bras, autre.secondBras, autre.epee,
-    autre.lameJumelle, ...autre.entailles]);
+    autre.lameJumelle, autre.secondeHache, ...autre.entailles]);
   for (const arme of autre.armesActives) {
     equipement.add(arme.image);
   }

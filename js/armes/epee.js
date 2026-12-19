@@ -49,6 +49,13 @@ function poigneeArme(arme) {
   return arme?.id === "epee" || arme?.modele === "epee" ? 13.5 : 6.5;
 }
 
+function cadreEnMain(arme) {
+  // Certaines images montrent deux exemplaires de l’arme : chaque main n’en tient qu’un.
+  if (arme?.id === "poings") return "gant";
+  if (arme?.paire) return "hache";
+  return undefined;
+}
+
 function attaquesSuspendues(scene) {
   // Le joueur n’attaque pas pendant les scènes d’un boss, ni pendant la pluie de cristaux qui suit sa défaite.
   const boss = scene.boss;
@@ -383,8 +390,7 @@ function placerEpees(scene, tourComplet) {
   if (!scene.bras || scene.lameEquipee?.double) ajusterProfondeur(scene.epee, derriere ? -1 : 2);
   if (!scene.lameEquipee?.double && scene.competences?.["Lame jumelle"]) {
     if (!scene.lameJumelle) {
-      const poings = scene.lameEquipee?.id === "poings";
-      scene.lameJumelle = scene.add.image(0, 0, scene.lameEquipee?.id || "epee", poings ? "gant" : undefined);
+      scene.lameJumelle = scene.add.image(0, 0, scene.lameEquipee?.id || "epee", cadreEnMain(scene.lameEquipee));
       scene.lameJumelle.setOrigin(scene.epee.originX, 0.5);
     }
     scene.lameJumelle.setScale(scene.epee.scaleX, 2).setRotation(rotation + Math.PI);
@@ -464,7 +470,8 @@ function tournerFantomes(scene, delta) {
   const poings = scene.lameEquipee?.id === "poings";
   for (let i = 0; i < 2; i++) {
     if (!scene.fantomes[i]) {
-      const lame = scene.add.image(0, 0, batte ? scene.lameEquipee.id : "epee", poings ? "gant" : undefined).setScale(2).setAlpha(0.65);
+      const lame = scene.add.image(0, 0, batte ? scene.lameEquipee.id : "epee", batte ? cadreEnMain(scene.lameEquipee) : undefined)
+        .setScale(2).setAlpha(0.65);
       const poignee = batte ? poigneeArme(scene.lameEquipee) : 13.5;
       lame.setOrigin(poings ? 0.5 : poignee / (lame.width || 58), 0.5).setTint(0x80eaff);
       scene.fantomes.push(lame);

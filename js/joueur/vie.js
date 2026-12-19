@@ -58,6 +58,7 @@ function declencherMort(scene) {
   scene.secondBras.setVisible(false);
   scene.corpsJoueur.setVisible(false);
   if (scene.lameJumelle) scene.lameJumelle.setVisible(false);
+  scene.secondeHache?.setVisible(false);
   const voile = scene.add.rectangle(joueur.x, joueur.y, camera.width * 2, camera.height * 2, 0x100b32)
     .setDepth(20).setAlpha(0);
   scene.tweens.add({ targets: voile, alpha: .76, duration: 750 });

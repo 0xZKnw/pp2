@@ -109,7 +109,7 @@ function mettreATerre(combattant) {
   combattant.trace.clear();
   combattant.etincelles.clear();
   for (const image of [combattant.corpsJoueur, combattant.bras, combattant.secondBras, combattant.epee,
-    combattant.lameJumelle, ...combattant.entailles, ...combattant.fantomes, ...(combattant.lamesLaser || []),
+    combattant.lameJumelle, combattant.secondeHache, ...combattant.entailles, ...combattant.fantomes, ...(combattant.lamesLaser || []),
     combattant.effetsLaser?.image]) image?.setVisible(false);
   for (const arme of combattant.armesActives) {
     arme.image.setVisible(false);
@@ -150,6 +150,7 @@ function actualiserDuo(scene, delta, temps, bloque) {
       victime.corpsJoueur.setVisible(true);
       victime.epee.setVisible(true);
       victime.lameJumelle?.setVisible(true);
+      victime.secondeHache?.setVisible(true);
     }
   }
   un.touche = deux.touche = false;

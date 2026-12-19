@@ -2391,16 +2391,18 @@ async function tester() {
   assert.equal(await lire('document.querySelectorAll("#arbres-armes .carte-arsenal").length'), await lire("catalogueArmes.length"));
   await verifier('document.querySelectorAll("#arbres-armes .icone-arme.chargee").length === catalogueArmes.length');
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=epee] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["epee", "aiguisee", "katana", "double", "laser", "elementaire", "givre", "feu", "longue", "claymore", "espadon"]);
+    ["epee", "aiguisee", "katana", "double", "laser", "fine", "givre", "feu", "elementaire", "chaos", "longue", "claymore", "espadon", "langue"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=batte] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["batte", "hache", "bipenne", "berserker", "masse", "massue", "marteau", "tonfa", "matraque", "poings"]);
+    ["batte", "hache", "bipenne", "berserker", "doublehache", "masse", "massue", "marteau", "tambour", "tonfa", "matraque", "tonfadente", "poings"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=pistolet] .carte-arsenal")].map(carte => carte.dataset.arme)'),
     ["pistolet", "mp5", "assaut", "minigun", "magnum", "grenade", "rpg", "carabine", "precision", "antimateriel"]);
   assert.ok(await lire(`[...document.querySelectorAll("#arbres-armes .carte-arsenal")].every(carte => {
     const arme = armesParId.get(carte.dataset.arme);
     const icone = carte.querySelector("canvas");
     return carte.querySelector("strong").textContent === arme.nom
-      && carte.querySelector(".rarete-arme").textContent === raretes[arme.rang].nom
+      && !carte.textContent.includes(raretes[arme.rang].nom)
+      && carte.getAttribute("aria-label") === arme.nom + ", " + raretes[arme.rang].nom
+      && carte.querySelector(".decor-arme").width === largeurTableau
       && carte.getAttribute("aria-description") === arme.effet
       && icone.width > 1 && icone.height > 1;
   })`));
@@ -2410,7 +2412,7 @@ async function tester() {
     assert.equal(await lire('document.querySelector(".carte-arsenal.selectionnee").dataset.arme'), famille);
   }
   await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").click()');
-  assert.ok(await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").classList.contains("selectionnee") && document.querySelector("#arbres-armes .carte-arsenal[data-arme=givre]").classList.contains("hors-chemin") && document.querySelector("#detail-arsenal").textContent.includes("Épée aiguisée")'));
+  assert.ok(await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").classList.contains("selectionnee") && document.querySelector("#arbres-armes .carte-arsenal[data-arme=givre]").classList.contains("hors-chemin") && document.querySelector("#detail-arsenal").textContent.includes("Épée aiguisée") && document.querySelector("#detail-arsenal .carte-fiche[data-famille=epee] .arme-offerte")'));
   await appuyer("Escape", "Escape", 27);
   await verifier('arsenal.hidden && !accueil.hidden && document.activeElement === ouvrirArsenal && !decor.paused');
   await clic("ouvrir-arsenal");

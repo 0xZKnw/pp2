@@ -116,9 +116,10 @@ function rangerLame(scene, posture) {
   // Fait passer la lame de la main au dos par-dessus l’épaule. Le bras la suit, puis disparaît avec elle.
   const t = scene.garde * scene.garde * (3 - 2 * scene.garde);
   const rangee = scene.garde === 1;
-  [scene.epee, scene.lameJumelle].forEach((lame, rang) => {
+  // La seconde hache de la Double hache se range de l’autre côté, comme la Lame jumelle.
+  [scene.epee, scene.lameJumelle, scene.secondeHache].forEach((lame, rang) => {
     if (!lame) return;
-    const dos = placeDansLeDos(scene, posture, rang === 1);
+    const dos = placeDansLeDos(scene, posture, rang > 0);
     const x = lame.x + (dos.x - lame.x) * t;
     const y = lame.y + (dos.y - lame.y) * t - 30 * Math.sin(Math.PI * t);
     lame.setPosition(x, y).setRotation(lame.rotation + Phaser.Math.Angle.Wrap(dos.angle - lame.rotation) * t);

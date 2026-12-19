@@ -3,6 +3,7 @@ const dureeImageEntaille = 35; // En millisecondes. Une entaille compte 8 images
 const longueurBras = 28;
 const pasBras = Math.PI / 12; // Les planches des bras contiennent 24 angles.
 const ecartMains = 7.5; // Distance entre les deux mains, en pixels du dessin de l’épée.
+const retardSecondeHache = 0.75; // En radians : la seconde hache suit la première dans le geste.
 
 // Le départ est en millisecondes depuis le début du coup. Le dernier attend la fin du moulinet.
 const petiteEntaille = { image: "entaille", depart: 140 };
@@ -54,6 +55,7 @@ function tenirLame(scene, posture) {
   // Avant le coffre de départ, ou avec le pistolet pour seule arme, aucune lame n’est tenue.
   const desarme = scene.armesPossedees?.length === 0 || pistoletSeul(scene);
   scene.epee.setVisible?.(!desarme);
+  scene.secondeHache?.setVisible(!desarme);
   if (desarme) {
     // Les planches complètes contiennent déjà les deux bras.
     scene.bras.setVisible(false);
@@ -88,6 +90,7 @@ function poserLameEnMain(scene, posture) {
   // De dos, le personnage tient l’épée devant lui. Son corps cache donc la poignée et les mains.
   const deDos = posture.vue === "haut" || posture.vue === "haut-cote";
   ajusterProfondeur(scene.corpsJoueur, deDos && epee.depth === 2 ? 2.2 : 0);
+  if (scene.secondeHache) placerSecondeHache(scene, posture);
   placerSecondBras(scene, posture);
   if (scene.lameEquipee?.id === "poings") lancerPoing(scene, posture);
   if (scene.lameJumelle) {
@@ -97,8 +100,19 @@ function poserLameEnMain(scene, posture) {
   }
 }
 
+function placerSecondeHache(scene, posture) {
+  // Met la seconde hache de la Double hache au bout de l’autre bras, un peu en retard sur la première.
+  const hache = scene.secondeHache;
+  const epee = scene.epee;
+  const angle = posture.angleLame - scene.sensCoup * retardSecondeHache;
+  const epaule = positionEpaule(scene, posture, vuesCorps[posture.vue].second);
+  hache.setFlipY(epee.flipY).setRotation(angle).setScale(epee.scaleX, epee.scaleY);
+  hache.setPosition(epaule.x + longueurBras * Math.cos(angle), epaule.y + longueurBras * Math.sin(angle));
+}
+
 function placerSecondBras(scene, posture) {
   // Relie la seconde épaule au bout de la poignée, derrière la main mécanique.
+  // Avec la Double hache, la seconde main tient sa propre hache.
   const epee = scene.epee;
   const epaule = vuesCorps[posture.vue].second;
   const depart = positionEpaule(scene, posture, epaule);
@@ -106,8 +120,12 @@ function placerSecondBras(scene, posture) {
   let recul = (deuxMains ? ecartMains : 3) * epee.scaleX;
   // Les longs manches de la famille de la batte se prennent aussi à deux mains.
   if (batteEnMain(scene)) recul = scene.lameEquipee.id === "poings" ? 4 : 13;
-  const mainX = epee.x - recul * Math.cos(posture.angleLame);
-  const mainY = epee.y - recul * Math.sin(posture.angleLame);
+  let mainX = epee.x - recul * Math.cos(posture.angleLame);
+  let mainY = epee.y - recul * Math.sin(posture.angleLame);
+  if (scene.secondeHache) {
+    mainX = scene.secondeHache.x;
+    mainY = scene.secondeHache.y;
+  }
   const dx = mainX - depart.x;
   const dy = mainY - depart.y;
 
@@ -119,6 +137,8 @@ function placerSecondBras(scene, posture) {
   // Part de la main pour que le gant reste sur la poignée. L’arrondi se perd dans la veste.
   scene.secondBras.setPosition(mainX - longueur * Math.cos(numero * pasBras), mainY - longueur * Math.sin(numero * pasBras));
   ajusterProfondeur(scene.secondBras, epaule.derriere ? scene.bras.depth : 2.3);
+  // La seconde hache passe sous la main qui la tient.
+  if (scene.secondeHache) ajusterProfondeur(scene.secondeHache, scene.secondBras.depth - 0.05);
   // La planche de dash contient déjà ce bras, tendu vers l’avant.
   scene.secondBras.setVisible(!scene.joueur.enDash);
 }

@@ -176,7 +176,17 @@ function dessinerArmeEnMain(dessin, carte, arme, attente, image) {
     dessin.drawImage(arme, 31, 0, 20, 19, -5, -6, 11, 11);
     return;
   }
-  if (carte.double) {
+  if (carte.paire) {
+    // Une hache dans chaque main : la seconde dépasse derrière la première.
+    const hauteur = arme.height / 2;
+    for (const decalage of [-8, 0]) {
+      dessin.save();
+      dessin.translate(decalage, 2);
+      dessin.rotate(-Math.PI / 3);
+      dessin.drawImage(arme, 0, 0, arme.width, hauteur, -5, -9, 35, 19);
+      dessin.restore();
+    }
+  } else if (carte.double) {
     dessin.rotate(-Math.PI / 3);
     dessin.drawImage(arme, -22, -4, 44, 8);
   } else if (carte.zone) {

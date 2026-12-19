@@ -751,6 +751,7 @@ function animerHerosNekharos(scene, boss) {
   scene.bras.setDepth(2.5);
   scene.epee.setVisible(false);
   scene.lameJumelle?.setVisible(false);
+  scene.secondeHache?.setVisible(false);
   const seconde = positionEpaule(scene, posture, vuesCorps.cote.second);
   scene.secondBras.setVisible(true).setPosition(seconde.x, seconde.y);
   scene.secondBras.setFrame(6 * 24 + Phaser.Math.Wrap(Math.round((angle + sens * (1.3 + fente - 2.25 * (saut?.plie || 0))) / pasBras), 0, 24));
