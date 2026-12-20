@@ -161,7 +161,7 @@ function avancerArriveeNekharos(scene, boss, delta) {
   if (t < e.sortie) {
     scene.cameras.main.shake(60, 0.002);
     if (Math.random() < delta / 40) semerSable(boss, boss.tombeauX + (Math.random() - 0.5) * 260, sol, 2, 90);
-    if (passeInstantNekharos(t, delta, 100)) scene.sonCombat?.("anubisSable");
+    if (passeInstantNekharos(t, delta, 100)) scene.sonCombat?.("nekhTombe");
   } else if (t < e.sorti) {
     // Le tombeau monte et le sable glisse de son couvercle : six étapes de plus en plus propres.
     const p = (t - e.sortie) / (e.sorti - e.sortie);
@@ -171,13 +171,14 @@ function avancerArriveeNekharos(scene, boss, delta) {
       const cote = Math.random() < 0.5 ? -1 : 1;
       semerSable(boss, boss.tombeauX + cote * (200 + Math.random() * 30), sol - 20, 3, 120);
     }
-    if (passeInstantNekharos(t, delta, (e.sortie + e.sorti) / 2)) scene.sonCombat?.("anubisSable");
+    if (passeInstantNekharos(t, delta, (e.sortie + e.sorti) / 2)) scene.sonCombat?.("nekhGravier");
   } else if (t < e.pied) {
     sortirTombeau(boss, TOMBEAU.hauteur, 5);
     // Deux coups sourds de l’intérieur font trembler le couvercle.
     for (const instant of e.coups) {
       if (passeInstantNekharos(t, delta, instant)) {
         scene.cameras.main.shake(140, 0.006);
+        scene.sonCombat?.("nekhHeurt");
         noteBoss(scene, 60, 0.3, 0.2, 0, "sine", 40);
       }
       if (t >= instant && t < instant + 120) boss.tombeauFond.y -= 4;
@@ -203,7 +204,7 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   if (passeInstantNekharos(t, delta, e.pied)) {
     ouvrirTombeau(boss);
     scene.cameras.main.shake(260, 0.018);
-    scene.sonCombat?.("anubisImpact");
+    scene.sonCombat?.("nekhDalle");
     noteBoss(scene, 70, 0.5, 0.22, 0, "sawtooth", 35);
     semerSable(boss, boss.tombeauX, sol - 110, 24, 260, true);
   }
@@ -231,7 +232,7 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   }
   if (passeInstantNekharos(t, delta, e.plantee)) {
     scene.cameras.main.shake(200, 0.012);
-    scene.sonCombat?.("anubisChute");
+    scene.sonCombat?.("nekhPierre");
     semerSable(boss, pointe.x, pointe.y, 20, 200, true);
   }
   if (t >= e.plantee) {
@@ -256,35 +257,6 @@ function piedsPourLigne(ligneEcran, ligneCase) {
   return ligneEcran + (NEKHAROS_CASE.pieds - ligneCase) * NEKHAROS_ECHELLE;
 }
 
-function agripperRebordNekharos(dessin, x, y, t, instant, fin) {
-  // Les doigts passent devant la corniche, le reste de chaque bras demeure derrière la pierre.
-  const lever = progressionNekharos(t, instant - 310, instant - 95);
-  const poser = progressionNekharos(t, instant - 95, instant);
-  const ouvrir = progressionNekharos(t, fin, fin + 290);
-  if (lever === 0 || ouvrir === 1) return;
-  const haut = y - Math.round(lever * 46 - poser * 26 + 9 * ouvrir);
-  const serre = poser * (1 - ouvrir);
-  const largeur = 46;
-  dessin.fillStyle(0x291828, 1);
-  dessin.fillRect(x - 24, haut + 6, largeur + 2, y - haut + 3);
-  dessin.fillStyle(0xb67850, 1);
-  dessin.fillRect(x - 21, haut + 6, largeur - 4, y - haut);
-  for (let i = 0; i < 4; i++) {
-    const px = x - 24 + 12 * i;
-    const py = haut + (i === 0 || i === 3 ? 5 : 1);
-    const longueur = Math.round((18 + (i === 1 ? 6 : 0)) * serre) + 10;
-    dessin.fillStyle(0x201325, 1);
-    dessin.fillRect(px, py, 13, longueur + 5);
-    dessin.fillStyle(0x644050, 1);
-    dessin.fillRect(px + 2, py + 3, 9, longueur);
-    dessin.fillStyle(0xe4aa67, 1);
-    dessin.fillRect(px + 2, py + 2, 9, 11);
-    dessin.fillStyle(0xffedb5, 1);
-    dessin.fillRect(px + 3, py + 2, 7, 4);
-    if (serre > 0.4) dessin.fillRect(px + 2, py + 16, 8, 3);
-  }
-}
-
 function avancerSortieMomie(scene, boss, delta, t) {
   // Ses poings jaillissent du tombeau, ses mains s’abattent sur le rebord, il se hisse puis enjambe la face avant.
   const e = NEKHAROS_ENTREE;
@@ -303,7 +275,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
   boss.sansOmbre = true;
   if (t < e.pas) {
     boss.geste = t < e.enjambe ? "appui" : "enjambe";
-    if (passeInstantNekharos(t, delta, e.pousse + 80)) scene.sonCombat?.("anubisGrogne");
+    if (passeInstantNekharos(t, delta, e.pousse + 80)) scene.sonCombat?.("nekhEffort");
     if (passeInstantNekharos(t, delta, e.enjambe)) {
       semerSable(boss, boss.x, rebord, 14, 150, true);
       scene.cameras.main.shake(100, 0.004);
@@ -312,11 +284,15 @@ function avancerSortieMomie(scene, boss, delta, t) {
       const instant = e.mains[sens === -1 ? 0 : 1];
       const x = boss.tombeauX + (sens === -1 ? -114 : 86);
       if (passeInstantNekharos(t, delta, instant)) {
-        scene.sonCombat?.("anubisImpact");
+        scene.sonCombat?.("nekhPrise");
         scene.cameras.main.shake(120, 0.008);
         semerSable(boss, x, rebord, 9, 125, true);
       }
-      agripperRebordNekharos(boss.effets, x, rebord, t, instant, e.enjambe - 85 + sens * 35);
+    }
+    if (boss.geste === "appui") {
+      // Pendant la prise, le corps est masqué dans la texture pour laisser passer les doigts.
+      boss.sprite.setCrop().setDepth(1.7);
+      return;
     }
     // Tout ce qui descend sous le bas du tombeau est coupé.
     const coupe = Math.round(NEKHAROS_CASE.pieds + (sol - 4 - pieds) / NEKHAROS_ECHELLE);
@@ -337,7 +313,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
   boss.hauteurSaut = 0;
   if (passeInstantNekharos(t, delta, e.atterrit)) {
     scene.cameras.main.shake(320, 0.022);
-    scene.sonCombat?.("anubisChute");
+    scene.sonCombat?.("nekhSol");
     semerSable(boss, boss.x, piedsFinal, 30, 260, true);
     boss.eclats = boss.eclats || [];
     boss.eclats.push({ x: boss.x, y: piedsFinal, temps: 0 });
@@ -348,7 +324,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
   }
   boss.geste = "cri";
   if (passeInstantNekharos(t, delta, e.cri + 210)) {
-    scene.sonCombat?.("anubisCri");
+    scene.sonCombat?.("nekhCri");
     scene.cameras.main.shake(900, 0.012);
     boss.hud.setVisible(true);
   }
@@ -376,7 +352,6 @@ function effacerDalle(boss) {
 
 function commencerMueNekharos(scene, boss) {
   // À mi-vie, tout s’arrête : les bandages vont tomber.
-  if (boss.attaque?.image) boss.attaque.image.destroy();
   for (const bloc of boss.blocs) bloc.image.destroy();
   boss.blocs.length = 0;
   boss.tornades.length = 0;
@@ -385,7 +360,7 @@ function commencerMueNekharos(scene, boss) {
   boss.hauteurSaut = 0;
   changerEtatNekharos(scene, boss, "enrage", true);
   boss.hud.setVisible(false);
-  scene.sonCombat?.("anubisGrogne");
+  scene.sonCombat?.("nekhMue");
   noteBoss(scene, 75, 1, 0.22, 0, "sawtooth", 280);
 }
 
@@ -402,23 +377,10 @@ function avancerMueNekharos(scene, boss, delta) {
   if (t < m.cri) {
     boss.jitterX = Math.sin(t / 25) * 2;
     boss.geste = "mue";
-    // Les attaches cèdent par paires, du front aux chevilles.
-    const attaches = [[950, 22], [1190, 38], [1330, 76], [1440, 130], [1570, 54], [1770, 60], [1960, 86], [2160, 97]];
-    for (const [instant, largeur] of attaches) {
-      for (const sens of [-1, 1]) {
-        if (!passeInstantNekharos(t, delta, instant + sens * 42)) continue;
-        const ligne = 84 + 192 * progressionNekharos(t, m.tremble, m.cri);
-        const x = boss.x + sens * largeur;
-        const y = piedsNekharos(boss) + (ligne - 266) * 2;
-        const points = [];
-        for (let i = 0; i < 13; i++) points.push({ x, y, ancienX: x, ancienY: y });
-        boss.lambeaux.push({ points, sens, temps: 0, sol: piedsNekharos(boss) + Math.random() * 43 - 21,
-          vitesse: 375 + Math.random() * 90, phase: Math.random() * Math.PI * 2 });
-      }
-    }
+    detacherLinNekharos(scene, boss, t, delta);
     if (passeInstantNekharos(t, delta, 1390)) {
       scene.cameras.main.shake(210, 0.008);
-      scene.sonCombat?.("anubisFend");
+      scene.sonCombat?.("nekhGemme");
     }
     if (t > 1440) dessinerLueurGemme(boss.effets, gemmeNekharos(boss), progressionNekharos(t, 1440, 1850));
     return;
@@ -426,7 +388,7 @@ function avancerMueNekharos(scene, boss, delta) {
   boss.jitterX = 0;
   boss.geste = "cri2";
   if (passeInstantNekharos(t, delta, m.cri)) {
-    scene.sonCombat?.("anubisCri");
+    scene.sonCombat?.("nekhAppel");
     scene.cameras.main.shake(800, 0.016);
     scene.cameras.main.flash(150, 90, 200, 110);
     boss.hudNom.setColor("#c8ffd2");
@@ -443,81 +405,162 @@ function avancerMueNekharos(scene, boss, delta) {
   changerEtatNekharos(scene, boss, "combat", false);
 }
 
-function deplierLinNekharos(bande, delta, t) {
-  // Le bout libre part en premier. La dernière attache cède après la traction.
-  const points = bande.points;
-  const dt = delta / 1000;
-  for (let i = 0; i < points.length; i++) {
-    const point = points[i];
-    if (point.y >= bande.sol || t < i * 14) continue;
-    const age = t - i * 14;
-    const x = point.x;
-    const y = point.y;
-    const souffle = Math.sin(age / 95 + bande.phase + i * 0.36);
-    const depart = age < delta || (i === 0 && age === delta);
-    const impulsion = depart ? 1 - i / points.length : 0;
-    point.x += (x - point.ancienX) * 0.96 + dt * bande.sens * (bande.vitesse * impulsion + 7 * souffle);
-    point.y += (y - point.ancienY) * 0.99 + dt * (760 * dt - 135 * impulsion + 9 * souffle);
-    point.ancienX = x;
-    point.ancienY = y;
-    point.y = Math.min(point.y, bande.sol);
-  }
-  // Limite la longueur des plis et laisse le tissu s’accumuler sur le sable.
-  for (let passe = 0; passe < 4; passe++) {
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1];
-      const b = points[i];
-      const dx = a.x - b.x;
-      const dy = a.y - b.y;
-      const longueur = Math.hypot(dx, dy);
-      if (longueur <= 9) continue;
-      const fixe = t < i * 14 || b.y >= bande.sol;
-      const correction = (1 - 9 / longueur) * (fixe ? 1 : 0.5);
-      a.x -= dx * correction;
-      a.y = Math.min(bande.sol, a.y - dy * correction);
-      if (!fixe) {
-        b.x += dx * correction;
-        b.y = Math.min(bande.sol, b.y + dy * correction);
-      }
-    }
+// Instant, partie du corps, longueur déroulée, largeur et impulsion vers le haut.
+const BANDES_MUE = [
+  [940, "front", 116, 14, 86],
+  [1110, "cou", 152, 16, 120],
+  [1270, "epaule", 180, 21, 182],
+  [1380, "torse", 212, 24, 242],
+  [1480, "bras", 144, 16, 205],
+  [1610, "poignet", 108, 13, 135],
+  [1750, "taille", 178, 19, 110],
+  [1980, "genou", 128, 16, 88],
+  [2180, "cheville", 94, 12, 72],
+];
+
+function attacheLinNekharos(pose, partie, cote) {
+  // Retrouve l’attache sur le membre animé, même pendant le redressement.
+  const epaule = epauleNekharos(pose, cote);
+  const main = cote < 0 ? pose.gauche : pose.droite;
+  const pied = cote < 0 ? pose.arriere : pose.avant;
+  const bassin = pose.bassin;
+  switch (partie) {
+    case "front": return { x: bassin.x + 57 * Math.sin(pose.angle) + cote * 10, y: bassin.y - 72 };
+    case "cou": return { x: bassin.x + 45 * Math.sin(pose.angle) + cote * 17, y: bassin.y - 54 };
+    case "epaule": return epaule;
+    case "torse": return { x: bassin.x + 8 * cote, y: bassin.y - 31 };
+    case "bras": return coudeNekharos(epaule, main, cote, pose);
+    case "poignet": return main;
+    case "taille": return { x: bassin.x + cote * 20, y: bassin.y - 9 };
+    case "genou": return { x: pied.x - cote * 12, y: pied.y - 26 };
+    case "cheville": return { x: pied.x, y: pied.y - 9 };
   }
 }
 
+function detacherLinNekharos(scene, boss, t, delta) {
+  // Décale les ruptures pour que chaque pan de lin se détache à son tour.
+  for (let i = 0; i < BANDES_MUE.length; i++) {
+    const [instant, partie, longueur, largeur, souffle] = BANDES_MUE[i];
+    for (const cote of [-1, 1]) {
+      const debut = instant + cote * (i % 2 ? 38 : -32);
+      if (!passeInstantNekharos(t, delta, debut)) continue;
+      const origine = pointNekharos(boss, attacheLinNekharos(squeletteNekharos(boss), partie, cote));
+      const phase = i * 2.4 + cote;
+      const devant = (i + (cote > 0 ? 1 : 0)) % 3 !== 0;
+      boss.lambeaux.push({ origine, partie, cote, longueur, largeur, souffle, phase, devant,
+        sens: cote * boss.sens, temps: t - debut - delta, duree: 125 + longueur,
+        sol: piedsNekharos(boss) + (devant ? 14 : -18) + Math.sin(phase) * 13 });
+    }
+  }
+  if (!boss.lambeaux.length || boss.lin) return;
+  // Deux plans fixes dans le monde permettent au boss de passer devant le tissu posé.
+  boss.lin = [];
+  for (const devant of [false, true]) {
+    const cle = devant ? "nekharos-lin-devant" : "nekharos-lin-fond";
+    const toile = scene.textures.exists(cle) ? scene.textures.get(cle) : scene.textures.createCanvas(cle, 560, 300);
+    const image = scene.add.image(boss.x, piedsNekharos(boss) - 200, cle).setScale(2).setDepth(devant ? 1.58 : 1.35);
+    boss.lin.push({ toile, image });
+  }
+}
+
+function pointLinNekharos(bande, u) {
+  // Le bout libre s’envole le premier. Chaque pli garde sa propre vitesse et son instant de contact.
+  const { temps, duree, origine, phase, sens, longueur, sol } = bande;
+  const age = Math.max(0, temps - (1 - u) * duree) / 1000;
+  const vent = 1 - Math.exp(-age * 3);
+  const ondulation = u * 8 + phase - age * 5;
+  const vitesse = longueur * (0.36 + 0.86 * u);
+  const avance = vent * (vitesse + 31 * Math.cos(ondulation) + 13 * Math.sin(u * 15 + phase + age * 6));
+  const chute = 590 * age * age - bande.souffle * age;
+  const hauteur = origine.y + chute + vent * (28 * Math.sin(ondulation) + 10 * Math.sin(ondulation * 2));
+  const pose = progressionNekharos(hauteur, Math.max(origine.y - 15, sol - 165), sol);
+  const pli = Math.sin(phase + 13 * u);
+  const tas = longueur * (0.35 + 0.22 * Math.sin(phase * 3.1) + 0.58 * u) + 23 * pli;
+  const x = origine.x + sens * (avance + (tas - avance) * pose);
+  const y = Math.min(hauteur, sol - 9 - 5 * pli + 4 * Math.cos(phase + u * 24));
+  const torsion = Math.sin(phase + u * 9 - 5 * Math.min(age, 1) * (1 - pose));
+  return { x, y, pose, torsion };
+}
+
+function tracerLinNekharos(c, bande, centre) {
+  // Suit la courbe du ruban sur la grille du sprite. Le revers est plus sombre et les bouts s’effilochent.
+  const debut = Math.max(0, 1 - bande.temps / bande.duree);
+  const points = [];
+  for (let i = 0; i <= 36; i++) {
+    const u = debut + (1 - debut) * i / 36;
+    const point = pointLinNekharos(bande, u);
+    point.x = 280 + (point.x - centre.x) / 2;
+    point.y = 150 + (point.y - centre.y) / 2;
+    points.push(point);
+  }
+  c.globalAlpha = 1 - progressionNekharos(bande.temps, 2350, 3700);
+  for (const contour of [true, false]) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 0.05) continue;
+      const largeur = bande.largeur * (0.42 + 0.58 * Math.abs(b.torsion)) * (1 - 0.3 * b.pose) / 4;
+      const angle = Math.atan2(dy, dx);
+      c.save();
+      c.translate(a.x, a.y);
+      c.rotate(angle);
+      const h = Math.round(largeur);
+      const l = Math.ceil(distance);
+      if (contour) {
+        c.fillStyle = "#281729";
+        c.fillRect(-1, -h - 1, l + 2, h * 2 + 2);
+      } else {
+        const clair = b.torsion > 0;
+        c.fillStyle = clair ? "#b97748" : "#6e3931";
+        c.fillRect(-0.5, -h, l + 1, 2 * h);
+        c.fillStyle = clair ? "#ffe0a4" : "#c58958";
+        c.fillRect(-0.5, -h, l + 1, Math.max(1, h * 2 - 2));
+        c.fillStyle = clair ? "#fff2cc" : "#e9ab70";
+        c.fillRect(0, -h, l, 1);
+        if (i % 7 === 0) {
+          c.fillStyle = "#935138";
+          c.fillRect(0, h - 2, 1, 2);
+        }
+        if (i === 36) {
+          c.fillStyle = "#f3ca84";
+          c.fillRect(l, -h, 4, 1);
+          c.fillRect(l, 0, 2, 1);
+        }
+      }
+      c.restore();
+    }
+  }
+  c.globalAlpha = 1;
+}
+
 function avancerLambeaux(boss, delta) {
-  // Simulation à pas fixe pour que la chute reste la même quelle que soit la cadence.
+  // Fige les attaches au lâcher et conserve la position des bandes quand le combat reprend.
+  if (!boss.lin) return;
+  for (const plan of boss.lin) plan.toile.context.clearRect(0, 0, 560, 300);
+  const pose = boss.geste === "mue" ? squeletteNekharos(boss) : null;
   for (let i = boss.lambeaux.length - 1; i >= 0; i--) {
     const bande = boss.lambeaux[i];
-    const avant = bande.temps;
     bande.temps += delta;
-    for (let pas = Math.floor(avant / 16); pas < Math.floor(bande.temps / 16); pas++) deplierLinNekharos(bande, 16, (pas + 1) * 16);
-    const vie = Math.min(1, (5100 - bande.temps) / 1600);
-    if (vie <= 0) {
+    if (bande.temps >= 3700) {
       boss.lambeaux.splice(i, 1);
       continue;
     }
-    const dessin = bande.points.every(point => point.y >= bande.sol - 1) ? boss.sol : boss.effets;
-    for (const contour of [true, false]) {
-      for (let j = 1; j < bande.points.length; j++) {
-        const a = bande.points[j - 1];
-        const b = bande.points[j];
-        const pli = Math.sin(j * 0.72 + bande.phase);
-        const epaisseur = Math.round(5 + 2 * pli);
-        for (let k = 0; k < 4; k++) {
-          const x = Math.round((a.x + (b.x - a.x) * k / 4) / 2) * 2;
-          const y = Math.round((a.y + (b.y - a.y) * k / 4) / 2) * 2;
-          if (contour) {
-            dessin.fillStyle(0x301c29, vie);
-            dessin.fillRect(x - 7, y - epaisseur - 2, 14, epaisseur * 2 + 4);
-          } else {
-            dessin.fillStyle(pli < -0.3 ? 0x916048 : 0xd49d65, vie);
-            dessin.fillRect(x - 5, y - epaisseur, 10, epaisseur * 2);
-            dessin.fillStyle(pli < -0.3 ? 0xd8a871 : 0xffe6ad, vie);
-            dessin.fillRect(x - 5, y - epaisseur, 10, epaisseur);
-          }
-        }
-      }
+    if (pose && bande.temps < bande.duree) {
+      bande.origine = pointNekharos(boss, attacheLinNekharos(pose, bande.partie, bande.cote));
     }
+    const plan = boss.lin[Number(bande.devant && bande.temps < 1550)];
+    tracerLinNekharos(plan.toile.context, bande, plan.image);
   }
+  if (!boss.lambeaux.length) effacerLinNekharos(boss);
+}
+
+function effacerLinNekharos(boss) {
+  // Libère les deux plans de tissu à la fin de la mue ou si la partie s’arrête.
+  for (const plan of boss.lin || []) plan.image.destroy();
+  boss.lin = null;
 }
 
 function placerHerosFinalNekharos(joueur, boss) {
@@ -563,9 +606,10 @@ function avancerMortNekharos(scene, boss, delta) {
   // Il tombe à genoux. Le joueur lance son épée dans la gemme, le colosse explose et l’épée retombe au sol.
   const m = NEKHAROS_MORT;
   if (!boss.mort) {
+    scene.arreterSonCombat?.("nekhVent");
+    scene.sonCombat?.("nekhPouls");
     boss.mort = { temps: 0, herosX: scene.joueur.x, herosY: scene.joueur.y };
     for (const bloc of boss.blocs) bloc.image.destroy();
-    if (boss.attaque?.image) boss.attaque.image.destroy();
     boss.blocs.length = 0;
     boss.tornades.length = 0;
     boss.attaque = null;
@@ -588,8 +632,9 @@ function avancerMortNekharos(scene, boss, delta) {
       if (!passeInstantNekharos(t, delta, instant)) continue;
       scene.cameras.main.shake(170, 0.011);
       noteBoss(scene, 82, 0.4, 0.16, 0, "sine", 31);
-      scene.sonCombat?.(instant === m.genou ? "anubisPas" : "anubisChute");
-      semerSable(boss, boss.x + (instant === m.genou ? -26 : 72) * boss.sens, piedsNekharos(boss), 16, 164, true);
+      scene.sonCombat?.(instant === m.genou ? "nekhPas" : "nekhSol");
+      const genou = pointNekharos(boss, genouAuSolNekharos(instant === m.genou ? -1 : 1));
+      semerSable(boss, genou.x, genou.y + 12 * NEKHAROS_ECHELLE, 16, 164, true);
     }
     const gemme = gemmeNekharos(boss);
     if (!boss.epeeVolante) {
@@ -610,13 +655,13 @@ function avancerMortNekharos(scene, boss, delta) {
     if (t >= m.lancer) lancerEpeeDansGemme(scene, boss, mort, gemme, delta);
     if (passeInstantNekharos(t, delta, m.saut)) {
       semerSable(boss, scene.joueur.x, scene.joueur.y + 42, 12, 150, true);
-      scene.sonCombat?.("anubisFend");
+      scene.sonCombat?.("nekhJet");
     }
     if (t >= m.explosion) faireExploserNekharos(scene, boss, mort, gemme);
   }
   if (passeInstantNekharos(t, delta, m.reception)) {
     semerSable(boss, scene.joueur.x, scene.joueur.y + 44, 14, 110, true);
-    scene.sonCombat?.("anubisSable");
+    scene.sonCombat?.("nekhGravier");
   }
   if (mort.explose) avancerEpeeAuSol(scene, boss, mort);
 }
@@ -779,7 +824,7 @@ function lancerEpeeDansGemme(scene, boss, mort, gemme, delta) {
   if (!mort.depart) {
     mort.depart = mort.main || { x: scene.joueur.x, y: scene.joueur.y };
     mort.angle = Math.atan2(gemme.y - mort.depart.y, gemme.x - mort.depart.x);
-    scene.sonCombat?.("anubisFend");
+    scene.sonCombat?.("nekhLame");
   }
   const dx = Math.cos(mort.angle);
   const dy = Math.sin(mort.angle);
@@ -800,7 +845,7 @@ function lancerEpeeDansGemme(scene, boss, mort, gemme, delta) {
   if (!mort.percee) {
     mort.percee = true;
     boss.gel = 105;
-    scene.sonCombat?.("anubisPercee");
+    scene.sonCombat?.("nekhPercee");
     scene.cameras.main.flash(90, 193, 255, 216);
     scene.cameras.main.shake(170, 0.01);
   }
@@ -824,8 +869,8 @@ function lancerEpeeDansGemme(scene, boss, mort, gemme, delta) {
     mort.coupPied = true;
     boss.gel = 155;
     scene.cameras.main.shake(250, 0.016);
-    scene.sonCombat?.("anubisPoing");
-    scene.sonCombat?.("acier");
+    scene.sonCombat?.("nekhPoing");
+    scene.sonCombat?.("nekhFissure");
     noteBoss(scene, 130, 0.28, 0.23, 0, "sine", 36);
   }
   if (frappe >= 0 && frappe < 430) {
@@ -906,7 +951,7 @@ function faireExploserNekharos(scene, boss, mort, gemme) {
   boss.jitterX = 0;
   scene.cameras.main.shake(350, 0.022);
   scene.cameras.main.flash(155, 176, 255, 190);
-  scene.sonCombat?.("anubisBrise");
+  scene.sonCombat?.("nekhBrise");
   noteBoss(scene, 118, 0.82, 0.27, 0, "sine", 26);
   noteBoss(scene, 73, 1.14, 0.13, 0.14, "triangle", 33);
   semerSable(boss, boss.x, piedsNekharos(boss), 40, 350, true);

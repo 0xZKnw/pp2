@@ -167,6 +167,9 @@ function create(options) {
   preparerSonSynchronise(this, sonsCombat.spinoCri);
   preparerSonSynchronise(this, sonsCombat.spinoMue);
   preparerSonSynchronise(this, sonsCombat.spinoRage);
+  for (const nom of ["nekhCri", "nekhAppel", "nekhVent", "nekhTombe", "nekhMue", "nekhPouls", "nekhFissure", "nekhBrise"]) {
+    preparerSonSynchronise(this, sonsCombat[nom]);
+  }
   creerTexturesArmes(this);
   preparerJoueur(this);
   preparerCompetences(this);

@@ -6,7 +6,7 @@ const { runInNewContext } = require("node:vm");
 // Garde les règles du combat de Nekhâros et remplace les dessins, les sons et les dégâts par des relevés.
 const coups = [];
 const jeu = runInNewContext(lireScripts("boss/nekharos", "boss/nekharos-scenes", "boss/nekharos-corps") + `
-  ({ dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
+  ({ pointLinNekharos, doigtsBandesNekharos, doigtsNusNekharos, epauleNekharos, coudeNekharos, orienterMainNekharos, dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
     choisirAttaqueNekharos, lancerAttaqueNekharos, avancerBlocNekharos, avancerBlocsLances,
     avancerBandeNekharos, avancerRayonsNekharos, projeterJoueur, distanceAuRayon, creerTornades, placerTornade, NEKHAROS_TORNADES })`, {
   infligerDegatsJoueur(joueur, degats) {
@@ -74,6 +74,31 @@ function jouerAttaque(scene, boss, type, joueurBouge) {
   return blocsLances;
 }
 
+
+test("les paumes soutiennent les coins du rocher jusqu’au lâcher", () => {
+  // Contrôle la prise à hauteur du front puis au-dessus de la tête, dans les deux sens.
+  for (const sens of [-1, 1]) {
+    const { boss } = combat(420 * sens, 0);
+    boss.sens = sens;
+    boss.geste = "souleve";
+    lancerAttaqueNekharos(boss, "bloc");
+    for (let t = 730; t < 1000; t += 10) {
+      boss.attaque.temps = t;
+      const pose = jeu.squeletteNekharos(boss);
+      const bloc = pose.blocTenu;
+      assert.equal(pose.gauche.x, bloc.x - 23);
+      assert.equal(pose.droite.x, bloc.x + 23);
+      assert.equal(pose.gauche.y, bloc.y + 22);
+      assert.equal(pose.droite.y, pose.gauche.y);
+    }
+    boss.attaque.temps = 1000;
+    const lacher = jeu.squeletteNekharos(boss);
+    assert.equal(lacher.blocTenu, undefined);
+    assert.equal(lacher.prisePierre.retour, 0);
+    boss.attaque.temps += 60;
+    assert.equal(jeu.squeletteNekharos(boss).prisePierre.retour, 0.5);
+  }
+});
 
 test("quatre rochers à chaque salve dès la première attaque", () => {
   // Compte les projectiles réellement lancés sur quatre attaques successives.
@@ -545,10 +570,10 @@ test("Nekhâros ralentit uniquement pendant la présence des tornades", () => {
   const pas = boss.x;
   boss.tornades = jeu.creerTornades(boss.x, 80);
   jeu.avancerCombatNekharos(scene, boss, 40, 80);
-  assert.ok(Math.abs(boss.x - pas * 1.8) < 0.001);
+  assert.ok(Math.abs(boss.x - pas * 1.86) < 0.001);
   boss.tornades.length = 0;
   jeu.avancerCombatNekharos(scene, boss, 40, 120);
-  assert.ok(Math.abs(boss.x - pas * 2.8) < 0.001);
+  assert.ok(Math.abs(boss.x - pas * 2.86) < 0.001);
 });
 
 test("une tornade passe derrière puis devant le sprite selon sa base", () => {
@@ -597,9 +622,133 @@ test("la bande accélérée ne parcourt que le temps écoulé depuis son départ
       const delta = Math.min(pas, fin - attaque.temps);
       jeu.avancerCombatNekharos(scene, boss, delta, attaque.temps + delta);
     }
-    assert.ok(Math.abs(attaque.longueur - 204) < 0.001);
+    assert.ok(Math.abs(attaque.longueur - 219) < 0.001);
     assert.ok(!attaque.prise);
   }
+});
+
+test("chaque main nue a son propre contour et ne contient plus de lin", () => {
+  // Compare les silhouettes sans tenir compte des couleurs.
+  const bandees = jeu.doigtsBandesNekharos();
+  const nues = jeu.doigtsNusNekharos();
+  for (const vue of Object.keys(bandees)) {
+    const avant = bandees[vue].join("\n");
+    const apres = nues[vue].join("\n");
+    assert.doesNotMatch(apres, /[maw]/, vue);
+    assert.notEqual(apres.replace(/[^ \n]/g, "#"), avant.replace(/[^ \n]/g, "#"), vue);
+  }
+});
+
+test("les doigts restent à l’endroit dans toutes les directions, y compris en revers", () => {
+  // Contrôle la vue utilisée et le côté du bracelet sur les deux bras, tous les degrés.
+  for (const sens of [-1, 1]) {
+    const coude = { x: 150, y: 120 };
+    for (let i = 0; i < 360; i++) {
+      const angle = i * Math.PI / 180;
+      const main = { x: 150 + Math.sin(angle) * 30, y: 120 - Math.cos(angle) * 30 };
+      jeu.orienterMainNekharos(main, coude, sens, {});
+      assert.ok(Math.abs(main.rotation) < Math.PI / 3);
+      if (main.vue === "direct") assert.equal(main.direction, Math.sign(main.x - coude.x));
+      else assert.equal(main.direction, sens);
+      if (i === 0) assert.equal(main.vue, "haute");
+      if (i === 180) assert.equal(main.vue, "garde");
+    }
+  }
+});
+
+test("à la sortie du tombeau, les deux mains ouvertes pointent vers le sol pendant le saut", () => {
+  // Vérifie chaque image entre la poussée et la réception, quelle que soit la hauteur du coude.
+  const { boss } = combat(400, 0);
+  boss.geste = "enjambe";
+  const e = jeu.NEKHAROS_ENTREE;
+  for (let t = e.enjambe; t < e.atterrit - 55; t += 10) {
+    boss.etatTemps = t;
+    const pose = jeu.squeletteNekharos(boss);
+    for (const sens of [-1, 1]) {
+      const main = sens < 0 ? pose.gauche : pose.droite;
+      const coude = jeu.coudeNekharos(jeu.epauleNekharos(pose, sens), main, sens, pose);
+      jeu.orienterMainNekharos(main, coude, sens, pose);
+      assert.equal(main.vue, "ouverte");
+      assert.equal(main.direction, sens);
+      assert.ok(Math.abs(main.rotation) <= 0.45);
+    }
+  }
+});
+
+test("les avant-bras ne se retournent pas pendant les gestes rapides", () => {
+  // Un poignet qui traverse son coude fait pivoter la main de 180 degrés en une image.
+  const gestes = [
+    ["recul", 980], ["bande", jeu.NEKHAROS_BANDE.armer], ["bande2", jeu.NEKHAROS_BANDE.armer], ["poing", 1380],
+    ["lance", 1150], ["mue", 2700], ["tornades", 1250], ["pietine", 1000],
+  ];
+  for (const [geste, fin] of gestes) {
+    for (const souffle of [0, 550, 1320]) {
+      const { boss } = combat(400, 0, geste === "tornades");
+      boss.geste = geste;
+      const type = ["poing", "bande2"].includes(geste) ? "bande" : geste;
+      boss.attaque = { type, compte: geste === "bande2" ? 1 : 0 };
+      const precedent = {};
+      for (let t = 0; t < fin; t += 10) {
+        boss.age = t + souffle;
+        boss.etatTemps = t;
+        boss.attaque.temps = geste === "poing" ? 600 : t;
+        if (geste === "poing") boss.attaque.prise = { temps: t };
+        const pose = jeu.squeletteNekharos(boss);
+        for (const sens of [-1, 1]) {
+          const main = sens < 0 ? pose.gauche : pose.droite;
+          const coude = jeu.coudeNekharos(jeu.epauleNekharos(pose, sens), main, sens, pose);
+          const dx = main.x - coude.x;
+          const dy = main.y - coude.y;
+          const angle = Math.atan2(dy, dx);
+          assert.ok(Math.hypot(dx, dy) > 8, geste + " à " + t);
+          if (t > 0) assert.ok(Math.cos(angle - precedent[sens]) > 0.6, geste + " à " + t);
+          precedent[sens] = angle;
+        }
+      }
+    }
+  }
+});
+
+test("les mains de Nekhâros restent sur la corniche pendant la poussée", () => {
+  // Contrôle chaque prise dans le monde même lorsque le corps monte derrière la pierre.
+  const { scene, boss } = combat(-250, 0);
+  boss.tombeauY = 30;
+  boss.tombeauX = 0;
+  const e = jeu.NEKHAROS_ENTREE;
+  for (let t = e.mains[0]; t <= e.enjambe - 160; t += 10) {
+    boss.etatTemps = t;
+    jeu.avancerSortieMomie(scene, boss, 10, t);
+    const pose = jeu.squeletteNekharos(boss);
+    for (const main of [pose.droite, pose.gauche]) {
+      if (main === pose.gauche && t < e.mains[1]) continue;
+      assert.equal(main.devant, true);
+      const point = jeu.pointNekharos(boss, main);
+      assert.equal(point.x, main === pose.droite ? -114 : 86);
+      assert.ok(Math.abs(point.y - (boss.tombeauY - 86)) <= 1);
+    }
+  }
+});
+
+test("Nekhâros serre chaque main à son impact et desserre les doigts avant le saut", () => {
+  // Contrôle la succession des appuis et le passage aux mains ouvertes du saut.
+  const { scene, boss } = combat(-250, 0);
+  boss.tombeauY = 30;
+  boss.tombeauX = 0;
+  const e = jeu.NEKHAROS_ENTREE;
+  for (const [instant, cote] of [[e.mains[0], "droite"], [e.mains[1], "gauche"]]) {
+    for (const [temps, serrage] of [[instant - 80, 0], [instant + 110, 1], [e.enjambe - 70, 0]]) {
+      boss.etatTemps = temps;
+      jeu.avancerSortieMomie(scene, boss, 10, temps);
+      const main = jeu.squeletteNekharos(boss)[cote];
+      assert.equal(main.serrage, serrage);
+      if (temps === e.enjambe - 70) assert.equal(main.ombre, 0);
+    }
+  }
+  boss.etatTemps = e.enjambe - 140;
+  jeu.avancerSortieMomie(scene, boss, 10, boss.etatTemps);
+  const pose = jeu.squeletteNekharos(boss);
+  assert.ok(pose.droite.decolle > 0);
+  assert.equal(pose.gauche.decolle, 0);
 });
 
 test("la prise du rebord enchaîne directement sur une montée continue jusqu’au sommet", () => {
@@ -672,5 +821,58 @@ test("le héros garde le genou plié en approche et retombe vers l’avant aprè
     }
     assert.equal(x, joueur.x);
     assert.equal(y, joueur.y);
+  }
+});
+
+test("la course dans les tornades lève le talon et rythme les pas", () => {
+  // Compare une même foulée en poursuite ordinaire et sous le vent.
+  const { scene, boss } = combat(900, 40, true);
+  boss.etat = "combat";
+  const sons = [];
+  scene.sonCombat = nom => sons.push(nom);
+  boss.attente = 5000;
+  boss.tornades = jeu.creerTornades(boss.x, 80);
+  for (let i = 1; i <= 25; i++) jeu.avancerCombatNekharos(scene, boss, 20, i * 20);
+  assert.deepEqual(sons, ["nekhPas"]);
+  const course = jeu.squeletteNekharos(boss);
+  boss.foulee.tempete = 0;
+  const marche = jeu.squeletteNekharos(boss);
+  assert.ok(course.avant.y < marche.avant.y - 10);
+  assert.ok(course.angle > marche.angle);
+});
+
+test("les plis des bandelettes se posent puis restent immobiles", () => {
+  // Vérifie chaque portion du tissu après la chute.
+  const bande = { origine: { x: 25, y: 10 }, temps: 1800, duree: 350, phase: 2,
+    longueur: 150, sens: 1, souffle: 150, sol: 340 };
+  for (let i = 0; i <= 36; i++) {
+    const fin = jeu.pointLinNekharos(bande, i / 36);
+    assert.ok(fin.y <= bande.sol && fin.y >= bande.sol - 18);
+    assert.deepEqual(fin, jeu.pointLinNekharos({ ...bande, temps: 2600 }, i / 36));
+  }
+});
+
+test("les deux bras gardent leur longueur pendant l’appel et la course dans les tornades", () => {
+  // Contrôle les deux segments à chaque appui, y compris au démarrage et au freinage.
+  const { boss } = combat(900, 40, true);
+  boss.etat = "combat";
+  for (let i = -125; i < 250; i++) {
+    if (i <= 0) {
+      boss.attaque = { type: "tornades", temps: (125 + i) * 10 };
+    } else {
+      boss.attaque = null;
+      const poids = Math.min(1, i / 40, (250 - i) / 40);
+      boss.foulee = { distance: i, x: 1, y: 0, poids, tempete: poids };
+    }
+    const pose = jeu.squeletteNekharos(boss);
+    for (const sens of [-1, 1]) {
+      const main = sens < 0 ? pose.gauche : pose.droite;
+      const epaule = jeu.epauleNekharos(pose, sens);
+      const coude = jeu.coudeNekharos(epaule, main, sens, pose);
+      const bras = Math.hypot(epaule.x - coude.x, epaule.y - coude.y);
+      const avantBras = Math.hypot(coude.x - main.x, coude.y - main.y);
+      assert.ok(Math.abs(bras - Math.hypot(28, 10)) < 0.001);
+      assert.ok(Math.abs(avantBras - Math.hypot(31, 11)) < 0.001);
+    }
   }
 });

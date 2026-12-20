@@ -139,6 +139,7 @@ function demarrerColosse(scene) {
   initialiserBoss(scene, boss, "Colosse de cuivre", vieBoss(scene, BOSS_PV_MAX));
   boss.messageVictoire = "COLOSSE VAINCU !";
   boss.avancer = avancerColosse;
+  boss.colosseCuivre = true;
   boss.etape = "aeronef";
   boss.tempsEtape = 0;
   boss.hauteurSaut = 0;
@@ -179,12 +180,11 @@ function demarrerColosse(scene) {
   boss.aeronef.setScale(echelleAeronef).setDepth(4);
 
   creerHudBoss(scene, boss);
-  noteBoss(scene, 85, 0.85, 0.16, 0, "sawtooth", 120);
-  noteBoss(scene, 170, 0.6, 0.06, 0.15, "triangle", 190);
+  scene.sonCombat?.("cuivre-aeronef");
 }
 
 function dessinerTelegraphVapeur(dessin, boss, attaque, progression, actif, reste) {
-  // Trace les trois trajectoires des boules de vapeur, de leur départ à leur portée maximale.
+  // Trace les trajectoires des boules de vapeur, de leur départ à leur portée maximale.
   const p = Math.max(0, Math.min(1, progression));
   for (const direction of attaque.directions) {
     const x1 = boss.x + direction.x * BOSS_VAPEUR_DEPART;
@@ -302,7 +302,7 @@ function verifierCoupPoingBoss(scene, attaque, temps) {
 function effetImpactSautBoss(scene, attaque) {
   // Secoue l’écran et projette poussière et vapeur quand le boss retombe.
   scene.cameras?.main?.shake(340, 0.02);
-  scene.sonCombat?.("boss");
+  scene.sonCombat?.("cuivre-atterrissage", 1.13);
   animerCercle(scene, attaque.x, attaque.y, 40, attaque.rayon * 1.2, 0xffc568);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * Math.PI * 2;
@@ -312,7 +312,7 @@ function effetImpactSautBoss(scene, attaque) {
 }
 
 function tirerVapeurBoss(scene, boss, attaque) {
-  // Lance trois boules de vapeur le long des lignes annoncées.
+  // Lance une boule de vapeur sur chaque ligne annoncée.
   for (const direction of attaque.directions) {
     const departX = boss.x + direction.x * BOSS_VAPEUR_DEPART;
     const departY = boss.y + direction.y * BOSS_VAPEUR_DEPART;
@@ -357,21 +357,23 @@ function demarrerAttaqueBoss(scene, boss) {
     attaque.x = boss.x + directionX * BOSS_PORTEE_POING;
     attaque.y = boss.y + directionY * BOSS_PORTEE_POING;
     attaque.rayon = BOSS_RAYON_POING;
-    noteBoss(scene, 170, 0.5, 0.08, 0, "triangle", 320);
+    scene.sonCombat?.("cuivre-piston", boss.phase2 ? 1.4 : 1);
   } else if (type === "saut") {
     attaque.x = joueur.x;
     attaque.y = joueur.y;
     attaque.rayon = BOSS_RAYON_SAUT;
     attaque.departX = boss.x;
     attaque.departY = boss.y;
-    noteBoss(scene, 140, 0.9, 0.09, 0, "sawtooth", 420);
+    scene.sonCombat?.("cuivre-ressort", boss.phase2 ? 1.4 : 1);
   } else {
-    attaque.directions = [
-      { x: Math.cos(angle - BOSS_ECART_VAPEUR), y: Math.sin(angle - BOSS_ECART_VAPEUR) },
-      { x: directionX, y: directionY },
-      { x: Math.cos(angle + BOSS_ECART_VAPEUR), y: Math.sin(angle + BOSS_ECART_VAPEUR) },
-    ];
-    noteBoss(scene, 620, 0.7, 0.07, 0, "sawtooth", 240);
+    // La phase 2 ajoute une ligne de chaque côté du même éventail.
+    attaque.directions = [];
+    const cote = boss.phase2 ? 2 : 1;
+    for (let i = -cote; i <= cote; i++) {
+      const cap = angle + i * BOSS_ECART_VAPEUR;
+      attaque.directions.push({ x: Math.cos(cap), y: Math.sin(cap) });
+    }
+    scene.sonCombat?.("cuivre-pression", boss.phase2 ? 1.4 : 1);
   }
   boss.attaque = attaque;
   boss.brasExtension = 0;
@@ -399,7 +401,11 @@ function mettreAJourReposBoss(scene, boss, delta) {
     deplacerCarre(boss, (dx / distance) * pas, (dy / distance) * pas, personnages);
     const avance = Math.hypot(boss.x - avantX, boss.y - avantY);
     boss.marche = avance > 0;
+    const appui = Math.floor(boss.distanceMarche / 32);
     boss.distanceMarche += avance;
+    if (Math.floor(boss.distanceMarche / 32) !== appui) {
+      scene.sonCombat?.("cuivre-pas", appui % 2 ? 1.05 : 0.94);
+    }
     ecarterJoueurDuBoss(scene, boss);
   }
   boss.reposTemps += delta;
@@ -410,7 +416,7 @@ function mettreAJourReposBoss(scene, boss, delta) {
 function impactPoingBoss(scene, attaque, temps) {
   // Synchronise le son, la poussière et le test de dégâts avec la fin de l’extension.
   scene.cameras?.main?.shake(140, 0.009);
-  scene.sonCombat?.("boss");
+  scene.sonCombat?.("cuivre-poing");
   if (typeof animerCercle === "function") {
     animerCercle(scene, attaque.x, attaque.y, 26, attaque.rayon, 0xffe6a8);
   }
@@ -453,10 +459,10 @@ function mettreAJourAttaqueBoss(scene, boss, delta, temps) {
       attaque.temps = 0;
       if (attaque.type === "vapeur") {
         tirerVapeurBoss(scene, boss, attaque);
-        noteBoss(scene, 300, 0.35, 0.16, 0, "sawtooth", 120);
+        scene.sonCombat?.(boss.phase2 ? "cuivre-salve-bleue" : "cuivre-salve");
       } else if (attaque.type === "saut") {
         boss.solide = false;
-        noteBoss(scene, 220, 0.25, 0.12, 0, "triangle", 340);
+        scene.sonCombat?.("cuivre-detente");
       }
     } else if (attaque.phase === "actif") {
       if (attaque.type === "saut") {
@@ -539,9 +545,7 @@ function atterrirBoss(scene, boss) {
     souffleBoss(scene, boss.x + Math.cos(angle) * 50, boss.y + 60 + Math.sin(angle) * 20,
       20, i % 2 ? 0xf0c27a : 0xf6e7c8, Math.cos(angle) * 110, -30 - Math.sin(angle) * 20, 420);
   }
-  noteBoss(scene, 80, 0.55, 0.5, 0, "sine", 32);
-  noteBoss(scene, 50, 0.4, 0.32, 0, "square", 28);
-  noteBoss(scene, 260, 0.3, 0.12, 0.05, "sawtooth", 90);
+  scene.sonCombat?.("cuivre-atterrissage");
 }
 
 function mettreAJourEntreeBoss(scene, boss, delta) {
@@ -579,7 +583,7 @@ function mettreAJourEntreeBoss(scene, boss, delta) {
       boss.etape = "chute";
       boss.tempsEtape = 0;
       boss.sprite.setRotation(0);
-      noteBoss(scene, 190, 0.35, 0.12, 0, "square", 90);
+      scene.sonCombat?.("cuivre-largage");
     }
     return;
   }
@@ -640,7 +644,7 @@ function chaufferMoteur(scene, boss) {
     boss.prochaineVapeur += 160;
   }
   while (boss.tempsEtape >= boss.prochainBruit) {
-    noteBoss(scene, 180 + (boss.prochainBruit % 320), 0.07, 0.07, 0, "square", 130);
+    scene.sonCombat?.("cuivre-cliquet", 0.88 + boss.prochainBruit / 2200);
     boss.prochainBruit += 260;
   }
   // L’aéronef repart vers le haut à droite une fois le boss posé.
@@ -666,9 +670,7 @@ function lancerRugissement(scene, boss) {
     boss.aeronef = null;
   }
   scene.cameras?.main?.shake(360, 0.011);
-  noteBoss(scene, 130, 0.65, 0.34, 0, "sawtooth", 52);
-  noteBoss(scene, 65, 0.55, 0.24, 0.05, "square", 40);
-  noteBoss(scene, 520, 0.5, 0.12, 0, "sawtooth", 160);
+  scene.sonCombat?.("cuivre-sirene");
   for (let i = 0; i < 10; i++) {
     const angle = (i / 10) * Math.PI * 2;
     souffleBoss(scene, boss.x + Math.cos(angle) * 60, boss.y + Math.sin(angle) * 42,
@@ -729,8 +731,7 @@ function mettreAJourEnrageBoss(scene, boss, delta) {
       boss.sprite.setTexture("colosse-surchauffe", 80);
       boss.poing.setTexture("poing-surchauffe");
       scene.cameras?.main?.shake(320, 0.016);
-      noteBoss(scene, 110, 0.68, 0.4, 0, "sawtooth", 36);
-      noteBoss(scene, 620, 0.48, 0.18, 0, "triangle", 110);
+      scene.sonCombat?.("cuivre-surchauffe");
     }
     const onde = Math.min(1, explosion * 1.7);
     dessinerEclatsBoss(boss.bras, boss.x, boss.y, onde, 340, 0xffac53);

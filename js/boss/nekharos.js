@@ -16,12 +16,12 @@ const NEKHAROS_COURSE = { depart: 380, arret: 250, vitesse: [235, 265], pas: 76 
 const NEKHAROS_RECUL = { contact: 210, seuil: 2400, distance: 430, impulsion: 220, sol: 780, fin: 980 };
 const NEKHAROS_REPOS = [1100, 800];
 const NEKHAROS_BLOC = { nombre: 4, annonce: 750, lancer: 1000, volMin: 250, volMax: 650, rayon: 72, hauteur: 170, duree: 1150 };
-const NEKHAROS_BANDE = { vitesse: 1360, portee: 540, prise: 36, armer: 544 };
+const NEKHAROS_BANDE = { vitesse: 1460, portee: 540, prise: 36, armer: 512 };
 const NEKHAROS_PIETINE = { leve: 300, tenu: 650, fin: 1000, rayon: 118 };
 // Rayon du centre du corps du joueur, sans les bras ni son arme.
 const NEKHAROS_CONTACT_JOUEUR = 10;
 const NEKHAROS_RAYON = { tirs: 5, charge: 530, tir: 170, largeur: 26, portee: 950 };
-const NEKHAROS_TORNADES = { cri: 1250, duree: 6500, rayon: 42, allure: 0.8 };
+const NEKHAROS_TORNADES = { cri: 1250, duree: 6500, rayon: 42, allure: 0.86 };
 
 const NEKHAROS_ATTAQUES = {
   recul: avancerReculNekharos, bloc: avancerBlocNekharos, bande: avancerBandeNekharos, pietine: avancerPietineNekharos,
@@ -51,6 +51,7 @@ function demarrerNekharos(scene) {
   boss.monticule = scene.add.image(x, y, "nekharos-monticule").setScale(NEKHAROS_ECHELLE).setDepth(1.45).setVisible(false);
   boss.jambe = scene.add.image(x, y, "nekharos-jambe").setScale(NEKHAROS_ECHELLE).setOrigin(0.5, 1).setDepth(1.3).setVisible(false);
   boss.planche = scene.textures.get("nekharos-corps");
+  boss.imageBloc = scene.textures.get("nekharos-bloc").getSourceImage();
   const cle = "nekharos-anime";
   boss.toile = scene.textures.exists(cle) ? scene.textures.get(cle) : scene.textures.createCanvas(cle, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
   boss.sprite = scene.add.image(x, y, cle).setScale(NEKHAROS_ECHELLE).setDepth(1.5).setVisible(false);
@@ -86,6 +87,7 @@ function brancherNekharos(scene, boss) {
 
 function nettoyerNekharos(boss) {
   // Détruit tout ce que terminerBoss ne connaît pas.
+  effacerLinNekharos(boss);
   for (const nom of ["sol", "ventsArriere", "tombeauFond", "tombeauFace", "dalle", "monticule", "jambe", "effets", "epeeVolante"]) {
     if (boss[nom]) {
       boss[nom].destroy();
@@ -226,6 +228,8 @@ function avancerCombatNekharos(scene, boss, delta, temps) {
     boss.geste = boss.phase2 ? "course2" : "course";
     const foulee = boss.foulee ??= { distance: 0, poids: 0 };
     const precedent = Math.floor(foulee.distance / NEKHAROS_COURSE.pas);
+    const elan = (boss.tornades.length ? 1 : -1) * delta / 160;
+    foulee.tempete = Math.max(0, Math.min(1, (foulee.tempete || 0) + elan));
     foulee.distance += pas;
     foulee.poids = Math.min(1, foulee.poids + delta / 130);
     foulee.x = dx * boss.sens / norme;
@@ -234,8 +238,9 @@ function avancerCombatNekharos(scene, boss, delta, temps) {
     if (indice !== precedent) {
       const pose = squeletteNekharos(boss);
       const pied = pointNekharos(boss, indice % 2 ? pose.arriere : pose.avant);
+      scene.sonCombat?.("nekhPas", indice % 2 ? 0.95 : 1.06);
       scene.cameras.main.shake(70, 0.002);
-      semerSable(boss, pied.x, pied.y + 17 * NEKHAROS_ECHELLE, 3, 70);
+      semerSable(boss, pied.x, pied.y + 17 * NEKHAROS_ECHELLE, boss.tornades.length ? 7 : 3, 70);
     }
   } else {
     boss.court = false;
@@ -269,7 +274,7 @@ function avancerReculNekharos(scene, boss, attaque, delta) {
     semerSable(boss, boss.x, piedsNekharos(boss), 10, 125);
   }
   if (t - delta < r.sol && t >= r.sol) {
-    scene.sonCombat?.("anubisPas");
+    scene.sonCombat?.("nekhPas");
     scene.cameras.main.shake(120, 0.004);
     semerSable(boss, boss.x, piedsNekharos(boss), 18, 165, true);
   }
@@ -285,7 +290,7 @@ function avancerBlocNekharos(scene, boss, attaque, delta) {
   if (t < 450) {
     boss.geste = "arrache";
     if (t - delta < 200 && t >= 200) {
-      scene.sonCombat?.("anubisSable");
+      scene.sonCombat?.("nekhArrache");
       scene.cameras.main.shake(120, 0.005);
       semerSable(boss, boss.x, piedsNekharos(boss), 14, 150);
     }
@@ -296,14 +301,9 @@ function avancerBlocNekharos(scene, boss, attaque, delta) {
   }
   if (t >= 200 && t < NEKHAROS_BLOC.lancer) {
     // Le bloc suit ses mains, du sol jusqu’au-dessus de sa tête.
-    const pose = squeletteNekharos(boss);
-    const bloc = pointNekharos(boss, {
-      x: (pose.gauche.x + pose.droite.x) / 2,
-      y: (pose.gauche.y + pose.droite.y) / 2 - 22,
-    });
+    const bloc = pointNekharos(boss, squeletteNekharos(boss).blocTenu);
     attaque.blocX = bloc.x;
     attaque.blocY = bloc.y;
-    dessinerBlocTenu(scene, boss, attaque);
   }
   if (!attaque.cible && t >= NEKHAROS_BLOC.annonce) {
     attaque.cible = viserNekharos(scene, 140);
@@ -332,21 +332,14 @@ function progressionBlocNekharos(temps, vol) {
   return (temps - b.annonce) / (b.lancer - b.annonce + vol);
 }
 
-function dessinerBlocTenu(scene, boss, attaque) {
-  // Le bloc porté reste une image : on l’affiche au-dessus des mains.
-  if (!attaque.image) attaque.image = scene.add.image(0, 0, "nekharos-bloc").setScale(NEKHAROS_ECHELLE).setDepth(1.55);
-  attaque.image.setVisible(true).setPosition(Math.round(attaque.blocX), Math.round(attaque.blocY)).setRotation(0);
-}
-
 function lancerBloc(scene, boss, attaque, avantLancer) {
   // Le bloc quitte les mains et vole en cloche vers la zone annoncée.
   const depart = { x: attaque.blocX, y: attaque.blocY };
   const cible = attaque.cible || { x: scene.joueur.x, y: scene.joueur.y };
-  const image = attaque.image || scene.add.image(depart.x, depart.y, "nekharos-bloc").setScale(NEKHAROS_ECHELLE).setDepth(1.55);
-  attaque.image = null;
+  const image = scene.add.image(depart.x, depart.y, "nekharos-bloc").setScale(NEKHAROS_ECHELLE).setDepth(1.55);
   // Déduire la partie de l’image écoulée avant le lâcher, comptée dans la mise à jour suivante.
   boss.blocs.push({ image, depart, cible, temps: -avantLancer, vol: attaque.vol, tourne: boss.sens });
-  scene.sonCombat?.("anubisFend");
+  scene.sonCombat?.("nekhJet");
   noteBoss(scene, 90, 0.25, 0.12, 0, "sawtooth", 50);
 }
 
@@ -369,7 +362,7 @@ function avancerBlocsLances(scene, boss, delta, temps) {
       blesserParNekharos(scene, boss, NEKHAROS_DEGATS.bloc, bloc.cible.x, bloc.cible.y, temps);
     }
     scene.cameras.main.shake(160, 0.01);
-    scene.sonCombat?.("anubisImpact");
+    scene.sonCombat?.("nekhPierre");
     semerSable(boss, bloc.cible.x, bloc.cible.y, 18, 190, true);
     boss.eclats = boss.eclats || [];
     boss.eclats.push({ x: bloc.cible.x, y: bloc.cible.y, temps: 0 });
@@ -420,7 +413,7 @@ function avancerBandeNekharos(scene, boss, attaque, delta, temps) {
     attaque.dy = Math.sin(attaque.angle);
     attaque.longueur = 0;
     attaque.retour = false;
-    scene.sonCombat?.("anubisFend");
+    scene.sonCombat?.("nekhLin");
   }
   if (!attaque.retour) {
     const avant = attaque.longueur;
@@ -508,7 +501,7 @@ function saisirJoueur(scene, boss, attaque) {
   // La bande s’enroule autour du joueur : il ne contrôle plus rien jusqu’à la fin du coup de poing.
   attaque.prise = { temps: 0, departX: scene.joueur.x, departY: scene.joueur.y };
   boss.cinematique = true;
-  scene.sonCombat?.("anubisSaisie");
+  scene.sonCombat?.("nekhLien");
   scene.cameras.main.shake(120, 0.006);
 }
 
@@ -561,7 +554,7 @@ function avancerPriseNekharos(scene, boss, attaque, delta, temps) {
     }
     boss.marionnette = { image: MALMENE.plie + Math.floor(prise.temps / 45) % 4, rotation: -0.5 * boss.sens * p, profondeur: 1.65, hauteur };
     maintenirBandeNekharos(boss, attaque, joueur);
-    if (prise.temps - delta < 200 && prise.temps >= 200) scene.sonCombat?.("anubisTraine");
+    if (prise.temps - delta < 200 && prise.temps >= 200) scene.sonCombat?.("nekhTire");
     return;
   }
   if (prise.temps < 820) {
@@ -582,7 +575,7 @@ function avancerPriseNekharos(scene, boss, attaque, delta, temps) {
     joueur.x = poing.x;
     joueur.y = poing.y;
     prise.impact = poing;
-    scene.sonCombat?.("anubisPoing");
+    scene.sonCombat?.("nekhPoing");
     noteBoss(scene, 108, 0.24, 0.23, 0, "sine", 34);
     scene.cameras.main.shake(320, 0.022);
     semerSable(boss, boss.x, piedsNekharos(boss), 16, 160, true);
@@ -609,7 +602,7 @@ function avancerPriseNekharos(scene, boss, attaque, delta, temps) {
   }
   const vol = Math.min(1, (prise.temps - 820) / 560);
   if (prise.temps - delta < 1300 && prise.temps >= 1300) {
-    scene.sonCombat?.("anubisChute");
+    scene.sonCombat?.("nekhSol");
     scene.cameras.main.shake(120, 0.007);
     semerSable(boss, joueur.x, joueur.y + 32, 18, 185, true);
   }
@@ -668,7 +661,7 @@ function avancerPietineNekharos(scene, boss, attaque, delta, temps) {
       blesserParNekharos(scene, boss, NEKHAROS_DEGATS.pietine, attaque.pied.x, attaque.pied.y, temps);
     }
     scene.cameras.main.shake(220, 0.016);
-    scene.sonCombat?.("anubisImpact");
+    scene.sonCombat?.("nekhSol");
     semerSable(boss, attaque.pied.x, attaque.pied.y, 22, 230, true);
   } else if (t < p.tenu + 260) {
     dessinerEclatsBoss(boss.dessin, attaque.pied.x, attaque.pied.y, (t - p.tenu) / 260, p.rayon, 0xe8b978);
@@ -693,6 +686,10 @@ function avancerRayonsNekharos(scene, boss, attaque, delta, temps) {
   const numero = Math.floor(attaque.temps / cycle);
   if (numero >= r.tirs) return finirAttaqueNekharos(boss);
   const t = attaque.temps - numero * cycle;
+  if (attaque.chargeSon !== numero) {
+    attaque.chargeSon = numero;
+    scene.sonCombat?.("nekhCharge");
+  }
   const verrou = t >= r.charge - 260;
   if (!verrou) regarderJoueur(scene, boss);
   boss.geste = "rayon";
@@ -707,7 +704,7 @@ function avancerRayonsNekharos(scene, boss, attaque, delta, temps) {
   }
 
   if (t - delta < r.charge) {
-    scene.sonCombat?.("anubisRayon");
+    scene.sonCombat?.("nekhRayon");
     scene.cameras.main.shake(90, 0.004);
   }
   const reste = 1 - (t - r.charge) / r.tir;
@@ -810,7 +807,7 @@ function avancerCriTornades(scene, boss, attaque) {
   dessinerLueurGemme(boss.effets, gemmeNekharos(boss), Math.sin(Math.PI * Math.min(1, p)));
   if (t >= 340 && !attaque.crie) {
     attaque.crie = true;
-    scene.sonCombat?.("anubisCri");
+    scene.sonCombat?.("nekhAppel");
     scene.cameras.main.shake(310, 0.006);
     semerSable(boss, boss.x, piedsNekharos(boss), 22, 185, true);
   }
@@ -823,6 +820,7 @@ function avancerCriTornades(scene, boss, attaque) {
     }
     return;
   }
+  scene.sonCombat?.("nekhVent");
   boss.tornades = attaque.vents;
   finirAttaqueNekharos(boss);
 }

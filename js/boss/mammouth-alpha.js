@@ -57,15 +57,13 @@ function demarrerAlpha(scene) {
   boss.brume = scene.add.group();
   for (let i = 0; i < 45; i++) boss.brume.create(0, 0, "brume-alpha", i % 8).setVisible(false);
   boss.cretes = scene.add.container(0, 0).setDepth(1.9).setVisible(false);
-  for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(3));
+  for (let i = 0; i < 5; i++) boss.cretes.add(scene.add.image(0, 0, "onde-alpha", 0).setScale(3.75));
   creerHudBoss(scene, boss);
-  noteBoss(scene, 65, 1, 0.2, 0, "triangle", 230);
 }
 
 function chocAlpha(scene, boss) {
   // Un choc au sol soulève une couronne de givre et fait trembler la caméra.
   scene.cameras.main.shake(270, 0.012);
-  noteBoss(scene, 130, 0.45, 0.3, 0, "triangle", 30);
   for (let i = 0; i < 16; i++) {
     const angle = i * Math.PI / 8;
     souffleBoss(scene, boss.x, boss.y + 75, 16, i % 2 ? 0xbffaff : 0x519cd0,
@@ -141,11 +139,6 @@ function viserAlpha(scene, boss) {
   boss.etat = "attaque";
   boss.age = 0;
   boss.prochainPas = 0;
-  if (type === "saut" || type === "charge") {
-    noteBoss(scene, 105, 0.4, 0.16, 0, "sine", 48);
-  } else {
-    noteBoss(scene, 95, 0.52, 0.13, 0, "sawtooth", 48);
-  }
 }
 
 function crierAlpha(scene, boss) {
@@ -159,7 +152,7 @@ function crierAlpha(scene, boss) {
   boss.ondes = null;
   boss.cretes.setVisible(false);
   scene.cameras.main.shake(300, 0.005, true);
-  noteBoss(scene, 90, 0.38, 0.18, 0, "triangle", 260);
+  scene.arreterSonCombat?.("alpha-glace");
 }
 
 function animerCriAlpha(scene, boss, p) {
@@ -435,7 +428,7 @@ function avancerOndesAlpha(scene, boss, delta, temps) {
     const px = scene.joueur.x - ondes.x;
     const py = scene.joueur.y - ondes.y;
     const projection = Math.max(avant, Math.min(ondes.distance, px * dx + py * dy));
-    if (Math.hypot(px - dx * projection, py - dy * projection) <= 38) {
+    if (Math.hypot(px - dx * projection, py - dy * projection) <= 47.5) {
       touche = blesserParForeuse(scene, onde, 16, ondes.x, ondes.y, temps) || touche;
     }
   }
@@ -530,6 +523,8 @@ function avancerChargeAlpha(scene, boss, temps) {
   if (attaque.avance === undefined) scene.sonCombat?.("alpha-charge");
   const debut = attaque.avance || 0;
   attaque.avance = Math.min(attaque.distanceCharge, (boss.age - attaque.duree) * 1.15);
+  const pas = Math.floor(attaque.avance / 200);
+  if (pas !== Math.floor(debut / 200)) scene.sonCombat?.("alpha-pas", pas % 2 ? 1.1 : 0.96);
   boss.x = attaque.departX + Math.cos(attaque.angle) * attaque.avance;
   boss.y = attaque.departY + Math.sin(attaque.angle) * attaque.avance;
   boss.sprite.setPosition(boss.x, boss.y);
@@ -543,6 +538,13 @@ function avancerChargeAlpha(scene, boss, temps) {
 function avancerCoupAlpha(scene, boss, delta, temps) {
   // Joue l’attaque en cours et indique si le joueur a subi des dégâts.
   const attaque = boss.attaque;
+  // La préparation sonore commence après le pivot, au même instant que le tracé au sol.
+  if (boss.age <= delta) {
+    if (attaque.type === "charge") scene.sonCombat?.("alpha-gratte");
+    if (attaque.type === "saut") scene.sonCombat?.("alpha-elan");
+    if (attaque.type === "glace") scene.sonCombat?.("alpha-inspire");
+    if (attaque.type === "defenses") scene.sonCombat?.("alpha-balaye");
+  }
   const progression = Math.min(1, boss.age / attaque.duree);
   let fin = progression === 1;
   let touche = false;
@@ -559,11 +561,15 @@ function avancerCoupAlpha(scene, boss, delta, temps) {
     if (progression < 1) return false;
     touche = avancerChargeAlpha(scene, boss, temps);
     fin = attaque.avance === attaque.distanceCharge;
+    if (fin) scene.sonCombat?.("alpha-frein");
   } else {
     const saut = attaque.type === "saut";
     const rayon = saut ? 168 : 108;
     dessinerCercleDanger(boss.dessin, attaque.x, attaque.y, rayon, progression, fin);
     if (saut) {
+      if (boss.age >= PREPARATION_SAUT_ALPHA && boss.age - delta < PREPARATION_SAUT_ALPHA) {
+        scene.sonCombat?.("alpha-impulsion");
+      }
       avancerSautAlpha(scene, boss, fin);
     } else {
       animerDefensesAlpha(boss, progression);
@@ -599,7 +605,7 @@ function entreeAlpha(scene, boss, avant) {
     const pas = Math.floor(age / 68);
     boss.sprite.setFrame(pas % 8);
     if (Math.floor(avant / 272) !== Math.floor(age / 272)) {
-      noteBoss(scene, 108, 0.18, 0.25, 0, "triangle", 35);
+      if (age < 780) scene.sonCombat?.("alpha-pas", pas % 8 < 4 ? 1.05 : 0.94);
       scene.cameras.main.shake(95, 0.004);
       const sens = pas % 8 < 4 ? 1 : -1;
       souffleBoss(scene, boss.x + sens * 62, boss.y + 85, 15, 0xdcb888, sens * 42, -60, 350);
@@ -686,8 +692,12 @@ function defaiteAlpha(scene, boss, delta) {
   const gel = 320 + 20 * 68;
   const fissures = gel + 800;
   const rupture = fissures + 1500;
-  if (avant < 796 && age >= 796) chocAlpha(scene, boss);
-  if (avant < 1408 && age >= 1408) chocAlpha(scene, boss);
+  for (const instant of [796, 1408]) {
+    if (avant < instant && age >= instant) {
+      scene.sonCombat?.("alpha-chute", instant === 796 ? 1.08 : 0.84);
+      chocAlpha(scene, boss);
+    }
+  }
   if (avant < gel && age >= gel) scene.sonCombat?.("alpha-gel");
   if (avant < fissures && age >= fissures) scene.sonCombat?.("alpha-fissures");
 

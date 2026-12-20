@@ -322,10 +322,11 @@ function encaisserCoupBoss(scene, boss, degats) {
     } else if (boss.stanley) {
       scene.sonCombat?.(boss.phase2 ? "stanleyArmure" : "impact");
       gemirStanley(scene, boss);
-    } else if (boss.mammouthAlpha) {
-      scene.sonCombat?.("impact", 0.75);
-      noteBoss(scene, 125 + Math.random() * 15, 0.14, degats >= 24 ? 0.22 : 0.15, 0, "sine", 52);
-    } else {
+    } else if (boss.colosseCuivre) {
+      scene.sonCombat?.("cuivre-impact", degats >= 24 ? 0.8 : 1);
+    } else if (boss.spinosaure) {
+      scene.sonCombat?.("spino-impact", degats >= 24 ? 0.87 : 1);
+    } else if (!boss.mammouthAlpha) {
       noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
       noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
       if (degats >= 24) {
@@ -469,6 +470,10 @@ function demarrerEnrageBoss(scene, boss) {
   interrompreAttaqueBoss(scene, boss);
   if (boss.bras) boss.poing?.setVisible(false);
   boss.sprite.clearTint();
+  if (boss.colosseCuivre) {
+    scene.sonCombat?.("cuivre-chaudiere");
+    return;
+  }
   noteBoss(scene, 75, 1, 0.22, 0, "sawtooth", 280);
   noteBoss(scene, 160, 0.9, 0.13, 0.1, "triangle", 680);
 }
@@ -505,7 +510,9 @@ function demarrerDefaiteBoss(scene, boss) {
   }
   if (boss.spinosaure) {
     boss.age = 0;
-    noteBoss(scene, 155, 1.25, 0.18, 0, "sawtooth", 32);
+    scene.arreterSonCombat?.("spino-tourbillon");
+    scene.arreterSonCombat?.("spino-plongee");
+    scene.sonCombat?.("spino-fin");
     return;
   }
   if (boss.mammouthAlpha) {
@@ -518,13 +525,18 @@ function demarrerDefaiteBoss(scene, boss) {
         scene.ennemis.splice(i, 1);
       }
     }
-    noteBoss(scene, 195, 1.1, 0.18, 0, "sawtooth", 44);
+    scene.arreterSonCombat?.("alpha-glace");
+    scene.sonCombat?.("alpha-plainte");
     return;
   }
   if (boss.chevalier) {
     // Les épées qu’il faisait tomber disparaissent avec lui.
     viderCombat(boss.epees);
     scene.sonChevalier?.("defaite");
+    return;
+  }
+  if (boss.colosseCuivre) {
+    scene.sonCombat?.("cuivre-panne");
     return;
   }
   // Stanley et Nekhâros jouent leur propre scène de défaite.
@@ -555,7 +567,7 @@ function surchaufferBoss(scene, boss) {
       souffleBoss(scene, boss.x + (Math.random() - 0.5) * 130, boss.y - 50 + Math.random() * 80,
         12, 0xfff2d6, (Math.random() - 0.5) * 80, -70, 380);
     }
-    if (!boss.chevalier && Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
+    if (!boss.chevalier && !boss.colosseCuivre && Math.floor(boss.prochaineEtincelle / 140) % 3 === 0) {
       noteBoss(scene, 300 + Math.random() * 300, 0.08, 0.06, 0, "square", 180);
     }
     boss.prochaineEtincelle += 140;
@@ -577,7 +589,7 @@ function faireExploserBoss(scene, boss) {
   if (boss.chevalier) {
     scene.sonChevalier?.("impact");
   } else {
-    scene.sonCombat?.("roquette");
+    scene.sonCombat?.(boss.colosseCuivre ? "cuivre-explosion" : "roquette");
   }
   afficherBanniereVictoire(scene);
   if (boss.hud) {

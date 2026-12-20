@@ -52,7 +52,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss arrive seul aux vagues 5, 15, 25… Un boss arrive seul aux vagues 10, 20, 30… |
 | Infini → Coop | Deux joueurs sur les vagues du mode Normal. Ennemis et boss ont le double de PV et infligent 1,5 fois les dégâts habituels, arrondis avant les réductions. |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
-| Colosse (démo) | Duel contre le Colosse de cuivre. |
+| Colosse (démo) | Le Colosse de cuivre projette trois boules de vapeur en phase 1 et cinq en phase 2. |
 | Mammouth alpha (démo) | Duel contre le Mammouth alpha. |
 | Foreuse (démo) | Accès direct au combat contre la Foreuse titan. Le joueur peut bouger après l’arrivée de la machine. |
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. |
@@ -280,6 +280,8 @@ Quand les ennemis à un point représentent déjà un tiers du groupe, le jeu pr
 | Jurassique | Spinosaure des marais |
 | Antiquité | Nekhâros puis Anubis, en alternance |
 
+**Sons de la Préhistoire** — Les bruitages du mammouth et du spinosaure mêlent synthèse et enregistrements CC0 publiés par craigsmith sur Freesound. Les barrissements proviennent de [R01-34](https://freesound.org/people/craigsmith/sounds/479814/) et [G12-40](https://freesound.org/people/craigsmith/sounds/437973/). Les grondements utilisent deux prises d’alligator, [S27-16](https://freesound.org/people/craigsmith/sounds/675512/) et [G12-01](https://freesound.org/people/craigsmith/sounds/437933/), et un [tigre](https://freesound.org/people/craigsmith/sounds/437978/). Le marais combine les éclaboussures de [R27-12](https://freesound.org/people/craigsmith/sounds/480852/) et [R23-15](https://freesound.org/people/craigsmith/sounds/482852/).
+
 **Spinosaure des marais** — Le [Spinosaure](js/boss/spinosaure.js) arrive hors champ et longe le joueur sous l’eau. Le museau apparaît avant le corps. Le combat commence après 6,7 secondes. Le Spinosaure a 4 200 PV dans sa démo. Les bandes rouges annoncent les morsures et les griffades. Le cercle indique la sortie de l’eau. En deuxième phase, la gueule frappe dès son apparition et vous repousse. Quittez le couloir de sa morsure par le côté, changez de direction entre les coups de griffes et passez entre les épines à sa sortie de l’eau. Pendant sa plongée, il est hors de portée. À mi-vie, le combat se suspend pendant 3,6 secondes. Les écailles virent au rouge et des pics ivoire poussent de la queue au crâne. Dès la reprise, traversez le front d’écume de son cri avec un dash pour éviter un recul de 135 pixels. Ses enchaînements passent de deux à trois griffades et il projette seize épines au lieu de dix. Le terrain reste sombre jusqu’à sa défaite. Deux attaques apparaissent alors en phase 2. Sortez du tourbillon avant que les mâchoires ne se referment. Face à l’étau, rejoignez le passage libre entre les bandes rouges avant le croisement des épines.
 
 Les cris d’entrée et de rage combinent deux sons sous licence [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [T-Rex Calls de CaveboyTup](https://freesound.org/people/CaveboyTup/sounds/529462/) et [G12-47-Lions Roaring de craigsmith](https://freesound.org/people/craigsmith/sounds/437980/). Les extraits ont été ralentis, filtrés et mixés pour le jeu, puis exportés en WAV mono 16 bits à 24 kHz.
@@ -330,6 +332,8 @@ Le verrouillage attend que le dash soit rechargé à l’arrivée de la roquette
 Ses images sont les planches `stanley….png`, `fantassin.png` et `parachute.png` de [assets/images/](assets/images/). `STANLEY_GESTES` et `STANLEY_ALLURES` donnent la première image de chaque animation. Les bras armés sont dessinés à part, avec 13 inclinaisons, pour suivre le joueur pendant que les jambes marchent. Ses 27 sons `stanley-….wav` ont été calculés pour le jeu, sans enregistrement extérieur.
 
 Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phrase précise et `bavarderStanley` en tire une au hasard pendant les pauses de la mitrailleuse. Si vous remplacez un fichier de voix, mettez aussi à jour sa durée dans `STANLEY_VOIX` : elle évite que deux phrases se chevauchent. `STANLEY_RAFALE` et `STANLEY_PAUSE_RAFALE` règlent la durée des tirs et du silence qui suit.
+
+**Nekhâros** — Les sons du combat sont les fichiers `nekharos-*.wav` de [assets/audio/](assets/audio/). Le cri, l’appel et l’effort utilisent trois montages de [Male Yelling out a War Cry 4](https://freesound.org/people/WelvynZPorterSamples/sounds/621335/) de WelvynZPorterSamples (CC0). Le cri complet accompagne la sortie du tombeau. L’appel, plus court, accompagne la mue et les tornades.
 
 **Anubis** — Ce boss majeur a 2 400 PV, mais les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
 
