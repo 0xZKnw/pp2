@@ -310,7 +310,7 @@ function terminerImage(temps, delta) {
     this.trace.clear();
     if (!this.joueur.aTerre) {
       // Une compétence unique remplace le combo le temps de son attaque.
-      if (!this.ultime) animerEpee(this, delta);
+      if (!this.ultime || this.ultime.libre) animerEpee(this, delta);
       animerArmes(this, delta);
     }
     dessinerUnique(this, delta);
@@ -379,7 +379,7 @@ function update(temps, delta) {
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
   const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0 || Boolean(this.ultime));
+  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0 || Boolean(this.ultime && !this.ultime.libre));
   if (this.autre) preparerMouvementDuo(this, temps, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);
@@ -411,7 +411,7 @@ function update(temps, delta) {
   if (this.autre) deplacerPartenaire(this, delta, personnages, proches, joueurBloque);
   if (joueur.pv <= 0 && this.autre) {
     joueur.marcheX = joueur.marcheY = 0;
-  } else if (this.ultime) {
+  } else if (this.ultime && !this.ultime.libre) {
     // La compétence unique déplace elle-même le joueur, à travers la foule.
   } else if (!joueurBloque && (enMouvement || this.dashRestant > 0)) {
     avancerJoueur(this, x, y, delta, personnages);

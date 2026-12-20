@@ -135,6 +135,7 @@ function dessinerTrace(scene, angle) {
     if (scene.lamesLaser) rangerLaser(scene);
     rangerHaches(scene);
     rangerChaos(scene);
+    rangerLangue(scene);
     return;
   }
   const couleurs = scene.rage ? couleursCoups.hache : couleursCoups.epee;
@@ -149,6 +150,8 @@ function dessinerTrace(scene, angle) {
   else rangerHaches(scene);
   if (comboChaos(scene)) dessinerChaos(scene);
   else rangerChaos(scene);
+  if (comboLangue(scene)) dessinerLangue(scene);
+  else rangerLangue(scene);
   if (!laser && (arme?.double || arme?.id === "katana")) {
     const rayon = longueurLame(scene);
     for (const decalage of arme.double ? [0, Math.PI] : [0]) {

@@ -231,6 +231,8 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
       const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
       // Les coups de l’arme tenue remplissent la jauge de sa compétence unique.
       if (!fantome && !arme && profil?.unique) chargerUnique(scene, pointsCoupUnique * (projette ? 2 : 1));
+      // Un combo chorégraphié peut marquer chaque coup qui touche, comme la Langue de dragon.
+      if (!fantome && !arme) choregraphie(scene)?.toucher?.(scene, ennemi);
       if (projette) fracasserBatte(scene);
       if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
         enflammer(ennemi, profil.incendie);
@@ -326,6 +328,7 @@ function animerEpee(scene, delta) {
   if (batteEnMain(scene) || scene.fracas || scene.poussieres?.length) animerBatte(scene, delaiImage);
   if (scene.gouttesSang?.length || scene.flaquesSang?.length || scene.marquesSang?.length) animerSang(scene, delaiImage);
   if (scene.astresChaos?.length) animerAstres(scene, delaiImage);
+  if (scene.laveDragon?.length || scene.couleeDragon?.length) animerLave(scene, delaiImage);
 }
 
 function nombreCoupsCombo(scene) {
@@ -403,7 +406,9 @@ function placerEpees(scene, tourComplet) {
   const poignee = poigneeArme(scene.lameEquipee);
   // Pour une lame double, on mesure le dessin complet : l’épée laser peut n’afficher que sa poignée.
   const demiLargeur = scene.lameEquipee?.double ? scene.epee.texture.getSourceImage().width / 2 : (scene.epee.width || 58) - poignee;
-  scene.epee.scaleX = longueurLame(scene) / demiLargeur;
+  // Pendant un combo chorégraphié, la lame peut paraître plus courte quand elle pointe vers nous.
+  const portee = comboChoregraphie(scene) ? anglesChoregraphie(scene, scene.tempsCoup).portee : 1;
+  scene.epee.scaleX = longueurLame(scene) * portee / demiLargeur;
   scene.epee.x = joueur.x + main * Math.cos(rotation);
   scene.epee.y = joueur.y + main * Math.sin(rotation);
   scene.epee.rotation = rotation;

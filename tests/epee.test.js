@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const sourceEpee = lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos", "armes/pistolet", "joueur/corps", "joueur/repos");
+const sourceEpee = lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos", "armes/langue-dragon", "armes/queue-dragon", "armes/pistolet", "joueur/corps", "joueur/repos");
 // Le pivot du joueur est contrôlé dans Chrome. Ici, il atteint tout de suite sa cible.
 const Phaser = { Math: { Angle: { RotateTo: (angle, cible) => cible } } };
 
