@@ -501,6 +501,11 @@ test("Les cinq ondes touchent sur chaque axe et laissent cinq passages", () => {
   });
   const crete = { setPosition() { return this; }, setRotation() {}, setFrame() {}, setAlpha() {} };
   const cretes = { list: Array(5).fill(crete), setVisible() {} };
+  for (const y of [47, 48]) {
+    const ondes = { x: 0, y: 0, distance: 180, directions: jeu.directionsAlpha(0) };
+    const joueur = { x: 240, y };
+    assert.equal(jeu.avancerOndesAlpha({ joueur }, { cretes, ondes }, 320, 1000), y === 47);
+  }
   for (let i = 0; i < 10; i++) {
     const cap = i * Math.PI / 5;
     const joueur = { x: 240 * Math.cos(cap), y: 240 * Math.sin(cap) };
@@ -556,4 +561,36 @@ test("les PV augmentent à chaque duel, même entre deux cycles", () => {
     }
   }
   assert.equal(vieBoss({ vague: { numero: 1 } }, 2400), 2400);
+});
+
+test("le Colosse lance trois puis cinq boules sur les trajectoires annoncées", () => {
+  // Compare les projectiles aux lignes tracées avant le tir, même si le joueur se déplace.
+  const jeu = runInNewContext(sourceBoss + "\n({ demarrerAttaqueBoss, dessinerTelegraphVapeur, tirerVapeurBoss })");
+  for (const phase2 of [false, true]) {
+    const colosse = { x: 0, y: 0, sprite: {}, phase2, cycleAttaques: 0 };
+    const lignes = [];
+    const dessin = {
+      lineStyle: Object, fillStyle: Object, fillCircle: Object, strokeCircle: Object,
+      lineBetween: (x, y, finX, finY) => lignes.push(Math.atan2(finY - y, finX - x)),
+    };
+    const scene = {
+      joueur: { x: 350, y: 0 }, projectiles: [],
+      add: { image() {
+        // Reproduit les opérations de Phaser nécessaires au lancement.
+        return { scaleX: 1.5, setScale() { return this; }, setDepth() { return this; },
+          setOrigin: Object, setRotation: Object };
+      } },
+    };
+    jeu.demarrerAttaqueBoss(scene, colosse);
+    jeu.dessinerTelegraphVapeur(dessin, colosse, colosse.attaque, 0.5, false, 1);
+    scene.joueur.y = 250;
+    jeu.tirerVapeurBoss(scene, colosse, colosse.attaque);
+    assert.equal(lignes.length, phase2 ? 5 : 3);
+    assert.equal(scene.projectiles.length, lignes.length);
+    for (const [i, tir] of scene.projectiles.entries()) {
+      assert.ok(Math.abs(Math.atan2(tir.vy, tir.vx) - lignes[i]) < 0.0001);
+      assert.ok(Math.abs(lignes[i] - (i - (phase2 ? 2 : 1)) * 0.32) < 0.0001);
+      assert.equal(tir.degats, 14);
+    }
+  }
 });

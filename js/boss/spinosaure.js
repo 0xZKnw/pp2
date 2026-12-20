@@ -1,10 +1,10 @@
 // L’avance est la distance en pixels visée devant un joueur en mouvement.
 const attaquesSpino = {
-  morsure: { son: "spino-morsure", jouer: morsureSpinosaure, avance: 145 },
-  griffes: { son: "spino-griffes", jouer: griffesSpinosaure, avance: 145 },
-  plongee: { jouer: plongeeSpinosaure, avance: 205 },
-  tourbillon: { son: "spino-morsure", jouer: tourbillonSpinosaure, avance: 0 },
-  etau: { son: "spino-epines", jouer: etauSpinosaure, avance: 0 },
+  morsure: { annonce: "spino-menace", son: "spino-morsure", jouer: morsureSpinosaure, avance: 145 },
+  griffes: { annonce: "spino-arme", son: "spino-griffes", jouer: griffesSpinosaure, avance: 145 },
+  plongee: { annonce: "spino-plongee", jouer: plongeeSpinosaure, avance: 205 },
+  tourbillon: { annonce: "spino-tourbillon", son: "spino-morsure", jouer: tourbillonSpinosaure, avance: 0 },
+  etau: { annonce: "spino-etau", son: "spino-epines", jouer: etauSpinosaure, avance: 0 },
 };
 const cycleSpinoNormal = ["morsure", "griffes", "plongee"];
 const cycleSpinoEnrage = ["tourbillon", "griffes", "etau", "plongee", "morsure"];
@@ -112,7 +112,7 @@ function impactSpinosaure(scene, attaque) {
   if (attaque) attaque.impact = true;
   scene.cameras.main.shake(150, 0.008);
   const son = attaque && attaquesSpino[attaque.type].son;
-  if (son) scene.sonCombat?.(son);
+  if (son) scene.sonCombat?.(son, attaque.numero % 2 ? 1.12 : 1);
   noteBoss(scene, 108, 0.4, 0.20, 0, "triangle", 28);
   return true;
 }
@@ -144,9 +144,7 @@ function viserSpinosaure(scene, boss, type, numero = 0) {
     dx: Math.cos(angle), dy: Math.sin(angle), distance: Math.hypot(x - boss.x, y - boss.y),
   };
   changerEtatSpino(boss, "attaque");
-  if (type === "plongee") scene.sonCombat?.("spino-plongee");
-  else if (type === "tourbillon") scene.sonCombat?.("spino-tourbillon");
-  else noteBoss(scene, 72, 0.55, 0.12, 0, "sawtooth", 165);
+  scene.sonCombat?.(attaquesSpino[type].annonce, numero % 2 ? 1.12 : 1);
 }
 
 function effetCoupSpino(boss, image, taille, hauteur = taille, angle = 0) {
@@ -245,7 +243,10 @@ function plongeeSpinosaure(scene, boss, temps, delta) {
   }
   repousserSpino(scene, boss, delta);
   if (age < atterrissage) return touche;
-  if (age - delta < atterrissage) scene.sonCombat?.("spino-epines");
+  if (age - delta < atterrissage) {
+    scene.sonCombat?.("spino-retombe");
+    scene.sonCombat?.("spino-epines");
+  }
   const distanceEpines = rayon + (age - atterrissage) * 0.39;
   return projeterEpinesSpino(scene, boss, temps, distanceEpines) || touche;
 }
@@ -394,7 +395,8 @@ function entreeSpinosaure(scene, boss, delta) {
     eauSpinosaure(boss, x, y, 250 + 120 * sortie);
     // Le joueur suit la crête des yeux.
     boss.pointAction = { x, y };
-    if (passeInstant(age, delta, 150) || passeInstant(age, delta, 1650)) noteBoss(scene, 48, 1.15, 0.21, 0, "triangle", 130);
+    if (passeInstant(age, delta, 150)) scene.sonCombat?.("spino-sillage");
+    if (passeInstant(age, delta, 1650)) scene.sonCombat?.("spino-sillage", 0.84);
     return;
   }
   boss.pointAction = null;
@@ -406,6 +408,7 @@ function entreeSpinosaure(scene, boss, delta) {
   else eauSpinosaure(boss, boss.x, sol, 750, age - 5050);
   if (passeInstant(age, delta, 4210)) scene.sonCombat("spino-percee");
   if (passeInstant(age, delta, 5050)) {
+    scene.sonCombat?.("spino-retombe", 0.84);
     impactSpinosaure(scene);
     scene.cameras.main.shake(310, 0.019, true);
   }
@@ -508,6 +511,7 @@ function avancerSpinosaure(scene, boss, delta, temps) {
   if (enCombat && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     boss.phase2 = true;
     boss.cycle = 0;
+    scene.arreterSonCombat?.("spino-plongee");
     scene.sonCombat("spinoMue");
     boss.attaque = null;
     boss.sprite.setVisible(true).setCrop().setPosition(boss.x, boss.y);
@@ -528,6 +532,12 @@ function avancerSpinosaure(scene, boss, delta, temps) {
     degagerJoueurForeuse(scene, boss, delta);
     if (scene.autre && !scene.autre.joueur.aTerre) degagerJoueurForeuse(scene.autre, boss, delta);
   }
-  if (boss.active) animerCorpsSpino(scene, boss, delta);
+  if (boss.active) {
+    const appui = Math.floor(boss.foulee / Math.PI);
+    animerCorpsSpino(scene, boss, delta);
+    if (boss.pas > 0 && Math.floor(boss.foulee / Math.PI) !== appui) {
+      scene.sonCombat?.("spino-pas", appui % 2 ? 0.9 : 1.06);
+    }
+  }
   return touche;
 }
