@@ -47,7 +47,7 @@ function choisirPosture(scene, delta) {
   // Le corps pivote une seule fois par image, même si on teste plusieurs positions de la lame.
   scene.faceCorps = Phaser.Math.Angle.RotateTo(scene.faceCorps, scene.visee, vitessePivot * delta);
   // Une compétence unique impose sa propre pose.
-  if (scene.ultime) return competencesUniques[scene.ultime.arme].posture(scene);
+  if (scene.ultime && !scene.ultime.libre) return competencesUniques[scene.ultime.arme].posture(scene);
   // Sans épée ni batte, le joueur garde les bras libres. Le pistolet apparaît seulement pendant le tir.
   if (scene.garde === 1 || scene.armesPossedees?.length === 0 || pistoletSeul(scene)) return postureLibre(scene);
   const posture = postureDuCoup(scene, scene.tempsCoup);
@@ -122,6 +122,7 @@ function postureDuCoup(scene, temps) {
     posture.angleBras = posture.angleLame = scene.visee + gestes.l0 + moulinet;
     posture.angleLame2 = scene.visee + gestes.l1 + moulinet;
     posture.flip = gestes.flip;
+    posture.portee = gestes.portee;
     if (gestes.vol) {
       posture.vol = {
         x: joueur.x + gestes.vol.distance * Math.cos(scene.visee),
@@ -144,6 +145,7 @@ function postureDash(joueur, posture) {
     angleLame: posture.angleLame,
     angleLame2: posture.angleLame2,
     flip: posture.flip,
+    portee: posture.portee,
     vol: posture.vol,
     // Le personnage est déjà penché dans la planche de dash.
     teteX: 0, teteY: 0, elanX: 0, elanY: 0,

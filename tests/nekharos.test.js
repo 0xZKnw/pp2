@@ -355,7 +355,7 @@ test("le tracé des tornades prédit les dégâts sans déplacer le vent", () =>
 
 test("la zone de frappe de Nekhâros exclut les bras et le vide sous ses pieds", () => {
   // Le pivot du sprite est 120 pixels plus bas que le centre du corps.
-  const zoneTouchee = runInNewContext(lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos") + "zoneTouchee");
+  const zoneTouchee = runInNewContext(lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos", "armes/langue-dragon", "armes/queue-dragon") + "zoneTouchee");
   const { boss } = combat(0, 0);
   boss.nekharos = boss.estBoss = true;
   Object.assign(boss.sprite, { x: 0, y: 120, scaleX: 2, scaleY: 2 });

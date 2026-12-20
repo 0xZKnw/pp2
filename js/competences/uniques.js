@@ -13,6 +13,7 @@ const competencesUniques = {
   doublehache: { nom: "Saignée", lancer: lancerSaignee, avancer: avancerSaignee, dessiner: dessinerSaignee, posture: postureSaignee },
   chaos: { nom: "Constellation", lancer: lancerConstellation, avancer: avancerConstellation, dessiner: dessinerConstellation, posture: postureConstellation },
   laser: { nom: "Cyclone", lancer: lancerCycloneLaser, avancer: avancerCycloneLaser, dessiner: dessinerCycloneLaser, posture: postureCycloneLaser },
+  langue: { nom: "Mue du dragon", lancer: lancerMueDragon, avancer: avancerMueDragon, dessiner: dessinerMueDragon, posture: postureMueDragon },
 };
 
 // La Saignée : gros plan sur le joueur, puis une ruée sur toute la largeur de l’écran qui tranche tout sur son passage.
@@ -115,6 +116,7 @@ function lancerUnique(scene) {
 
 function avancerUnique(scene, delta, temps) {
   // Fait avancer la compétence en cours. Vrai tant que le reste du combat doit rester figé.
+  // Quand l’ultime est « libre », le joueur se déplace et attaque normalement, avec une arme transformée.
   const unique = competencesUniques[scene.ultime.arme];
   // Le joueur ne peut pas être blessé pendant toute la compétence, ni juste après.
   scene.joueur.prochainDegat = Math.max(scene.joueur.prochainDegat, temps + 500);
@@ -280,12 +282,14 @@ function ouvrirGrosPlan(scene, nom, arme) {
 
 function avancerGrosPlan(scene, ultime, delta) {
   // Fige le combat, zoome vite sur le joueur puis revient. Vrai tant que le gros plan dure.
+  // Un ultime peut demander un gros plan plus long que les autres.
   scene.dureePauses += delta;
   const camera = scene.cameras.main;
+  const duree = ultime.dureeGrosPlan || dureeGrosPlan;
   const entree = 1 - (1 - Math.min(1, ultime.age / 160)) ** 3;
-  const sortie = Math.min(1, Math.max(0, (ultime.age - dureeGrosPlan + 200) / 200));
+  const sortie = Math.min(1, Math.max(0, (ultime.age - duree + 200) / 200));
   camera.setZoom(ultime.zoom + (zoomGrosPlan - ultime.zoom) * entree * (1 - sortie * sortie * (3 - 2 * sortie)));
-  if (ultime.age < dureeGrosPlan) return true;
+  if (ultime.age < duree) return true;
   camera.setZoom(ultime.zoom);
   document.getElementById("nom-unique").hidden = true;
   document.getElementById("partie").classList.remove("unique-en-cours");
@@ -296,9 +300,9 @@ function avancerGrosPlan(scene, ultime, delta) {
   return false;
 }
 
-function forceGrosPlan(age) {
+function forceGrosPlan(age, duree = dureeGrosPlan) {
   // Monte vite à 1 à l’ouverture, puis redescend à 0 pendant les 200 dernières millisecondes.
-  return Math.min(1, age / 140) * (1 - Math.min(1, Math.max(0, (age - dureeGrosPlan + 200) / 200)));
+  return Math.min(1, age / 140) * (1 - Math.min(1, Math.max(0, (age - duree + 200) / 200)));
 }
 
 function dessinerBandesCinema(scene, force) {

@@ -50,7 +50,7 @@ const catalogueArmes = [
   { id: "espadon", nom: "Espadon colossal", famille: "epee", rang: 4, degats: 132, delai: 760,
     modele: "epee", portee: 163, effet: "Très gros dégâts en un seul coup lent.", suites: ["langue"] },
   { id: "langue", nom: "Langue de dragon", famille: "epee", rang: 5, degats: 170, delai: 780,
-    modele: "epee", portee: 180, incendie: 30,
+    modele: "epee", portee: 180, incendie: 30, unique: "Mue du dragon",
     effet: "Énorme lame tordue veinée de lave. Inflige 30 dégâts toutes les 0,5 s pendant 2 s.", suites: [] },
   { id: "bipenne", nom: "Hache bipenne", famille: "batte", rang: 3, degats: 49, delai: 465,
     modele: "hache", arc: 1.8, recul: 1.3, effet: "Balayage élargi à 205 degrés.", suites: ["berserker"] },

@@ -1453,6 +1453,16 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #unique[data-arme="chaos"].prete .reservoir { border-color: #e7c6ff; animation-name: unique-prete-chaos; }
 @keyframes unique-prete-chaos { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #b05cff; } }
 #nom-unique[data-arme="chaos"] { color: #fbf4ff; -webkit-text-stroke-color: #12062b; text-shadow: 0 .07em #b05cff, .05em .1em #96e6ff; }
+#unique[data-arme="langue"] i { background-image: url("../assets/images/langue.png"); }
+#unique[data-arme="langue"] .sang { background: linear-gradient(#fff3b0, #ffcd50 15%, #ff781e 35%, #cd3010 65%, #78120a); }
+#unique[data-arme="langue"] .sang::before {
+  background:
+    radial-gradient(circle at 6px 8px, #fff8d6 5px, transparent 5.5px) 0 0 / 12px 8px repeat-x,
+    radial-gradient(circle at 6px 0, transparent 5px, #ffcd50 5.5px) 6px 2px / 12px 6px repeat-x;
+}
+#unique[data-arme="langue"].prete .reservoir { border-color: #ffcd50; animation-name: unique-prete-langue; }
+@keyframes unique-prete-langue { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #ff781e; } }
+#nom-unique[data-arme="langue"] { color: #fff8d6; -webkit-text-stroke-color: #280806; text-shadow: 0 .07em #ff781e, .05em .1em #cd3010; }
 #nom-unique[data-arme="laser"] { color: #f2fdff; -webkit-text-stroke-color: #1b0c45; text-shadow: 0 .07em #1fc8ff, .05em .1em #ff2a7f; }
 #unique.repos .reservoir { filter: grayscale(.85) brightness(.75); }
 @keyframes unique-prete { to { box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b, inset 0 0 0 2px #2b2358, 0 0 18px 4px #ff3048; } }
