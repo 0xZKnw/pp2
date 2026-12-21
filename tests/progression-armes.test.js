@@ -106,7 +106,7 @@ test("le coffre de départ propose deux des trois armes de base", () => {
   assert.equal(scene.lots.length, 0);
   assert.ok(projectile.pistoletSeul(scene));
   // Sans arme de corps à corps, l’épée et la batte restent proposées même quand le pistolet est au bout.
-  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,carabine,epee,magnum,mp5");
+  assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,epee,explosif,magnum,mp5");
   scene.obtenirArme(projectile.armesParId.get("antimateriel"));
   assert.equal(projectile.optionsArmes(scene).map(arme => arme.id).sort().join(), "batte,epee");
   // Dès qu’il tient une lame, il frappe de nouveau au corps à corps.
@@ -178,7 +178,7 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   // Quand les trois familles sont au bout de leur arbre, plus aucun tirage n’est proposé.
   scene.emplacements = {
     epee: jeu.armesParId.get("laser"), batte: jeu.armesParId.get("tambour"),
-    pistolet: jeu.armesParId.get("rpg"),
+    pistolet: jeu.armesParId.get("magma"),
   };
   scene.lots = [];
   jeu.offrirArme(scene);
@@ -216,6 +216,18 @@ test("chaque famille possède au moins deux branches jouables et des images exis
     assert.ok(existsSync(jeu.fichierImageArme(arme)), "Image absente pour " + arme.id);
     const texte = jeu.detailsArme({ competences: {} }, arme);
     assert.ok(texte.includes("dégâts"), "Description invalide pour " + arme.id);
+  }
+});
+
+test("chaque fiche possède un aperçu et chaque arme à distance son propre projectile", () => {
+  // Les vidéos et les sprites doivent rester accessibles sans serveur.
+  const projectiles = new Set();
+  for (const arme of jeu.catalogueArmes) {
+    assert.ok(existsSync("assets/apercus/" + arme.id + ".webm"), arme.id);
+    if (!arme.balle) continue;
+    assert.ok(!projectiles.has(arme.balle), arme.id);
+    assert.ok(existsSync("assets/images/" + arme.balle + ".png"), arme.balle);
+    projectiles.add(arme.balle);
   }
 });
 
@@ -284,6 +296,38 @@ test("chaque famille offre trois chemins dont les dégâts par seconde augmenten
   }
 });
 
+test("les tirs de précision perdent de la puissance dans l’ordre des cibles traversées", () => {
+  // La grille livre les ennemis dans le désordre, y compris à très courte distance.
+  const impacts = [];
+  const toucher = runInNewContext(lireScripts("armes/epee") + "\ntoucherEnLigne", {
+    blesserEnnemi(ennemi, degats) {
+      // Relève la position et les dégâts réellement transmis au combat.
+      impacts.push([ennemi.x, degats]);
+      return true;
+    },
+  });
+  for (const [id, degats] of [["carabine", [68, 37]], ["precision", [116, 64, 35]], ["antimateriel", [190, 105, 58, 32]]]) {
+    const arme = jeu.armesParId.get(id);
+    const tir = { arme, degats: arme.degats, traverses: new Set() };
+    const touches = [4, 2, 1, 5, 3].map(x => ({ ennemi: { x }, entree: x / 5 }));
+    impacts.length = 0;
+    assert.equal(toucher({}, tir, touches), true);
+    assert.deepEqual(impacts, degats.map((valeur, i) => [i + 1, valeur]));
+    assert.equal(tir.traverses.size, degats.length);
+  }
+});
+
+test("chaque parcours offre quatre évolutions après l’arme de départ", () => {
+  // Vérifie chaque chemin, même lorsque deux branches se rejoignent.
+  function parcourir(id, chemin) {
+    // Compte les changements d’arme indépendamment de leur rareté.
+    const arme = jeu.armesParId.get(id);
+    if (!arme.suites.length) assert.equal(chemin.length, 4, [...chemin, id].join(" → "));
+    for (const suite of arme.suites) parcourir(suite, [...chemin, id]);
+  }
+  for (const famille of jeu.famillesArmes) parcourir(famille, []);
+});
+
 test("les dégâts et les deux effets visuels utilisent le rayon de chaque explosif", () => {
   const rayons = [];
   const explosion = runInNewContext(source + "\nexplosionRpg", {
@@ -291,11 +335,11 @@ test("les dégâts et les deux effets visuels utilisent le rayon de chaque explo
     exploserMissile: (_, cible, rayon) => rayons.push(rayon),
     noterImpact: (_, cible, angle, id, rayon) => rayons.push(rayon),
   });
-  for (const id of ["grenade", "rpg"]) {
+  for (const id of ["explosif", "grenade", "rpg", "magma"]) {
     const arme = jeu.armesParId.get(id);
     explosion({}, {}, 1, arme.degats, arme.zone);
   }
-  assert.deepEqual(rayons, [58, 58, 58, 90, 90, 90]);
+  assert.deepEqual(rayons, [36, 36, 36, 58, 58, 58, 74, 74, 74, 90, 90, 90]);
 });
 
 test("après la Lame fine, le tirage permet de choisir le givre ou le feu, qui mènent tous deux à la Lame élémentaire", () => {

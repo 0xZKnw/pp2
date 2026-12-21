@@ -46,6 +46,9 @@ function preload() {
     "nekharos-dalle", "nekharos-bloc", "nekharos-monticule", "nekharos-jambe",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
+  for (const arme of catalogueArmes) {
+    if (arme.balle && !images.includes(arme.balle)) images.push(arme.balle);
+  }
   for (const nom of images) chargement.image(nom, "assets/images/" + nom + ".png");
   const modeles = new Map();
   for (const arme of catalogueArmes) modeles.set(arme.double ? arme.modele : arme.id, fichierImageArme(arme));

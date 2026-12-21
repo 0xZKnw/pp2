@@ -579,7 +579,7 @@ function avancerTirs(scene, delta) {
         tir.setRotation(tir.direction);
       }
     }
-    const pas = delta * (tir.rapide ? 1 : 0.5);
+    const pas = delta * (tir.arme?.rayonLaser ? 2.4 : tir.rapide ? 1 : 0.5);
     const trajet = new Phaser.Geom.Line();
     Phaser.Geom.Line.SetToAngle(trajet, tir.x, tir.y, tir.direction, pas);
     tir.setPosition(trajet.x2, trajet.y2);
@@ -602,11 +602,29 @@ function avancerTirs(scene, delta) {
   }
 }
 
+function toucherEnLigne(scene, tir, touches) {
+  // La première cible reçoit toute la puissance, quel que soit l’ordre de la grille.
+  touches.sort((a, b) => a.entree - b.entree);
+  for (const { ennemi } of touches) {
+    if (ennemi.estBoss && ennemi.etat === "enrage") return true;
+    appliquerImpact(scene, tir, ennemi);
+    tir.traverses.add(ennemi);
+    if (tir.traverses.size >= tir.arme.cibles) {
+      // Un ricochet acheté ajoute un seul impact et ne recharge pas la perforation.
+      if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
+      return true;
+    }
+    tir.degats = Math.round(tir.degats * 0.55);
+  }
+  return false;
+}
+
 function verifierTrajet(scene, tir, trajet) {
   // Une cible déjà traversée ou à l’origine du rebond ne peut pas recevoir deux fois le même tir.
   const limites = zoneDuTir(trajet, tir.rayon);
   const rayon = Math.max(Math.abs(trajet.x2 - trajet.x1), Math.abs(trajet.y2 - trajet.y1)) + tir.rayon + 128;
   const cibles = scene.grilleHorde?.autour(tir.x, tir.y, rayon, limites) || scene.ennemis;
+  const touches = tir.arme?.cibles > 1 ? [] : null;
   for (let j = cibles.length - 1; j >= 0; j--) {
     const ennemi = cibles[j];
     if (ennemi.sousTerre || ennemi === tir.rebondSur || tir.traverses?.has(ennemi)) continue;
@@ -614,6 +632,15 @@ function verifierTrajet(scene, tir, trajet) {
     const zone = zoneTouchee(ennemi);
     Phaser.Geom.Rectangle.Inflate(zone, tir.rayon, tir.rayon);
     if (!Phaser.Geom.Intersects.LineToRectangle(trajet, zone)) continue;
+    if (touches) {
+      // Fraction du trajet où le projectile franchit le dernier bord d’entrée.
+      const dx = trajet.x2 - trajet.x1;
+      const dy = trajet.y2 - trajet.y1;
+      const tx = dx ? ((dx > 0 ? zone.left : zone.right) - trajet.x1) / dx : 0;
+      const ty = dy ? ((dy > 0 ? zone.top : zone.bottom) - trajet.y1) / dy : 0;
+      touches.push({ ennemi, entree: Math.max(0, tx, ty) });
+      continue;
+    }
 
     // Le cri absorbe le projectile au contact, sans dégâts ni bruit de coup.
     if (ennemi.estBoss && ennemi.etat === "enrage") return true;
@@ -632,7 +659,7 @@ function verifierTrajet(scene, tir, trajet) {
     if (!tir.traverses) return true;
     tir.traverses.add(ennemi);
   }
-  return false;
+  return touches ? toucherEnLigne(scene, tir, touches) : false;
 }
 
 function impactMissileRenvoye(scene, tir, ennemi) {
@@ -661,7 +688,8 @@ function appliquerImpact(scene, tir, ennemi) {
 
 function rebondir(scene, tir, ennemi) {
   // Relance la balle et sa traînée depuis le point d’impact.
-  const angle = directionEnnemiProche(scene, ennemi, ennemi);
+  const origine = tir.arme?.cibles > 1 ? { x: ennemi.x, y: ennemi.y, traverses: tir.traverses } : ennemi;
+  const angle = directionEnnemiProche(scene, origine, ennemi);
   if (angle === undefined) return false;
   tir.rebondSur = ennemi;
   tir.direction = angle;

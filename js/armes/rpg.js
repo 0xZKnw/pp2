@@ -1,13 +1,13 @@
 const rpg = {
-  famille: "pistolet", suites: [], effet: "Roquette lente, explosion sur 90 px.",
+  famille: "pistolet", suites: ["magma"], effet: "Roquette à ailettes, explosion sur 74 px.",
   id: "rpg",
   nom: "RPG",
-  rang: 4,
-  delai: 800,
-  degats: 105,
-  balle: "roquette",
+  rang: 3,
+  delai: 750,
+  degats: 90,
+  balle: "tir-rpg",
   rayon: 5,
-  zone: 90, // Rayon de l’effet en pixels, distinct de la taille du dessin.
+  zone: 74, // Rayon de l’effet en pixels, distinct de la taille du dessin.
 };
 
 function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance, rayon = rpg.zone) {
@@ -27,16 +27,40 @@ function chargerRpg(scene, objet, direction) {
   const x = scene.joueur.x + 37 * dx - cote * dy;
   const y = scene.joueur.y + 37 * dy + cote * dx;
   image.setPosition(x, y).setRotation(direction).setFlipY(dx < 0);
-  image.setVisible(true).setScale(1.52).setAlpha(Math.min(1, charge * 4));
+  image.setVisible(true).setScale(1.52);
   const bout = image.displayWidth * (1 - image.originX);
   const px = x + dx * bout;
   const py = y + dy * bout;
+  if (objet.arme.id === "magma") {
+    // Le noyau s’allume entre les griffes juste avant le départ.
+    const coeur = scene.etincelles;
+    coeur.fillStyle(0xff4312, .4 * charge).fillCircle(px, py, 19 * charge);
+    coeur.fillStyle(0xffdf53, charge).fillCircle(px, py, 11 * charge);
+    coeur.fillStyle(0xfffee6, charge).fillCircle(px, py, 6 * charge);
+  }
   for (let i = 0; i < 9; i++) {
     const a = i * 2 * Math.PI / 9 + charge;
     const r = 43 - 38 * charge;
     pointe(scene.etincelles, px + r * Math.cos(a), py + r * Math.sin(a), a, 11, 2, 0xffe88a, charge);
   }
   etoileArme(scene.etincelles, px, py, direction, 23 * charge, 0xff8a15, charge);
+}
+
+function animerExplosif(g, tir) {
+  // La grenade tourne sur elle-même, tandis que les ailettes stabilisent la roquette.
+  const { x, y, direction, distanceParcourue, arme } = tir;
+  if (arme === rpg) {
+    const flamme = 20 + 6 * Math.sin(distanceParcourue * .21);
+    const px = x - 33 * Math.cos(direction);
+    const py = y - 33 * Math.sin(direction);
+    pointe(g, px, py, direction + Math.PI, flamme, 7, 0xff5316, .9);
+    pointe(g, px, py, direction + Math.PI, flamme * .7, 4, 0xfff695, 1);
+    return;
+  }
+  const grenade = arme.id === "grenade";
+  if (grenade) tir.setRotation(direction + distanceParcourue / 17);
+  pointe(g, x, y, direction + Math.PI, Math.min(distanceParcourue, grenade ? 26 : 15),
+    grenade ? 6 : 4, grenade ? 0xffc72b : 0xff5616, .7);
 }
 
 function sillageRoquette(g, tir, trajet) {

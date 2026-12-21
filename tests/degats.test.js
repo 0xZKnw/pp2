@@ -32,7 +32,7 @@ function ennemiDeTest(pv) {
   return { x: 50, y: 100, displayHeight: 30, pv, pvMax: pv };
 }
 
-test("un coup sur plusieurs ennemis affiche une seule somme", () => {
+test("un coup sur plusieurs ennemis affiche une somme par cible sans superposition", () => {
   // La lame touche deux fois une cible et une fois deux autres pendant le même passage.
   const scene = sceneDeTest();
   const cibles = [ennemiDeTest(1000), ennemiDeTest(1000), ennemiDeTest(1000)];
@@ -40,14 +40,15 @@ test("un coup sur plusieurs ennemis affiche une seule somme", () => {
     afficherDegats(scene, ennemi, 30);
     animerDegats(scene, 80);
   }
-  assert.deepEqual(scene.nombresDegats.map(nombre => nombre.texte), ["120"]);
+  assert.deepEqual(scene.nombresDegats.map(nombre => nombre.texte), ["60", "30", "30"]);
+  assert.equal(new Set(scene.nombresDegats.map(nombre => nombre.y)).size, 3);
   // Le coup suivant commence 500 ms après le premier et ouvre sa propre somme.
   animerDegats(scene, 180);
   afficherDegats(scene, cibles[0], 34.6);
-  assert.deepEqual(scene.nombresDegats.map(nombre => nombre.texte), ["120", "35"]);
+  assert.deepEqual(scene.nombresDegats.map(nombre => nombre.texte), ["60", "30", "30", "35"]);
 });
 
-test("le nombre suit le milieu des ennemis touchés, monte puis disparaît", () => {
+test("chaque nombre suit son ennemi, monte puis disparaît", () => {
   // Touche deux cibles, en repousse une de 40 pixels et attend la fin des 800 ms.
   const scene = sceneDeTest();
   const gauche = { ...ennemiDeTest(1000), x: 100 };
@@ -56,11 +57,12 @@ test("le nombre suit le milieu des ennemis touchés, monte puis disparaît", () 
   afficherDegats(scene, droite, 30);
   const nombre = scene.nombresDegats[0];
   const depart = nombre.y;
-  assert.equal(nombre.x, 150);
+  assert.equal(nombre.x, 100);
   assert.ok(depart < gauche.y - 15);
   droite.x += 40;
   animerDegats(scene, 400);
-  assert.equal(nombre.x, 170);
+  assert.equal(nombre.x, 100);
+  assert.equal(scene.nombresDegats[1].x, 240);
   assert.ok(nombre.y < depart && nombre.alpha === 1);
   animerDegats(scene, 380);
   assert.ok(nombre.alpha < 0.1 && nombre.visible);
@@ -69,17 +71,21 @@ test("le nombre suit le milieu des ennemis touchés, monte puis disparaît", () 
   assert.equal(scene.nombresDegats.length, 0);
 });
 
-test("une explosion autour du joueur affiche la somme au-dessus de sa tête", () => {
-  // Place cent ennemis en cercle. Leur milieu tombe exactement sur le joueur.
+test("une explosion montre les dégâts de chaque cible et laisse le joueur visible", () => {
+  // Place cent ennemis en cercle et vérifie que chaque cible a son nombre.
   const scene = sceneDeTest();
   for (let i = 0; i < 100; i++) {
     const angle = i * Math.PI / 50;
     afficherDegats(scene, { ...ennemiDeTest(50), x: 200 * Math.cos(angle), y: 200 * Math.sin(angle) }, 10);
   }
-  assert.deepEqual(scene.nombresDegats.map(nombre => nombre.texte), ["1000"]);
-  // La tête du personnage se trouve 48 pixels au-dessus de son centre.
-  assert.ok(scene.nombresDegats[0].y < -48);
-  assert.equal(Math.abs(scene.nombresDegats[0].x), 0);
+  animerDegats(scene, 16);
+  assert.equal(scene.nombresDegats.length, 100);
+  assert.ok(scene.nombresDegats.every(nombre => nombre.texte === "10" && nombre.visible));
+  for (const a of scene.nombresDegats) {
+    for (const b of scene.nombresDegats) {
+      if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 32 || Math.abs(a.y - b.y) >= 26);
+    }
+  }
   // Un ennemi collé sous le joueur ne doit pas non plus placer le nombre sur lui.
   scene.nombresDegats.length = 0;
   afficherDegats(scene, { ...ennemiDeTest(50), x: 10, y: 80 }, 10);

@@ -798,7 +798,7 @@ test("les rochers proches touchent terre plus tôt et conservent le temps annonc
   assert.deepEqual(impacts, [350, 450, 550, 650]);
 });
 
-test("le héros garde le genou plié en approche et retombe vers l’avant après la rupture", () => {
+test("le héros se groupe en salto arrière puis se redresse à la réception", () => {
   // Contrôle la trajectoire dans les deux sens, y compris au changement de repère de la caméra.
   const m = jeu.NEKHAROS_MORT;
   for (const sens of [-1, 1]) {
@@ -811,16 +811,30 @@ test("le héros garde le genou plié en approche et retombe vers l’avant aprè
     const avant = jeu.sautFinalNekharos(joueur, mort, sens);
     let x = joueur.x + avant.x;
     let y = joueur.y + avant.y;
-    joueur.x = mort.pommeau.x - sens * 32;
+    joueur.x = mort.pommeau.x - sens * (m.porteePied + m.recul);
+    const milieu = (m.explosion + m.reception) / 2;
+    let rotation = 0;
+    let vitesseMilieu = 0;
+    let vitesseElan = 0;
     for (; mort.temps <= m.reception; mort.temps += 20) {
       const pose = jeu.sautFinalNekharos(joueur, mort, sens);
-      assert.ok((joueur.x + pose.x - x) * sens >= 0);
-      assert.ok(joueur.y + pose.y >= y);
+      assert.ok((joueur.x + pose.x - x) * sens <= 0);
+      assert.ok((pose.rotation - rotation) * sens <= 0);
+      if (mort.temps === m.explosion + 240) vitesseElan = Math.abs(pose.rotation - rotation);
+      if (mort.temps === milieu) {
+        vitesseMilieu = Math.abs(pose.rotation - rotation);
+        assert.ok(vitesseMilieu < vitesseElan / 2);
+        assert.ok(pose.y < avant.y - 90);
+        assert.equal(pose.groupe, 1);
+        assert.ok(Math.abs(pose.rotation + sens * Math.PI) < 0.25);
+      }
+      rotation = pose.rotation;
       x = joueur.x + pose.x;
       y = joueur.y + pose.y;
     }
     assert.equal(x, joueur.x);
     assert.equal(y, joueur.y);
+    assert.equal(rotation, -sens * 2 * Math.PI);
   }
 });
 

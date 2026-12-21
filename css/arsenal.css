@@ -205,11 +205,11 @@ body:not(.au-clavier) .carte-arsenal:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .55em;
+  gap: .3em;
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: .9em 1em 1em;
+  padding: .55em 1em;
   background: #181335;
   border: 3px solid var(--couleur, #9687db);
   box-shadow: 0 0 0 3px #100d2b, 0 6px #100d2b;
@@ -221,7 +221,7 @@ body:not(.au-clavier) .carte-arsenal:hover {
   flex-direction: column;
   align-items: center;
   flex-shrink: 0;
-  width: min(12em, 30dvh);
+  width: min(9em, 17dvh);
   filter: drop-shadow(0 0 .5em color-mix(in srgb, var(--couleur) 55%, transparent));
 }
 .carte-fiche .cadre { padding: .36em; }
@@ -264,6 +264,21 @@ body:not(.au-clavier) .carte-arsenal:hover {
   line-height: 1.2;
 }
 .detail-relations p { margin: 0; }
+.espace-apercu {
+  display: grid;
+  place-items: center;
+  flex: 1 0 auto;
+  width: 100%;
+}
+.apercu-arme {
+  width: min(100%, 40dvh);
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  background: #100d2b;
+  outline: 2px solid #494281;
+  image-rendering: pixelated;
+}
+.apercu-arme:focus-visible { outline: 2px solid #ffda71; }
 
 /* Bas d’écran : les six couleurs de cadre, puis les touches. */
 #legende-arsenal {
@@ -301,7 +316,7 @@ body:not(.au-clavier) .carte-arsenal:hover {
   #titre-arsenal { font-size: 2em; }
   #arsenal #retour-arsenal { padding: .3em .45em; font-size: .92em; }
   #familles-arsenal button { font-size: .96em; }
-  .carte-fiche { width: 22dvh; }
+  .carte-fiche { width: 16dvh; }
 }
 /* Écran en portrait : l’arbre prend toute la largeur et la fiche passe dessous, sans grande carte. */
 @media (max-width: 840px) and (orientation: portrait), (max-width: 670px) {

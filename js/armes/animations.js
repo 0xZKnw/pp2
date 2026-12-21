@@ -51,6 +51,10 @@ const couleursCoups = {
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
   chaos: [0x5a1f9c, 0xff6ad5], langue: [0xb3261e, 0xffb03c], sang: [0x6e0a18, 0xe0243a],
   balle: [0xd75b18, 0xffdb55], balleRapide: [0xb43b14, 0xffac40],
+  "tir-mp5": [0x11819a, 0x71ffff], "tir-assaut": [0x6a8724, 0xe9ff74],
+  "tir-mitrailleuse": [0xb14314, 0xffd546], "tir-minigun": [0xde3012, 0xff9a26],
+  "tir-magnum": [0xc73c22, 0xff9c53], "tir-carabine": [0xce6311, 0xffe083],
+  "tir-precision": [0x17767f, 0xb4ffff],
   rpg: [0xd53820, 0xffb12e],
 };
 
@@ -181,25 +185,32 @@ function dessinerTrace(scene, angle) {
 
 function animerRecul(scene, objet, cible) {
   // Distingue la détente du pistolet, la rotation du minigun et le départ de la roquette.
-  const { arme, image, age, direction } = objet;
+  const { arme, image, age } = objet;
+  if (attaquesSuspendues(scene)) {
+    image.setVisible(false);
+    return;
+  }
   const rapide = arme === mitraillette;
   const lourd = !!arme.zone;
   if (lourd && objet.attente < 250 && cible !== undefined) return chargerRpg(scene, objet, cible);
   const duree = rapide ? 170 : lourd ? 420 : 230;
-  image.setVisible(age < duree);
-  if (!image.visible) return;
+  // Le recul finit dans l’axe du tir, puis l’arme suit la cible pendant la recharge.
+  const direction = age < 150 ? objet.direction : cible ?? scene.faceCorps ?? objet.direction;
+  image.setVisible(true);
   const sens = Math.cos(direction) < 0 ? -1 : 1;
   const recul = Math.max(0, 1 - age / (rapide ? 78 : 150)) ** 2;
   const angle = direction - sens * recul * (rapide ? .055 : lourd ? .22 : .32);
-  const alpha = Math.min(1, (duree - age) / 65);
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
   const distance = (lourd ? 37 : 29) - recul * (rapide ? 5 : 9);
   const cote = sens * (rapide ? 1 : lourd ? -6 : 15);
   const x = scene.joueur.x + distance * dx - cote * dy;
   const y = scene.joueur.y + distance * dy + cote * dx;
-  image.setAlpha(alpha).setPosition(x, y).setRotation(angle).setFlipY(sens < 0);
-  image.setScale((rapide ? 1.32 : 1.52) * (.8 + .2 * alpha));
+  image.setPosition(x, y).setRotation(angle).setFlipY(sens < 0);
+  image.setScale(rapide ? 1.32 : 1.52);
+  // Seules la douille et la flamme s’effacent à la fin du geste.
+  if (age >= duree) return;
+  const alpha = Math.min(1, (duree - age) / 65);
   const bout = image.displayWidth * (1 - image.originX);
   const g = scene.etincelles;
   if (rapide) {
@@ -208,6 +219,10 @@ function animerRecul(scene, objet, cible) {
       angle + Math.PI, 23, 2, 0xffecad, alpha);
   }
   const flash = Math.max(0, 1 - age / (lourd ? 120 : 70));
+  if (arme.rayonLaser) {
+    etoileArme(g, x + dx * bout, y + dy * bout, angle, 24 * flash, 0x61ffff, flash);
+    return;
+  }
   if (flash > 0) {
     const px = x + dx * bout;
     const py = y + dy * bout;
@@ -236,8 +251,18 @@ function dessinerTirs(scene) {
   for (const tir of scene.tirsAllies) {
     const { x, y, direction, distanceParcourue } = tir;
     const arriere = direction + Math.PI;
-    if (tir.roquette) {
-      sillageRoquette(g, tir, distanceParcourue);
+    if (tir.arme?.rayonLaser) {
+      // Le cœur blanc et son halo suivent le segment courant, même après un rebond.
+      const longueur = Math.min(540, distanceParcourue);
+      const ax = x - longueur * Math.cos(direction);
+      const ay = y - longueur * Math.sin(direction);
+      g.lineStyle(15, 0x873bff, .36).lineBetween(ax, ay, x, y);
+      g.lineStyle(7, 0x24edff, .85).lineBetween(ax, ay, x, y);
+      g.lineStyle(3, 0xebffff, 1).lineBetween(ax, ay, x, y);
+      etoileArme(g, x, y, direction, 12, 0x88ffff, 1);
+    } else if (tir.roquette) {
+      if (tir.arme?.id === "magma") sillageRoquette(g, tir, distanceParcourue);
+      else animerExplosif(g, tir);
     } else if (tir.degats) {
       const couleurs = tir.givre ? couleursCoups.givre : couleursCoups[tir.texture.key] || couleursCoups.epee;
       const d = Math.min(distanceParcourue, tir.rapide ? 58 : 36);
