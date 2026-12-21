@@ -190,6 +190,47 @@ function creerGrandeCarteArsenal(arme) {
   return carte;
 }
 
+function arreterApercuArsenal() {
+  // Libère la vidéo précédente quand on change de carte ou que l’on ferme l’arsenal.
+  const video = document.querySelector("#detail-arsenal video");
+  if (!video) return;
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  video.remove();
+}
+
+function creerApercuArsenal(arme) {
+  // Une seule démonstration muette tourne en boucle, avec lecture manuelle si les animations sont réduites.
+  const video = elementArsenal("video", "apercu-arme");
+  const description = arme.unique ? arme.nom + " puis " + arme.unique : arme.nom + " en combat";
+  video.tabIndex = 0;
+  video.setAttribute("role", "button");
+  video.setAttribute("aria-label", description + " — lecture ou pause");
+  video.muted = true;
+  video.playsInline = true;
+  video.loop = true;
+  video.onclick = () => {
+    // Un clic sur la scène suffit, sans barre de lecture par-dessus le combat.
+    if (video.paused) video.play().catch(erreur => {
+      // Un changement de fiche peut interrompre le démarrage de la lecture.
+      if (erreur.name !== "AbortError") console.warn(arme.nom, erreur);
+    });
+    else video.pause();
+  };
+  video.onkeydown = event => {
+    // Conserve la lecture au clavier même avec les animations automatiques désactivées.
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    if (!event.repeat) video.click();
+  };
+  video.autoplay = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  video.src = "assets/apercus/" + arme.id + ".webm";
+  const espace = elementArsenal("div", "espace-apercu");
+  espace.append(video);
+  return espace;
+}
+
 function selectionnerArmeArsenal(arme) {
   // Met en valeur la lignée de l’arme et affiche sa grande carte.
   const detail = document.getElementById("detail-arsenal");
@@ -207,6 +248,7 @@ function selectionnerArmeArsenal(arme) {
     carte.setAttribute("aria-pressed", estSelection);
   }
 
+  arreterApercuArsenal();
   detail.replaceChildren();
   detail.style.setProperty("--couleur", raretes[arme.rang].couleur);
 
@@ -232,7 +274,7 @@ function selectionnerArmeArsenal(arme) {
   }
   relations.append(elementArsenal("p", "", origine), elementArsenal("p", "", suite));
 
-  detail.append(creerGrandeCarteArsenal(arme), gemmes, nom, effet, stats, relations);
+  detail.append(creerGrandeCarteArsenal(arme), gemmes, nom, effet, stats, relations, creerApercuArsenal(arme));
   detail.scrollTop = 0;
   carteActive?.scrollIntoView({ block: "nearest" });
 }
@@ -330,6 +372,7 @@ ouvrirArsenal.onclick = () => {
 
 retourArsenal.onclick = () => {
   // Arrête les décors puis revient au bouton Arsenal.
+  arreterApercuArsenal();
   cancelAnimationFrame(animationArsenal);
   revenirAccueil(arsenal, ouvrirArsenal);
 };

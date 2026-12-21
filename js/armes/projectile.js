@@ -132,9 +132,11 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
     // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
     const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(direction);
     balle.arme = arme;
+    if (arme.cibles > 1) balle.traverses = new Set();
+    if (!arme.zone && arme !== pistolet) balle.idImpact = rapide ? "balleRapide" : "balle";
     if (arme.zone) {
       balle.roquette = true;
-      balle.setOrigin(.91, .5).setFlipY(Math.cos(direction) < 0).setDepth(1.5);
+      balle.setOrigin(arme === rpg ? .91 : .5, .5).setFlipY(Math.cos(direction) < 0).setDepth(1.5);
     }
     balle.degats = Math.round(degats * proportion) * puissance;
     let rayon = arme.rayon;

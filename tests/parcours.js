@@ -976,7 +976,7 @@ async function verifierEnfer() {
     assert.ok(await lire(`partieTest.textures.get("${image}").has(${fin})`));
   }
   // Contrôle le décodage des PNG locaux et la découpe du gant, y compris après une relance.
-  const tailles = await lire(`[...catalogueArmes.map(arme => arme.id),
+  const tailles = await lire(`[...catalogueArmes.map(arme => arme.id), ...catalogueArmes.filter(arme => arme.balle).map(arme => arme.balle),
     "balle", "balleRapide", "balleSniper", "missile", "roquette"].map(nom => {
       // La texture de remplacement de Phaser ne doit pas masquer une image manquante.
       if (!partieTest.textures.exists(nom)) return null;
@@ -1891,7 +1891,7 @@ async function verifierProgressionArmes() {
     // Mesure la zone réelle du RPG et le diamètre de l’animation au bord de la zone.
     const add = partieTest.add;
     const cibles = [];
-    for (const x of [0, 90, 91]) {
+    for (const x of [0, 74, 75]) {
       const cible = add.rectangle(x, 0, 6, 6);
       cible.pv = 200;
       cibles.push(cible);
@@ -1911,7 +1911,7 @@ async function verifierProgressionArmes() {
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, ["roquette"], 95, 95, 200]);
+  assert.deepEqual(explosion, [148, 1, ["roquette"], 110, 110, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
@@ -2395,7 +2395,7 @@ async function tester() {
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=batte] .carte-arsenal")].map(carte => carte.dataset.arme)'),
     ["batte", "hache", "bipenne", "berserker", "doublehache", "masse", "massue", "marteau", "tambour", "tonfa", "matraque", "tonfadente", "poings"]);
   assert.deepEqual(await lire('[...document.querySelectorAll("#arbres-armes [data-famille=pistolet] .carte-arsenal")].map(carte => carte.dataset.arme)'),
-    ["pistolet", "mp5", "assaut", "minigun", "magnum", "grenade", "rpg", "carabine", "precision", "antimateriel"]);
+    ["pistolet", "mp5", "assaut", "mitrailleuse", "minigun", "explosif", "grenade", "rpg", "magma", "magnum", "carabine", "precision", "antimateriel"]);
   assert.ok(await lire(`[...document.querySelectorAll("#arbres-armes .carte-arsenal")].every(carte => {
     const arme = armesParId.get(carte.dataset.arme);
     const icone = carte.querySelector("canvas");
@@ -2412,9 +2412,12 @@ async function tester() {
     assert.equal(await lire('document.querySelector(".carte-arsenal.selectionnee").dataset.arme'), famille);
   }
   await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").click()');
+  await verifier('document.querySelector("#detail-arsenal video")?.videoWidth > 0 && document.querySelector("#detail-arsenal video").currentSrc.endsWith("/katana.webm")');
+  assert.ok(await lire('!document.querySelector("#detail-arsenal video").controls'));
   assert.ok(await lire('document.querySelector("#arbres-armes .carte-arsenal[data-arme=katana]").classList.contains("selectionnee") && document.querySelector("#arbres-armes .carte-arsenal[data-arme=givre]").classList.contains("hors-chemin") && document.querySelector("#detail-arsenal").textContent.includes("Épée aiguisée") && document.querySelector("#detail-arsenal .carte-fiche[data-famille=epee] .arme-offerte")'));
   await appuyer("Escape", "Escape", 27);
   await verifier('arsenal.hidden && !accueil.hidden && document.activeElement === ouvrirArsenal && !decor.paused');
+  assert.ok(await lire('!document.querySelector("#detail-arsenal video")'));
   await clic("ouvrir-arsenal");
   await appuyer("Enter", "Enter", 13);
   await verifier('arsenal.hidden && document.activeElement === ouvrirArsenal');

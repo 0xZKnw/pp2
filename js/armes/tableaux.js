@@ -157,6 +157,19 @@ const tableauxArmes = {
     ciel: ["#13301e", "#3f7a36", "#d5e07a"],
     couches: [["astre", 84, 44, 22, "#fbffc4"], ["palmiers", 124, "#1d4a2a"], ["relief", 128, 12, "#0d2416", 10], ["traits", 12, "#f6ff9c", 200, -14, 14]],
   },
+  mitrailleuse: {
+    ciel: ["#141835", "#474281", "#ff9472"],
+    couches: [["ville", 116, 52, "#1c1638", "#ffc268", 6], ["traits", 18, "#ffea98", 240, -18, 18], ["douilles", 14, "#ffcd68", "#96502b"]],
+  },
+  explosif: {
+    ciel: ["#27142c", "#8d3833", "#ffbc61"],
+    couches: [["relief", 114, 22, "#351932", 16], ["explosions", 3, ["#cb3827", "#ff9330", "#fff4a8"], 10]],
+  },
+  magma: {
+    ciel: ["#170d32", "#ae2242", "#ffad36"],
+    couches: [["astre", 86, 35, 18, "#ffcb68"], ["volcan", 123, "#290f2a", "#ff601b"],
+      ["points", 48, ["#ff5a14", "#ffed80"], 14, -52, 2]],
+  },
   magnum: {
     ciel: ["#5a1f4a", "#e0563c", "#ffd470"],
     couches: [["astre", 60, 72, 32, "#fff0a8"], ["relief", 98, 20, "#9c3a3c", 22], ["cactus", 112, "#3d1a35"], ["points", 18, ["#ffe0a0"], 34, 2, 1]],

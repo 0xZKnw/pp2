@@ -9,7 +9,7 @@ const NEKHAROS_MUE = { tremble: 700, cri: 2700, fin: 3900 };
 const NEKHAROS_MORT = {
   distance: 400, placement: 1720, genou: 990, chuteGenoux: 1690,
   lancer: 3610, vol: 340, saut: 4960, pied: 6670, porteePied: 38, poussee: 480,
-  explosion: 8020, reception: 8520, chute: 1420, prise: 10520, reprise: 12400,
+  explosion: 8020, reception: 9420, recul: 220, chute: 1690, prise: 10520, reprise: 12400,
 };
 // Taille du tombeau (en pixels du dessin), ligne qui sépare son dessus de sa face avant, et taille de la jambe.
 const TOMBEAU = { largeur: 216, hauteur: 92, dessus: 51 };
@@ -66,10 +66,14 @@ function cadrerNekharos(scene, boss, delta) {
         const trajet = progressionNekharos(temps, m.explosion - 200, m.explosion + 210);
         duo = trajet * (1 - retour);
         x += (joueur.x - x) * retour;
-        y += (joueur.y - 44 - y) * retour - 65 * Math.sin(retour * Math.PI);
+        y += (joueur.y - 44 - y) * retour - 124 * Math.sin(retour * Math.PI);
       }
       // Reste sur le héros pendant qu’il relève l’épée, puis rend le cadre au jeu.
       const victoire = progressionNekharos(temps, m.explosion + m.chute, m.prise + 600);
+      const salto = progressionNekharos(temps, m.explosion + 80, m.explosion + 550)
+        - progressionNekharos(temps, m.reception - 420, m.reception + 100);
+      zoom += Math.min(0.35, width / 1800, height / 1450) * salto;
+      y -= 42 * salto;
       zoom += 0.24 * victoire;
       poids = 1 - progressionNekharos(temps, m.reprise - 680, m.reprise);
     }
@@ -672,15 +676,20 @@ function sautFinalNekharos(joueur, mort, sens) {
   const t = mort.temps;
   const u = Math.max(0, Math.min(1, (t - m.saut) / (m.pied - m.saut)));
   const vol = 0.47 * u + 0.53 * (1 - (1 - u) ** 3);
-  const chute = Math.max(0, Math.min(1, (t - m.explosion) / (m.reception - m.explosion)));
+  // Le temps défile plus lentement au milieu du salto, puis accélère à la descente.
+  const temps = Math.max(0, Math.min(1, (t - m.explosion) / (m.reception - m.explosion)));
+  const chute = temps + 0.105 * Math.sin(2 * Math.PI * temps);
+  const groupe = progressionNekharos(chute, 0.07, 0.36) - progressionNekharos(chute, 0.65, 0.91);
   const appui = progressionNekharos(t, m.pied, m.pied + m.poussee);
   const x = mort.pommeau.x - sens * m.porteePied;
   const y = mort.pommeau.y - 12;
   return {
     x: (x - joueur.x) * vol * (1 - chute),
-    y: ((y - joueur.y) * vol - 426 * vol * (1 - vol)) * (1 - chute * chute),
+    y: ((y - joueur.y) * vol - 426 * vol * (1 - vol)) * (1 - chute * chute) - 548 * chute * (1 - chute),
+    rotation: -sens * 2 * Math.PI * progressionNekharos(chute, 0, 0.96),
+    groupe,
     plie: progressionNekharos(u, 0, 0.36) - progressionNekharos(chute, 0.35, 1),
-    tend: progressionNekharos(u, 0.76, 1) - progressionNekharos(chute, 0, 0.67),
+    tend: progressionNekharos(u, 0.76, 1) - progressionNekharos(chute, 0, 0.32),
     appui: appui * (1 - chute),
   };
 }
@@ -695,8 +704,8 @@ function dessinerBotteNekharos(scene, saut, sens) {
   // La jambe arrière se replie sous la cape et se déploie à la réception.
   c.clearRect(-15, 7, 46, 22);
   const repli = saut.plie;
-  const talon = Math.round(-1 - 12 * repli);
-  const hauteur = Math.round(20 - 7 * repli);
+  const talon = Math.round(-1 - 12 * repli + 11 * saut.groupe);
+  const hauteur = Math.round(20 - 7 * repli - 4 * saut.groupe);
   c.fillStyle = "#573329";
   for (let i = 0; i < 10; i++) c.fillRect(-3 - Math.round(i * (0.6 + repli)), 7 + i, 5, 2);
   for (const bord of [true, false]) {
@@ -705,7 +714,7 @@ function dessinerBotteNekharos(scene, saut, sens) {
     c.strokeStyle = bord ? "#171623" : "#333847";
     c.beginPath();
     c.moveTo(-1, 6);
-    c.lineTo(-1 - 3 * repli, 13 + 2 * repli);
+    c.lineTo(-1 - 3 * repli + 10 * saut.groupe, 13 + 2 * repli - 11 * saut.groupe);
     c.lineTo(talon, hauteur);
     c.stroke();
   }
@@ -715,7 +724,7 @@ function dessinerBotteNekharos(scene, saut, sens) {
   c.fillRect(talon - 2, hauteur - 2, 6, 4);
   c.fillStyle = "#ef994e";
   c.fillRect(talon - 2, hauteur - 2, 5, 1);
-  const genou = { x: 5 + 5 * saut.plie, y: 12 - 13 * saut.plie + 6 * saut.tend };
+  const genou = { x: 5 + 5 * saut.plie, y: 12 - 13 * saut.plie + 6 * saut.tend - 3 * saut.groupe };
   const botte = { x: 6 - 4 * saut.plie + 14 * saut.tend, y: 19 - 10 * saut.plie - 3 * saut.tend };
   for (const bord of [true, false]) {
     c.lineCap = "round";
@@ -740,6 +749,35 @@ function dessinerBotteNekharos(scene, saut, sens) {
   c.fillRect(3, 1, 2, 1);
   c.restore();
   texture.refresh();
+}
+
+function tracerSaltoNekharos(boss, corps, saut) {
+  // Deux traînées de la couleur de la gemme suivent les bottes et la cape.
+  const dessin = boss.effets;
+  for (let cote = 0; cote < 2; cote++) {
+    for (let i = 0; i < 24; i++) {
+      const angle = saut.rotation + cote * Math.PI - boss.sens * (0.95 + i * 0.075);
+      const rayon = 42 + i * 0.5;
+      const x = Math.round(corps.x + rayon * Math.cos(angle));
+      const y = Math.round(corps.y + rayon * Math.sin(angle));
+      const force = saut.groupe * (1 - i / 24);
+      dessin.fillStyle(0x13b790, force * 0.55).fillRect(x - 3, y - 3, 7, 7);
+      dessin.fillStyle(0xd2ffca, force).fillRect(x - 1, y - 1, 3, 3);
+    }
+  }
+}
+
+function tournerHerosNekharos(scene, rotation) {
+  // Les deux épaules tournent autour du bassin en conservant la pose de chaque bras.
+  const corps = scene.corpsJoueur;
+  corps.setRotation(rotation);
+  for (const bras of [scene.bras, scene.secondBras]) {
+    const x = bras.x - corps.x;
+    const y = bras.y - corps.y;
+    bras.setPosition(corps.x + x * Math.cos(rotation) - y * Math.sin(rotation),
+      corps.y + x * Math.sin(rotation) + y * Math.cos(rotation));
+    bras.setRotation(rotation);
+  }
 }
 
 function animerHerosNekharos(scene, boss) {
@@ -775,7 +813,8 @@ function animerHerosNekharos(scene, boss) {
     posture.elanX = saut.x;
     posture.elanY = saut.y;
     posture.teteX = Math.round(sens * (4 * saut.plie - 11 * saut.tend + 7 * saut.appui));
-    posture.angleBras += sens * (1.55 * saut.plie + 0.46 * saut.tend - 1.24 * saut.appui);
+    posture.teteY += Math.round(3 * saut.groupe);
+    posture.angleBras += sens * (1.55 * saut.plie + 0.46 * saut.tend - 1.24 * saut.appui - 1.8 * saut.groupe);
   }
   dessinerCorps(scene, posture);
   if (saut) {
@@ -800,6 +839,8 @@ function animerHerosNekharos(scene, boss) {
   const seconde = positionEpaule(scene, posture, vuesCorps.cote.second);
   scene.secondBras.setVisible(true).setPosition(seconde.x, seconde.y);
   scene.secondBras.setFrame(6 * 24 + Phaser.Math.Wrap(Math.round((angle + sens * (1.3 + fente - 2.25 * (saut?.plie || 0))) / pasBras), 0, 24));
+  tournerHerosNekharos(scene, saut?.rotation || 0);
+  if (saut?.groupe > 0) tracerSaltoNekharos(boss, scene.corpsJoueur, saut);
   if (enMain) {
     boss.epeeVolante.setPosition(bras.x, bras.y).setRotation(posture.angleLame);
     mort.main = { x: bras.x, y: bras.y };
@@ -938,8 +979,8 @@ function eclaterGemmeNekharos(boss, gemme, force) {
 
 function faireExploserNekharos(scene, boss, mort, gemme) {
   // Éclats d’émeraude, de métal et de lin lancés dans des directions différentes.
-  // La réception se fait dans le prolongement du coup, tout près du tombeau.
-  scene.joueur.x = mort.pommeau.x + boss.sens * 32;
+  // La rupture projette le héros en arrière. L’épée rebondit juste devant lui.
+  scene.joueur.x = mort.pommeau.x + boss.sens * (NEKHAROS_MORT.porteePied + NEKHAROS_MORT.recul);
   mort.explose = true;
   boss.epeeVolante.setCrop();
   mort.angle = boss.epeeVolante.rotation;
@@ -985,7 +1026,8 @@ function avancerEpeeAuSol(scene, boss, mort) {
     }
   }
   if (mort.temps < m.prise) {
-    const x = mort.depart.x + (mort.arrivee.x - mort.depart.x) * p;
+    // La lame part vers le tombeau avant de revenir devant le héros, hors du salto.
+    const x = mort.depart.x + (mort.arrivee.x - mort.depart.x) * p - boss.sens * 440 * p * (1 - p);
     const sol = mort.depart.y + (mort.arrivee.y - mort.depart.y) * p;
     const rebond = Math.max(0, t - m.chute);
     const y = sol - 740 * p * (1 - p) - 19 * Math.abs(Math.sin(rebond / 51)) * Math.exp(-rebond / 103);

@@ -263,6 +263,30 @@ test("les sons de combat regroupent les contacts simultanés et respectent le si
   }
 });
 
+test("les armes à distance restent en main entre deux tirs et sans cible", () => {
+  // Contrôle la fin du recul et la recharge des armes lourdes.
+  const recul = runInNewContext(source + "\nanimerRecul", { attaquesSuspendues: () => false });
+  const scene = { joueur: { x: 0, y: 0 }, faceCorps: 0,
+    etincelles: { fillTriangle: Object, fillStyle: Object.prototype.valueOf, fillCircle: Object } };
+  for (const arme of jeu.catalogueArmes.filter(a => a.balle)) {
+    const image = {
+      alpha: 1, displayWidth: 60, originX: .13,
+      setVisible(valeur) {
+        // Mémorise si l’arme est encore affichée.
+        this.visible = valeur;
+        return this;
+      },
+      setPosition: Object.prototype.valueOf, setRotation: Object.prototype.valueOf,
+      setFlipY: Object.prototype.valueOf, setScale: Object.prototype.valueOf,
+    };
+    for (const cible of [undefined, Math.PI]) {
+      recul(scene, { arme, image, age: 1000, direction: 0, attente: 230 }, cible);
+      assert.equal(image.visible, true, arme.id);
+      assert.equal(image.alpha, 1, arme.id);
+    }
+  }
+});
+
 test("une salve sonne au départ même sans cible et sans doubler les tirs bonus", () => {
   // Essaie toutes les combinaisons de projectiles supplémentaires des deux armes.
   const armes = runInNewContext(source + lireScripts("armes/epee", "armes/choregraphie", "armes/double-hache", "armes/lame-chaos", "armes/langue-dragon", "armes/queue-dragon") +
