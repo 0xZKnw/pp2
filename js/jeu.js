@@ -103,7 +103,6 @@ function preload() {
   planche("anubis-ankh", 30, 40);
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
-  planche("nekharos-corps", 340, 276);
   planche("nekharos-tombeau", 216, 92);
   planche("sphinx-patte", 76, 118);
   planche("sphinx-piques", 20, 30);

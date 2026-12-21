@@ -333,6 +333,8 @@ Ses images sont les planches `stanley….png`, `fantassin.png` et `parachute.png
 
 Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phrase précise et `bavarderStanley` en tire une au hasard pendant les pauses de la mitrailleuse. Si vous remplacez un fichier de voix, mettez aussi à jour sa durée dans `STANLEY_VOIX` : elle évite que deux phrases se chevauchent. `STANLEY_RAFALE` et `STANLEY_PAUSE_RAFALE` règlent la durée des tirs et du silence qui suit.
 
+**Dessin de Nekhâros** — Son corps n’est pas une planche d’images. [nekharos-corps.js](js/boss/nekharos-corps.js) calcule la position des articulations pour chaque geste, puis [nekharos-dessin.js](js/boss/nekharos-dessin.js) peint les membres autour, pixel par pixel. Par exemple, l’avant-bras est un volume tendu entre le coude et la main. Pour changer une couleur, modifie `NEKHAROS_MATIERES`. Pour changer un muscle, modifie `NEKHAROS_MUSCLES`. Le visage, le cobra et le pied sont de petites grilles de lettres à retoucher directement.
+
 **Nekhâros** — Les sons du combat sont les fichiers `nekharos-*.wav` de [assets/audio/](assets/audio/). Le cri, l’appel et l’effort utilisent trois montages de [Male Yelling out a War Cry 4](https://freesound.org/people/WelvynZPorterSamples/sounds/621335/) de WelvynZPorterSamples (CC0). Le cri complet accompagne la sortie du tombeau. L’appel, plus court, accompagne la mue et les tornades.
 
 **Anubis** — Ce boss majeur a 2 400 PV, mais les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
