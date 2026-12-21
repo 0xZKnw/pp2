@@ -1891,7 +1891,7 @@ async function verifierProgressionArmes() {
     // Mesure la zone réelle du RPG et le diamètre de l’animation au bord de la zone.
     const add = partieTest.add;
     const cibles = [];
-    for (const x of [0, 90, 91]) {
+    for (const x of [0, 74, 75]) {
       const cible = add.rectangle(x, 0, 6, 6);
       cible.pv = 200;
       cibles.push(cible);
@@ -1911,7 +1911,7 @@ async function verifierProgressionArmes() {
     }
     return resultat;
   })()`);
-  assert.deepEqual(explosion, [180, 1, ["roquette"], 95, 95, 200]);
+  assert.deepEqual(explosion, [148, 1, ["roquette"], 110, 110, 200]);
   await verifier("!explosionTest.active");
   // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
   await lire("lancerActive(partieTest, actives[9])");
