@@ -1,11 +1,11 @@
 // Nekhâros, momie géante de l’Antiquité. Ce fichier contient sa préparation, son combat et ses attaques.
-// L’entrée par le tombeau, la mue et la mort sont dans nekharos-scenes.js.
+// L’entrée par le tombeau, la mue et la mort sont dans nekharos-scenes.js. Son corps est dessiné dans nekharos-dessin.js.
 // boss.x et boss.y sont le centre du corps. Les pieds sont NEKHAROS_PIEDS pixels plus bas. Les durées sont en millisecondes.
 const NEKHAROS_PV = 3200;
 const NEKHAROS_PIEDS = 120;
 const NEKHAROS_ECHELLE = 2;
 const NEKHAROS_DEGATS = { bloc: 16, poing: 24, pietine: 18, rayon: 10, tornade: 12 };
-// Taille d’une case de la planche nekharos-corps, ligne de ses pieds et milieu du corps (en pixels du dessin).
+// Taille du dessin du corps, ligne de ses pieds et milieu du corps (en pixels du dessin).
 const NEKHAROS_CASE = { largeur: 340, hauteur: 276, pieds: 266, milieu: 170 };
 const NEKHAROS_LIGNE_PIEDS = NEKHAROS_CASE.pieds / NEKHAROS_CASE.hauteur;
 // Points de la case (en pixels du dessin) d’où partent les coups, pour une momie tournée vers la droite.
@@ -50,7 +50,6 @@ function demarrerNekharos(scene) {
   boss.dalle = scene.add.image(x, y, "nekharos-dalle").setScale(NEKHAROS_ECHELLE).setDepth(1.4).setVisible(false);
   boss.monticule = scene.add.image(x, y, "nekharos-monticule").setScale(NEKHAROS_ECHELLE).setDepth(1.45).setVisible(false);
   boss.jambe = scene.add.image(x, y, "nekharos-jambe").setScale(NEKHAROS_ECHELLE).setOrigin(0.5, 1).setDepth(1.3).setVisible(false);
-  boss.planche = scene.textures.get("nekharos-corps");
   boss.imageBloc = scene.textures.get("nekharos-bloc").getSourceImage();
   const cle = "nekharos-anime";
   boss.toile = scene.textures.exists(cle) ? scene.textures.get(cle) : scene.textures.createCanvas(cle, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
@@ -130,7 +129,12 @@ function placerNekharos(boss) {
   // Pose le corps, son ombre et ses secousses.
   let x = boss.x + boss.jitterX;
   if (boss.impactTemps > 0) x += boss.impactX * 6 * Math.sin(boss.impactTemps / BOSS_REACTION_DUREE * Math.PI);
-  if (boss.sprite.visible) dessinerCorpsNekharos(boss);
+  // En combat, une nouvelle pose toutes les 30 ms suffit. Les scènes suivent chaque image, pour garder les mains sur la pierre.
+  const nouvellePose = boss.etat !== "combat" || !(boss.age - boss.agePose < 30);
+  if (boss.sprite.visible && nouvellePose) {
+    dessinerCorpsNekharos(boss);
+    boss.agePose = boss.age;
+  }
   boss.sprite.setPosition(Math.round(x), Math.round(piedsNekharos(boss) - boss.hauteurSaut + boss.jitterY));
   boss.sprite.setFlipX(boss.sens < 0);
   if (!boss.sprite.visible || boss.sansOmbre) return;

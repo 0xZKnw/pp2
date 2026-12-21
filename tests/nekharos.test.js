@@ -5,10 +5,12 @@ const { runInNewContext } = require("node:vm");
 
 // Garde les règles du combat de Nekhâros et remplace les dessins, les sons et les dégâts par des relevés.
 const coups = [];
-const jeu = runInNewContext(lireScripts("boss/nekharos", "boss/nekharos-scenes", "boss/nekharos-corps") + `
-  ({ pointLinNekharos, doigtsBandesNekharos, doigtsNusNekharos, epauleNekharos, coudeNekharos, orienterMainNekharos, dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
+const documentFactice = {};
+const jeu = runInNewContext(lireScripts("boss/nekharos", "boss/nekharos-scenes", "boss/nekharos-corps", "boss/nekharos-dessin") + `
+  ({ pointLinNekharos, dessinerCorpsNekharos, NEKHAROS_CASE, NEKHAROS_DOIGTS, epauleNekharos, coudeNekharos, orienterMainNekharos, dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
     choisirAttaqueNekharos, lancerAttaqueNekharos, avancerBlocNekharos, avancerBlocsLances,
     avancerBandeNekharos, avancerRayonsNekharos, projeterJoueur, distanceAuRayon, creerTornades, placerTornade, NEKHAROS_TORNADES })`, {
+  document: documentFactice, Uint32Array, Int16Array,
   infligerDegatsJoueur(joueur, degats) {
     // Relève chaque coup reçu et retire les points de vie.
     coups.push(degats);
@@ -627,15 +629,45 @@ test("la bande accélérée ne parcourt que le temps écoulé depuis son départ
   }
 });
 
-test("chaque main nue a son propre contour et ne contient plus de lin", () => {
-  // Compare les silhouettes sans tenir compte des couleurs.
-  const bandees = jeu.doigtsBandesNekharos();
-  const nues = jeu.doigtsNusNekharos();
-  for (const vue of Object.keys(bandees)) {
-    const avant = bandees[vue].join("\n");
-    const apres = nues[vue].join("\n");
-    assert.doesNotMatch(apres, /[maw]/, vue);
-    assert.notEqual(apres.replace(/[^ \n]/g, "#"), avant.replace(/[^ \n]/g, "#"), vue);
+test("chaque vue de la main a une paume, quatre doigts et un pouce", () => {
+  // Le squelette choisit l’une de ces quatre vues selon la direction du bras.
+  assert.deepEqual(Object.keys(jeu.NEKHAROS_DOIGTS).sort(), ["direct", "garde", "haute", "ouverte"]);
+  for (const vue of Object.values(jeu.NEKHAROS_DOIGTS)) assert.equal(vue.length, 6);
+});
+
+function dessinerPose(changements) {
+  // Dessine une pose sans navigateur et renvoie les pixels du dernier plan copié dans le jeu.
+  const { boss } = combat(400, 0);
+  const { largeur, hauteur } = jeu.NEKHAROS_CASE;
+  const contexte = {
+    clearRect: Object, save: Object, restore: Object, fillRect: Object,
+    drawImage: toile => { boss.copie = toile.copie; },
+  };
+  boss.toile = { context: contexte };
+  const toile = { getContext: () => ({
+    createImageData: () => ({ data: new Uint8ClampedArray(largeur * hauteur * 4) }),
+    putImageData: image => { toile.copie = new Uint32Array(image.data.buffer.slice(0)); },
+  }) };
+  documentFactice.createElement = () => toile;
+  Object.assign(boss, changements);
+  jeu.dessinerCorpsNekharos(boss);
+  return boss.copie;
+}
+
+test("le corps dessiné utilise peu de couleurs, sans pixel transparent ni bord coupé", () => {
+  // Une palette courte et des pixels pleins gardent le style des autres boss.
+  const { largeur, hauteur, pieds } = jeu.NEKHAROS_CASE;
+  for (const pose of [{ geste: "garde" }, { geste: "garde2", phase2: true }, { geste: "mue", etatTemps: 1650 }]) {
+    const pixels = dessinerPose(pose);
+    const couleurs = new Set(pixels);
+    couleurs.delete(0);
+    assert.ok(couleurs.size > 15 && couleurs.size <= 45, couleurs.size + " couleurs");
+    for (const couleur of couleurs) assert.equal(couleur >>> 24, 255);
+    for (let x = 0; x < largeur; x++) {
+      assert.equal(pixels[x], 0);
+      assert.equal(pixels[(hauteur - 1) * largeur + x], 0);
+    }
+    assert.ok(pixels.slice((pieds - 2) * largeur, pieds * largeur).some(Boolean), "les semelles touchent le sol");
   }
 });
 
