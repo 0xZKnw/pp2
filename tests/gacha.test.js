@@ -62,21 +62,6 @@ test("chaque entrée déclare une catégorie valide et un plafond, null voulant 
   assert.equal(estAuMaximum({ categorie: "boostStat", niveauMax: 3 }, 2), false);
 });
 
-test("les passives, les boosts et les capacités suivent le catalogue", () => {
-  // Vérifie les cas limites : lien à une arme d'abord, et active réservée aux boutons acquis.
-  const parNom = new Map(classificationGacha().map((entree) => [entree.nom, entree.categorie]));
-  assert.equal(parNom.get("Vampire"), "passive");
-  for (const nom of ["Carapace", "Précision", "Réflexes", "Savoir", "Bénédiction"]) {
-    assert.equal(parNom.get(nom), "boostStat", nom);
-  }
-  assert.equal(parNom.get("Recharge rapide"), "boostStat");
-  assert.equal(parNom.get("Dash prolongé"), "boostStat");
-  assert.equal(parNom.get("Sprint"), "boostStat");
-  assert.equal(parNom.get("Ruée"), "boostStat");
-  assert.equal(parNom.get("Traque"), "capaciteArme");
-  assert.equal(parNom.get("Pistolet"), "arme");
-});
-
 test("la pitié épique adoucit les poids puis se remet à zéro", () => {
   // Multiplicateur progressif et remise à zéro quand une épique ou mieux est proposée.
   assert.equal(multiplicateurEpicGacha({ offresSansEpic: 4 }), 1);

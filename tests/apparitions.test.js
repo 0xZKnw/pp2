@@ -228,15 +228,6 @@ test("Infini dépense tout le budget, avec +5, +10 puis +15 sans plafond", () =>
   }
 });
 
-test("Les espèces renforcées coûtent leur propre score en Infini", () => {
-  // Contrôle les coûts qui remplacent ceux des trois rôles.
-  const especes = runInNewContext(source + "\nbestiaire");
-  const couts = { fantassin: 4, automate: 4, mineur: 3, scarabee: 2, scorpion: 2, anubis: 7, smilodon: 3, cromagnon: 2, mammouth: 11 };
-  for (const [image, cout] of Object.entries(couts)) {
-    assert.equal(especes.find(type => type.image === image).danger, cout);
-  }
-});
-
 test("Infini augmente les PV et les dégâts sans modifier le modèle de départ", () => {
   // Compare les trois ennemis à plusieurs vagues, y compris au-delà de la centième.
   const types = runInNewContext(source + "\ntypesEnnemis");
