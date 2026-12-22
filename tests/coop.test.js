@@ -78,8 +78,8 @@ test("Le cœur de victoire soigne à 1 400 ms sans réanimer un joueur à terre"
 test("Une balle traverse un joueur à terre et atteint son allié une seule fois", () => {
   // Vérifie aussi que le choix de cible ignore le joueur le plus proche quand il tombe.
   const un = { x: 0, y: 0, pv: 1, prochainDegat: 0, displayWidth: 64, displayHeight: 96 };
-  const deux = { ...un, x: 18, pv: 100 };
-  const balle = { x: -10, y: 0, vx: 100, vy: 0, width: 5, height: 5, degats: 10, distanceParcourue: 0, destroy() {
+  const deux = { ...un, x: 12, pv: 100 };
+  const balle = { x: -10, y: 0, vx: 100, vy: 0, displayWidth: 5, displayHeight: 5, degats: 10, distanceParcourue: 0, destroy() {
     // Mémorise le retrait du projectile.
     this.retiree = true;
   } };
