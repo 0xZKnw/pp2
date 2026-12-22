@@ -1597,13 +1597,13 @@ async function verifierLimitesCartes() {
   const limites = await lire(`{
     const scene = { competences: { "Dash prolongé": 2 } };
     const lignes = [];
-    for (const nom of ["Dash prolongé", "Sprint", "Carapace"]) {
+    for (const nom of ["Dash prolongé", "Sprint", "Carapace", "Vampire"]) {
       const carte = boosts.concat(passives).find(c => c.nom === nom);
       lignes.push(creerCarte(carte, scene).querySelector(".infos").lastElementChild.textContent);
     }
     lignes;
   }`);
-  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 4", "Niveau 1/3"]);
+  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 4", "Max : 3", "Niveau 1/3"]);
 }
 
 async function verifierChronoVague() {
