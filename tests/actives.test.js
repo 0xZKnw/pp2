@@ -35,7 +35,7 @@ function partie() {
     trace: { clear: ignorer }, telegraphes: { clear: ignorer }, scale: { width: 800, height: 600 },
   };
   for (let i = 0; i < 3; i++) {
-    scene.casesActives.push({ style: {}, firstElementChild: { style: {} }, lastElementChild: {} });
+    scene.casesActives.push({ style: { setProperty: Object }, classList: { toggle: Object }, firstElementChild: { style: {} }, lastElementChild: {} });
   }
   return scene;
 }

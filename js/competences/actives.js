@@ -14,8 +14,8 @@ function preparerActives(scene) {
   barre.replaceChildren();
   for (const touche of touchesActives) {
     const caseSort = document.createElement("span");
-    caseSort.innerHTML = touche + "<i></i><b></b>";
-    caseSort.firstElementChild.hidden = true;
+    caseSort.hidden = true;
+    caseSort.innerHTML = "<i></i><kbd>" + touche + "</kbd><b></b>";
     barre.append(caseSort);
   }
   scene.casesActives = barre.children;
@@ -50,11 +50,13 @@ function actualiserCasesActives(scene) {
     const caseSort = scene.casesActives[i];
     const active = scene.equipees[i];
     caseSort.title = active?.nom || "";
-    caseSort.style.borderColor = active ? raretes[active.rang].couleur : "";
-    const dessin = caseSort.firstElementChild;
-    dessin.hidden = !active;
-    if (active) placerIcone(dessin, active.icone);
+    caseSort.hidden = !active;
+    if (active) {
+      caseSort.style.setProperty("--couleur", raretes[active.rang].couleur);
+      placerIcone(caseSort.firstElementChild, active.icone);
+    }
     caseSort.lastElementChild.textContent = "";
+    caseSort.classList.toggle("prete", true);
   }
   afficherRecharges(scene);
 }
@@ -75,13 +77,17 @@ function secondesRestantes(scene, carte) {
 }
 
 function afficherRecharges(scene) {
-  // Ne modifie le texte que si la seconde affichée change.
+  // Ne modifie la case que si la seconde affichée change. Le voile descend avec le temps restant.
   for (let i = 0; i < 3; i++) {
     const carte = scene.equipees[i];
     if (!carte) continue;
-    const texte = scene.casesActives[i].lastElementChild;
+    const caseSort = scene.casesActives[i];
+    const texte = caseSort.lastElementChild;
     const valeur = String(secondesRestantes(scene, carte) || "");
-    if (texte.textContent !== valeur) texte.textContent = valeur;
+    if (texte.textContent === valeur) continue;
+    texte.textContent = valeur;
+    caseSort.classList.toggle("prete", valeur === "");
+    caseSort.style.setProperty("--reste", (scene.recharges[carte.nom] || 0) / (carte.recharge * 10) + "%");
   }
 }
 

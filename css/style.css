@@ -1294,30 +1294,23 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #actives {
   position: fixed;
   z-index: 1;
-  bottom: 11px;
-  left: calc(50% - 94px + var(--demi-armes, 16px));
+  bottom: 14px;
+  left: calc(50% - 88px + var(--demi-armes, 16px));
   display: flex;
-  gap: 5px;
+  gap: 12px;
   font-size: 22px;
 }
 
 #actives span {
   position: relative;
-  display: flex;
-  align-items: center;
-  padding-left: 4px;
-  width: 53px;
-  height: 42px;
-  background: #211d51;
-  border: 2px solid #9687db;
-  box-shadow: 0 3px #120d2b;
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  background: radial-gradient(circle at 50% 40%, #3a2f73, #171033 75%);
+  border: 4px solid var(--couleur);
+  box-shadow: 0 0 0 2px #120d2b, 0 5px 0 2px #120d2b, inset 0 0 0 2px #120d2b;
 }
-
-#actives span:not([title]), #actives span[title=""] {
-  justify-content: center;
-  padding: 0 2px;
-  color: #b6ace2;
-}
+#actives span[hidden] { display: none; }
 
 #actives i, .icone-competence {
   width: 38px;
@@ -1325,27 +1318,67 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
   image-rendering: pixelated;
 }
+#actives i {
+  position: absolute;
+  inset: 4px;
+  width: 48px;
+  height: 48px;
+}
 
+#actives kbd {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -13px;
+  translate: -50% 0;
+  min-width: 1em;
+  padding: 0 .25em;
+  color: #181335;
+  background: #fff1ba;
+  border-color: #181335;
+  line-height: 1;
+  text-align: center;
+}
+
+/* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
 #actives b:not(:empty) {
   position: absolute;
-  inset: 0 0 0 14px;
-  background: #181335bd;
+  inset: 0;
   display: grid;
   place-items: center;
+  background: linear-gradient(#0d0820d9, #0d0820d9) bottom / 100% var(--reste, 100%) no-repeat;
+  transition: background-size 1s linear;
   font-weight: normal;
-  font-size: 27px;
+  font-size: 32px;
+  text-shadow: 0 3px #120d2b;
+}
+#actives span:not(.prete) { border-color: #5c5385; }
+#actives span:not(.prete) i { filter: grayscale(.7); }
+#actives span:not(.prete) kbd { background: #8f86bd; }
+
+/* Un sort prêt éclate une fois, puis garde une lueur de la couleur de sa rareté. */
+#actives .prete { animation: sort-pret 420ms steps(6), lueur-sort 900ms 420ms steps(5) infinite alternate; }
+@keyframes sort-pret {
+  0% { scale: 1.35; filter: brightness(2.2); }
+  100% { scale: 1; filter: brightness(1); }
+}
+@keyframes lueur-sort {
+  to { box-shadow: 0 0 0 2px #120d2b, 0 5px 0 2px #120d2b, inset 0 0 0 2px #120d2b, 0 0 16px 5px var(--couleur); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #actives .prete { animation: none; }
 }
 
 /* La barre de vie occupe le bas à gauche : les armes et les sorts passent au-dessus. */
 @media (max-width: 1100px) {
-  #actives { bottom: 69px; }
+  #actives { bottom: 72px; }
 }
 
 @media (max-width: 620px) {
   #actives {
     left: 50%;
     transform: translateX(-50%);
-    bottom: 118px;
+    bottom: 126px;
   }
 }
 
