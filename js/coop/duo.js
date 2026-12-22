@@ -18,7 +18,6 @@ function preparerDuo(scene) {
   creerCombattant(autre);
   autre.joueur.numero = 2;
   autre.joueur.x = 78;
-  autre.inventaireArmes.setVisible(false);
   autre.indicateurDash.setVisible(false);
   autre.barreVie.setVisible(false);
   autre.lamesLaser = autre.effetsLaser = null;

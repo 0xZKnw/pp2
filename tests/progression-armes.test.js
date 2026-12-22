@@ -28,7 +28,6 @@ function partie() {
 test("une arme de corps à corps chasse l’autre et ramène au début de son arbre", () => {
   // Passe par la vraie fonction du jeu, avec des images Phaser réduites au minimum.
   const projectile = runInNewContext(source + lireScripts("armes/projectile") + `
-    actualiserCasesArmes = Object;
     ({ preparerArmes, tirerArmeDepart, armesParId, optionsArmes })`, {
     document: { querySelector: () => ({ style: { setProperty() {} } }) },
   });
@@ -73,7 +72,6 @@ test("une arme de corps à corps chasse l’autre et ramène au début de son ar
 test("le coffre de départ propose deux des trois armes de base", () => {
   // Chaque tirage retire une seule famille. La console reprend ensuite l’arme choisie.
   const projectile = runInNewContext(source + lireScripts("armes/projectile") + `
-    actualiserCasesArmes = Object;
     ({ preparerArmes, offrirArmeDepart, choixArmes, confirmerArme, optionsArmes, pistoletSeul, armesParId, reinitialiserArmes })`, {
     document: { querySelector: () => ({ style: { setProperty() {} } }) },
   });

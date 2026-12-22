@@ -304,13 +304,13 @@ test("la caméra cadre la mue puis le trajet de l’épée sur petit écran", ()
   camera.setFollowOffset = (x, y) => { camera.followOffset = { x, y }; };
   camera.setZoom = zoom => { camera.zoom = zoom; };
   scene.scale = { width: 640, height: 360 };
-  boss.interfacePartie = { classList: { toggle: Object } };
-  scene.inventaireArmes = {
-    setAlpha(alpha) {
+  let interfaceCachee;
+  boss.interfacePartie = { classList: {
+    toggle(nom, cachee) {
       // Relève la visibilité des raccourcis pendant chaque plan.
-      this.alpha = alpha;
+      interfaceCachee = cachee;
     },
-  };
+  } };
   const cadrer = runInNewContext(lireScripts("boss/nekharos", "boss/nekharos-scenes") + "cadrerNekharos", {
     Phaser: { Math: { Clamp: (v, min, max) => Math.min(max, Math.max(min, v)) } },
     compenserRecul: Object,
@@ -319,7 +319,7 @@ test("la caméra cadre la mue puis le trajet de l’épée sur petit écran", ()
   for (boss.etatTemps = 0; boss.etatTemps < 2000; boss.etatTemps += 20) cadrer(scene, boss, 20);
   assert.ok(Math.abs(scene.joueur.x - camera.followOffset.x - boss.x) < 1);
   assert.ok(345 * camera.zoom < scene.scale.height);
-  assert.equal(scene.inventaireArmes.alpha, 0);
+  assert.equal(interfaceCachee, true);
   boss.etat = "vaincu";
   boss.mort = { temps: 0 };
   for (; boss.mort.temps < jeu.NEKHAROS_MORT.lancer; boss.mort.temps += 20) cadrer(scene, boss, 20);
@@ -329,7 +329,7 @@ test("la caméra cadre la mue puis le trajet de l’épée sur petit écran", ()
   }
   for (; boss.mort.temps < jeu.NEKHAROS_MORT.reprise + 900; boss.mort.temps += 20) cadrer(scene, boss, 20);
   assert.equal(camera.zoom, 1);
-  assert.equal(scene.inventaireArmes.alpha, 1);
+  assert.equal(interfaceCachee, false);
 });
 
 test("la marche garde le pied d’appui au sol dans les deux sens et les deux phases", () => {

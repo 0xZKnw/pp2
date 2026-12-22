@@ -94,7 +94,6 @@ function cadrerNekharos(scene, boss, delta) {
   }
   // Sur petit écran, dégage le rebord du tombeau et le visage pendant la saisie.
   const interfaceVisible = boss.etat === "vaincu" || height < 600 ? 1 - poids : 1;
-  scene.inventaireArmes.setAlpha(interfaceVisible);
   boss.interfacePartie.classList.toggle("cinematique", interfaceVisible < 0.5);
   if (boss.etat === "combat") boss.hud.setAlpha(interfaceVisible);
   const margeX = Math.max(0, width / 2 - 95);

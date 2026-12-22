@@ -1859,7 +1859,7 @@ async function verifierProgressionArmes() {
   }
   // Hors récompense, T n’ouvre plus d’arbre et la barre des armes n’a pas de zone cliquable.
   await appuyer("t", "KeyT", 84);
-  await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]") && !partieTest.inventaireArmes.list.some(objet => objet.type === "Zone")');
+  await verifier('partieTest.scene.isActive() && !document.querySelector("dialog[open]")');
   await lire('partieTest.obtenirArme(armesParId.get("batte")); partieTest.obtenirArme(armesParId.get("katana")); partieTest.obtenirArme(pistolet); partieTest.obtenirArme(rpg); partieTest.ennemis = ciblesTest; true');
   // La batte a laissé la main au katana, sans devenir une arme flottante.
   assert.deepEqual(await lire("[partieTest.armesPossedees.map(arme => arme.id), partieTest.armesActives.length]"), [["katana", "rpg"], 1]);
@@ -1902,16 +1902,14 @@ async function verifierProgressionArmes() {
   })()`);
   assert.deepEqual(explosion, [148, 1, ["roquette"], 110, 110, 200]);
   await verifier("!explosionTest.active");
-  // Les doubles suivent le dernier objet sans masquer les raccourcis de la barre complète.
+  // Les doubles suivent le dernier objet et les raccourcis restent entre la vie et le dash.
   await lire("lancerActive(partieTest, actives[9])");
   await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === rpg");
   assert.ok(await lire(`(() => {
-    // Mesure les deux barres dans le même repère que le navigateur.
-    const barre = partieTest.inventaireArmes;
-    const demiLargeur = 16 * partieTest.armesPossedees.length * barre.scaleX;
+    // La barre de vie mesure 160 pixels et le bouton de dash 132.
     const cases = document.querySelector("#actives").getBoundingClientRect();
-    return barre.x >= demiLargeur && cases.right <= innerWidth &&
-      (cases.right <= barre.x - demiLargeur || cases.left >= barre.x + demiLargeur || cases.bottom <= barre.y - 14);
+    if (cases.left < 0 || cases.right > innerWidth) return false;
+    return cases.bottom <= innerHeight - 56 || (cases.left >= 180 && cases.right <= innerWidth - 148);
   })()`));
   await lire('delete partieTest.competences.Puissance; Object.assign(partieTest.competences, { Affûtage: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);

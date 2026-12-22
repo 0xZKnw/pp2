@@ -302,7 +302,7 @@ function compenserRecul(scene, boss) {
   scene.prairie.setSize(Math.ceil(width / zoom), Math.ceil(height / zoom)).setPosition((width - width / zoom) / 2, (height - height / zoom) / 2);
   positionnerPrairie(scene);
   for (const objet of [scene.barreVie, scene.indicateurDash]) objet.setScale(1);
-  for (const objet of [scene.barreVie, scene.indicateurDash, scene.inventaireArmes, boss.hud]) {
+  for (const objet of [scene.barreVie, scene.indicateurDash, boss.hud]) {
     // La barre du boss peut déjà avoir disparu pendant le retour de la caméra.
     if (!objet) continue;
     objet.setPosition(width / 2 + (objet.x - width / 2) / zoom, height / 2 + (objet.y - height / 2) / zoom).setScale(objet.scaleX / zoom);

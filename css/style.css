@@ -1295,7 +1295,8 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   position: fixed;
   z-index: 1;
   bottom: 14px;
-  left: calc(50% - 88px + var(--demi-armes, 16px));
+  left: 50%;
+  translate: -50% 0;
   display: flex;
   gap: 12px;
   font-size: 22px;
@@ -1369,17 +1370,9 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   #actives .prete { animation: none; }
 }
 
-/* La barre de vie occupe le bas à gauche : les armes et les sorts passent au-dessus. */
-@media (max-width: 1100px) {
-  #actives { bottom: 72px; }
-}
-
+/* Sur un écran étroit, les sorts passent au-dessus de la barre de vie et du dash. */
 @media (max-width: 620px) {
-  #actives {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: 126px;
-  }
+  #actives { bottom: 76px; }
 }
 
 /* Ultime d’une arme spéciale : un réservoir rond en haut à droite, qui se remplit de sang.

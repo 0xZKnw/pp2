@@ -1,13 +1,11 @@
 function preparerArmes(scene) {
-  // Prépare une barre fixe dont chaque case correspond toujours à la même famille.
+  // Prépare les images d’armes composées et la fonction qui équipe une arme.
   const poings = scene.textures.get("poings");
   if (!poings.has("gant")) poings.add("gant", 0, 31, 0, 20, 19);
   // La Double hache empile ses deux haches : la main n’affiche que celle du haut.
   const haches = scene.textures.get("doublehache");
   const paire = haches.getSourceImage?.();
   if (paire && !haches.has("hache")) haches.add("hache", 0, 0, 0, paire.width, paire.height / 2);
-  scene.inventaireArmes = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-  document.querySelector("#actives").style.setProperty("--demi-armes", "36px");
   scene.obtenirArme = (arme) => {
     // Réserve le remplacement direct au démarrage, à la confirmation et aux tests.
     if (armesParId.get(arme.id) !== arme || scene.emplacements[arme.famille] === arme) return;
@@ -27,7 +25,6 @@ function preparerArmes(scene) {
       image.setOrigin(.13, .5);
       scene.armesActives.push({ arme, image, attente: 0 });
     }
-    actualiserCasesArmes(scene);
   };
   scene.armesActives = [];
   reinitialiserArmes(scene);
