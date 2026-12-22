@@ -5,12 +5,10 @@ const { runInNewContext } = require("node:vm");
 
 // Garde les règles du combat de Nekhâros et remplace les dessins, les sons et les dégâts par des relevés.
 const coups = [];
-const documentFactice = {};
 const jeu = runInNewContext(lireScripts("boss/nekharos", "boss/nekharos-scenes", "boss/nekharos-corps", "boss/nekharos-dessin") + `
-  ({ pointLinNekharos, dessinerCorpsNekharos, NEKHAROS_CASE, NEKHAROS_DOIGTS, epauleNekharos, coudeNekharos, orienterMainNekharos, dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
+  ({ secouerTombeau, articulerJambeNekharos, NEKHAROS_COURSE, NEKHAROS_COSTUMES, NEKHAROS_COULEURS, pointLinNekharos, doigtsBandesNekharos, doigtsNusNekharos, epauleNekharos, coudeNekharos, orienterMainNekharos, dessinerTornade, sautFinalNekharos, placerHerosFinalNekharos, avancerSortieMomie, NEKHAROS_ENTREE, lancerEpeeDansGemme, NEKHAROS_RAYON, avancerCombatNekharos, avancerTornades, squeletteNekharos, pointNekharos, gemmeNekharos, positionMainBande, NEKHAROS_BANDE, NEKHAROS_MORT,
     choisirAttaqueNekharos, lancerAttaqueNekharos, avancerBlocNekharos, avancerBlocsLances,
     avancerBandeNekharos, avancerRayonsNekharos, projeterJoueur, distanceAuRayon, creerTornades, placerTornade, NEKHAROS_TORNADES })`, {
-  document: documentFactice, Uint32Array, Int16Array,
   infligerDegatsJoueur(joueur, degats) {
     // Relève chaque coup reçu et retire les points de vie.
     coups.push(degats);
@@ -564,7 +562,7 @@ test("la lame reste enfoncée dans la gemme pendant le sursaut du colosse", () =
   }
 });
 
-test("Nekhâros ralentit uniquement pendant la présence des tornades", () => {
+test("Nekhâros passe à 246 pixels par seconde uniquement pendant les tornades", () => {
   // Compare trois pas de même durée sur une poursuite horizontale.
   const { scene, boss } = combat(900, 40, true);
   boss.attente = 5000;
@@ -572,10 +570,37 @@ test("Nekhâros ralentit uniquement pendant la présence des tornades", () => {
   const pas = boss.x;
   boss.tornades = jeu.creerTornades(boss.x, 80);
   jeu.avancerCombatNekharos(scene, boss, 40, 80);
-  assert.ok(Math.abs(boss.x - pas * 1.86) < 0.001);
+  assert.ok(Math.abs(boss.x - (pas + 246 * 0.04)) < 0.001);
   boss.tornades.length = 0;
   jeu.avancerCombatNekharos(scene, boss, 40, 120);
-  assert.ok(Math.abs(boss.x - pas * 2.86) < 0.001);
+  assert.ok(Math.abs(boss.x - (2 * pas + 246 * 0.04)) < 0.001);
+});
+
+test("un dash de base compense la distance gagnée par Nekhâros pendant toute la tempête", () => {
+  // Deux fuites identiques en ligne droite, avec ou sans les 120 pixels du dash.
+  for (const dash of [false, true]) {
+    const { scene, boss, joueur } = combat(410, 40, true);
+    boss.tornades = jeu.creerTornades(0, 80);
+    for (let t = 0; t < jeu.NEKHAROS_TORNADES.duree; t += 20) {
+      joueur.x += dash && t >= 1000 && t < 1120 ? 20 : 240 * 0.02;
+      jeu.avancerCombatNekharos(scene, boss, 20, t);
+    }
+    const distance = joueur.x - boss.x;
+    if (dash) assert.ok(distance > 460);
+    else assert.ok(distance < 380);
+  }
+});
+
+test("une tornade inflige ses dégâts même pendant un dash", () => {
+  // Place le joueur en plein dash au centre du vent à la prochaine image.
+  const { scene, boss, joueur } = combat(0, 0, true);
+  boss.sol = objetFactice();
+  const vent = jeu.creerTornades(0, 80)[0];
+  boss.tornades = [vent];
+  joueur.enDash = true;
+  placerTornade(vent, 20, joueur);
+  jeu.avancerTornades(scene, boss, 20, 20);
+  assert.deepEqual(coups, [12]);
 });
 
 test("une tornade passe derrière puis devant le sprite selon sa base", () => {
@@ -629,45 +654,31 @@ test("la bande accélérée ne parcourt que le temps écoulé depuis son départ
   }
 });
 
-test("chaque vue de la main a une paume, quatre doigts et un pouce", () => {
-  // Le squelette choisit l’une de ces quatre vues selon la direction du bras.
-  assert.deepEqual(Object.keys(jeu.NEKHAROS_DOIGTS).sort(), ["direct", "garde", "haute", "ouverte"]);
-  for (const vue of Object.values(jeu.NEKHAROS_DOIGTS)) assert.equal(vue.length, 6);
+test("les deux costumes de Nekhâros ont les mêmes membres et des pixels de couleur connue", () => {
+  // Vérifie chaque ligne avant son dessin sur la toile du jeu.
+  const [lin, peau] = jeu.NEKHAROS_COSTUMES;
+  assert.deepEqual(Object.keys(lin), Object.keys(peau));
+  for (const costume of [lin, peau]) {
+    for (const { lignes } of Object.values(costume)) {
+      for (const ligne of lignes) {
+        assert.equal(ligne.length, lignes[0].length);
+        for (const pixel of ligne) {
+          if (pixel !== ".") assert.match(jeu.NEKHAROS_COULEURS[pixel], /^#[0-9a-f]{6}$/);
+        }
+      }
+    }
+  }
 });
 
-function dessinerPose(changements) {
-  // Dessine une pose sans navigateur et renvoie les pixels du dernier plan copié dans le jeu.
-  const { boss } = combat(400, 0);
-  const { largeur, hauteur } = jeu.NEKHAROS_CASE;
-  const contexte = {
-    clearRect: Object, save: Object, restore: Object, fillRect: Object,
-    drawImage: toile => { boss.copie = toile.copie; },
-  };
-  boss.toile = { context: contexte };
-  const toile = { getContext: () => ({
-    createImageData: () => ({ data: new Uint8ClampedArray(largeur * hauteur * 4) }),
-    putImageData: image => { toile.copie = new Uint32Array(image.data.buffer.slice(0)); },
-  }) };
-  documentFactice.createElement = () => toile;
-  Object.assign(boss, changements);
-  jeu.dessinerCorpsNekharos(boss);
-  return boss.copie;
-}
-
-test("le corps dessiné utilise peu de couleurs, sans pixel transparent ni bord coupé", () => {
-  // Une palette courte et des pixels pleins gardent le style des autres boss.
-  const { largeur, hauteur, pieds } = jeu.NEKHAROS_CASE;
-  for (const pose of [{ geste: "garde" }, { geste: "garde2", phase2: true }, { geste: "mue", etatTemps: 1650 }]) {
-    const pixels = dessinerPose(pose);
-    const couleurs = new Set(pixels);
-    couleurs.delete(0);
-    assert.ok(couleurs.size > 15 && couleurs.size <= 45, couleurs.size + " couleurs");
-    for (const couleur of couleurs) assert.equal(couleur >>> 24, 255);
-    for (let x = 0; x < largeur; x++) {
-      assert.equal(pixels[x], 0);
-      assert.equal(pixels[(hauteur - 1) * largeur + x], 0);
-    }
-    assert.ok(pixels.slice((pieds - 2) * largeur, pieds * largeur).some(Boolean), "les semelles touchent le sol");
+test("chaque main nue a son propre contour et ne contient plus de lin", () => {
+  // Compare les silhouettes sans tenir compte des couleurs.
+  const bandees = jeu.doigtsBandesNekharos();
+  const nues = jeu.doigtsNusNekharos();
+  for (const vue of Object.keys(bandees)) {
+    const avant = bandees[vue].join("\n");
+    const apres = nues[vue].join("\n");
+    assert.doesNotMatch(apres, /[maw]/, vue);
+    assert.notEqual(apres.replace(/[^ \n]/g, "#"), avant.replace(/[^ \n]/g, "#"), vue);
   }
 });
 
@@ -827,7 +838,21 @@ test("les rochers proches touchent terre plus tôt et conservent le temps annonc
     jeu.avancerBlocsLances(scene, boss, 10, t);
     if (boss.blocs.length < avant) impacts.push(t - 1000 - 1150 * impacts.length);
   }
-  assert.deepEqual(impacts, [350, 450, 550, 650]);
+  assert.deepEqual(impacts, [220, 300, 380, 460]);
+});
+
+test("la visée fixe le temps de vol du rocher au contact et au-delà de 600 pixels", () => {
+  // Le joueur peut encore quitter la cible sans que le temps de vol change.
+  for (const [distance, vol] of [[0, 140], [75, 180], [900, 460]]) {
+    const { scene, boss, joueur } = combat(distance, 80);
+    lancerAttaqueNekharos(boss, "bloc");
+    for (let t = 10; t <= 1000; t += 10) {
+      if (t === 760) joueur.x = 400;
+      jeu.avancerCombatNekharos(scene, boss, 10, t);
+    }
+    assert.equal(boss.blocs[0].vol, vol);
+    assert.equal(boss.blocs[0].cible.x, distance);
+  }
 });
 
 test("le héros se groupe en salto arrière puis se redresse à la réception", () => {
@@ -870,7 +895,7 @@ test("le héros se groupe en salto arrière puis se redresse à la réception", 
   }
 });
 
-test("la course dans les tornades lève le talon et rythme les pas", () => {
+test("Nekhâros court entre les tornades et reprend sa marche quand le vent tombe", () => {
   // Compare une même foulée en poursuite ordinaire et sous le vent.
   const { scene, boss } = combat(900, 40, true);
   boss.etat = "combat";
@@ -878,13 +903,34 @@ test("la course dans les tornades lève le talon et rythme les pas", () => {
   scene.sonCombat = nom => sons.push(nom);
   boss.attente = 5000;
   boss.tornades = jeu.creerTornades(boss.x, 80);
-  for (let i = 1; i <= 25; i++) jeu.avancerCombatNekharos(scene, boss, 20, i * 20);
+  // Compare les hauteurs au milieu du deuxième pas, quelle que soit la vitesse de poursuite.
+  for (let t = 20; boss.foulee?.distance < 1.5 * jeu.NEKHAROS_COURSE.pas || !boss.foulee; t += 20) {
+    assert.ok(t < 2000);
+    jeu.avancerCombatNekharos(scene, boss, 20, t);
+  }
   assert.deepEqual(sons, ["nekhPas"]);
+
   const course = jeu.squeletteNekharos(boss);
   boss.foulee.tempete = 0;
   const marche = jeu.squeletteNekharos(boss);
-  assert.ok(course.avant.y < marche.avant.y - 10);
   assert.ok(course.angle > marche.angle);
+  assert.ok(course.avant.y < marche.avant.y);
+  for (const sens of [-1, 1]) {
+    const cycle = sens < 0 ? 2 : 3;
+    const libre = sens < 0 ? "arriere" : "avant";
+    const appui = sens < 0 ? "avant" : "arriere";
+    const sol = { arriere: 249 + jeu.NEKHAROS_COURSE.profondeur, avant: 249 - jeu.NEKHAROS_COURSE.profondeur };
+    boss.foulee = { distance: (cycle + 0.4) * jeu.NEKHAROS_COURSE.pas, poids: 1, x: 1, y: 0, tempete: 1 };
+    const pousse = jeu.squeletteNekharos(boss);
+    assert.equal(pousse[appui].y, sol[appui]);
+    assert.ok(pousse[libre].y < sol[libre] - 18);
+    boss.foulee.distance = (cycle + 0.82) * jeu.NEKHAROS_COURSE.pas;
+    const vol = jeu.squeletteNekharos(boss);
+    assert.ok(vol[libre].y < sol[libre] && vol[appui].y < sol[appui]);
+    assert.ok(vol.bassin.y < pousse.bassin.y);
+    boss.foulee.distance = (cycle + 1) * jeu.NEKHAROS_COURSE.pas;
+    assert.equal(jeu.squeletteNekharos(boss)[libre].y, sol[libre]);
+  }
 });
 
 test("les plis des bandelettes se posent puis restent immobiles", () => {
@@ -920,5 +966,144 @@ test("les deux bras gardent leur longueur pendant l’appel et la course dans le
       assert.ok(Math.abs(bras - Math.hypot(28, 10)) < 0.001);
       assert.ok(Math.abs(avantBras - Math.hypot(31, 11)) < 0.001);
     }
+  }
+});
+
+test("le cri anime la mâchoire puis relâche le visage sans décoller les pieds", () => {
+  // Compare l’inspiration, la voix et la récupération des deux costumes.
+  for (const phase2 of [false, true]) {
+    const { boss } = combat(400, 0, phase2);
+    boss.etat = phase2 ? "enrage" : "arrivee";
+    boss.geste = phase2 ? "cri2" : "cri";
+    const debut = phase2 ? 2700 : jeu.NEKHAROS_ENTREE.cri;
+    for (const t of [0, 420, 1200]) {
+      boss.age = boss.etatTemps = debut + t;
+      const pose = jeu.squeletteNekharos(boss);
+      assert.equal(pose.avant.y, 249);
+      assert.equal(pose.arriere.y, 249);
+      if (t === 420) assert.ok(pose.machoire > 0.7);
+      if (!t || (phase2 && t === 1200)) assert.equal(pose.machoire, 0);
+    }
+  }
+});
+
+test("le recul des épaules garde la gemme sur l’origine du rayon", () => {
+  // La torsion du buste ne doit pas décaler la ligne annoncée au joueur.
+  const { boss } = combat(400, 0, true);
+  boss.geste = "rayon";
+  boss.attaque = { type: "rayons", temps: 0 };
+  const origine = jeu.gemmeNekharos(boss);
+  for (let t = 0; t < 780; t += 10) {
+    boss.attaque.temps = t;
+    const gemme = jeu.gemmeNekharos(boss);
+    assert.ok(Math.hypot(gemme.x - origine.x, gemme.y - origine.y) < 0.001);
+  }
+});
+
+test("en diagonale, le pied posé reste fixe même quand le joueur change de direction", () => {
+  // Compare les coordonnées au sol pendant plusieurs pas, du premier départ à la poursuite.
+  for (const sens of [-1, 1]) {
+    const { scene, boss } = combat(1300 * sens, 650);
+    boss.etat = "combat";
+    boss.attente = 5000;
+    let appui;
+    for (let t = 10; t <= 1250; t += 10) {
+      scene.joueur.y = 650 + Math.sin(t / 140) * 150;
+      jeu.avancerCombatNekharos(scene, boss, 10, t);
+      const pose = jeu.squeletteNekharos(boss);
+      const indice = Math.floor(boss.foulee.distance / jeu.NEKHAROS_COURSE.pas);
+      const pied = jeu.pointNekharos(boss, indice % 2 ? pose.arriere : pose.avant);
+      if (appui?.indice === indice) assert.ok(Math.hypot(pied.x - appui.x, pied.y - appui.y) < 0.001);
+      appui = { indice, ...pied };
+    }
+  }
+});
+
+test("les pieds se dépassent en alternance sans changer de côté en profondeur", () => {
+  // Relève la position des deux chevilles au moment où le pied libre se pose.
+  for (const sens of [-1, 1]) for (const phase2 of [false, true]) {
+    const { scene, boss } = combat(1400 * sens, 40, phase2);
+    boss.etat = "combat";
+    boss.attente = 5000;
+    let appuis = 0;
+    for (let t = 10; t <= 4200; t += 10) {
+      jeu.avancerCombatNekharos(scene, boss, 10, t);
+      const indice = Math.floor(boss.foulee.distance / jeu.NEKHAROS_COURSE.pas);
+      if (indice === appuis) continue;
+      appuis = indice;
+      const { avant, arriere } = jeu.squeletteNekharos(boss);
+      const avance = indice % 2 ? arriere.x - avant.x : avant.x - arriere.x;
+      assert.ok(avance > 0 && avance <= 57.01, "longueur du pas à " + t + " ms");
+      // Après le départ depuis la garde, un pas du pied arrière vaut un pas du pied avant.
+      if (indice > 1) assert.ok(Math.abs(avance * 2 - 114) < 0.01);
+      assert.ok(arriere.y > avant.y + 5);
+    }
+    assert.ok(appuis >= 6);
+  }
+});
+
+test("les deux jambes suivent le même mouvement à un pas d’intervalle", () => {
+  // Compare les articulations par rapport à la hanche sur tout le cycle, en dehors du départ.
+  const { boss } = combat(1400, 40);
+  boss.etat = "combat";
+  boss.court = true;
+  for (let i = 0; i < 50; i++) {
+    const jambes = [];
+    for (const sens of [-1, 1]) {
+      const cycle = (sens < 0 ? 2 : 3) + i / 50;
+      boss.foulee = { distance: cycle * jeu.NEKHAROS_COURSE.pas, poids: 1, x: 1, y: 0 };
+      const pose = jeu.squeletteNekharos(boss);
+      jambes.push(jeu.articulerJambeNekharos(pose, sens));
+    }
+    const [a, b] = jambes;
+    for (const point of ["genou", "pied"]) {
+      for (const axe of ["x", "y"]) {
+        const ecart = (a[point][axe] - a.hanche[axe]) - (b[point][axe] - b.hanche[axe]);
+        assert.ok(Math.abs(ecart) < 0.001);
+      }
+    }
+  }
+});
+
+test("le genou reste fléchi et avance sans à-coup à la pose du talon", () => {
+  // Suit le dernier quart du pas et le début du suivant sur les deux jambes.
+  const { boss } = combat(1400, 40);
+  boss.etat = "combat";
+  boss.court = true;
+  for (const sens of [-1, 1]) {
+    let precedent;
+    for (let i = -50; i <= 30; i++) {
+      const cycle = (sens < 0 ? 3 : 4) + i / 200;
+      boss.foulee = { distance: cycle * jeu.NEKHAROS_COURSE.pas, poids: 1, x: 1, y: 0 };
+      const pose = jeu.squeletteNekharos(boss);
+      const { hanche, genou, pied } = jeu.articulerJambeNekharos(pose, sens);
+      assert.ok(genou.x > (hanche.x + pied.x) / 2 + 3);
+      if (precedent) assert.ok(Math.hypot(genou.x - precedent.x, genou.y - precedent.y) < 0.6);
+      precedent = genou;
+    }
+  }
+});
+
+test("les deux coups secouent le tombeau et délogent du sable avant l’ouverture", () => {
+  // Franchit les impacts sans tomber pile sur leur instant, à deux fréquences différentes.
+  const e = jeu.NEKHAROS_ENTREE;
+  for (const delta of [16, 47]) {
+    const { scene, boss } = combat(0, 0);
+    const sons = [];
+    scene.sonCombat = (nom, vitesse) => sons.push([nom, vitesse]);
+    boss.tombeauX = 120;
+    boss.tombeauY = 250;
+    const amplitudes = [0, 0];
+    boss.tombeauFond = { setPosition(x, y) { this.x = x; this.y = y; } };
+    for (let t = e.sorti; t < e.pied; t += delta) {
+      jeu.secouerTombeau(scene, boss, t, delta);
+      const rang = t < e.coups[1] ? 0 : 1;
+      if (sons.length) amplitudes[rang] = Math.max(amplitudes[rang], boss.tombeauY - boss.tombeauFond.y);
+    }
+    assert.deepEqual(sons, [["nekhHeurt", 1], ["nekhHeurt", 0.87]]);
+    assert.ok(amplitudes[1] > amplitudes[0] && amplitudes[0] > 0);
+    assert.ok(boss.grains.length > 0 && boss.grains.every(grain => grain.y < grain.sol));
+    assert.equal(boss.tombeauFond.y, boss.tombeauY);
+    assert.equal(boss.tombeauFond.x, boss.tombeauX);
   }
 });

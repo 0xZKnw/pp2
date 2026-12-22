@@ -12,16 +12,16 @@ const NEKHAROS_LIGNE_PIEDS = NEKHAROS_CASE.pieds / NEKHAROS_CASE.hauteur;
 const NEKHAROS_MAINS = {
   bande: { x: 279, y: 162 }, bande2: { x: 219, y: 165 },
 };
-const NEKHAROS_COURSE = { depart: 380, arret: 250, vitesse: [235, 265], pas: 76 };
+const NEKHAROS_COURSE = { depart: 380, arret: 250, vitesse: [176, 198], pas: 114, avance: 7, profondeur: 4.5 };
 const NEKHAROS_RECUL = { contact: 210, seuil: 2400, distance: 430, impulsion: 220, sol: 780, fin: 980 };
 const NEKHAROS_REPOS = [1100, 800];
-const NEKHAROS_BLOC = { nombre: 4, annonce: 750, lancer: 1000, volMin: 250, volMax: 650, rayon: 72, hauteur: 170, duree: 1150 };
+const NEKHAROS_BLOC = { nombre: 4, annonce: 750, lancer: 1000, volMin: 140, volMax: 460, rayon: 72, hauteur: 170, duree: 1150 };
 const NEKHAROS_BANDE = { vitesse: 1460, portee: 540, prise: 36, armer: 512 };
 const NEKHAROS_PIETINE = { leve: 300, tenu: 650, fin: 1000, rayon: 118 };
 // Rayon du centre du corps du joueur, sans les bras ni son arme.
 const NEKHAROS_CONTACT_JOUEUR = 10;
 const NEKHAROS_RAYON = { tirs: 5, charge: 530, tir: 170, largeur: 26, portee: 950 };
-const NEKHAROS_TORNADES = { cri: 1250, duree: 6500, rayon: 42, allure: 0.86 };
+const NEKHAROS_TORNADES = { cri: 1250, duree: 6500, rayon: 42, vitesse: 246 };
 
 const NEKHAROS_ATTAQUES = {
   recul: avancerReculNekharos, bloc: avancerBlocNekharos, bande: avancerBandeNekharos, pietine: avancerPietineNekharos,
@@ -30,8 +30,8 @@ const NEKHAROS_ATTAQUES = {
 
 function demarrerNekharos(scene) {
   // Prépare le boss encore enterré à droite du joueur. Son tombeau sortira du sable pendant l’arrivée.
-  const largeur = scene.scale.width;
-  const x = scene.joueur.x + Math.max(220, Math.min(340, largeur * 0.3));
+  const largeurEcran = scene.scale.width;
+  const x = scene.joueur.x + Math.max(220, Math.min(340, largeurEcran * 0.3));
   const y = scene.joueur.y - 30;
   const boss = scene.add.rectangle(x, y, 150, 240).setVisible(false);
   initialiserBoss(scene, boss, "Nekhâros", vieBoss(scene, NEKHAROS_PV));
@@ -52,7 +52,9 @@ function demarrerNekharos(scene) {
   boss.jambe = scene.add.image(x, y, "nekharos-jambe").setScale(NEKHAROS_ECHELLE).setOrigin(0.5, 1).setDepth(1.3).setVisible(false);
   boss.imageBloc = scene.textures.get("nekharos-bloc").getSourceImage();
   const cle = "nekharos-anime";
-  boss.toile = scene.textures.exists(cle) ? scene.textures.get(cle) : scene.textures.createCanvas(cle, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
+  // Conserve un pixel par point du dessin puis applique le même zoom que pour le joueur et son épée.
+  boss.toile = scene.textures.exists(cle) ? scene.textures.get(cle) :
+    scene.textures.createCanvas(cle, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
   boss.sprite = scene.add.image(x, y, cle).setScale(NEKHAROS_ECHELLE).setDepth(1.5).setVisible(false);
   boss.sprite.setOrigin(0.5, NEKHAROS_LIGNE_PIEDS);
   boss.ventsArriere = scene.add.graphics().setDepth(1.4);
@@ -224,9 +226,11 @@ function avancerCombatNekharos(scene, boss, delta, temps) {
     const dx = scene.joueur.x - boss.x;
     const dy = scene.joueur.y - 40 - boss.y;
     const norme = Math.hypot(dx, dy) || 1;
-    // Laisse une ouverture pour traverser les vents sans ralentir leur rotation.
-    const allure = boss.tornades.length ? NEKHAROS_TORNADES.allure : 1;
-    const pas = NEKHAROS_COURSE.vitesse[phase] * allure * delta / 1000;
+    // Face au joueur à 240 px/s, le boss regagne 39 px en 6,5 s. Un dash de base en gagne 91.
+    const vitesse = boss.tornades.length ? NEKHAROS_TORNADES.vitesse : NEKHAROS_COURSE.vitesse[phase];
+    const pas = vitesse * delta / 1000;
+    const avantX = boss.x;
+    const avantY = boss.y;
     boss.x += dx / norme * pas;
     boss.y += dy / norme * pas;
     boss.geste = boss.phase2 ? "course2" : "course";
@@ -239,7 +243,21 @@ function avancerCombatNekharos(scene, boss, delta, temps) {
     foulee.x = dx * boss.sens / norme;
     foulee.y = dy / norme;
     const indice = Math.floor(foulee.distance / NEKHAROS_COURSE.pas);
+    // Les chevilles restent ancrées dans le décor même si la poursuite change de direction.
+    if (!foulee.appuis) {
+      foulee.appuis = [
+        { x: avantX - 48 * boss.sens * NEKHAROS_ECHELLE, y: avantY + 2 },
+        { x: avantX + 46 * boss.sens * NEKHAROS_ECHELLE, y: avantY - 2 },
+      ];
+    }
     if (indice !== precedent) {
+      const reste = NEKHAROS_COURSE.pas - foulee.distance % NEKHAROS_COURSE.pas;
+      const cote = indice % 2 ? -1 : 1;
+      // Les deux pieds ont la même portée. Seule la profondeur distingue leurs appuis.
+      foulee.appuis[precedent % 2] = {
+        x: boss.x + NEKHAROS_COURSE.avance * boss.sens * NEKHAROS_ECHELLE + dx / norme * (reste - NEKHAROS_COURSE.pas / 2),
+        y: boss.y - cote * NEKHAROS_COURSE.profondeur * NEKHAROS_ECHELLE + dy / norme * (reste - NEKHAROS_COURSE.pas / 2),
+      };
       const pose = squeletteNekharos(boss);
       const pied = pointNekharos(boss, indice % 2 ? pose.arriere : pose.avant);
       scene.sonCombat?.("nekhPas", indice % 2 ? 0.95 : 1.06);

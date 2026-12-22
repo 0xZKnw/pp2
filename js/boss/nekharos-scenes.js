@@ -1,9 +1,9 @@
 // Les scènes de Nekhâros : sortie du tombeau, mue entre les deux phases, puis mort par l’épée du joueur.
 // Les instants sont en millisecondes depuis le début de chaque scène.
 const NEKHAROS_ENTREE = {
-  sortie: 850, sorti: 4250, coups: [4590, 5170], pied: 5870, plantee: 6570, retrait: 7100,
-  poings: 7580, mains: [7890, 8200], pousse: 8200,
-  enjambe: 8810, pas: 9200, atterrit: 9690, cri: 10510, enfoui: 10810, combat: 12510,
+  sortie: 850, sorti: 4250, coups: [5100, 6550], pied: 7870, plantee: 8570, retrait: 9100,
+  poings: 9580, mains: [9890, 10200], pousse: 10200,
+  enjambe: 10810, pas: 11200, atterrit: 11690, cri: 12510, enfoui: 12810, combat: 14510,
 };
 const NEKHAROS_MUE = { tremble: 700, cri: 2700, fin: 3900 };
 const NEKHAROS_MORT = {
@@ -156,6 +156,38 @@ function passeInstantNekharos(temps, delta, instant) {
   return temps >= instant && temps - delta < instant;
 }
 
+function secouerTombeau(scene, boss, t, delta) {
+  // Le second coup soulève davantage la pierre. La vibration retombe avant le coup suivant.
+  for (const [rang, instant] of NEKHAROS_ENTREE.coups.entries()) {
+    const age = t - instant;
+    if (age < 0 || age > 960) continue;
+    const force = rang ? 1.4 : 1;
+    const vibration = force * Math.exp(-age / 175);
+    const x = 6 * Math.sin(age / 25) * vibration;
+    const y = 12 * Math.abs(Math.sin(age / 48)) * vibration;
+    boss.tombeauFond.setPosition(boss.tombeauX + Math.round(x), solTombeau(boss) - Math.round(y));
+    if (passeInstantNekharos(t, delta, instant)) {
+      scene.cameras.main.shake(rang ? 230 : 160, 0.005 * force);
+      scene.sonCombat?.("nekhHeurt", rang ? 0.87 : 1);
+    }
+    // Trois petites coulées décalées tombent du rebord jusqu’au sol, même à faible fréquence d’affichage.
+    for (const retard of [40, 160, 320]) {
+      if (!passeInstantNekharos(t, delta, instant + retard)) continue;
+      for (const bord of [-186, -116, 72, 152, 192]) {
+        const nombre = Math.round(force * (9 - retard / 50));
+        for (let i = 0; i < nombre; i++) {
+          const sol = solTombeau(boss) + Math.random() * 9;
+          boss.grains.push({
+            x: boss.tombeauX + bord + Math.random() * 22 - 11, y: sol - 90 - Math.random() * 14,
+            sol, vx: (Math.random() - 0.5) * 55, vy: -Math.random() * 85 * force,
+            temps: 0, duree: 770 + Math.random() * 180, couleur: [0xffd18a, 0xe9a550, 0xab6737][i % 3],
+          });
+        }
+      }
+    }
+  }
+}
+
 function avancerArriveeNekharos(scene, boss, delta) {
   // Le tombeau sort du sable, la dalle saute d’un coup de pied, puis la momie s’extrait et rugit.
   const t = boss.etatTemps;
@@ -178,15 +210,7 @@ function avancerArriveeNekharos(scene, boss, delta) {
     if (passeInstantNekharos(t, delta, (e.sortie + e.sorti) / 2)) scene.sonCombat?.("nekhGravier");
   } else if (t < e.pied) {
     sortirTombeau(boss, TOMBEAU.hauteur, 5);
-    // Deux coups sourds de l’intérieur font trembler le couvercle.
-    for (const instant of e.coups) {
-      if (passeInstantNekharos(t, delta, instant)) {
-        scene.cameras.main.shake(140, 0.006);
-        scene.sonCombat?.("nekhHeurt");
-        noteBoss(scene, 60, 0.3, 0.2, 0, "sine", 40);
-      }
-      if (t >= instant && t < instant + 120) boss.tombeauFond.y -= 4;
-    }
+    secouerTombeau(scene, boss, t, delta);
   }
   if (t >= e.pied) avancerDalleEtJambe(scene, boss, delta, t);
   if (t >= e.poings) avancerSortieMomie(scene, boss, delta, t);
@@ -300,7 +324,8 @@ function avancerSortieMomie(scene, boss, delta, t) {
     }
     // Tout ce qui descend sous le bas du tombeau est coupé.
     const coupe = Math.round(NEKHAROS_CASE.pieds + (sol - 4 - pieds) / NEKHAROS_ECHELLE);
-    boss.sprite.setCrop(0, 0, NEKHAROS_CASE.largeur, Math.max(0, Math.min(NEKHAROS_CASE.hauteur, coupe))).setDepth(1.5);
+    const hauteurVisible = Math.round(boss.sprite.height * coupe / NEKHAROS_CASE.hauteur);
+    boss.sprite.setCrop(0, 0, boss.sprite.width, Math.max(0, Math.min(boss.sprite.height, hauteurVisible))).setDepth(1.5);
     return;
   }
   boss.sprite.setCrop();
