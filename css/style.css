@@ -1313,56 +1313,55 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   #choix:not([hidden]) ~ footer { margin-top: .55em; }
 }
 
-/* Les trois sorts forment un triangle en haut à droite, dans l’ordre du clavier : A à gauche, E en haut, R à droite. */
+/* Les trois sorts et le dash forment une croix en bas à droite : A à gauche, E en haut, R à droite, Shift en bas. */
 #actives {
   position: fixed;
   z-index: 1;
-  top: 72px;
-  right: 26px;
-  width: 162px;
-  height: 162px;
-  font-size: 20px;
+  right: 24px;
+  bottom: 24px;
+  width: 120px;
+  height: 120px;
+  font-size: 16px;
   pointer-events: none;
 }
-#unique:not([hidden]) ~ #actives { top: 146px; }
 
 #actives span {
   --couleur: #5c5385;
   position: absolute;
-  top: 43px;
+  top: 32px;
   left: 0;
-  width: 76px;
-  height: 76px;
+  width: 56px;
+  height: 56px;
 }
-#actives span:nth-child(2) { top: 0; left: 43px; }
-#actives span:nth-child(3) { left: 86px; }
-#actives .dash { --couleur: #78ffdb; top: 86px; left: 43px; }
+#actives span:nth-child(2) { top: 0; left: 32px; }
+#actives span:nth-child(3) { left: 64px; }
+#actives .dash { --couleur: #78ffdb; top: 64px; left: 32px; }
 
 /* Le losange est un carré tourné, dessiné derrière l’icône qui reste droite. */
 #actives span::before {
   content: "";
   position: absolute;
-  inset: 11px;
+  inset: 8px;
   box-sizing: border-box;
   rotate: 45deg;
   background: linear-gradient(135deg, #43367f, #171033 70%);
-  border: 3px solid var(--couleur);
-  box-shadow: 0 0 0 2px #120d2b, 4px 4px 0 2px #120d2b, inset 0 0 0 2px #120d2b;
+  border: 2px solid var(--couleur);
+  box-shadow: 0 0 0 2px #120d2b, 3px 3px 0 2px #120d2b;
 }
 #actives .vide { opacity: .35; }
 #actives .vide > * { display: none; }
 
-#actives i, .icone-competence {
+#actives i {
+  position: absolute;
+  inset: 13px;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
+  image-rendering: pixelated;
+}
+.icone-competence {
   width: 38px;
   height: 38px;
   background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
   image-rendering: pixelated;
-}
-#actives i {
-  position: absolute;
-  inset: 17px;
-  width: 42px;
-  height: 42px;
 }
 
 /* Chaque touche se place sur la pointe extérieure de son losange. */
@@ -1372,7 +1371,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   top: 50%;
   left: 0;
   translate: -50% -50%;
-  min-width: 1em;
+  min-width: .9em;
   padding: 0 .2em;
   color: #181335;
   background: #fff1ba;
@@ -1387,7 +1386,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 /* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
 #actives b {
   position: absolute;
-  inset: 5px;
+  inset: 4px;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   background: linear-gradient(#0d0820d9, #0d0820d9) bottom / 100% var(--reste, 0%) no-repeat;
 }
@@ -1403,18 +1402,10 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   100% { scale: 1; filter: brightness(1); }
 }
 @keyframes lueur-sort {
-  to { box-shadow: 0 0 0 2px #120d2b, 4px 4px 0 2px #120d2b, inset 0 0 0 2px #120d2b, 0 0 14px 5px var(--couleur); }
+  to { box-shadow: 0 0 0 2px #120d2b, 3px 3px 0 2px #120d2b, 0 0 10px 4px var(--couleur); }
 }
 @media (prefers-reduced-motion: reduce) {
   #actives .prete, #actives .prete::before { animation: none; }
-}
-
-/* Sur un écran étroit, le triangle descend sous la barre de vie du boss. */
-@media (max-width: 860px) {
-  #actives { top: 146px; }
-}
-@media (max-width: 620px) {
-  #actives, #unique:not([hidden]) ~ #actives { top: 188px; right: 18px; scale: .8; transform-origin: top right; }
 }
 
 /* Ultime d’une arme spéciale : un réservoir rond en haut à droite, qui se remplit de sang.

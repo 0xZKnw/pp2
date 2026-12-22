@@ -1902,15 +1902,15 @@ async function verifierProgressionArmes() {
   })()`);
   assert.deepEqual(explosion, [148, 1, ["roquette"], 110, 110, 200]);
   await verifier("!explosionTest.active");
-  // Les doubles suivent le dernier objet et le triangle des sorts reste sous la barre d’expérience.
+  // Les doubles suivent le dernier objet et la croix des compétences reste entière en bas à droite.
   await lire("lancerActive(partieTest, actives[9])");
   await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === rpg");
   assert.ok(await lire(`(() => {
-    // Mesure les trois losanges et la barre dans le même repère.
-    const barre = document.querySelector("#progression").getBoundingClientRect();
-    return [...document.querySelector("#actives").children].every(losange => {
+    // Les trois compétences et le dash évitent la barre de vie, large de 160 pixels à gauche.
+    const losanges = [...document.querySelector("#actives").children];
+    return losanges.length === 4 && losanges.every(losange => {
       const zone = losange.getBoundingClientRect();
-      return zone.width > 0 && zone.left > innerWidth / 2 && zone.right <= innerWidth && zone.top >= barre.bottom && zone.bottom < innerHeight / 2;
+      return zone.width > 0 && zone.left > 180 && zone.right <= innerWidth && zone.top > innerHeight / 2 && zone.bottom <= innerHeight;
     });
   })()`));
   await lire('delete partieTest.competences.Puissance; Object.assign(partieTest.competences, { Affûtage: 1, "Onde de choc": 1 }); true');
