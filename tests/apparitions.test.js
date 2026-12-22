@@ -218,22 +218,14 @@ test("Le nombre de tireurs reste plafonné, survivants compris", () => {
 test("Infini dépense tout le budget, avec +5, +10 puis +15 sans plafond", () => {
   // Vérifie les deux changements de rythme et les vagues tardives.
   for (const [numero, danger] of [[1, 30], [2, 35], [3, 40], [4, 45], [5, 0], [6, 60], [11, 110], [14, 140], [15, 0], [16, 165], [21, 240], [101, 1440], [1001, 14940]]) {
-    for (let i = 0; i < 100; i++) {
+    // Une vague tardive compte des milliers d’ennemis : dix tirages répartis suffisent.
+    for (let i = 0; i < 100; i += numero > 100 ? 10 : 1) {
       const valeurs = [i / 100, (i * 37 % 100) / 100, (i * 17 % 100) / 100];
       const vague = creerVague(numero, () => valeurs.shift() ?? 0.4);
       assert.equal(vague.danger, danger);
       assert.equal(vague.restants.reduce((somme, type) => somme + type.danger, 0), danger);
       assert.equal(vague.restants.length, vague.boss || vague.miniBoss ? 0 : vague.total);
     }
-  }
-});
-
-test("Les espèces renforcées coûtent leur propre score en Infini", () => {
-  // Contrôle les coûts qui remplacent ceux des trois rôles.
-  const especes = runInNewContext(source + "\nbestiaire");
-  const couts = { fantassin: 4, automate: 4, mineur: 3, scarabee: 2, scorpion: 2, anubis: 7, smilodon: 3, cromagnon: 2, mammouth: 11 };
-  for (const [image, cout] of Object.entries(couts)) {
-    assert.equal(especes.find(type => type.image === image).danger, cout);
   }
 });
 

@@ -56,14 +56,45 @@ async function lire(expression) {
   return resultat.result.value;
 }
 
+// Nombre d’images de jeu calculées pour chaque image affichée.
+let vitesse = 1;
+
+async function accelerer(facteur) {
+  // Calcule des images de jeu en plus entre deux affichages. Chacune garde sa durée normale :
+  // les collisions et les attaques suivent donc les mêmes règles qu’à vitesse réelle.
+  vitesse = facteur;
+  await lire(`{
+    const { game } = partieTest;
+    window.vitesseJeu = ${facteur};
+    if (!window.pasNormal) {
+      const rendu = game.scene.render;
+      let avance = 0;
+      window.pasNormal = game.loop.callback;
+      game.loop.callback = (temps, delta) => {
+        // Le menu, la pause et les tirages gardent leur rythme réel.
+        game.scene.render = () => {};
+        // Sur une machine lente, une image ne dépasse pas un dixième de seconde de jeu,
+        // pour ne jamais sauter une étape courte entre deux vérifications.
+        for (let i = 1; i < vitesseJeu && (i + 1) * delta <= 100 && partieTest.scene.isActive(); i++) {
+          pasNormal(temps + avance, delta);
+          avance += delta;
+        }
+        game.scene.render = rendu;
+        pasNormal(temps + avance, delta);
+      };
+    }
+    true;
+  }`);
+}
+
 async function verifier(expression) {
   // Attend que Phaser ait terminé la transition, avec une limite de dix secondes.
-  for (let essai = 0; essai < 100; essai++) {
+  for (let essai = 0; essai < 100 * vitesse; essai++) {
     assert.deepEqual(erreurs, []);
     if (await lire(expression)) {
       return;
     }
-    await attendre(100);
+    await attendre(100 / vitesse);
   }
   assert.fail("État attendu dans Chrome : " + expression);
 }
@@ -730,9 +761,9 @@ async function verifierDemoChevalier() {
   await verifier('partieTest.boss.etat === "repos" && partieTest.ennemis.length === 1');
   for (const coup of ["estocade", "taillade", "lames", "chute", "cyclone"]) {
     await lire(`partieTest.boss.hauteurSaut = 0; preparerCoupChevalier(partieTest, partieTest.boss, "${coup}")`);
-    await verifier(`partieTest.boss.attaque?.type === "${coup}" && partieTest.boss.attaque.phase !== "annonce"`);
-    // Le croissant central peut déjà avoir atteint le joueur.
-    if (coup === "lames") assert.ok(await lire("partieTest.projectiles.length") >= 4);
+    // Le croissant central des lames peut déjà avoir atteint le joueur.
+    const tirs = coup === "lames" ? 4 : 0;
+    await verifier(`partieTest.boss.attaque?.type === "${coup}" && partieTest.boss.attaque.phase !== "annonce" && partieTest.projectiles.length >= ${tirs}`);
     await verifier(`partieTest.boss.attaque?.type !== "${coup}" || partieTest.boss.attaque.phase === "retour"`);
   }
   assert.ok(await lire("Object.values(sonsChevalier).flat().every(son => !son.error)"));
@@ -2468,6 +2499,8 @@ async function tester() {
     if (complet && width === 360) await envoyer("Emulation.setEmulatedMedia", { features: [] });
   }
   if (!complet) {
+    // Les combats de boss durent surtout le temps de leurs animations.
+    await accelerer(3);
     for (const nom of ["colosse", "mammouth"]) {
       await clic("ouvrir-" + nom + "-demo");
       await verifier('partieTest.bossDemo === "ouvrir-' + nom + '-demo" && partieTest.boss?.etat === "arrivee"');
@@ -2528,6 +2561,7 @@ async function tester() {
     await verifierDemoChevalier();
     await verifierDemoStanley();
     await verifierDemoAnubis();
+    await accelerer(1);
   }
   // Après une partie, les flèches doivent à nouveau fonctionner sur les curseurs.
   await verifierParametres();

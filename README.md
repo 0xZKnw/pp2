@@ -562,7 +562,7 @@ node tests/parcours.js
 node tests/parcours.js --complet
 ```
 
-La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les trois démos. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
+La première commande teste les règles du jeu. La deuxième vérifie les chemins, les ressources et la création de la surface de dessin. Les deux dernières ouvrent directement la page dans un profil temporaire. Le parcours courant utilise 1200 × 720 et teste aussi les démos des boss. Pendant ces combats, `accelerer` calcule jusqu’à trois images de jeu par image affichée, sans changer la durée de chacune. Après les attaques, le test inflige à chaque boss les dégâts nécessaires à sa défaite pour vérifier le retour des ennemis. Le parcours complet teste 360 × 640, 844 × 390 et 1920 × 1080 avec relance de partie.
 
 Les tests facultatifs suivants ouvrent deux fenêtres locales et contactent le relais en ligne. Ils vérifient la connexion par code, les caméras séparées, le flash d’impact, les votes, la réanimation, la pause et le bilan commun.
 
