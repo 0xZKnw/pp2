@@ -565,6 +565,18 @@ test("les cartes décrivent chaque gain et le cumul exact des boosts", () => {
   }
 });
 
+test("chaque carte résume son effet en une phrase courte à tous ses niveaux", () => {
+  // Le choix montre cette phrase sous le nom. L’effet complet reste dans l’inventaire.
+  const { catalogue, resumerEffet } = runInNewContext(source + "\n({ catalogue, resumerEffet })");
+  for (const carte of catalogue) {
+    for (let niveau = 1; niveau <= (carte.gain ? 1 : 3); niveau++) {
+      const phrase = resumerEffet(carte, niveau);
+      assert.ok(phrase.length > 5 && phrase.length <= 42, carte.nom + " : " + phrase);
+      assert.doesNotMatch(phrase, /undefined|NaN|[{}.]$|\{/, carte.nom + " : " + phrase);
+    }
+  }
+});
+
 test("les huit touches de direction se combinent sans doubler la vitesse", () => {
   // Un bit par touche donne les 256 claviers possibles, y compris les oppositions.
   const noms = ["Z", "UP", "S", "DOWN", "Q", "LEFT", "D", "RIGHT"];
