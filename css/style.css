@@ -896,7 +896,8 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   inset: 0;
   box-sizing: border-box;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   margin: 0;
   padding: 1em;
   background:
@@ -908,6 +909,12 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   text-shadow: 0 0 .4em #ffcd5640, 0 4px 0 #1b122b;
   animation: apparition-niveau .34s ease-out;
   transition: opacity .22s ease-in;
+}
+
+#montee-niveau small {
+  display: block;
+  color: #7dffb0;
+  font-size: .5em;
 }
 
 #montee-niveau.sortie { opacity: 0; }

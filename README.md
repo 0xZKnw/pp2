@@ -460,7 +460,7 @@ L’épée inflige 30 points de dégâts, la batte 45. En Normal, un ennemi rapp
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
-Le premier palier coûte 30 XP, le suivant 50, puis 70, et ainsi de suite. Ramasser 90 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 70 nécessaires pour atteindre le niveau 4.
+Le premier palier coûte 30 XP, le suivant 50, puis 70, et ainsi de suite. Ramasser 90 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 70 nécessaires pour atteindre le niveau 4. Chaque niveau rend aussi 20 % de la vie maximale (`soignerNiveau`). Les PV de Secouriste s’ajoutent. En duo, un joueur à terre ne reçoit rien.
 
 ### Comment sont proposées les compétences
 

@@ -116,12 +116,17 @@ function ramasserCristaux(scene, delta) {
   afficherExperience(scene);
   if (gains === 0) return;
 
-  if (scene.competences?.Secouriste) {
-    const joueur = scene.joueur;
-    for (const membre of scene.membres || [joueur]) {
-      if (!membre.aTerre) membre.pv = Math.min(membre.pvMax, membre.pv + valeurPassive(scene, "Secouriste") * gains);
-    }
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
-  }
+  soignerNiveau(scene, gains);
   scene.proposerCompetences(gains);
+}
+
+function soignerNiveau(scene, gains) {
+  // Chaque niveau rend un cinquième de la vie maximale, plus les points de Secouriste.
+  const secouriste = scene.competences?.Secouriste ? valeurPassive(scene, "Secouriste") : 0;
+  for (const membre of scene.membres || [scene.joueur]) {
+    if (membre.aTerre) continue;
+    const soin = gains * (Math.round(membre.pvMax / 5) + secouriste);
+    membre.pv = Math.min(membre.pvMax, membre.pv + soin);
+  }
+  dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
 }

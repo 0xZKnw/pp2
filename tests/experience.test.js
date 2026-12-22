@@ -6,13 +6,13 @@ const { runInNewContext } = require("node:vm");
 const source = lireScripts("competences/competences", "ennemis/opti", "competences/experience");
 const { gagnerExperience, ramasserCristaux } = runInNewContext(
   source + "\n({ gagnerExperience, ramasserCristaux })",
-  { document: { querySelector: Object } }
+  { document: { querySelector: Object }, dessinerBarreVie: Object }
 );
 
 function nouvellePartie() {
   // Prépare une partie indépendante avec un compteur de récompenses.
   return {
-    joueur: { x: 0, y: 0 }, tempsSurvie: 0,
+    joueur: { x: 0, y: 0, pv: 100, pvMax: 100 }, tempsSurvie: 0,
     add: {
       image(x, y, texture) {
         // Remplace le dessin de Phaser et note sa suppression.
@@ -203,22 +203,22 @@ test("XP des vagues, des élites et du mode Enfer", () => {
 });
 
 test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {
-  // Huit cristaux à la limite du quatrième boost donnent deux niveaux et dix PV.
+  // Huit cristaux à la limite du quatrième boost donnent deux niveaux, soit 2 × (20 + 5) PV.
   const scene = nouvellePartie();
   scene.competences = { Aimant: 4, Secouriste: 2 };
-  scene.joueur.pv = 85;
+  scene.joueur.pv = 40;
   scene.joueur.pvMax = 100;
   const ramasser = runInNewContext(source + "\nramasserCristaux", {
     document: { querySelector: Object },
     dessinerBarreVie(barre, pv, max) {
       // Vérifie que le jeu redessine la barre après avoir soigné le joueur.
-      assert.deepEqual([pv, max], [95, 100]);
+      assert.deepEqual([pv, max], [90, 100]);
     },
   });
   for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(220, 0));
   scene.cristaux.push(cristalEn(221, 0));
   ramasser(scene, 500);
-  assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
+  assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 90, 1]);
 });
 
 test("Savoir donne 5 % d’XP en plus par cristal, y compris au passage de niveau", () => {
