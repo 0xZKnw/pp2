@@ -1,11 +1,13 @@
 // L’avance est la distance en pixels visée devant un joueur en mouvement.
 const attaquesSpino = {
-  morsure: { annonce: "spino-menace", son: "spino-morsure", jouer: morsureSpinosaure, avance: 145 },
+  morsure: { annonce: "spino-menace", son: "spino-morsure", jouer: morsureSpinosaure, avance: 165 },
   griffes: { annonce: "spino-arme", son: "spino-griffes", jouer: griffesSpinosaure, avance: 145 },
   plongee: { annonce: "spino-plongee", jouer: plongeeSpinosaure, avance: 205 },
   tourbillon: { annonce: "spino-tourbillon", son: "spino-morsure", jouer: tourbillonSpinosaure, avance: 0 },
   etau: { annonce: "spino-etau", son: "spino-epines", jouer: etauSpinosaure, avance: 0 },
 };
+// Distance entre le centre du joueur et une épine qui le pique.
+const rayonEpineSpino = 22;
 const cycleSpinoNormal = ["morsure", "griffes", "plongee"];
 const cycleSpinoEnrage = ["tourbillon", "griffes", "etau", "plongee", "morsure"];
 
@@ -157,7 +159,7 @@ function morsureSpinosaure(scene, boss, temps) {
   // La mâchoire se referme à la fin de la course, au bout du couloir rouge.
   const attaque = boss.attaque;
   const { dx, dy, distance, departX, departY } = attaque;
-  const attente = boss.phase2 ? 470 : 640;
+  const attente = boss.phase2 ? 640 : 700;
   const duree = 180 + distance * 0.24;
   attaque.demiLargeur = 82;
   attaque.contact = attente + duree;
@@ -184,7 +186,7 @@ function griffesSpinosaure(scene, boss, temps) {
   const angle = attaque.angle + (attaque.numero % 2 ? -0.75 : 0.75);
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
-  const attente = boss.phase2 ? 440 : 590;
+  const attente = boss.phase2 ? 640 : 700;
   attaque.duree = attente + 300;
   const apres = boss.age - attente;
   attaque.contact = attente + 70;
@@ -221,7 +223,7 @@ function sortirDeLeauSpino(scene, boss, temps) {
 function plongeeSpinosaure(scene, boss, temps, delta) {
   // La crête rejoint la cible sous l’eau. La remontée projette des épines en éventail.
   const { attaque, age } = boss;
-  const nage = boss.phase2 ? 520 : 690;
+  const nage = boss.phase2 ? 820 : 690;
   const atterrissage = nage + 800;
   attaque.contact = boss.phase2 ? nage + 200 : atterrissage;
   attaque.duree = atterrissage + 890;
@@ -295,7 +297,7 @@ function projeterEpinesSpino(scene, boss, temps, distance) {
   // Les épines partent du point de sortie et s’écartent à vitesse constante.
   const attaque = boss.attaque;
   let touche = false;
-  const nombre = boss.phase2 ? 16 : 10;
+  const nombre = boss.phase2 ? 12 : 10;
   boss.epines.setVisible(true);
   for (let i = nombre; i < 16; i++) boss.epines.list[i].setVisible(false);
   for (let i = 0; i < nombre; i++) {
@@ -303,7 +305,7 @@ function projeterEpinesSpino(scene, boss, temps, distance) {
     const x = attaque.x + distance * Math.cos(angle);
     const y = attaque.y + distance * Math.sin(angle);
     boss.epines.list[i].setVisible(true).setPosition(x, y).setRotation(angle);
-    if (Math.hypot(scene.joueur.x - x, scene.joueur.y - y) < 27) {
+    if (Math.hypot(scene.joueur.x - x, scene.joueur.y - y) < rayonEpineSpino) {
       touche = blesserParForeuse(scene, attaque, 22, x, y, temps) || touche;
     }
   }
@@ -313,7 +315,7 @@ function projeterEpinesSpino(scene, boss, temps, distance) {
 function tourbillonSpinosaure(scene, boss, temps, delta) {
   // Le courant attire le joueur vers un point fixe avant la remontée des mâchoires.
   const attaque = boss.attaque;
-  attaque.contact = 1350;
+  attaque.contact = 1700;
   attaque.duree = attaque.contact + 580;
   const apres = boss.age - attaque.contact;
   const { dx, dy, distance } = ecartSpino(scene.joueur, attaque);
@@ -344,18 +346,18 @@ function tourbillonSpinosaure(scene, boss, temps, delta) {
 }
 
 function etauSpinosaure(scene, boss, temps) {
-  // Deux mâchoires d’épines se croisent en laissant une ouverture décalée de deux rangs.
+  // Deux mâchoires d’épines se croisent en laissant une ouverture large de deux rangs derrière la cible.
   const attaque = boss.attaque;
-  attaque.contact = 780;
-  attaque.duree = 1840;
+  attaque.contact = 950;
+  attaque.duree = 2010;
   const { dx, dy } = attaque;
   const p = Math.max(0, (boss.age - attaque.contact) / 530);
   boss.epines.setVisible(true);
   if (p > 0) impactSpinosaure(scene, attaque);
   let index = 0;
   let touche = false;
-  // Le rang 2 reste libre pour l’esquive.
-  for (const rang of [-4, -3, -2, -1, 0, 1, 3, 4]) {
+  // Les rangs 1 et 2 restent libres pour l’esquive.
+  for (const rang of [-4, -3, -2, -1, 0, 3, 4]) {
     const x = attaque.x + rang * 60 * dx;
     const y = attaque.y + rang * 60 * dy;
     if (p === 0) {
@@ -367,11 +369,12 @@ function etauSpinosaure(scene, boss, temps) {
       const py = y + dx * ecart;
       boss.epines.list[index].setVisible(true).setPosition(px, py).setRotation(attaque.angle - sens * Math.PI / 2);
       index++;
-      if (p > 0 && Math.hypot(scene.joueur.x - px, scene.joueur.y - py) <= 27) {
+      if (p > 0 && Math.hypot(scene.joueur.x - px, scene.joueur.y - py) <= rayonEpineSpino) {
         touche = blesserParForeuse(scene, attaque, 39, px, py, temps) || touche;
       }
     }
   }
+  for (let i = index; i < 16; i++) boss.epines.list[i].setVisible(false);
   return touche;
 }
 

@@ -66,7 +66,7 @@ test("la morsure annonce son couloir et une esquive latérale l’évite", () =>
     scene.joueur.marcheY = 0;
     viserSpinosaure(scene, boss, "morsure");
     let touche = false;
-    for (let age = 0; age <= 1000; age += 10) {
+    for (let age = 0; age <= 1200; age += 10) {
       boss.age = age;
       scene.joueur.x = 200 + vitesse * age / 1000;
       scene.joueur.y = esquive * age / 1000;
@@ -83,18 +83,18 @@ test("les griffes annoncent la diagonale avant de frapper une seule fois", () =>
   // Vérifie la préparation, le début de l’animation et le contact des griffes.
   const { scene, boss } = combatSpino(200, 0);
   viserSpinosaure(scene, boss, "griffes");
-  boss.age = 580;
-  assert.equal(griffesSpinosaure(scene, boss, 580), false);
+  boss.age = 690;
+  assert.equal(griffesSpinosaure(scene, boss, 690), false);
   assert.equal(boss.dessin.couloir.largeur, 64);
   assert.equal(boss.dessin.couloir.longueur, 540);
   assert.equal(boss.dessin.couloir.angle, 0.75);
   assert.ok(!boss.effet.visible);
-  boss.age = 600;
-  assert.equal(griffesSpinosaure(scene, boss, 600), false);
+  boss.age = 710;
+  assert.equal(griffesSpinosaure(scene, boss, 710), false);
   assert.ok(boss.effet.visible);
-  boss.age = 670;
-  assert.equal(griffesSpinosaure(scene, boss, 670), true);
-  assert.equal(griffesSpinosaure(scene, boss, 680), false);
+  boss.age = 770;
+  assert.equal(griffesSpinosaure(scene, boss, 770), true);
+  assert.equal(griffesSpinosaure(scene, boss, 780), false);
 });
 
 const { tournerSpino, gesteSpino } = runInNewContext(
@@ -148,23 +148,23 @@ test("le tourbillon aspire hors dash et la morsure respecte le cercle annoncé",
     assert.equal(tourbillonSpinosaure(scene, boss, 500, 100), false);
     assert.equal(scene.joueur.x, dash ? 300 : 291);
     scene.joueur.x = 200 + boss.dessin.rayon + (dash ? 1 : -1);
-    boss.age = 1350;
-    assert.equal(tourbillonSpinosaure(scene, boss, 1350, 16), !dash);
-    assert.equal(tourbillonSpinosaure(scene, boss, 1366, 16), false);
+    boss.age = 1700;
+    assert.equal(tourbillonSpinosaure(scene, boss, 1700, 16), !dash);
+    assert.equal(tourbillonSpinosaure(scene, boss, 1716, 16), false);
   }
 });
 
 test("l’étau garde un passage libre même quand il tourne", () => {
   // Vérifie chaque instant du croisement sur trois axes.
   for (const angle of [0, Math.PI / 2, -0.75]) {
-    for (const distance of [200, 320]) {
+    for (const distance of [200, 260, 320]) {
       const { scene, boss } = combatSpino(200 * Math.cos(angle), 200 * Math.sin(angle));
       boss.epines = { list: Array(16).fill(boss.effet), setVisible: Object };
       viserSpinosaure(scene, boss, "etau");
       scene.joueur.x = distance * Math.cos(angle);
       scene.joueur.y = distance * Math.sin(angle);
       let touche = false;
-      for (let age = 0; age <= 1840; age += 17) {
+      for (let age = 0; age <= 2010; age += 17) {
         boss.age = age;
         touche = etauSpinosaure(scene, boss, age) || touche;
       }
@@ -190,15 +190,15 @@ test("la percée de phase 2 frappe et repousse dès la sortie des crocs", () => 
       };
       viserSpinosaure(scene, boss, "plongee");
       scene.joueur.y = ecart;
-      boss.age = 700;
-      assert.equal(plongeeSpinosaure(scene, boss, 700, 20), false);
+      boss.age = 1000;
+      assert.equal(plongeeSpinosaure(scene, boss, 1000, 20), false);
       assert.equal(cercles, 1);
       assert.equal(boss.dessin.rayon, 34 * taille);
       assert.equal(boss.x + 52 * taille, 300);
       const dedans = ecart <= boss.dessin.rayon;
-      for (let age = 720; age < 1100; age += 20) {
+      for (let age = 1020; age < 1400; age += 20) {
         boss.age = age;
-        assert.equal(plongeeSpinosaure(scene, boss, age, 20), dedans && age === 720);
+        assert.equal(plongeeSpinosaure(scene, boss, age, 20), dedans && age === 1020);
       }
       assert.equal(Math.round(scene.joueur.x - 300), ecart === 0 ? 135 : 0);
       assert.equal(Math.round(scene.joueur.y - ecart), dedans && ecart > 0 ? 135 : 0);
@@ -219,8 +219,8 @@ test("la gerbe se fait entendre une fois à la sortie de l’eau dans chaque pha
       sons.push([nom, boss.age]);
     };
     viserSpinosaure(scene, boss, "plongee");
-    const sortie = phase2 ? 720 : 1070;
-    for (boss.age = 17; boss.age < (phase2 ? 1320 : 1490); boss.age += 17) {
+    const sortie = phase2 ? 1020 : 1070;
+    for (boss.age = 17; boss.age < (phase2 ? 1620 : 1490); boss.age += 17) {
       plongeeSpinosaure(scene, boss, boss.age, 17);
     }
     assert.deepEqual(sons, [["spino-plongee", 0], ["spino-percee", Math.ceil(sortie / 17) * 17]]);
@@ -242,4 +242,58 @@ test("chaque phase garde son cycle sans double morsure", () => {
       assert.equal(boss.attaque.type, type);
     }
   }
+});
+
+function esquivePossible(type, phase2, taille, depart, marche) {
+  // Cherche une fuite à pied, sans dash, pour un joueur qui réagit 350 ms après l’annonce.
+  const jouer = { morsure: morsureSpinosaure, griffes: griffesSpinosaure, plongee: plongeeSpinosaure,
+    tourbillon: tourbillonSpinosaure, etau: etauSpinosaure }[type];
+  for (let essai = 0; essai < 8 * 3; essai++) {
+    const angle = Math.floor(essai / 3) * Math.PI / 4;
+    const fuite = [300, 700, 1500][essai % 3];
+    const { boss, scene } = combatSpino(depart, 0);
+    const dessin = boss.dessin;
+    for (const nom of ["fillCircle", "lineStyle", "strokeCircle", "lineBetween", "fillRect"]) dessin[nom] = () => dessin;
+    dessin.fillStyle = () => dessin;
+    boss.phase2 = phase2;
+    boss.sprite.scaleY = taille;
+    boss.epines = { list: Array(16).fill(boss.effet), setVisible: Object };
+    const joueur = scene.joueur;
+    joueur.marcheX = Math.cos(marche ?? 0) * (marche === null ? 0 : 1);
+    joueur.marcheY = Math.sin(marche ?? 0) * (marche === null ? 0 : 1);
+    viserSpinosaure(scene, boss, type);
+    boss.attaque.duree = Infinity;
+    let touche = false;
+    for (boss.age = 16; boss.age <= boss.attaque.duree && !touche; boss.age += 16) {
+      let x = joueur.marcheX;
+      let y = joueur.marcheY;
+      if (boss.age >= 350) {
+        const enFuite = boss.age < 350 + fuite;
+        x = enFuite ? Math.cos(angle) : 0;
+        y = enFuite ? Math.sin(angle) : 0;
+      }
+      joueur.x += x * 240 * 0.016;
+      joueur.y += y * 240 * 0.016;
+      touche = jouer(scene, boss, boss.age, 16);
+    }
+    assert.ok(touche || boss.age > boss.attaque.contact, "l’attaque va jusqu’au coup");
+    if (!touche) return true;
+  }
+  return false;
+}
+
+test("chaque attaque laisse le temps d’esquiver à pied, sans dash", () => {
+  // Essaie le joueur immobile, qui fuit ou qui tourne autour du boss, près et loin du boss.
+  const impossibles = [];
+  for (const [phase2, types] of [[false, ["morsure", "griffes", "plongee"]],
+    [true, ["tourbillon", "griffes", "etau", "plongee", "morsure"]]]) {
+    for (const type of types) {
+      for (const depart of [208, 330]) {
+        for (const marche of [null, 0, Math.PI / 2]) {
+          if (!esquivePossible(type, phase2, 3.6, depart, marche)) impossibles.push([type, phase2 ? 2 : 1, depart, marche].join(" "));
+        }
+      }
+    }
+  }
+  assert.deepEqual(impossibles, []);
 });
