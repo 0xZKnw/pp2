@@ -1373,6 +1373,20 @@ async function partie(nombre) {
     await appuyer(touche, touche, numero);
     await verifier('document.activeElement === document.querySelector("#choix button:nth-child(' + carte + ')")');
   }
+  // La souris reprend la sélection des flèches, puis les flèches reprennent celle de la souris.
+  const enSurbrillance = `[...document.querySelectorAll("#choix button")].map(carte => {
+    return getComputedStyle(carte).filter.includes("255, 246, 219");
+  })`;
+  const survol = await lire(`{
+    const zone = document.querySelector("#choix button:nth-child(3)").getBoundingClientRect();
+    ({ x: zone.x + zone.width / 2, y: zone.y + zone.height / 2 });
+  }`);
+  await envoyer("Input.dispatchMouseEvent", { type: "mouseMoved", ...survol });
+  await verifier('document.activeElement === document.querySelector("#choix button:nth-child(3)")');
+  assert.deepEqual(await lire(enSurbrillance), [false, false, true]);
+  await appuyer("ArrowLeft", "ArrowLeft", 37);
+  await verifier('document.activeElement === document.querySelector("#choix button:nth-child(2)")');
+  assert.deepEqual(await lire(enSurbrillance), [false, true, false]);
   await appuyer("i", "KeyI", 73);
   await verifier('!document.querySelector("#acquises").hidden');
   await appuyer("Escape", "Escape", 27);

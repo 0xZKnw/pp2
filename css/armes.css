@@ -172,7 +172,7 @@ body.au-clavier #lots:not(.tirage, .choisi) .lot-arme:focus {
   scale: 1.05;
   filter: drop-shadow(0 0 .25em #fff6db) drop-shadow(0 0 1em var(--couleur));
 }
-:is(.lot-arme:hover, .lot-arme:focus-visible, .au-clavier .lot-arme:focus) .arme-offerte { scale: 1.1; }
+:is(body:not(.au-clavier) .lot-arme:hover, .lot-arme:focus-visible, .au-clavier .lot-arme:focus) .arme-offerte { scale: 1.1; }
 
 #lots.tirage .lot-arme { opacity: 0; }
 

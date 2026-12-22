@@ -328,6 +328,9 @@ document.addEventListener("pointermove", (event) => {
   // Réaffiche la flèche avant de sélectionner le bouton survolé.
   if (event.pointerType === "mouse") {
     document.body.classList.remove("au-clavier");
+    // La carte survolée prend la sélection des flèches : une seule reste donc en surbrillance.
+    const carte = event.target.closest?.("#choix:not(.tirage) button, #lots:not(.tirage, .choisi) .lot-arme");
+    if (carte && carte !== document.activeElement) carte.focus();
   }
 }, true);
 
