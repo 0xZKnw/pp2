@@ -2505,10 +2505,11 @@ async function tester() {
 
 // Le parcours complet rejoue les transitions des vagues sur trois écrans.
 const limite = setTimeout(() => {
-  // Fait échouer le contrôle si Chrome ne répond plus.
+  // Fait échouer le contrôle si Chrome ne répond plus. Le parcours dure près de cinq minutes sur GitHub.
+  console.error("Parcours arrêté : la limite de temps est dépassée.");
   process.exitCode = 1;
   chrome.kill();
-}, process.argv.includes("--mesure-longue") ? 900000 : 300000);
+}, process.argv.includes("--mesure-longue") ? 900000 : 420000);
 
 chrome.on("close", () => {
   // Supprime uniquement le profil temporaire de ce test.
