@@ -60,9 +60,7 @@ function gagnerExperience(scene, points) {
 }
 
 function afficherExperience(scene) {
-  // Met à jour la barre et les valeurs visibles en bas de l’écran.
-  document.querySelector("#niveau").textContent = "Niv. " + scene.niveau;
-  document.querySelector("#points").textContent = scene.xp + " / " + scene.seuil + " XP";
+  // Remplit la barre en haut à droite de l’écran, à côté de l’ultime.
   const barre = document.querySelector("#experience");
   barre.max = scene.seuil;
   barre.value = scene.xp;

@@ -5,8 +5,8 @@ function adapterEcran() {
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
   this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
-  // Sur les petits écrans, la barre d’expérience remonte de 58 pixels.
-  const margeArmes = largeur <= 700 ? 150 : 92;
+  // Sur les écrans étroits, les armes passent au-dessus de la barre de vie.
+  const margeArmes = largeur <= 1100 ? 92 : 34;
   const centre = largeur / 2;
   this.inventaireArmes.setPosition(largeur > 620 ? centre - 100 : centre, hauteur - margeArmes);
   this.inventaireArmes.setScale(Math.min(1, (largeur - 12) / 352));

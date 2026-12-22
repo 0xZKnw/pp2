@@ -596,39 +596,44 @@ dialog h2 {
 #progression {
   position: fixed;
   z-index: 1;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 18px;
+  right: 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: min(460px, calc(100vw - 160px));
-  padding: 8px 12px;
-  color: #fff6db;
-  background: #211d51;
-  border: 2px solid #9687db;
-  box-shadow: 0 0 0 4px #181335;
-  font-size: clamp(17px, 2.5dvh, 23px);
-  white-space: nowrap;
+  gap: 8px;
+  width: clamp(110px, 18vw, 240px);
   pointer-events: none;
 }
 
-#niveau { color: #78ffdb; }
+/* L’ultime occupe le coin quand une arme spéciale est équipée. */
+#unique:not([hidden]) ~ #progression { right: 112px; }
+
+#progression::before {
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 28px;
+  background: url("../assets/images/cristal.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px #120d2b);
+}
 
 #experience {
   flex: 1;
   min-width: 0;
-  height: 13px;
+  height: 20px;
   appearance: none;
-  border: 2px solid #100d2b;
-  background: #393376;
+  border: 3px solid #6d5f9d;
+  background: #1a1238;
+  box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b;
 }
 
-#experience::-webkit-progress-bar { background: #393376; }
+#experience::-webkit-progress-bar { background: #1a1238; }
 
 #experience::-webkit-progress-value {
   background: #32e2bc;
-  box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
+  box-shadow: inset 0 4px #98ffde, inset 0 -4px #13a69d;
+  transition: width 220ms ease-out;
 }
 
 #experience::-moz-progress-bar { background: #32e2bc; }
@@ -818,24 +823,15 @@ dialog footer button:hover, dialog footer button:focus-visible {
   outline: 3px solid #ffcd56;
 }
 
-@media (min-width: 701px) and (max-width: 880px) {
-  #progression { width: calc(100vw - 420px); }
-}
-
-@media (max-width: 700px) {
-  #progression { bottom: 76px; }
-}
-
 @media (max-width: 560px) {
   header {
     gap: 6px;
     font-size: 14px;
   }
 
-  #progression {
-    width: calc(100vw - 64px);
-    gap: 6px;
-  }
+  /* Passe sous le titre de la vague. */
+  #progression { top: 48px; right: 10px; width: 100px; }
+  #unique:not([hidden]) ~ #progression { right: 92px; }
 
   dialog { padding: .85em; }
 }
@@ -1298,7 +1294,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #actives {
   position: fixed;
   z-index: 1;
-  bottom: 69px;
+  bottom: 11px;
   left: calc(50% - 94px + var(--demi-armes, 16px));
   display: flex;
   gap: 5px;
@@ -1340,15 +1336,16 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   font-size: 27px;
 }
 
-@media (max-width: 700px) {
-  #actives { bottom: 127px; }
+/* La barre de vie occupe le bas à gauche : les armes et les sorts passent au-dessus. */
+@media (max-width: 1100px) {
+  #actives { bottom: 69px; }
 }
 
 @media (max-width: 620px) {
   #actives {
     left: 50%;
     transform: translateX(-50%);
-    bottom: 176px;
+    bottom: 118px;
   }
 }
 
