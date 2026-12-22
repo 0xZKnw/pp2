@@ -125,26 +125,31 @@ test("Stanley perd sa carapace face au pistolet seulement si le joueur n’a ni 
   assert.equal(jeu.stanleyVulnerable(boss, false || avecEpee), false);
 });
 
-test("un tirage ne propose jamais une arme qui remplacerait celle que le joueur tient", () => {
+test("une arme de remplacement sort rarement et jamais seule", () => {
   // Essaie chaque arme de corps à corps, avec et sans pistolet, sur tout l’éventail du hasard.
   for (const arme of jeu.catalogueArmes) {
     if (arme.famille === "pistolet") continue;
     const autre = arme.famille === "epee" ? "batte" : "epee";
-    for (const pistolet of [undefined, "pistolet", "minigun"]) {
+    for (const pistolet of [undefined, "pistolet", "antimateriel"]) {
+      let remplacements = 0;
       for (let i = 0; i < 20; i++) {
         const scene = partie();
         scene.emplacements = { [arme.famille]: arme };
         if (pistolet) scene.emplacements.pistolet = jeu.armesParId.get(pistolet);
+        // Sans amélioration ni nouvelle arme, aucun choix ne force à perdre une arme finale.
         if (!jeu.offrirArme(scene)) continue;
-        for (const choix of jeu.choixArmes(scene, () => i / 20)) assert.notEqual(choix.famille, autre);
+        const choix = jeu.choixArmes(scene, () => i / 20);
+        assert.notEqual(choix[0].famille, autre);
+        if (choix[1]?.id === autre) remplacements++;
       }
+      assert.ok(remplacements <= 2, arme.id + " : " + remplacements);
     }
   }
 });
 
-test("deux améliorations sortent plus souvent qu’une amélioration et une nouvelle arme", () => {
-  // Avec l’épée seule, la nouvelle arme possible est le pistolet.
-  const bilan = { ameliorations: 0, nouvelle: 0 };
+test("la seconde proposition est surtout une amélioration, parfois une nouvelle arme, rarement un remplacement", () => {
+  // Avec l’épée seule, la nouvelle arme est le pistolet et le remplacement est la batte.
+  const bilan = { ameliorations: 0, pistolet: 0, batte: 0 };
   let tour = 0;
   for (let i = 0; i < 1000; i++) {
     const scene = partie();
@@ -157,10 +162,12 @@ test("deux améliorations sortent plus souvent qu’une amélioration et une nou
     assert.equal(choix.length, 2);
     assert.notEqual(choix[0], choix[1]);
     assert.ok(["aiguisee", "fine", "longue"].includes(choix[0]));
-    if (choix[1] === "pistolet") bilan.nouvelle++;
+    if (choix[1] in bilan) bilan[choix[1]]++;
     else bilan.ameliorations++;
   }
   assert.ok(bilan.ameliorations > 600 && bilan.ameliorations < 700, JSON.stringify(bilan));
+  assert.ok(bilan.pistolet > 200 && bilan.pistolet < 300, JSON.stringify(bilan));
+  assert.ok(bilan.batte > 60 && bilan.batte < 140, JSON.stringify(bilan));
 });
 
 test("un lot garde ses propositions même si le hasard change ensuite", () => {
@@ -174,15 +181,15 @@ test("un lot garde ses propositions même si le hasard change ensuite", () => {
 test("les branches du pistolet ne cachent pas la suite de l’arme de corps à corps", () => {
   // La Lame élémentaire a une seule suite, le pistolet de base en a trois.
   let vues = 0;
-  let tour = 0;
+  let graine = 1;
   for (let i = 0; i < 1000; i++) {
     const scene = partie();
     scene.emplacements = { epee: jeu.armesParId.get("elementaire"), pistolet: jeu.armesParId.get("pistolet") };
     jeu.offrirArme(scene);
     const choix = jeu.choixArmes(scene, () => {
-      // Même parcours régulier que dans le test précédent.
-      tour = (tour + .61803398875) % 1;
-      return tour;
+      // Ce hasard rejoue toujours la même suite, sans lien entre deux valeurs voisines.
+      graine = graine * 48271 % 2147483647;
+      return graine / 2147483647;
     });
     if (choix.some(arme => arme.id === "chaos")) vues++;
   }

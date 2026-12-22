@@ -1,6 +1,7 @@
 const choixMaximum = 2;
-// Chances en pourcentage de voir deux améliorations plutôt qu’une amélioration et une nouvelle arme.
+// Contenu de la seconde proposition, sur 100 tirages : 65 améliorations, 25 nouvelles armes et 10 armes de remplacement.
 const chanceDeuxAmeliorations = 65;
+const chanceNouvelleArme = 25;
 
 function nouvellesArmes(scene) {
   // Propose les armes qui s’ajoutent à l’équipement sans rien remplacer.
@@ -13,6 +14,13 @@ function nouvellesArmes(scene) {
     options.push(armesParId.get(famille));
   }
   return options;
+}
+
+function armesRemplacement(scene) {
+  // Donne l’arme de base qui ferait perdre l’épée ou la batte que le joueur tient.
+  if (scene.emplacements.epee) return [armesParId.get("batte")];
+  if (scene.emplacements.batte) return [armesParId.get("epee")];
+  return [];
 }
 
 function ameliorationsArmes(scene) {
@@ -43,14 +51,19 @@ function tirerArme(choix, hasard) {
 }
 
 function tirerOptions(scene, type, hasard) {
-  // Montre au moins une amélioration dès qu’il en existe une, puis une autre amélioration ou une nouvelle arme.
+  // Montre d’abord une amélioration, puis une autre amélioration, une nouvelle arme ou plus rarement un remplacement.
   const ameliorations = type === "nouvelle" ? [] : ameliorationsArmes(scene);
   const nouvelles = type === "evolution" ? [] : nouvellesArmes(scene);
+  // Le choix est obligatoire : un remplacement accompagne toujours une autre arme.
+  const remplacements = type === "toutes" ? armesRemplacement(scene) : [];
   const options = [];
-  while (options.length < choixMaximum && ameliorations.length + nouvelles.length > 0) {
+  while (options.length < choixMaximum) {
+    const tirage = options.length > 0 ? hasard() * 100 : 0;
     let groupe = ameliorations;
-    if (options.length > 0 && nouvelles.length && hasard() * 100 >= chanceDeuxAmeliorations) groupe = nouvelles;
-    if (!groupe.length) groupe = groupe === ameliorations ? nouvelles : ameliorations;
+    if (tirage >= chanceDeuxAmeliorations + chanceNouvelleArme && remplacements.length) groupe = remplacements;
+    else if (tirage >= chanceDeuxAmeliorations && nouvelles.length) groupe = nouvelles;
+    if (!groupe.length) groupe = nouvelles;
+    if (!groupe.length) break;
     const arme = tirerArme(groupe, hasard);
     options.push(arme);
     groupe.splice(groupe.indexOf(arme), 1);
