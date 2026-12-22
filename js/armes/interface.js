@@ -65,7 +65,7 @@ function ouvrirRecompenseArme(scene) {
   const tableaux = [];
   let meilleurRang = 0;
   for (const arme of choix) {
-    const tableau = creerTableau(arme);
+    const tableau = creerTableau(tableauxArmes[arme.id]);
     const carte = creerCarteRecompense(scene, arme, tableau);
     carte.onclick = () => {
       // Attend l’ouverture du coffre avant de choisir une arme.
