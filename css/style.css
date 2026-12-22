@@ -1415,8 +1415,11 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 }
 
 /* Sur un écran étroit, le triangle descend sous la barre de vie du boss. */
+@media (max-width: 860px) {
+  #actives { top: 146px; }
+}
 @media (max-width: 620px) {
-  #actives, #unique:not([hidden]) ~ #actives { top: 150px; right: 18px; scale: .8; transform-origin: top right; }
+  #actives, #unique:not([hidden]) ~ #actives { top: 188px; right: 18px; scale: .8; transform-origin: top right; }
 }
 
 /* Ultime d’une arme spéciale : un réservoir rond en haut à droite, qui se remplit de sang.

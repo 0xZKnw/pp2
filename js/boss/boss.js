@@ -240,7 +240,9 @@ function adapterHudBoss(scene) {
   const entete = document.querySelector("#partie header");
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
   boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
-  boss.hud.setScale(1).setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  // Sur un écran étroit, elle descend sous la barre d’expérience et l’ultime.
+  const haut = largeur <= 620 ? 140 : 88;
+  boss.hud.setScale(1).setPosition(largeur / 2, Math.max(haut, basEntete + 36));
   if (boss.nekharos && scene.scale.height < 600) {
     // Dégage le visage et les mains levées sur les petits écrans.
     boss.hudLargeur = Math.min(300, largeur - 40);
