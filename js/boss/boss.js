@@ -628,26 +628,28 @@ function terminerBoss(scene, boss) {
 
 const HAUTEUR_COEUR = 175;
 
+// Cœur en pixels avec un reflet blanc et un bord sombre, partagé avec la montée de niveau.
+const pixelsCoeur = [
+  "  ##   ##  ",
+  " #rr# #rr# ",
+  "#rbrrrrrrr#",
+  "#brrrrrrrr#",
+  "#rrrrrrrrs#",
+  " #rrrrrss# ",
+  "  #rrrss#  ",
+  "   #rss#   ",
+  "    #s#    ",
+  "     #     ",
+];
+const couleursCoeur = { "#": "#321427", r: "#ff384e", s: "#b31543", b: "#fff5dc" };
+
 function creerCoeurVictoire(scene) {
-  // Dessine un cœur en pixels avec un reflet blanc et un bord sombre.
-  const pixels = [
-    "  ##   ##  ",
-    " #rr# #rr# ",
-    "#rbrrrrrrr#",
-    "#brrrrrrrr#",
-    "#rrrrrrrrs#",
-    " #rrrrrss# ",
-    "  #rrrss#  ",
-    "   #rss#   ",
-    "    #s#    ",
-    "     #     ",
-  ];
-  const couleurs = { "#": 0x321427, r: 0xff384e, s: 0xb31543, b: 0xfff5dc };
+  // Dessine le cœur qui tombe sur le joueur après une victoire.
   const coeur = scene.add.graphics().setDepth(10);
-  for (let y = 0; y < pixels.length; y++) {
-    for (let x = 0; x < pixels[y].length; x++) {
-      const couleur = couleurs[pixels[y][x]];
-      if (couleur) coeur.fillStyle(couleur).fillRect(x * 4 - 22, y * 4 - 20, 4, 4);
+  for (let y = 0; y < pixelsCoeur.length; y++) {
+    for (let x = 0; x < pixelsCoeur[y].length; x++) {
+      const couleur = couleursCoeur[pixelsCoeur[y][x]];
+      if (couleur) coeur.fillStyle(Phaser.Display.Color.HexStringToColor(couleur).color).fillRect(x * 4 - 22, y * 4 - 20, 4, 4);
     }
   }
   return coeur;
