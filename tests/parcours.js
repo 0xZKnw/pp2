@@ -1329,8 +1329,8 @@ async function partie(nombre) {
   await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
   assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 50]);
   await verifier('partieTest.scene.isPaused()');
-  // L’annonce sobre précède le tirage et couvre l’écran.
-  assert.equal(await lire('document.querySelector("#montee-niveau").textContent'), "Niveau supérieur+20 % de vie");
+  // L’annonce du niveau précède le tirage et couvre l’écran.
+  assert.equal(await lire('document.querySelector("#montee-niveau").textContent'), "Niveau 2");
   assert.ok(await lire('document.querySelector("#montee-niveau").getBoundingClientRect().width >= innerWidth - 1'));
   await verifier('!document.querySelector("#montee-niveau:not([hidden])")');
   const propositions = await lire('document.querySelector("#choix").innerText');

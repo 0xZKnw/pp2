@@ -865,7 +865,7 @@ dialog:has(#choix:not([hidden])) #titre {
   paint-order: stroke fill;
 }
 
-/* Annonce sobre du niveau, fondue vers les cartes qui commencent à tourner. */
+/* L’annonce du niveau s’ouvre autour du joueur, qui reste visible au centre des rayons. */
 dialog:has(#montee-niveau:not([hidden])) {
   background: transparent;
   border: 0;
@@ -873,7 +873,7 @@ dialog:has(#montee-niveau:not([hidden])) {
   outline: 0;
 }
 
-dialog:has(#montee-niveau:not([hidden]))::backdrop { background: #100d293d; }
+dialog:has(#montee-niveau:not([hidden]))::backdrop { background: none; }
 
 /* Le titre et les boutons habituels restent cachés pendant l’annonce. */
 dialog:has(#montee-niveau:not([hidden])) > :is(#titre, footer) { visibility: hidden; }
@@ -890,34 +890,65 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
 #montee-niveau {
   position: fixed;
   inset: 0;
-  box-sizing: border-box;
-  display: grid;
-  place-content: center;
-  justify-items: center;
   margin: 0;
-  padding: 1em;
-  background:
-    radial-gradient(circle at 50% 50%, #ffcd561c 0 8%, transparent 50%),
-    #0b0621bf;
-  color: #fff1ba;
-  font-size: clamp(30px, 6vmin, 64px);
-  letter-spacing: .02em;
-  text-shadow: 0 0 .4em #ffcd5640, 0 4px 0 #1b122b;
-  animation: apparition-niveau .34s ease-out;
+  overflow: hidden;
+  background: radial-gradient(circle at var(--x) var(--y), #0b062100 7%, #0b0621bf 60%);
+  font-size: min(13dvh, 17vw);
   transition: opacity .22s ease-in;
 }
 
-#montee-niveau small {
+#montee-niveau canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Le mot et le chiffre se posent juste au-dessus du joueur. */
+#montee-niveau strong {
+  position: absolute;
+  bottom: calc(100% - var(--y) + .55em);
+  left: var(--x);
+  translate: -50%;
+  color: #ffe487;
+  font-size: 1em;
+  font-weight: normal;
+  line-height: .8;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 .05em #e58337, 0 .11em #281333;
+  -webkit-text-stroke: .12em #1b122b;
+  paint-order: stroke fill;
+}
+#montee-niveau b {
   display: block;
-  color: #7dffb0;
-  font-size: .5em;
+  color: #fffbe6;
+  font-size: 1.7em;
+  font-weight: normal;
+  text-shadow: 0 .04em #ffcd56, 0 .08em #e58337, 0 .13em #281333;
 }
 
 #montee-niveau.sortie { opacity: 0; }
 
-@keyframes apparition-niveau {
-  from { opacity: 0; translate: 0 .4em; }
-  to { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #montee-niveau strong { animation: claque-niveau .26s .24s cubic-bezier(.3, 0, .6, 1) backwards; }
+  #montee-niveau b { animation: claque-niveau .28s .38s cubic-bezier(.3, 0, .6, 1) backwards; }
+  #montee-niveau { animation: secousse-niveau .3s .46s steps(6); }
+}
+@keyframes claque-niveau {
+  0% { opacity: 0; scale: 3.4; }
+  55% { opacity: 1; scale: .84; filter: brightness(3); }
+  78% { scale: 1.1; }
+  100% { scale: 1; filter: none; }
+}
+@keyframes secousse-niveau {
+  0%, 100% { translate: 0; }
+  17% { translate: 0 12px; }
+  34% { translate: -8px -7px; }
+  51% { translate: 7px 5px; }
+  68% { translate: -4px -3px; }
+  85% { translate: 2px 2px; }
 }
 
 #choix:not([hidden]) {

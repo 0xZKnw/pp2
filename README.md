@@ -9,7 +9,7 @@ Dans **Time Travel**, le jeu de survie en 2D du projet Survécrasement, le perso
 1. Si vous n’avez pas encore le projet, ouvrez la branche `develop` sur GitHub, choisissez **Code → Download ZIP** et décompressez l’archive.
 2. Double-cliquez sur [index.html](index.html). Gardez les dossiers `assets`, `css` et `js` à côté du fichier. Aucun serveur ni compilation à lancer.
 3. Cliquez ou appuyez sur une touche pour démarrer la vidéo. Après une demi-seconde, un clic, Entrée, Espace ou Échap permet de la passer.
-4. Choisissez **Infini → Normal**. Ramassez quinze cristaux turquoise ordinaires de 2 points pour obtenir votre premier choix de compétence. Une annonce « Niveau supérieur » précède les trois cartes.
+4. Choisissez **Infini → Normal**. Ramassez quinze cristaux turquoise ordinaires de 2 points pour obtenir votre premier choix de compétence. Le niveau atteint claque à l’écran et un cœur vient vous soigner avant les trois cartes.
 
 **Une connexion Internet est nécessaire.** Le navigateur télécharge [Phaser](https://phaser.io/) 4.3.0, le moteur qui anime le jeu, depuis jsDelivr. Si le message « Phaser indisponible » apparaît, vérifiez la connexion et rechargez la page. Si une image manque, vérifiez que le dossier a été extrait en entier et que le nom du fichier respecte les majuscules.
 
@@ -460,7 +460,7 @@ L’épée inflige 30 points de dégâts, la batte 45. En Normal, un ennemi rapp
 
 Le jeu retire immédiatement les ennemis éliminés de `scene.ennemis`. Dans `blesserDansRayon`, la boucle commence donc à la fin de la liste. Avec trois ennemis A, B et C, retirer C laisse A et B à leurs places. On peut examiner B puis A sans en oublier. Le test [image.test.js](tests/image.test.js) vérifie ce cas ainsi que l’ordre des opérations en fin d’image.
 
-Le premier palier coûte 30 XP, le suivant 50, puis 70, et ainsi de suite. Ramasser 90 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 70 nécessaires pour atteindre le niveau 4. Chaque niveau rend aussi 20 % de la vie maximale (`soignerNiveau`). Les PV de Secouriste s’ajoutent. En duo, un joueur à terre ne reçoit rien.
+Le premier palier coûte 30 XP, le suivant 50, puis 70, et ainsi de suite. Ramasser 90 XP d’un coup fait passer du niveau 1 au niveau 3. Il reste alors 10 XP sur les 70 nécessaires pour atteindre le niveau 4. Chaque niveau rend aussi 20 % de la vie maximale (`soignerNiveau`). [niveau.js](js/competences/niveau.js) dessine l’annonce : les cristaux rejoignent le joueur, le chiffre claque à l’écran, puis un cœur vient le soigner. Les PV de Secouriste s’ajoutent. En duo, un joueur à terre ne reçoit rien.
 
 ### Comment sont proposées les compétences
 

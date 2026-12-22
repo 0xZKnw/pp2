@@ -349,6 +349,7 @@ function preparerCompetences(scene) {
   const annonceNiveau = document.querySelector("#montee-niveau");
   let minuterieAnnonce;
   let annonceNiveauEnCours = false;
+  let arreterAnnonce = Object;
   annonceNiveau.hidden = true;
   choix.replaceChildren();
 
@@ -440,14 +441,12 @@ function preparerCompetences(scene) {
   }
 
   function annoncerMonteeNiveau() {
-    // Affiche « Niveau supérieur » puis s’efface vers les cartes en rotation.
+    // Fête le nouveau niveau puis s’efface vers les cartes en rotation.
     window.clearTimeout(minuterieAnnonce);
+    arreterAnnonce();
     annonceNiveauEnCours = true;
     annonceNiveau.classList.remove("sortie");
-    // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
-    annonceNiveau.textContent = "";
     annonceNiveau.hidden = false;
-    annonceNiveau.innerHTML = "Niveau supérieur<small>+20 % de vie</small>";
     choix.replaceChildren();
     choix.hidden = true;
     acquises.hidden = true;
@@ -455,17 +454,19 @@ function preparerCompetences(scene) {
     fermer.hidden = true;
     ouvrirMenu();
     const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    arreterAnnonce = lancerAnnonceNiveau(scene, annonceNiveau, reduit);
     minuterieAnnonce = window.setTimeout(() => {
       // Lance les cartes pendant que l’annonce s’efface.
       annonceNiveau.classList.add("sortie");
       annonceNiveauEnCours = false;
       afficher(false);
       minuterieAnnonce = window.setTimeout(() => {
-        // Masque le texte après la transition vers les cartes.
+        // Masque l’annonce après la transition vers les cartes.
+        arreterAnnonce();
         annonceNiveau.hidden = true;
         annonceNiveau.classList.remove("sortie");
       }, reduit ? 120 : 220);
-    }, reduit ? 400 : 900);
+    }, reduit ? 700 : finNiveau);
   }
 
   scene.proposerCompetences = (gains) => {
@@ -638,6 +639,7 @@ function preparerCompetences(scene) {
     if (scene.coop?.vote) terminerVote(scene);
     nettoyerTirage?.();
     window.clearTimeout(minuterieAnnonce);
+    arreterAnnonce();
     annonceNiveauEnCours = false;
     annonceNiveau.classList.remove("sortie");
     annonceNiveau.hidden = true;
