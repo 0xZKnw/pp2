@@ -405,7 +405,7 @@ function avancerTemps(scene, sort) {
     const avant = joueur.pv;
     for (const moment of passe) joueur.pv = Math.max(joueur.pv, moment.pv);
     sort.soin = joueur.pv - avant;
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+    dessinerBarreVie(joueur);
     sonImpact(scene);
     sort.prochain = 1500;
   }

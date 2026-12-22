@@ -1,16 +1,8 @@
-function dessinerBarreVie(barre, pv, pvMax) {
-  // Dessine la barre de vie du joueur en bas à gauche de l’écran.
-  barre.clear();
-  const largeur = 160;
-  const hauteur = 16;
-  const ratio = Math.max(0, pv / pvMax);
-
-  barre.fillStyle(0x181818);
-  barre.fillRect(0, 0, largeur, hauteur);
-  barre.fillStyle(0xe04f4f);
-  barre.fillRect(2, 2, (largeur - 4) * ratio, hauteur - 4);
-  barre.lineStyle(2, 0xbcbcbc);
-  barre.strokeRect(0, 0, largeur, hauteur);
+function dessinerBarreVie(joueur) {
+  // Remplit la barre de vie, placée au-dessus de l’expérience.
+  const barre = document.querySelector("#vie");
+  barre.max = joueur.pvMax;
+  barre.value = Math.max(0, joueur.pv);
 }
 
 function declencherMort(scene) {

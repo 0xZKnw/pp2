@@ -126,5 +126,5 @@ function soignerNiveau(scene, gains) {
     const soin = gains * (Math.round(membre.pvMax / 5) + secouriste);
     membre.pv = Math.min(membre.pvMax, membre.pv + soin);
   }
-  dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+  dessinerBarreVie(scene.joueur);
 }

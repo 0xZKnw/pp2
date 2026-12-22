@@ -18,7 +18,7 @@ function viderInventaire(scene) {
   const vitalite = catalogue.find(carte => carte.nom === "Vitalité");
   joueur.pvMax -= (scene.competences.Vitalité || 0) * vitalite.gain;
   joueur.pv = Math.min(joueur.pv, joueur.pvMax);
-  dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+  dessinerBarreVie(joueur);
   // Les menus utilisent encore ce même objet pour consulter les niveaux.
   for (const nom of Object.keys(scene.competences)) delete scene.competences[nom];
   scene.secondeVieUtilisee = false;

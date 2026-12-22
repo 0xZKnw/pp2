@@ -280,7 +280,7 @@ function commencerExecution(scene, boss) {
   boss.sens = 1;
   boss.placeJoueur = { x: scene.joueur.x, y: scene.joueur.y };
   document.getElementById("partie").classList.add("cinematique");
-  scene.tweens.add({ targets: [boss.hud, scene.barreVie], alpha: 0, duration: 400 });
+  scene.tweens.add({ targets: boss.hud, alpha: 0, duration: 400 });
 }
 
 function avancerExecution(scene, boss, delta) {
@@ -470,7 +470,6 @@ function avancerFinAnubis(scene, boss, temps, delta, pieds) {
     afficherBanniereVictoire(scene);
     scene.sonCombat?.("anubisAube");
     document.getElementById("partie").classList.remove("cinematique");
-    scene.tweens.add({ targets: scene.barreVie, alpha: 1, duration: 500 });
   }
   if (temps > ANUBIS_MORT.banniere + 900) boss.cadre = { x: scene.joueur.x, y: scene.joueur.y, lenteur: 260 };
   if (temps < ANUBIS_MORT.fin) return;

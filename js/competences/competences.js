@@ -399,11 +399,8 @@ function preparerCompetences(scene) {
   };
 
   function afficherIndicateurs(visible) {
-    // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
-    for (const indicateur of [scene.barreVie, scene.etatActives]) {
-      if (scene.coop && indicateur === scene.barreVie) continue;
-      indicateur.setVisible(visible);
-    }
+    // Ce texte est dessiné par Phaser derrière les commandes du tirage.
+    scene.etatActives.setVisible(visible);
   }
 
   scene.ajouterRecompense = (competence) => {
@@ -423,7 +420,7 @@ function preparerCompetences(scene) {
         membre.pvMax += competence.gain;
         if (!membre.aTerre) membre.pv += competence.gain;
       }
-      dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+      dessinerBarreVie(scene.joueur);
     }
   };
 

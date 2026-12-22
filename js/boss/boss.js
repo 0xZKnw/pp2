@@ -703,7 +703,7 @@ function animerRecompenseBoss(scene, boss, delta) {
     noteBoss(scene, 523, 0.36, 0.19, 0, "sine");
     noteBoss(scene, 659, 0.42, 0.17, 0.09, "sine");
     noteBoss(scene, 1047, 0.65, 0.14, 0.18, "sine");
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+    dessinerBarreVie(joueur);
   }
 
   // Les cristaux jaillissent en arc, entourent le joueur puis sont aspirés.

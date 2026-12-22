@@ -274,7 +274,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
       scene.prochainVampire = (scene.tempsSurvie || 0) + 5000;
       const joueur = scene.joueur;
       if (!joueur.aTerre) joueur.pv = Math.min(joueur.pvMax, joueur.pv + valeurPassive(scene, "Vampire"));
-      dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+      dessinerBarreVie(joueur);
     }
   }
   // Les ennemis lourds laissent un cristal jaune.

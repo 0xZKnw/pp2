@@ -233,7 +233,7 @@ async function verifierEpee() {
     // Isole les effets de l’épée de la vague aléatoire.
     const scene = {
       cameras: { main: { worldView: new Phaser.Geom.Rectangle(-320, -240, 640, 480) } },
-      add: partieTest.add, tweens: partieTest.tweens, barreVie: partieTest.add.graphics(),
+      add: partieTest.add, tweens: partieTest.tweens,
       joueur: { x: 0, y: 0, pv: 95, pvMax: 100 }, competences: {},
       scale: { width: 200, height: 200 }, input: { activePointer: { x: 200, y: 100 } },
       events: new Phaser.Events.EventEmitter(), ennemis: [], projectiles: [], cristaux: [],
@@ -278,7 +278,7 @@ async function verifierEpee() {
         bilan.push(scene.joueur.pv);
       }
     }
-    for (const objet of [...scene.projectiles, ...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.etincelles, scene.barreVie]) {
+    for (const objet of [...scene.projectiles, ...scene.cristaux, ...scene.fantomes, scene.epee, scene.trace, scene.etincelles]) {
       objet.destroy();
     }
     return bilan;
@@ -1338,7 +1338,7 @@ async function partie(nombre) {
   assert.ok(await lire('document.querySelector("#montee-niveau").hidden'));
   assert.equal(await lire('document.querySelectorAll("#choix button").length'), 3);
   assert.equal(await lire('getComputedStyle(document.querySelector("dialog")).backgroundColor'), "rgba(0, 0, 0, 0)");
-  assert.ok(await lire('!partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "hidden"'));
+  assert.ok(await lire('["#vie", "#actives"].every(id => getComputedStyle(document.querySelector(id)).visibility === "hidden")'));
   const mouvementReduit = await lire('matchMedia("(prefers-reduced-motion: reduce)").matches');
   if (mouvementReduit) {
     assert.equal(await lire('getComputedStyle(document.querySelector("#choix")).animationName'), "none");
@@ -1416,7 +1416,7 @@ async function partie(nombre) {
     }
   }
   await verifier('!document.querySelector("dialog").open && partieTest.scene.isActive()');
-  assert.ok(await lire('partieTest.barreVie.visible && getComputedStyle(document.querySelector("#actives")).visibility === "visible"'));
+  assert.ok(await lire('["#vie", "#actives"].every(id => getComputedStyle(document.querySelector(id)).visibility === "visible")'));
   await appuyer("i", "KeyI", 73);
   await verifier('document.querySelector("#passifs button")?.offsetWidth');
   await appuyer("ArrowDown", "ArrowDown", 40);
@@ -1639,7 +1639,12 @@ async function verifierChronoVague() {
 
 async function verifierVagues() {
   // Accélère les combats en gardant les apparitions et les éliminations du jeu.
-  assert.ok(await lire("partieTest.barreVie.depth > partieTest.ennemis[0].sprite.depth"));
+  // La vie se lit au-dessus de l’expérience, dans une barre de même taille.
+  assert.ok(await lire(`{
+    const vie = document.querySelector("#vie").getBoundingClientRect();
+    const experience = document.querySelector("#experience").getBoundingClientRect();
+    vie.width === experience.width && vie.height === experience.height && vie.left === experience.left && vie.bottom < experience.top;
+  }`));
   assert.ok(await lire(`{
     const titre = document.querySelector("#vague").getBoundingClientRect();
     !document.querySelector("#inventaire, header button") &&
@@ -1909,7 +1914,7 @@ async function verifierProgressionArmes() {
   await lire("lancerActive(partieTest, actives[9])");
   await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === rpg");
   assert.ok(await lire(`(() => {
-    // Les trois compétences et le dash évitent la barre de vie, large de 160 pixels à gauche.
+    // Les trois compétences et le dash tiennent dans la moitié basse, à droite de l’écran.
     const losanges = [...document.querySelector("#actives").children];
     return losanges.length === 4 && losanges.every(losange => {
       const zone = losange.getBoundingClientRect();

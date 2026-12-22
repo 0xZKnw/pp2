@@ -18,7 +18,7 @@ function lancerAnnonceNiveau(scene, annonce, reduit) {
   const y = (scene.joueur.y - camera.worldView.y) * camera.zoom;
   annonce.style.setProperty("--x", x + "px");
   annonce.style.setProperty("--y", y + "px");
-  const barre = document.querySelector("#progression").getBoundingClientRect();
+  const barre = document.querySelector("#experience").getBoundingClientRect();
   const vue = {
     g: toile.getContext("2d"), largeur: toile.width, hauteur: toile.height,
     x: Math.round(x / pixelNiveau), y: Math.round(y / pixelNiveau),

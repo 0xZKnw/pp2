@@ -262,11 +262,9 @@ function dessinerUnique(scene, delta) {
 }
 
 function ouvrirGrosPlan(scene, nom, arme) {
-  // Cache les indicateurs fixés à l’écran (ils grossiraient avec le zoom), prépare les calques du gros plan
+  // Cache le texte des sorts (il grossirait avec le zoom), prépare les calques du gros plan
   // et affiche le nom de l’ultime en grand.
-  for (const indicateur of [scene.barreVie, scene.etatActives]) {
-    indicateur?.setVisible(false);
-  }
+  scene.etatActives?.setVisible(false);
   // Du fond vers l’avant : fond sombre (9), aura (9.5), joueur et arme (10 à 13), effets devant lui (13.5), bandes (14).
   scene.fondUnique ||= scene.add.graphics().setScrollFactor(0).setDepth(9);
   scene.auraUnique ||= scene.add.graphics().setDepth(9.5);
@@ -293,9 +291,7 @@ function avancerGrosPlan(scene, ultime, delta) {
   camera.setZoom(ultime.zoom);
   document.getElementById("nom-unique").hidden = true;
   document.getElementById("partie").classList.remove("unique-en-cours");
-  for (const indicateur of [scene.barreVie, scene.etatActives]) {
-    indicateur?.setVisible(true);
-  }
+  scene.etatActives?.setVisible(true);
   for (const calque of [scene.fondUnique, scene.bandesUnique, scene.airUnique, scene.auraUnique]) calque.clear();
   return false;
 }

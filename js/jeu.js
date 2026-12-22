@@ -4,7 +4,6 @@ function adapterEcran() {
   // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
-  this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
   adapterHudBoss(this);
@@ -211,8 +210,6 @@ function creerCombattant(scene) {
   scene.rechargeDash = 4000; // En millisecondes.
   scene.prochainDash = 0;
   scene.dashRestant = 0;
-  scene.barreVie = scene.add.graphics();
-  scene.barreVie.setScrollFactor(0).setDepth(11);
 }
 
 function touchesJoueur(scene) {
@@ -227,7 +224,7 @@ function preparerJoueur(scene) {
   creerCombattant(scene);
   scene.cameras.main.startFollow(scene.joueur);
   adapterEcran.call(scene);
-  dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+  dessinerBarreVie(scene.joueur);
   scene.scale.on("resize", adapterEcran, scene);
 }
 
@@ -433,7 +430,7 @@ function update(temps, delta) {
     verifierContactEnnemis(this.autre.joueur, proches, temps, this);
     actualiserDuo(this, delta, temps, joueurBloque);
   } else if (joueur.pv !== pvAvantAttaques || degatsContact || degatsProjectile || degatsBoss) {
-    dessinerBarreVie(this.barreVie, joueur.pv, joueur.pvMax);
+    dessinerBarreVie(joueur);
     if (joueur.pv <= 0) return declencherMort(this);
   }
 

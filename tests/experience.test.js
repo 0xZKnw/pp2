@@ -210,9 +210,9 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
   scene.joueur.pvMax = 100;
   const ramasser = runInNewContext(source + "\nramasserCristaux", {
     document: { querySelector: Object },
-    dessinerBarreVie(barre, pv, max) {
+    dessinerBarreVie(joueur) {
       // Vérifie que le jeu redessine la barre après avoir soigné le joueur.
-      assert.deepEqual([pv, max], [90, 100]);
+      assert.deepEqual([joueur.pv, joueur.pvMax], [90, 100]);
     },
   });
   for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(220, 0));

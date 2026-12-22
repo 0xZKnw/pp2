@@ -81,7 +81,7 @@ Dans `js/`, [jeu.js](js/jeu.js) coordonne la partie et [sons.js](js/sons.js) gè
 | [monde](js/monde/) | Cartes, végétation et décors animés |
 | [interface](js/interface/) | Menus, inventaire, console et affichage des dégâts |
 
-Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa balise dans [index.html](index.html), avant `js/jeu.js`. Par exemple, `js/joueur/vie.js` regroupe la barre de vie et la défaite du joueur.
+Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa balise dans [index.html](index.html), avant `js/jeu.js`. Par exemple, `js/joueur/vie.js` regroupe la barre de vie, affichée au-dessus de l’expérience, et la défaite du joueur.
 
 | Question | Fichiers et points de départ |
 | --- | --- |

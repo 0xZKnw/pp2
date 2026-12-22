@@ -21,7 +21,7 @@ function commencerSaisie(scene, boss) {
   boss.sens = 1;
   boss.allees = [];
   document.getElementById("partie").classList.add("cinematique");
-  scene.tweens.add({ targets: [boss.hud, scene.barreVie], alpha: 0, duration: 200 });
+  scene.tweens.add({ targets: boss.hud, alpha: 0, duration: 200 });
   scene.sonCombat?.("anubisCharge");
 }
 
@@ -502,7 +502,7 @@ function finirCharge(scene, boss) {
   boss.voile.setDepth(0.6);
   boss.dessin.setDepth(0.7);
   document.getElementById("partie").classList.remove("cinematique");
-  scene.tweens.add({ targets: [boss.hud, scene.barreVie], alpha: 1, duration: 400 });
+  scene.tweens.add({ targets: boss.hud, alpha: 1, duration: 400 });
   changerEtatAnubis(scene, boss, "exil", true);
   boss.vueBasse = joueur.y - scene.scale.height * 0.26;
 }
