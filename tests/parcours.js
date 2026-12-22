@@ -1764,9 +1764,13 @@ async function verifierVagues() {
         }
       }
       const bilan = [scene.indicateurVague.textContent, scene.ennemis.length,
-        scene.prochainSpawnEnnemi === scene.tempsSurvie,
+        scene.prochainSpawnEnnemi === scene.tempsSurvie + pauseApresVague(${numero}),
         tous, horsChamp, memeEpoque, scene.vague.restants.length === 0,
         scene.children.getByName("annonce-vague")?.text, scene.vague.danger];
+      // La vague suivante attend la fin de la pause.
+      avancerApparitions(scene, 0);
+      if (scene.ennemis.length) throw Error("Pause ignorée");
+      scene.prochainSpawnEnnemi = scene.tempsSurvie;
       avancerApparitions(scene, 0);
       const complete = scene.ennemis.length === scene.vague.total;
       if (${numero} === 101) {

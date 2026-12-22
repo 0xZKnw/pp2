@@ -77,6 +77,11 @@ function dureeVague(numero) {
   return Math.min(60, 22 + 5 * duelsPasses) * 1000;
 }
 
+function pauseApresVague(numero) {
+  // Laisse trois secondes pour ramasser les cristaux, et dix avant un mini-boss ou un boss.
+  return (numero + 1) % 5 === 0 ? 10000 : 3000;
+}
+
 function dangerVague(numero) {
   // Accélère la progression après les vagues 5 et 15 sans changer les points déjà gagnés.
   if (numero <= 5) return 30 + 5 * (numero - 1);

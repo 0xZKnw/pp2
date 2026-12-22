@@ -99,6 +99,14 @@ test("Infini ajoute cinq secondes après chaque duel sans dépasser une minute",
   }
 });
 
+test("la pause après une vague dure 3 secondes, et 10 avant un mini-boss ou un boss", () => {
+  // Compare les vagues ordinaires à celles qui précèdent un duel.
+  const pauseApresVague = runInNewContext(source + "\npauseApresVague");
+  for (const [numero, pause] of [[1, 3000], [3, 3000], [4, 10000], [6, 3000], [9, 10000], [14, 10000]]) {
+    assert.equal(pauseApresVague(numero), pause);
+  }
+});
+
 test("Infini place toute la vague hors champ en une fois, sans superposition", () => {
   // Vérifie que même une vague entière d’un seul côté tient hors de la caméra.
   const lancer = simulerApparition();

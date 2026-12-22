@@ -264,7 +264,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Les survivants des vagues précédentes ne retardent pas la suivante.
   if (scene.vague && !scene.boss && ennemi.numeroVague === scene.vague.numero &&
       !scene.ennemis.some(e => e.numeroVague === scene.vague.numero)) {
-    scene.prochainSpawnEnnemi = scene.tempsSurvie;
+    // Une vague finie de justesse garde son délai, déjà plus court que la pause.
+    scene.prochainSpawnEnnemi = Math.min(scene.prochainSpawnEnnemi, scene.tempsSurvie + pauseApresVague(scene.vague.numero));
   }
   if (scene.competences?.Vampire) {
     scene.eliminations++;
