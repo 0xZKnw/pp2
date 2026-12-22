@@ -263,7 +263,8 @@ function dessinerTirs(scene) {
     } else if (tir.roquette) {
       if (tir.arme?.id === "magma") sillageRoquette(g, tir, distanceParcourue);
       else animerExplosif(g, tir);
-    } else if (tir.degats) {
+    } else if (tir.degats && tir.texture) {
+      // L’Onde de choc n’a pas d’image : elle est déjà dessinée par dessinerOnde.
       const couleurs = tir.givre ? couleursCoups.givre : couleursCoups[tir.texture.key] || couleursCoups.epee;
       const d = Math.min(distanceParcourue, tir.rapide ? 58 : 36);
       pointe(g, x, y, arriere, d, tir.rayon * 1.8, couleurs[0], .78);

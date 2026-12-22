@@ -332,3 +332,11 @@ test("la transformation suspend les tirs sans accumuler de salves à la reprise"
     assert.equal(scene.tirsAllies.length, 0);
   }
 });
+
+test("l’Onde de choc vole sans image et ne bloque pas le dessin des tirs", () => {
+  // La vague est un dessin Phaser : contrairement à une balle, elle n’a pas de texture.
+  const dessiner = runInNewContext(lireScripts("armes/animations") + "\npointe = () => { traits++; }; dessinerTirs", { traits: 0 });
+  const onde = { x: 0, y: 0, direction: 0, distanceParcourue: 60, degats: 9, rayon: 36 };
+  assert.doesNotThrow(() => dessiner({ trace: {}, tirsAllies: [onde] }));
+  assert.doesNotThrow(() => dessiner({ trace: {}, tirsAllies: [{ ...onde, texture: { key: "balle" } }] }));
+});
