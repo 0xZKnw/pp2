@@ -447,7 +447,7 @@ function preparerCompetences(scene) {
     // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
     annonceNiveau.textContent = "";
     annonceNiveau.hidden = false;
-    annonceNiveau.textContent = "Niveau supérieur";
+    annonceNiveau.innerHTML = "Niveau supérieur<small>+20 % de vie</small>";
     choix.replaceChildren();
     choix.hidden = true;
     acquises.hidden = true;
