@@ -75,7 +75,7 @@ function ramasserCristaux(scene, delta) {
   if (periode) scene.tempsAimant = (scene.tempsAimant || 0) + delta;
   const attirer = periode && scene.tempsAimant >= periode;
   if (attirer) scene.tempsAimant %= periode;
-  const attraction = 64 + 30 * (scene.competences?.Aimant || 0);
+  const attraction = 100 + 30 * (scene.competences?.Aimant || 0);
   // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];

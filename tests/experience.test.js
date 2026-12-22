@@ -47,11 +47,11 @@ function cristalEn(x, y, points = 10) {
   };
 }
 
-test("un cristal est attiré à 64 pixels et ne donne de l’XP qu’à son arrivée", () => {
+test("un cristal est attiré à 100 pixels et ne donne de l’XP qu’à son arrivée", () => {
   // Teste la limite, un éloignement du joueur et la collecte unique.
   const scene = nouvellePartie();
-  const proche = cristalEn(0, 64);
-  const loin = cristalEn(50, 50);
+  const proche = cristalEn(0, 100);
+  const loin = cristalEn(80, 80);
   scene.cristaux.push(proche, loin);
   ramasserCristaux(scene, 10);
   assert.ok(proche.attire);
@@ -215,8 +215,8 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
       assert.deepEqual([pv, max], [95, 100]);
     },
   });
-  for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(184, 0));
-  scene.cristaux.push(cristalEn(185, 0));
+  for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(220, 0));
+  scene.cristaux.push(cristalEn(221, 0));
   ramasser(scene, 500);
   assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
 });
