@@ -1116,8 +1116,8 @@ async function verifierActives() {
   await verifier('partieTest.scene.isPaused() && document.querySelector("#choix button")');
   for (let i = 0; i < 5; i++) {
     assert.ok(await lire('!document.querySelector("#choix .carte-arme")'));
-    assert.equal(await lire('document.querySelector("#choix .cumul").textContent'), i === 2 ? "Niveau 2/3" : "Niveau 1/3");
-    if (i === 2) assert.match(await lire('document.querySelector("#choix .effet").textContent'), /1,6 s/);
+    assert.equal(await lire('document.querySelector("#choix button:first-child .palier")?.textContent || ""'), i === 2 ? "Niv. 2" : "");
+    if (i === 2) assert.match(await lire('document.querySelector("#choix button").getAttribute("aria-description")'), /1,6 s/);
     await verifier('document.querySelector("#choix:not(.tirage) button")');
     await lire('document.querySelector("#choix button").click()');
   }
@@ -1359,9 +1359,9 @@ async function partie(nombre) {
     assert.ok(await lire('!document.querySelector("#choix.tirage")'));
   }
   if (nombre === 1) {
-    // Vérifie les catégories une fois les trois cartes révélées.
-    assert.equal(await lire('document.querySelectorAll("#choix .categorie").length'), 3);
-    assert.equal(await lire('document.querySelector("#choix .categorie").textContent'), "Statistiques");
+    // Vérifie les décors et les noms une fois les trois cartes révélées.
+    assert.equal(await lire('document.querySelectorAll("#choix .decor-arme").length'), 3);
+    assert.match(await lire('document.querySelector("#choix button").getAttribute("aria-label")'), /Statistiques/);
     assert.equal(await lire('document.querySelectorAll("#choix button")[0].dataset.categorie'), "boostStat");
     assert.equal(await lire('document.querySelectorAll("#choix .bande").length'), 3);
   }
@@ -1383,9 +1383,9 @@ async function partie(nombre) {
   if (nombre === 1) {
     // Au retour de l’inventaire, seul le symbole gagné doit rester sur chaque paysage.
     assert.equal(await lire('document.querySelectorAll("#choix .jackpot").length'), 2);
-    for (const [rang, decor] of [[4, "soleil-tirage.svg"], [5, "faille-tirage.svg"]]) {
+    for (const rang of [4, 5]) {
       const carte = '#choix [data-rang="' + rang + '"]';
-      assert.ok(await lire(`getComputedStyle(document.querySelector('${carte} .rouleau')).backgroundImage.includes('${decor}')`));
+      assert.equal(await lire(`getComputedStyle(document.querySelector('${carte} .decor-arme')).opacity`), "1");
       assert.deepEqual(await lire(`[...document.querySelectorAll('${carte} .bande span')].slice(0, 3).map(symbole => {
         // Compare les deux voisins au symbole central.
         return getComputedStyle(symbole).visibility;
@@ -1596,17 +1596,20 @@ async function verifierRetraitInventaire() {
 }
 
 async function verifierLimitesCartes() {
-  // Lit la dernière ligne des cartes sans changer les compétences du joueur.
+  // Lit le niveau et la phrase courte des cartes sans changer les compétences du joueur.
   const limites = await lire(`{
     const scene = { competences: { "Dash prolongé": 2 } };
     const lignes = [];
     for (const nom of ["Dash prolongé", "Sprint", "Carapace", "Vampire"]) {
       const carte = boosts.concat(passives).find(c => c.nom === nom);
-      lignes.push(creerCarte(carte, scene).querySelector(".infos").lastElementChild.textContent);
+      const bouton = creerCarte(carte, scene);
+      lignes.push([bouton.querySelector(".palier")?.textContent || "", bouton.querySelector(".effet").textContent]);
     }
     lignes;
   }`);
-  assert.deepEqual(limites, ["Déjà ×2 · Max : 3", "Max : 4", "Max : 3", "Niveau 1/3"]);
+  assert.deepEqual(limites, [
+    ["Niv. 3", "Dash plus long"], ["", "+10 % de vitesse"], ["", "−4 % de dégâts reçus"], ["", "+2 PV toutes les 20 éliminations"],
+  ]);
 }
 
 async function verifierChronoVague() {

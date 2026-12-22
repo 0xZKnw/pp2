@@ -26,50 +26,63 @@ function touchePrevue(carte, scene) {
   return touchesActives[equipees.length] || "";
 }
 
+// Décor animé derrière chaque compétence, de commune à mythique, avec les couches des tableaux d’armes.
+const tableauxTirage = [
+  { ciel: ["#262c48", "#566086", "#a3adc8"],
+    couches: [["relief", 116, 16, "#30385a", 3], ["points", 16, ["#ffffff", "#cdd6ee"], 3, -9, 1]] },
+  { ciel: ["#0f332d", "#2c7a58", "#a4e2a0"],
+    couches: [["relief", 104, 18, "#1e5a44", 6], ["relief", 120, 14, "#123c31", 2], ["points", 24, ["#e8ffd8", "#88dc9c"], 4, -14, 1]] },
+  { ciel: ["#0f1d4b", "#2c5cb0", "#97d6ff"],
+    couches: [["anneaux", 60, 62, 3, 78, "#b8e4ff", .3], ["points", 32, ["#ffffff", "#86c4ff"], 6, -20, 1]] },
+  { ciel: ["#190d3a", "#56279a", "#c98cff"],
+    couches: [["rayons", 60, 62, 8, "#d5a4ff", .1], ["nebuleuse", 60, 62, 46, "#f0c8ff"], ["points", 40, ["#ffffff", "#e7b8ff", "#b06bff"], 10, -24, 1]] },
+  { ciel: ["#4c1a1c", "#c2601d", "#ffd766"],
+    couches: [["rayons", 60, 62, 11, "#fff0a0", .22], ["points", 56, ["#ffffff", "#ffe066", "#ff9d3c"], 14, -42, 2]] },
+  { ciel: ["#120514", "#650e32", "#ff4f68"],
+    couches: [["rayons", 60, 62, 7, "#ff5a78", -.3], ["faille", "#ff3d5c", "#fff0e6"], ["points", 64, ["#ffffff", "#ff9091", "#ff3d5c"], -20, -50, 2]] },
+];
+
 function creerCarte(carte, scene) {
-  // Réserve la place du résultat final avant de faire tourner les symboles.
+  // Montre le symbole en grand devant le décor de sa rareté, puis son nom et une phrase courte.
   const bouton = document.createElement("button");
   const rarete = raretes[carte.rang];
+  const niveau = (scene?.competences?.[carte.nom] || 0) + 1;
+  bouton.className = "carte-tirage";
   if (carte.rang >= 4) bouton.classList.add("jackpot");
   bouton.dataset.rang = carte.rang;
   bouton.dataset.categorie = categorieDeCompetence(carte, carte.arme || "universelle");
-  bouton.style.setProperty("--couleur", rarete.couleur);
-  const prises = scene?.competences?.[carte.nom] || 0;
-  let cumul = "";
-  if (carte.recharge || carte.valeurs) {
-    cumul = "Niveau " + (prises + 1) + "/" + carte.niveauMax;
-  } else if (carte.niveauMax) {
-    cumul = "Max : " + carte.niveauMax;
-  } else if (carte.gain) {
-    cumul = prises ? "cumulable sans plafond" : "Cumulable sans plafond";
-  }
-  if (carte.gain && prises) cumul = "Déjà ×" + prises + " · " + cumul;
-  let effet = decrireEffet(carte, prises + 1);
-  if (carte.gain && prises) effet = "Après ce choix, " + effet[0].toLowerCase() + effet.slice(1);
-  if (prises + 1 < carte.niveauMax && rangCompetence(carte, prises + 2) !== carte.rang) {
-    effet += " Prochain niveau (" + (prises + 2) + ") : " + raretes[rangCompetence(carte, prises + 2)].nom + ".";
-  }
-  const arme = carte.arme ? " · " + lienCarte(carte) : "";
-  let categorie = `<span class="categorie">${familleCarte(carte)}${arme}</span>`;
+  if (carte.arme) bouton.dataset.famille = carte.arme;
+  bouton.style.setProperty("--rarete", rarete.couleur);
+
+  // L’emblème rappelle la famille d’arme. Une compétence active montre plutôt sa touche.
+  let repere = carte.arme ? '<span class="embleme"></span>' : "";
   if (carte.recharge) {
-    const touche = touchePrevue(carte, scene);
-    let commande = touche ? "Touche <kbd>" + touche + "</kbd>" : "En réserve : <kbd>I</kbd>";
+    let touche = touchePrevue(carte, scene) || "Réserve";
     // En duo, seul l’hôte lance les sorts.
-    if (scene?.coop?.hote === false) commande = "Lancée par J1";
-    categorie = `<span class="categorie sort">Compétence active<span>${commande}</span></span>`;
+    if (scene?.coop?.hote === false) touche = "J1";
+    repere = "<kbd>" + touche + "</kbd>";
   }
   bouton.innerHTML = `
-    <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
+    <span class="cadre"><span class="tableau rouleau"><span class="bande"></span></span></span>
+    ${niveau > 1 ? `<span class="palier">Niv. ${niveau}</span>` : ""}
+    ${repere}
     <span class="infos">
-      <span class="rarete">${rarete.nom}</span>
+      <span class="gemmes">${"<b></b>".repeat(carte.rang + 1)}</span>
       <strong>${carte.nom}</strong>
-      ${categorie}
-      <span class="effet">${effet}</span>
-      ${cumul ? `<span class="cumul">${cumul}</span>` : ""}
+      <span class="effet">${resumerEffet(carte, niveau)}</span>
     </span>`;
+  // Le lecteur d’écran annonce avec des mots ce que l’image montre, puis l’effet complet.
+  let description = carte.nom + ", " + rarete.nom + ", " + familleCarte(carte);
+  if (carte.arme) description += " : " + lienCarte(carte);
+  bouton.setAttribute("aria-label", description);
+  bouton.setAttribute("aria-description", decrireEffet(carte, niveau));
+
+  bouton.tableau = creerTableau(tableauxTirage[carte.rang]);
+  dessinerTableau(bouton.tableau, 2.65);
   const bande = bouton.querySelector(".bande");
+  bande.before(bouton.tableau.toile);
   const nombre = Math.ceil(dureesTirage[carte.rang] / 82);
-  // Un symbole de chaque côté reste visible dans la partie courbe du rouleau.
+  // Un symbole de chaque côté reste visible au bord du cadre pendant la rotation.
   for (let i = -1; i <= nombre + 1; i++) {
     const dessin = document.createElement("span");
     const index = ((carte.icone ?? 0) + i * 17 + catalogue.length) % catalogue.length;
@@ -111,6 +124,7 @@ function animerTirage(choix, cartes, audio) {
   const rouleaux = [];
   let image;
   let dernierClic = -100;
+  let dernierTableau = -Infinity;
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (let i = 0; i < cartes.length; i++) {
     const bouton = choix.children[i];
@@ -166,8 +180,15 @@ function animerTirage(choix, cartes, audio) {
       }
       roue.cran = cran;
     }
-    if (enCours) image = requestAnimationFrame(avancer);
-    else choix.classList.remove("tirage");
+    if (!enCours) choix.classList.remove("tirage");
+    // Les décors bougent 15 fois par seconde jusqu’à ce que les cartes soient retirées.
+    if (maintenant - dernierTableau > 66) {
+      dernierTableau = maintenant;
+      for (const { bouton } of rouleaux) {
+        if (!bouton.classList.contains("tourne")) dessinerTableau(bouton.tableau, maintenant / 1000);
+      }
+    }
+    if (rouleaux[0].bouton.isConnected) image = requestAnimationFrame(avancer);
   }
 
   if (!reduit) {
