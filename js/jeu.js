@@ -4,7 +4,6 @@ function adapterEcran() {
   // Adapte le terrain et repositionne les indicateurs quand la fenêtre change de taille.
   const largeur = this.scale.width;
   const hauteur = this.scale.height;
-  this.indicateurDash.setPosition(largeur - 16, hauteur - 36);
   this.barreVie.setPosition(20, hauteur - 42);
   this.prairie.setSize(largeur, hauteur);
   positionnerPrairie(this);
@@ -212,7 +211,6 @@ function creerCombattant(scene) {
   scene.rechargeDash = 4000; // En millisecondes.
   scene.prochainDash = 0;
   scene.dashRestant = 0;
-  scene.indicateurDash = creerIndicateurDash(scene);
   scene.barreVie = scene.add.graphics();
   scene.barreVie.setScrollFactor(0).setDepth(11);
 }

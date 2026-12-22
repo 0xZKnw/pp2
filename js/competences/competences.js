@@ -392,7 +392,7 @@ function preparerCompetences(scene) {
 
   function afficherIndicateurs(visible) {
     // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
-    for (const indicateur of [scene.barreVie, scene.indicateurDash, scene.etatActives]) {
+    for (const indicateur of [scene.barreVie, scene.etatActives]) {
       if (scene.coop && indicateur === scene.barreVie) continue;
       indicateur.setVisible(visible);
     }

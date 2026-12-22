@@ -101,6 +101,7 @@ function creerScene() {
     competences: { Sprint: 1 },
     touches: {},
     tempsSurvie: 0,
+    indicateurDash: {},
     rechargeDash: 4000,
     prochainDash: 0,
     dashRestant: 0,
@@ -115,9 +116,9 @@ function creerScene() {
     return touche.isDown;
   }
 
-  function enregistrerRecharge(bulle, progression) {
-    // Retient la progression transmise au dessin de l’anneau.
-    scene.progression = progression;
+  function enregistrerRecharge(losange, reste) {
+    // Retient la part de recharge transmise au losange du dash.
+    scene.reste = reste;
   }
 
   const contexte = {
@@ -147,7 +148,7 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
   scene.update(170, 70);
   assert.equal(scene.joueur.x, 220);
   scene.update(2100, 16);
-  assert.equal(scene.progression, 0.5);
+  assert.equal(scene.reste, 0.5);
   scene.touches.D.isDown = true;
   scene.touches.SHIFT.isDown = true;
   scene.update(4099, 100);

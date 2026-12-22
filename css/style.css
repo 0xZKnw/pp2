@@ -1320,12 +1320,11 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   top: 72px;
   right: 26px;
   width: 162px;
-  height: 119px;
+  height: 162px;
   font-size: 20px;
   pointer-events: none;
 }
 #unique:not([hidden]) ~ #actives { top: 146px; }
-#actives:not(:has(span:not(.vide))) { display: none; }
 
 #actives span {
   --couleur: #5c5385;
@@ -1337,6 +1336,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 }
 #actives span:nth-child(2) { top: 0; left: 43px; }
 #actives span:nth-child(3) { left: 86px; }
+#actives .dash { --couleur: #78ffdb; top: 86px; left: 43px; }
 
 /* Le losange est un carré tourné, dessiné derrière l’icône qui reste droite. */
 #actives span::before {
@@ -1382,6 +1382,7 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 }
 #actives span:nth-child(2) kbd { top: 0; left: 50%; }
 #actives span:nth-child(3) kbd { left: 100%; }
+#actives .dash kbd { top: 100%; left: 50%; }
 
 /* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
 #actives b {

@@ -19,6 +19,7 @@ function preparerActives(scene) {
     barre.append(caseSort);
   }
   scene.casesActives = barre.children;
+  scene.indicateurDash = creerIndicateurDash(barre);
   scene.reflet = document.createElement("canvas");
   scene.reflet.width = 32;
   scene.reflet.height = 48;
@@ -77,11 +78,11 @@ function afficherRecharges(scene) {
   for (let i = 0; i < 3; i++) {
     const carte = scene.equipees[i];
     if (!carte) continue;
-    voilerRecharge(scene.casesActives[i], (scene.recharges[carte.nom] || 0) / (carte.recharge * 1000));
+    dessinerRecharge(scene.casesActives[i], (scene.recharges[carte.nom] || 0) / (carte.recharge * 1000));
   }
 }
 
-function voilerRecharge(caseSort, reste) {
+function dessinerRecharge(caseSort, reste) {
   // Assombrit la case selon la part restante, de 1 au lancement à 0 quand elle est prête.
   const voile = Math.ceil(100 * Math.min(1, Math.max(0, reste))) + "%";
   if (caseSort.dataset.reste === voile) return;
