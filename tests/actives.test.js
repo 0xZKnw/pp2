@@ -35,7 +35,7 @@ function partie() {
     trace: { clear: ignorer }, telegraphes: { clear: ignorer }, scale: { width: 800, height: 600 },
   };
   for (let i = 0; i < 3; i++) {
-    scene.casesActives.push({ style: { setProperty: Object }, classList: { toggle: Object }, firstElementChild: { style: {} }, lastElementChild: {} });
+    scene.casesActives.push({ dataset: {}, style: { setProperty: Object }, classList: { toggle: Object }, firstElementChild: { style: {} }, lastElementChild: {} });
   }
   return scene;
 }
@@ -57,7 +57,7 @@ test("les 66 924 affectations possibles de trois actives conservent les recharge
       assert.equal(scene.equipees[place], carte);
       if (avant >= 0) assert.equal(scene.equipees[avant], ancienne);
       assert.equal(new Set(scene.equipees).size, 3);
-      assert.equal(scene.casesActives[place].lastElementChild.textContent, String(carte.recharge));
+      assert.equal(scene.casesActives[place].dataset.reste, "100%");
       essais++;
     }
   }

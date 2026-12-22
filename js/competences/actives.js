@@ -53,8 +53,6 @@ function actualiserCasesActives(scene) {
     caseSort.classList.toggle("vide", !active);
     if (active) placerIcone(caseSort.firstElementChild, active.icone);
     caseSort.style.setProperty("--couleur", active ? raretes[active.rang].couleur : "");
-    caseSort.lastElementChild.textContent = "";
-    caseSort.classList.toggle("prete", Boolean(active));
   }
   afficherRecharges(scene);
 }
@@ -75,18 +73,21 @@ function secondesRestantes(scene, carte) {
 }
 
 function afficherRecharges(scene) {
-  // Ne modifie la case que si la seconde affichée change. Le voile descend avec le temps restant.
+  // Le voile de chaque case suit la part de recharge qui reste.
   for (let i = 0; i < 3; i++) {
     const carte = scene.equipees[i];
     if (!carte) continue;
-    const caseSort = scene.casesActives[i];
-    const texte = caseSort.lastElementChild;
-    const valeur = String(secondesRestantes(scene, carte) || "");
-    if (texte.textContent === valeur) continue;
-    texte.textContent = valeur;
-    caseSort.classList.toggle("prete", valeur === "");
-    caseSort.style.setProperty("--reste", (scene.recharges[carte.nom] || 0) / (carte.recharge * 10) + "%");
+    voilerRecharge(scene.casesActives[i], (scene.recharges[carte.nom] || 0) / (carte.recharge * 1000));
   }
+}
+
+function voilerRecharge(caseSort, reste) {
+  // Assombrit la case selon la part restante, de 1 au lancement à 0 quand elle est prête.
+  const voile = Math.ceil(100 * Math.min(1, Math.max(0, reste))) + "%";
+  if (caseSort.dataset.reste === voile) return;
+  caseSort.dataset.reste = voile;
+  caseSort.style.setProperty("--reste", voile);
+  caseSort.classList.toggle("prete", voile === "0%");
 }
 
 function distanceSort(a, b) {

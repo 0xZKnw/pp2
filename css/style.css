@@ -1384,17 +1384,11 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #actives span:nth-child(3) kbd { left: 100%; }
 
 /* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
-#actives b:not(:empty) {
+#actives b {
   position: absolute;
   inset: 5px;
-  display: grid;
-  place-items: center;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  background: linear-gradient(#0d0820d9, #0d0820d9) bottom / 100% var(--reste, 100%) no-repeat;
-  transition: background-size 1s linear;
-  font-weight: normal;
-  font-size: 30px;
-  text-shadow: 0 3px #120d2b;
+  background: linear-gradient(#0d0820d9, #0d0820d9) bottom / 100% var(--reste, 0%) no-repeat;
 }
 #actives span:not(.prete)::before { border-color: #5c5385; }
 #actives span:not(.prete) i { filter: grayscale(.7); }
