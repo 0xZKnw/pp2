@@ -14,7 +14,6 @@ function preparerActives(scene) {
   barre.replaceChildren();
   for (const touche of touchesActives) {
     const caseSort = document.createElement("span");
-    caseSort.hidden = true;
     caseSort.innerHTML = "<i></i><kbd>" + touche + "</kbd><b></b>";
     barre.append(caseSort);
   }
@@ -50,13 +49,11 @@ function actualiserCasesActives(scene) {
     const caseSort = scene.casesActives[i];
     const active = scene.equipees[i];
     caseSort.title = active?.nom || "";
-    caseSort.hidden = !active;
-    if (active) {
-      caseSort.style.setProperty("--couleur", raretes[active.rang].couleur);
-      placerIcone(caseSort.firstElementChild, active.icone);
-    }
+    caseSort.classList.toggle("vide", !active);
+    if (active) placerIcone(caseSort.firstElementChild, active.icone);
+    caseSort.style.setProperty("--couleur", active ? raretes[active.rang].couleur : "");
     caseSort.lastElementChild.textContent = "";
-    caseSort.classList.toggle("prete", true);
+    caseSort.classList.toggle("prete", Boolean(active));
   }
   afficherRecharges(scene);
 }

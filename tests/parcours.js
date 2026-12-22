@@ -1902,14 +1902,16 @@ async function verifierProgressionArmes() {
   })()`);
   assert.deepEqual(explosion, [148, 1, ["roquette"], 110, 110, 200]);
   await verifier("!explosionTest.active");
-  // Les doubles suivent le dernier objet et les raccourcis restent entre la vie et le dash.
+  // Les doubles suivent le dernier objet et le triangle des sorts reste sous la barre d’expérience.
   await lire("lancerActive(partieTest, actives[9])");
   await verifier("partieTest.sorts[0]?.points.length === 3 && partieTest.sorts[0].arme === rpg");
   assert.ok(await lire(`(() => {
-    // La barre de vie mesure 160 pixels et le bouton de dash 132.
-    const cases = document.querySelector("#actives").getBoundingClientRect();
-    if (cases.left < 0 || cases.right > innerWidth) return false;
-    return cases.bottom <= innerHeight - 56 || (cases.left >= 180 && cases.right <= innerWidth - 148);
+    // Mesure les trois losanges et la barre dans le même repère.
+    const barre = document.querySelector("#progression").getBoundingClientRect();
+    return [...document.querySelector("#actives").children].every(losange => {
+      const zone = losange.getBoundingClientRect();
+      return zone.width > 0 && zone.left > innerWidth / 2 && zone.right <= innerWidth && zone.top >= barre.bottom && zone.bottom < innerHeight / 2;
+    });
   })()`));
   await lire('delete partieTest.competences.Puissance; Object.assign(partieTest.competences, { Affûtage: 1, "Onde de choc": 1 }); true');
   await appuyer("i", "KeyI", 73);
