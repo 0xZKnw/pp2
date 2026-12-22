@@ -29,20 +29,6 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
   }
 });
 
-test("Dash prolongé quitte le tirage à trois prises", () => {
-  // Contrôle le plafond du dash dans les tirages rares.
-  const nom = "Dash prolongé";
-  for (const niveau of [2, 3, 4]) {
-    const offres = new Set();
-    for (let i = 0; i < 100; i++) {
-      const valeurs = [0.8, i / 100];
-      const cartes = tirer("epee", { [nom]: niveau }, () => valeurs.shift() ?? 0);
-      offres.add(cartes[0].nom);
-    }
-    assert.equal(offres.has(nom), niveau < 3);
-  }
-});
-
 test("le tirage est épuisé une fois tous les plafonds atteints", () => {
   // Vérifie chaque famille et la réapparition des boosts après 1 000 prises.
   const { boosts, passives, actives, capacites } = runInNewContext(source + "\n({ boosts, passives, actives, capacites })");

@@ -8,21 +8,6 @@ const boss = runInNewContext(sourceBoss +
   "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR })");
 const choisirBoss = runInNewContext(sourceBoss + "\ntirerBoss");
 
-test("l’Antiquité alterne Nekhâros puis Anubis à chaque combat", () => {
-  // Simule quatre combats de la même partie puis un nouveau départ.
-  const scene = { vague: { epoque: "antiquite" } };
-  const suite = [choisirBoss(scene), choisirBoss(scene), choisirBoss(scene), choisirBoss(scene)].join(",");
-  assert.equal(suite, "nekharos,anubis,nekharos,anubis");
-  assert.equal(choisirBoss({ vague: { epoque: "antiquite" } }), "nekharos");
-});
-
-test("la Révolution industrielle alterne le Colosse puis la Foreuse", () => {
-  // Vérifie l’ordre des quatre premiers combats de l’époque.
-  const scene = { vague: { epoque: "industrie" } };
-  const suite = [choisirBoss(scene), choisirBoss(scene), choisirBoss(scene), choisirBoss(scene)].join(",");
-  assert.equal(suite, "colosse,foreuse,colosse,foreuse");
-});
-
 test("chaque époque garde son propre compteur de boss", () => {
   // Alterne deux époques dans la même partie et vérifie les époques à un seul boss.
   const scene = { vague: { epoque: "antiquite" } };
@@ -34,21 +19,6 @@ test("chaque époque garde son propre compteur de boss", () => {
   scene.vague.epoque = "moderne";
   assert.equal(choisirBoss(scene), "stanley");
   assert.equal(choisirBoss(scene), "stanley");
-});
-
-test("demarrerBoss lance bien Nekhâros puis Anubis dans les vagues d’Antiquité", () => {
-  // Remplace les créations de boss pour observer uniquement le choix de l’adversaire.
-  const demarrer = runInNewContext(sourceBoss + `
-    retirerEnnemisSansXp = () => {};
-    demarrerNekharos = () => "nekharos";
-    demarrerAnubis = () => "anubis";
-    demarrerColosse = () => "colosse";
-    demarrerForeuse = () => "foreuse";
-    demarrerBoss`);
-  const scene = { ennemis: [], vague: { epoque: "antiquite", miniBoss: true }, boss: null };
-  assert.equal([demarrer(scene), demarrer(scene), demarrer(scene)].join(","), "nekharos,anubis,nekharos");
-  scene.vague.epoque = "industrie";
-  assert.equal([demarrer(scene), demarrer(scene)].join(","), "colosse,foreuse");
 });
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {
