@@ -674,6 +674,8 @@ async function verifierBossVagues() {
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest, true)");
   await verifier('partieTest.boss?.etat === "vaincu" && !partieTest.ennemis.some(ennemi => ennemi.soldatStanley)');
   assert.ok(await lire("partieTest.ennemis.length === 0 && temoins.every(ennemi => !ennemi.active)"));
+  // La défaite dure huit secondes : l’annonce du niveau et le tirage ont leur propre délai.
+  await verifier('!document.querySelector("#montee-niveau").hidden');
   await verifier('document.querySelector("#choix:not(.tirage) button")');
   await lire('document.querySelector("#choix button").click()');
   await prendreRecompenseBoss();
