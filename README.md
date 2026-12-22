@@ -487,7 +487,7 @@ Appuyez sur **I** pour mettre la partie en pause et voir le personnage en plein 
 
 Le panneau du personnage affiche le niveau et la vie. Chaque arme indique ses propres dégâts. Les valeurs tiennent compte des bonus du joueur à l’ouverture, avant les effets qui dépendent de la cible ou d’un coup particulier. Pour Boule de feu, la case additionne l’impact et les six brûlures sur une seule cible.
 
-Les 13 compétences actives ont trois niveaux. Choisir à nouveau une compétence améliore sa puissance en conservant sa rareté, sa touche et sa recharge en cours. Les sorts déjà lancés gardent leur puissance initiale. Au niveau 3, la carte disparaît des tirages. Par exemple, l’Éclair en chaîne inflige 60, 80 puis 100 dégâts au premier impact et touche jusqu’à 4, 5 puis 6 ennemis selon son niveau.
+Les 13 compétences actives ont trois niveaux. Leur carte porte un bandeau « Compétence active » avec la touche qui lancera le sort. Choisir à nouveau une compétence améliore sa puissance en conservant sa rareté, sa touche et sa recharge en cours. Les sorts déjà lancés gardent leur puissance initiale. Au niveau 3, la carte disparaît des tirages. Par exemple, l’Éclair en chaîne inflige 60, 80 puis 100 dégâts au premier impact et touche jusqu’à 4, 5 puis 6 ennemis selon son niveau.
 
 Les trois premières capacités actives occupent **A, E et R**. Les suivantes restent en réserve. Pour modifier une attribution, sélectionnez une capacité dans l’inventaire puis appuyez sur la lettre voulue ou cliquez dessus. Les échanges conservent le temps de recharge, même en réserve.
 

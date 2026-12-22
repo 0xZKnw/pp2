@@ -1037,6 +1037,28 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   text-wrap: balance;
 }
 #choix .categorie { color: #ccc2ee; font-size: .87em; }
+/* Un sort à lancer soi-même se repère au bandeau plein de la couleur de sa rareté. */
+#choix .sort {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .1em .7em;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .25em;
+  padding: .22em .4em;
+  color: #181335;
+  background: var(--couleur);
+  box-shadow: inset 0 -3px #18133540;
+  font-size: 1em;
+  text-shadow: none;
+}
+#choix .sort kbd {
+  padding: 0 .4em;
+  color: #fff1ba;
+  background: #181335;
+  border-color: #181335;
+}
 #choix .effet {
   width: 100%;
   margin-top: .52em;

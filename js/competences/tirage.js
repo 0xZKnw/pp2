@@ -18,6 +18,14 @@ function dessinerArme(scene, carte) {
   return dessin;
 }
 
+function touchePrevue(carte, scene) {
+  // Donne la touche du sort : celle qu’il occupe déjà, sinon la première case libre. Sans place, il va en réserve.
+  const equipees = scene?.equipees || [];
+  const place = equipees.indexOf(carte);
+  if (place >= 0) return touchesActives[place];
+  return touchesActives[equipees.length] || "";
+}
+
 function creerCarte(carte, scene) {
   // Réserve la place du résultat final avant de faire tourner les symboles.
   const bouton = document.createElement("button");
@@ -42,12 +50,18 @@ function creerCarte(carte, scene) {
     effet += " Prochain niveau (" + (prises + 2) + ") : " + raretes[rangCompetence(carte, prises + 2)].nom + ".";
   }
   const arme = carte.arme ? " · " + lienCarte(carte) : "";
+  let categorie = `<span class="categorie">${familleCarte(carte)}${arme}</span>`;
+  if (carte.recharge) {
+    const touche = touchePrevue(carte, scene);
+    const commande = touche ? "Touche <kbd>" + touche + "</kbd>" : "En réserve : <kbd>I</kbd>";
+    categorie = `<span class="categorie sort">Compétence active<span>${commande}</span></span>`;
+  }
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
     <span class="infos">
       <span class="rarete">${rarete.nom}</span>
       <strong>${carte.nom}</strong>
-      <span class="categorie">${familleCarte(carte)}${arme}</span>
+      ${categorie}
       <span class="effet">${effet}</span>
       ${cumul ? `<span class="cumul">${cumul}</span>` : ""}
     </span>`;
