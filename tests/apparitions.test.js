@@ -267,7 +267,7 @@ test("Les élites restent dans le budget et les combats de boss remplacent la va
       if (numero % 5 !== 0) {
         assert.ok(!vague.restants.some(type => type.miniBoss));
         const elites = vague.restants.filter(type => type.elite);
-        assert.ok(elites.length >= 1 && elites.length <= 4);
+        assert.equal(elites.length, 4);
         const elite = elites[0];
         const normal = { ...elite, elite: false };
         assert.ok(statsInfini(elite, numero).pvMax > statsInfini(normal, numero).pvMax);
@@ -278,6 +278,18 @@ test("Les élites restent dans le budget et les combats de boss remplacent la va
       assert.equal(vague.restants.length, 0);
       assert.ok(vague.miniBoss);
     }
+  }
+});
+
+test("Les élites arrivent après la vague 5 et deviennent plus fréquentes", () => {
+  // Compte les élites sur de nombreuses vagues de chaque palier.
+  const chanceElite = runInNewContext(source + "\nchanceElite");
+  for (const [numero, chance] of [[1, 0], [5, 0], [6, 0.2], [16, 0.7], [22, 1], [101, 1]]) {
+    assert.ok(Math.abs(chanceElite(numero) - chance) < 0.000001);
+  }
+  for (let i = 0; i < 200; i++) {
+    assert.ok(!creerVague(1 + i % 4).restants.some(type => type.elite));
+    assert.ok(creerVague(22).restants.some(type => type.elite));
   }
 });
 

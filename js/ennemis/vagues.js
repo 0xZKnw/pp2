@@ -110,6 +110,12 @@ function plafondTireurs(numero) {
   return Math.min(10, 1 + Math.floor(numero / 4));
 }
 
+function chanceElite(numero) {
+  // Aucune élite avant le premier mini-boss. Chaque place passe ensuite de 20 % à 100 % en seize vagues.
+  if (numero <= 5) return 0;
+  return Math.min(1, 0.2 + 0.05 * (numero - 6));
+}
+
 function creerVague(numero, hasard = Math.random, mondes = [], tireursPresents = 0) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
@@ -163,7 +169,10 @@ function creerVague(numero, hasard = Math.random, mondes = [], tireursPresents =
   ajouterGroupe("Rapide", budget);
   // Chaque choix échange une place avec le début de la liste pour éviter les doublons.
   const maximum = Math.min(4, Math.ceil(restants.length / 15));
-  const elites = 1 + Math.floor(hasard() * maximum);
+  let elites = 0;
+  for (let i = 0; i < maximum; i++) {
+    if (hasard() < chanceElite(numero)) elites++;
+  }
   for (let i = 0; i < elites; i++) {
     const index = i + Math.floor(hasard() * (restants.length - i));
     const type = restants[index];

@@ -1193,7 +1193,7 @@ async function verifierProjectilesElites() {
           if (normal.displayWidth !== 21 || elite.displayWidth !== 42 ||
               normal.displayHeight !== 21 || elite.displayHeight !== 42) throw Error("Taille des pierres");
           for (const pierre of [normal, elite]) {
-            const bord = pierre.x + pierre.displayWidth / 2 + 10;
+            const bord = pierre.x + pierre.displayWidth / 2 + 3;
             const joueur = { x: bord + 1, y: pierre.y, displayWidth: 16, displayHeight: 16, pv: 100, prochainDegat: 0 };
             const essai = { joueur, projectiles: [pierre] };
             pierre.degats = 15;
@@ -1218,8 +1218,10 @@ async function verifierElite() {
   // Contrôle la résistance et l’apparence de l’élite dans Phaser.
   assert.ok(await lire(`{
     const scene = partieTest;
-    const elite = scene.ennemis.find(e => e.espece.elite);
-    if (!elite || elite.couronne) throw Error("Apparence de l’élite");
+    // Les premières vagues n’ont pas d’élite : le test en ajoute une.
+    creerEnnemi(scene, creerElite(bestiaire.find(type => type.image === "rat")), scene.joueur.x + 400, scene.joueur.y);
+    const elite = scene.ennemis.at(-1);
+    if (!elite.espece.elite || elite.couronne) throw Error("Apparence de l’élite");
     if (scene.ennemis.some(e => e.hud)) throw Error("Jauge ordinaire");
     for (let i = 0; i < 5; i++) blesserEnnemi(elite, 30, scene);
     elite.pv > 0;
