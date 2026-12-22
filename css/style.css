@@ -1349,8 +1349,8 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   border: 3px solid var(--couleur);
   box-shadow: 0 0 0 2px #120d2b, 4px 4px 0 2px #120d2b, inset 0 0 0 2px #120d2b;
 }
-#actives .vide { opacity: .45; }
-#actives .vide i { display: none; }
+#actives .vide { opacity: .35; }
+#actives .vide > * { display: none; }
 
 #actives i, .icone-competence {
   width: 38px;

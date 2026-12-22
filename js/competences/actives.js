@@ -14,6 +14,7 @@ function preparerActives(scene) {
   barre.replaceChildren();
   for (const touche of touchesActives) {
     const caseSort = document.createElement("span");
+    caseSort.className = "vide";
     caseSort.innerHTML = "<i></i><kbd>" + touche + "</kbd><b></b>";
     barre.append(caseSort);
   }
