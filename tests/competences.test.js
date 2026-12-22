@@ -24,7 +24,7 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
         const [carte] = tirer(arme, { Bénédiction: bonus }, hasardFixe((i + 0.5) / 10000));
         compte[carte.rang]++;
       }
-      assert.deepEqual(compte, bonus ? [4489, 3200, 1800, 445, 60, 6] : [4500, 3200, 1800, 445, 50, 5]);
+      assert.deepEqual(compte, bonus ? [3589, 3300, 2200, 750, 140, 21] : [3600, 3300, 2200, 750, 130, 20]);
     }
   }
 });
@@ -101,6 +101,7 @@ function creerScene() {
     competences: { Sprint: 1 },
     touches: {},
     tempsSurvie: 0,
+    indicateurDash: {},
     rechargeDash: 4000,
     prochainDash: 0,
     dashRestant: 0,
@@ -115,9 +116,9 @@ function creerScene() {
     return touche.isDown;
   }
 
-  function enregistrerRecharge(bulle, progression) {
-    // Retient la progression transmise au dessin de l’anneau.
-    scene.progression = progression;
+  function enregistrerRecharge(losange, reste) {
+    // Retient la part de recharge transmise au losange du dash.
+    scene.reste = reste;
   }
 
   const contexte = {
@@ -147,7 +148,7 @@ test("Sprint conserve la distance du dash et sa recharge de quatre secondes", ()
   scene.update(170, 70);
   assert.equal(scene.joueur.x, 220);
   scene.update(2100, 16);
-  assert.equal(scene.progression, 0.5);
+  assert.equal(scene.reste, 0.5);
   scene.touches.D.isDown = true;
   scene.touches.SHIFT.isDown = true;
   scene.update(4099, 100);
@@ -561,6 +562,18 @@ test("les cartes décrivent chaque gain et le cumul exact des boosts", () => {
     assert.doesNotMatch(description, /undefined|NaN|\{n\}/);
     if (carte.gain) assert.ok(decrireEffet(carte, 3).includes(String(carte.gain * 3)), carte.nom);
     if (carte.recharge) assert.ok(description.includes(carte.recharge + " s"));
+  }
+});
+
+test("chaque carte résume son effet en une phrase courte à tous ses niveaux", () => {
+  // Le choix montre cette phrase sous le nom. L’effet complet reste dans l’inventaire.
+  const { catalogue, resumerEffet } = runInNewContext(source + "\n({ catalogue, resumerEffet })");
+  for (const carte of catalogue) {
+    for (let niveau = 1; niveau <= (carte.gain ? 1 : 3); niveau++) {
+      const phrase = resumerEffet(carte, niveau);
+      assert.ok(phrase.length > 5 && phrase.length <= 42, carte.nom + " : " + phrase);
+      assert.doesNotMatch(phrase, /undefined|NaN|[{}.]$|\{/, carte.nom + " : " + phrase);
+    }
   }
 });
 

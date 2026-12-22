@@ -77,6 +77,11 @@ function dureeVague(numero) {
   return Math.min(60, 22 + 5 * duelsPasses) * 1000;
 }
 
+function pauseApresVague(numero) {
+  // Laisse trois secondes pour ramasser les cristaux, et dix avant un mini-boss ou un boss.
+  return (numero + 1) % 5 === 0 ? 10000 : 3000;
+}
+
 function dangerVague(numero) {
   // Accélère la progression après les vagues 5 et 15 sans changer les points déjà gagnés.
   if (numero <= 5) return 30 + 5 * (numero - 1);
@@ -95,7 +100,23 @@ function epoqueVague(numero, mondes, hasard) {
   return mondes[tranche];
 }
 
-function creerVague(numero, hasard = Math.random, mondes = []) {
+function tireDeLoin(type) {
+  // Compte les tireurs et le colosse, mais pas les tanks qui frappent au contact.
+  return type.nom === "Tireur" || type.image === "colosse";
+}
+
+function plafondTireurs(numero) {
+  // Un seul tireur au début, puis un de plus toutes les quatre vagues jusqu’à dix.
+  return Math.min(10, 1 + Math.floor(numero / 4));
+}
+
+function chanceElite(numero) {
+  // Aucune élite avant le premier mini-boss. Chaque place passe ensuite de 20 % à 100 % en seize vagues.
+  if (numero <= 5) return 0;
+  return Math.min(1, 0.2 + 0.05 * (numero - 6));
+}
+
+function creerVague(numero, hasard = Math.random, mondes = [], tireursPresents = 0) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
   if (numero % 10 === 0) {
@@ -108,13 +129,15 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
   const danger = dangerVague(numero);
   const restants = [];
   let budget = danger;
+  // Les tireurs encore en vie prennent leur place dans le plafond.
+  let placesTireurs = plafondTireurs(numero) - tireursPresents;
 
   function ajouterGroupe(role, points) {
     // Choisit uniquement des espèces dont le coût tient dans les points disponibles.
     let candidats = especes.filter(type => type.nom === role);
     let fragiles = 0;
     while (points > 0) {
-      candidats = candidats.filter(type => type.danger <= points);
+      candidats = candidats.filter(type => type.danger <= points && (placesTireurs > 0 || !tireDeLoin(type)));
       if (!candidats.length) break;
       // Réserve les derniers points au petit ennemi si aucun autre coût ne tient.
       let choix = candidats;
@@ -124,13 +147,14 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
       }
       const type = choix[Math.floor(hasard() * choix.length)];
       if (type.danger === 1) fragiles++;
+      if (tireDeLoin(type)) placesTireurs--;
       restants.push(type);
       points -= type.danger;
       budget -= type.danger;
     }
   }
 
-  // Les tanks consomment une partie des points forts, les tireurs prennent le reste.
+  // Les tanks consomment une partie des points forts, les tireurs prennent le reste sans dépasser leur plafond.
   const pointsForts = Math.floor(hasard() * (danger + 1));
   let pointsTanks = 0;
   const tank = especes.find(type => type.nom === "Standard");
@@ -145,7 +169,10 @@ function creerVague(numero, hasard = Math.random, mondes = []) {
   ajouterGroupe("Rapide", budget);
   // Chaque choix échange une place avec le début de la liste pour éviter les doublons.
   const maximum = Math.min(4, Math.ceil(restants.length / 15));
-  const elites = 1 + Math.floor(hasard() * maximum);
+  let elites = 0;
+  for (let i = 0; i < maximum; i++) {
+    if (hasard() < chanceElite(numero)) elites++;
+  }
   for (let i = 0; i < elites; i++) {
     const index = i + Math.floor(hasard() * (restants.length - i));
     const type = restants[index];
@@ -166,7 +193,8 @@ function retirerEnnemisSansXp(scene) {
 function commencerVague(scene, numero) {
   // Prépare la composition et lance la vague entière sur la même image.
   scene.grilleHorde = null;
-  scene.vague = creerVague(numero, Math.random, scene.mondes);
+  const tireurs = scene.ennemis.filter(ennemi => ennemi.espece && tireDeLoin(ennemi.espece));
+  scene.vague = creerVague(numero, Math.random, scene.mondes, tireurs.length);
   scene.indicateurVague.textContent = "Vague " + numero;
   if (!scene.bossDemo || numero > 1) annoncerVague(scene, numero);
   if (scene.vague.boss || scene.vague.miniBoss) return demarrerBoss(scene);
@@ -257,7 +285,12 @@ function faireEntrerVague(scene, hasard = Math.random) {
 function ajouterEnnemiEnfer(scene) {
   // Conserve les apparitions progressives autour du joueur en Enfer.
   if (scene.ennemis.length >= 180) return;
-  const type = choisirEspece(tirerEnnemiEnfer(scene.tempsSurvie));
+  let type = choisirEspece(tirerEnnemiEnfer(scene.tempsSurvie));
+  // La horde garde cinq tireurs au début, puis un de plus toutes les vingt secondes jusqu’à vingt.
+  const maximum = Math.min(20, 5 + Math.floor(scene.tempsSurvie / 20000));
+  if (tireDeLoin(type) && scene.ennemis.filter(ennemi => tireDeLoin(ennemi.espece)).length >= maximum) {
+    type = choisirEspece(typesEnnemis[1]);
+  }
   for (let essai = 0; essai < 50; essai++) {
     const angle = Math.random() * 2 * Math.PI;
     const distance = 450 + Math.random() * 250;

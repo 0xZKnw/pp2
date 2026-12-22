@@ -14,11 +14,12 @@ function preparerActives(scene) {
   barre.replaceChildren();
   for (const touche of touchesActives) {
     const caseSort = document.createElement("span");
-    caseSort.innerHTML = touche + "<i></i><b></b>";
-    caseSort.firstElementChild.hidden = true;
+    caseSort.className = "vide";
+    caseSort.innerHTML = "<i></i><kbd>" + touche + "</kbd><b></b>";
     barre.append(caseSort);
   }
   scene.casesActives = barre.children;
+  scene.indicateurDash = creerIndicateurDash(barre);
   scene.reflet = document.createElement("canvas");
   scene.reflet.width = 32;
   scene.reflet.height = 48;
@@ -50,11 +51,9 @@ function actualiserCasesActives(scene) {
     const caseSort = scene.casesActives[i];
     const active = scene.equipees[i];
     caseSort.title = active?.nom || "";
-    caseSort.style.borderColor = active ? raretes[active.rang].couleur : "";
-    const dessin = caseSort.firstElementChild;
-    dessin.hidden = !active;
-    if (active) placerIcone(dessin, active.icone);
-    caseSort.lastElementChild.textContent = "";
+    caseSort.classList.toggle("vide", !active);
+    if (active) placerIcone(caseSort.firstElementChild, active.icone);
+    caseSort.style.setProperty("--couleur", active ? raretes[active.rang].couleur : "");
   }
   afficherRecharges(scene);
 }
@@ -75,14 +74,21 @@ function secondesRestantes(scene, carte) {
 }
 
 function afficherRecharges(scene) {
-  // Ne modifie le texte que si la seconde affichée change.
+  // Le voile de chaque case suit la part de recharge qui reste.
   for (let i = 0; i < 3; i++) {
     const carte = scene.equipees[i];
     if (!carte) continue;
-    const texte = scene.casesActives[i].lastElementChild;
-    const valeur = String(secondesRestantes(scene, carte) || "");
-    if (texte.textContent !== valeur) texte.textContent = valeur;
+    dessinerRecharge(scene.casesActives[i], (scene.recharges[carte.nom] || 0) / (carte.recharge * 1000));
   }
+}
+
+function dessinerRecharge(caseSort, reste) {
+  // Assombrit la case selon la part restante, de 1 au lancement à 0 quand elle est prête.
+  const voile = Math.ceil(100 * Math.min(1, Math.max(0, reste))) + "%";
+  if (caseSort.dataset.reste === voile) return;
+  caseSort.dataset.reste = voile;
+  caseSort.style.setProperty("--reste", voile);
+  caseSort.classList.toggle("prete", voile === "0%");
 }
 
 function distanceSort(a, b) {
@@ -399,7 +405,7 @@ function avancerTemps(scene, sort) {
     const avant = joueur.pv;
     for (const moment of passe) joueur.pv = Math.max(joueur.pv, moment.pv);
     sort.soin = joueur.pv - avant;
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+    dessinerBarreVie(joueur);
     sonImpact(scene);
     sort.prochain = 1500;
   }

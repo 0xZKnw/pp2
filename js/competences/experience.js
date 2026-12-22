@@ -49,20 +49,18 @@ function gagnerExperience(scene, points) {
   // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
   scene.xp = Math.round((scene.xp + points) * 10) / 10;
   let gains = 0;
-  // Avec 80 XP au niveau 1, on paie 30 puis 40. Il reste 10 XP et deux choix à proposer.
+  // Avec 80 XP au niveau 1, on paie 30 puis 50. La barre est vide et il y a deux choix à proposer.
   while (scene.xp >= scene.seuil) {
     scene.xp = Math.round((scene.xp - scene.seuil) * 10) / 10;
     scene.niveau++;
-    scene.seuil += 10;
+    scene.seuil += 20;
     gains++;
   }
   return gains;
 }
 
 function afficherExperience(scene) {
-  // Met à jour la barre et les valeurs visibles en bas de l’écran.
-  document.querySelector("#niveau").textContent = "Niv. " + scene.niveau;
-  document.querySelector("#points").textContent = scene.xp + " / " + scene.seuil + " XP";
+  // Remplit la barre en haut à droite de l’écran, à côté de l’ultime.
   const barre = document.querySelector("#experience");
   barre.max = scene.seuil;
   barre.value = scene.xp;
@@ -75,7 +73,7 @@ function ramasserCristaux(scene, delta) {
   if (periode) scene.tempsAimant = (scene.tempsAimant || 0) + delta;
   const attirer = periode && scene.tempsAimant >= periode;
   if (attirer) scene.tempsAimant %= periode;
-  const attraction = 64 + 30 * (scene.competences?.Aimant || 0);
+  const attraction = 100 + 30 * (scene.competences?.Aimant || 0);
   // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
@@ -116,12 +114,17 @@ function ramasserCristaux(scene, delta) {
   afficherExperience(scene);
   if (gains === 0) return;
 
-  if (scene.competences?.Secouriste) {
-    const joueur = scene.joueur;
-    for (const membre of scene.membres || [joueur]) {
-      if (!membre.aTerre) membre.pv = Math.min(membre.pvMax, membre.pv + valeurPassive(scene, "Secouriste") * gains);
-    }
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
-  }
+  soignerNiveau(scene, gains);
   scene.proposerCompetences(gains);
+}
+
+function soignerNiveau(scene, gains) {
+  // Chaque niveau rend un cinquième de la vie maximale, plus les points de Secouriste.
+  const secouriste = scene.competences?.Secouriste ? valeurPassive(scene, "Secouriste") : 0;
+  for (const membre of scene.membres || [scene.joueur]) {
+    if (membre.aTerre) continue;
+    const soin = gains * (Math.round(membre.pvMax / 5) + secouriste);
+    membre.pv = Math.min(membre.pvMax, membre.pv + soin);
+  }
+  dessinerBarreVie(scene.joueur);
 }

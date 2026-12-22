@@ -88,7 +88,7 @@ test("la pitié épique adoucit les poids puis se remet à zéro", () => {
   noterOffreGacha(etat, [{ rang: 0 }, { rang: 3 }]);
   assert.equal(etat.offresSansEpic, 0);
   // Garantie dure : à douze offres sans épique, le rang tiré est épique ou mieux.
-  assert.deepEqual([0, 0.98, 0.99].map((valeur) => tirerRang(suite(valeur), false, { offresSansEpic: 12 })), [3, 4, 5]);
+  assert.deepEqual([0, 0.9, 0.99].map((valeur) => tirerRang(suite(valeur), false, { offresSansEpic: 12 })), [3, 4, 5]);
 });
 
 test("le poids combine la rareté et la catégorie", () => {
@@ -104,11 +104,11 @@ test("le poids combine la rareté et la catégorie", () => {
 test("chaque ticket mène au bon rang, y compris après douze offres sans épique", () => {
   // Les bornes exclues viennent du barème du jeu, en cumulant les chances de gauche à droite.
   for (const [benediction, offresSansEpic, bornes] of [
-    [false, 0, [4500, 7700, 9500, 9945, 9995, 10000]],
-    [true, 0, [4489, 7689, 9489, 9934, 9994, 10000]],
-    [false, 8, [3500, 6700, 8500, 9835, 9985, 10000]],
-    [false, 12, [0, 0, 0, 445, 495, 500]],
-    [true, 12, [0, 0, 0, 445, 505, 511]],
+    [false, 0, [3600, 6900, 9100, 9850, 9980, 10000]],
+    [true, 0, [3589, 6889, 9089, 9839, 9979, 10000]],
+    [false, 8, [1800, 5100, 7300, 9550, 9940, 10000]],
+    [false, 12, [0, 0, 0, 750, 880, 900]],
+    [true, 12, [0, 0, 0, 750, 890, 911]],
   ]) {
     const total = bornes.at(-1);
     for (let ticket = 0; ticket < total; ticket++) {

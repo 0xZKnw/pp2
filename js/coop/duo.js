@@ -18,16 +18,13 @@ function preparerDuo(scene) {
   creerCombattant(autre);
   autre.joueur.numero = 2;
   autre.joueur.x = 78;
-  autre.inventaireArmes.setVisible(false);
-  autre.indicateurDash.setVisible(false);
-  autre.barreVie.setVisible(false);
+  autre.indicateurDash = null;
   autre.lamesLaser = autre.effetsLaser = null;
   creerMarche(autre);
   creerLame(autre);
   scene.autre = autre;
   scene.effetsLaser = scene.lamesLaser = null;
   scene.joueur.numero = 1;
-  scene.barreVie.setVisible(false);
   scene.membres = [scene.joueur, autre.joueur];
   scene.centreDuo = new Phaser.Math.Vector2(0, 0);
   scene.cameras.main.startFollow(scene.centreDuo);

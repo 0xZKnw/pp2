@@ -1,30 +1,14 @@
 const seuilCourse = 0.3; // Le personnage court à partir de 30 % de vitesse en plus.
 
-function creerIndicateurDash(scene) {
-  // Regroupe le fond et les deux libellés pour les garder fixes à l’écran.
-  const indicateur = scene.add.container(0, 0).setScrollFactor(0).setDepth(10);
-  const fond = scene.add.rectangle(-64, 0, 136, 48, 0x181335);
-  const cadre = scene.add.rectangle(-64, 0, 128, 40, 0x211d51);
-  const recharge = scene.add.rectangle(-126, 0, 124, 36, 0x5347a3).setOrigin(0, 0.5);
-  const touche = scene.add.rectangle(-95, 0, 50, 24, 0xfff6db);
-  const shift = scene.add.text(-95, 0, "Shift", {
-    font: '22px "Jersey 10", monospace', color: "#211d51",
-  }).setOrigin(0.5);
-  const dash = scene.add.text(-36, 0, "DASH", {
-    font: '26px "Jersey 10", monospace', color: "#fff6db",
-  }).setOrigin(0.5);
-  indicateur.add([fond, cadre, recharge, touche, shift, dash]);
-  indicateur.recharge = recharge;
-  indicateur.cadre = cadre;
-  return indicateur;
-}
-
-function dessinerRecharge(indicateur, progression) {
-  // Remplit le rectangle de gauche à droite et signale que le dash est prêt.
-  indicateur.recharge.scaleX = Phaser.Math.Clamp(progression, 0, 1);
-  const pret = progression >= 1;
-  indicateur.recharge.setFillStyle(pret ? 0x12665c : 0x5347a3);
-  indicateur.cadre.setStrokeStyle(2, pret ? 0x78ffdb : 0x9687db);
+function creerIndicateurDash(barre) {
+  // Ajoute le losange du dash sous ceux des compétences actives.
+  const losange = document.createElement("span");
+  losange.className = "dash";
+  losange.title = "Dash";
+  losange.innerHTML = "<i></i><kbd>Shift</kbd><b></b>";
+  placerIcone(losange.firstElementChild, 7);
+  barre.append(losange);
+  return losange;
 }
 
 function effetsDash(scene) {
@@ -67,8 +51,9 @@ function actualiserDash(scene, temps, x, y, bossBloque, demandeDistante) {
   // Retenu avant le déplacement, qui peut terminer le dash dès cette image.
   scene.joueur.enDash = scene.dashRestant > 0 && !scene.rembobinage;
 
-  const progression = 1 - (scene.prochainDash - temps) / scene.rechargeDash;
-  dessinerRecharge(scene.indicateurDash, progression);
+  // J2 n’a pas de losange sur l’écran de l’hôte : sa recharge part vers son propre écran.
+  scene.resteDash = (scene.prochainDash - temps) / scene.rechargeDash;
+  if (scene.indicateurDash) dessinerRecharge(scene.indicateurDash, scene.resteDash);
 }
 
 function avancerJoueur(scene, x, y, delta, personnages) {

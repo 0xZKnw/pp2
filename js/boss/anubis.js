@@ -292,7 +292,7 @@ function cadrerAnubis(scene, boss, delta) {
 }
 
 function compenserRecul(scene, boss) {
-  // Quand la caméra recule, étend le sol et garde les indicateurs à leur place et à leur taille.
+  // Quand la caméra recule, étend le sol et garde la barre du boss à sa place et à sa taille.
   const { width, height } = scene.scale;
   const zoom = Math.min(1, scene.cameras.main.zoom);
   const vue = [zoom, width, height].join();
@@ -301,12 +301,9 @@ function compenserRecul(scene, boss) {
   adapterEcran.call(scene);
   scene.prairie.setSize(Math.ceil(width / zoom), Math.ceil(height / zoom)).setPosition((width - width / zoom) / 2, (height - height / zoom) / 2);
   positionnerPrairie(scene);
-  for (const objet of [scene.barreVie, scene.indicateurDash]) objet.setScale(1);
-  for (const objet of [scene.barreVie, scene.indicateurDash, scene.inventaireArmes, boss.hud]) {
-    // La barre du boss peut déjà avoir disparu pendant le retour de la caméra.
-    if (!objet) continue;
-    objet.setPosition(width / 2 + (objet.x - width / 2) / zoom, height / 2 + (objet.y - height / 2) / zoom).setScale(objet.scaleX / zoom);
-  }
+  // La barre du boss peut déjà avoir disparu pendant le retour de la caméra.
+  const { hud } = boss;
+  hud?.setPosition(width / 2 + (hud.x - width / 2) / zoom, height / 2 + (hud.y - height / 2) / zoom).setScale(hud.scaleX / zoom);
 }
 
 function tenirMarionnette() {

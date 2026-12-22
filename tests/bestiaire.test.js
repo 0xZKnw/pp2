@@ -621,3 +621,21 @@ test("à la vague 998, aucune espèce ne tombe en un coup de base", () => {
     assert.ok(ennemi.pv > 0, type.image);
   }
 });
+
+test("chaque tir ennemi touche le corps du joueur, mais pas le vide autour de lui", () => {
+  // Essaie les quatre images de tir à leur taille en jeu, de face, sur les côtés et dans les coins.
+  for (const [cle, largeur, hauteur] of [["orbe", 14, 14], ["fleche-archer", 20, 8], ["caillou", 21, 21], ["balleSniper", 12, 12]]) {
+    const rayon = Math.min(largeur, hauteur) / 2;
+    for (const [x, y, attendu] of [
+      [0, 0, true], [14 + rayon, 0, true], [0, 34 + rayon, true], [0, -34 - rayon, true],
+      [16 + rayon, 0, false], [-16 - rayon, 0, false], [0, 36 + rayon, false],
+      [14 + rayon, 34 + rayon, false], [-14 - rayon, -34 - rayon, false],
+    ]) {
+      const joueur = { x: 0, y: 0, displayWidth: 64, displayHeight: 96, pv: 100, prochainDegat: 0 };
+      const tir = Object.assign(objet(x, y, cle, 0), { displayWidth: largeur, displayHeight: hauteur, vx: 0, vy: 0, distanceParcourue: 0, degats: 10 });
+      const scene = { joueur, projectiles: [tir] };
+      assert.equal(mettreAJourProjectiles(scene, 16, 1000), attendu, cle + " en " + x + ", " + y);
+      assert.equal(joueur.pv, attendu ? 90 : 100);
+    }
+  }
+});

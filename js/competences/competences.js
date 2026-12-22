@@ -18,92 +18,92 @@ function definirCartes(categorie, niveauMax, cartes) {
 
 // Les icônes de rouleaux.png sont numérotées de gauche à droite, dix par ligne.
 const boosts = definirCartes("boostStat", null, [
-  { niveauMax: 4, rang: 0, icone: 0, nom: "Sprint", gain: 10, effet: "+{n} % de vitesse de déplacement hors dash." },
-  { niveauMax: 10, rang: 0, icone: 1, nom: "Vitalité", gain: 10, effet: "+{n} PV max. Chaque prise te rend aussi 10 PV." },
-  { niveauMax: 10, rang: 0, icone: 2, nom: "Puissance", gain: 5, effet: "+{n} % des dégâts de base de chaque arme." },
-  { niveauMax: 3, rang: 1, icone: 3, nom: "Ruée", gain: 15, effet: "+{n} % de vitesse pendant le dash. La distance reste la même." },
-  { niveauMax: 5, rang: 1, icone: 4, nom: "Aimant", gain: 30, effet: "+{n} px de portée pour ramasser les cristaux." },
-  { niveauMax: 5, rang: 1, icone: 5, nom: "Recharge rapide", gain: 10, effet: "+{n} % de vitesse de recharge du dash." },
-  { niveauMax: 4, rang: 2, icone: 6, nom: "Agilité", gain: 15, effet: "Toutes tes armes attaquent {n} % plus vite." },
-  { niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 40, effet: "Ton dash parcourt {n} px de plus." },
-  { niveauMax: 4, rang: 1, icone: 62, nom: "Concentration", gain: 10, effet: "+{n} % de vitesse de recharge pour tes compétences actives." },
-  { niveauMax: 5, rang: 2, icone: 63, nom: "Amplification", gain: 10, effet: "+{n} % de dégâts pour tes compétences actives." },
+  { niveauMax: 4, rang: 0, icone: 0, nom: "Sprint", gain: 10, court: "+{n} % de vitesse", effet: "+{n} % de vitesse de déplacement hors dash." },
+  { niveauMax: 10, rang: 0, icone: 1, nom: "Vitalité", gain: 10, court: "+{n} PV max", effet: "+{n} PV max. Chaque prise te rend aussi 10 PV." },
+  { niveauMax: 10, rang: 0, icone: 2, nom: "Puissance", gain: 5, court: "+{n} % de dégâts des armes", effet: "+{n} % des dégâts de base de chaque arme." },
+  { niveauMax: 3, rang: 1, icone: 3, nom: "Ruée", gain: 15, court: "Dash {n} % plus rapide", effet: "+{n} % de vitesse pendant le dash. La distance reste la même." },
+  { niveauMax: 5, rang: 1, icone: 4, nom: "Aimant", gain: 30, court: "Cristaux attirés de plus loin", effet: "+{n} px de portée pour ramasser les cristaux." },
+  { niveauMax: 5, rang: 1, icone: 5, nom: "Recharge rapide", gain: 10, court: "Dash rechargé {n} % plus vite", effet: "+{n} % de vitesse de recharge du dash." },
+  { niveauMax: 4, rang: 2, icone: 6, nom: "Agilité", gain: 15, court: "Attaques {n} % plus rapides", effet: "Toutes tes armes attaquent {n} % plus vite." },
+  { niveauMax: 3, rang: 2, icone: 7, nom: "Dash prolongé", gain: 40, court: "Dash plus long", effet: "Ton dash parcourt {n} px de plus." },
+  { niveauMax: 4, rang: 1, icone: 62, nom: "Concentration", gain: 10, court: "Compétences rechargées {n} % plus vite", effet: "+{n} % de vitesse de recharge pour tes compétences actives." },
+  { niveauMax: 5, rang: 2, icone: 63, nom: "Amplification", gain: 10, court: "+{n} % de dégâts des compétences", effet: "+{n} % de dégâts pour tes compétences actives." },
   { niveauMax: 3, rang: 2, icone: 13, nom: "Carapace", gain: 4,
-    effet: "Réduit les dégâts reçus de {n} %." },
+    court: "−{n} % de dégâts reçus", effet: "Réduit les dégâts reçus de {n} %." },
   { niveauMax: 3, rang: 2, icone: 11, nom: "Réflexes", gain: 100,
-    effet: "+{n} ms à la durée d’invincibilité après un impact." },
+    court: "Invincible plus longtemps après un coup", effet: "+{n} ms à la durée d’invincibilité après un impact." },
   { niveauMax: 3, rang: 2, icone: 19, nom: "Précision", gain: 5,
-    effet: "Tes coups directs ont {n} % de chances d’infliger un coup critique qui fait 50 % de dégâts en plus." },
+    court: "{n} % de coups critiques", effet: "Tes coups directs ont {n} % de chances d’infliger un coup critique qui fait 50 % de dégâts en plus." },
   { niveauMax: 3, rang: 2, icone: 15, nom: "Savoir", gain: 5,
-    effet: "Tu gagnes {n} % d’expérience en plus." },
+    court: "+{n} % d’expérience", effet: "Tu gagnes {n} % d’expérience en plus." },
   { niveauMax: 3, rang: 4, icone: 20, nom: "Bénédiction", gain: 20,
-    effet: "Augmente de {n} % tes chances de tirer une carte légendaire ou mythique." },
+    court: "Plus de cartes légendaires", effet: "Augmente de {n} % tes chances de tirer une carte légendaire ou mythique." },
 ]);
 
 const passives = definirCartes("passive", 3, [
   { rang: 2, icone: 12, nom: "Secouriste", valeurs: [3, 5, 7],
-    effet: "Tu récupères {n} PV à chaque montée de niveau." },
+    court: "+{n} PV à chaque niveau", effet: "Tu récupères {n} PV à chaque montée de niveau." },
   { rang: 2, icone: 14, nom: "Élan", valeurs: [10, 20, 30],
-    effet: "Après un dash, tu te déplaces {n} % plus vite pendant 2 s." },
+    court: "+{n} % de vitesse après un dash", effet: "Après un dash, tu te déplaces {n} % plus vite pendant 2 s." },
   { rang: 3, icone: 16, nom: "Vampire", valeurs: [2, 3, 4],
-    effet: "Tu récupères {n} PV toutes les 20 éliminations. Délai minimum entre deux soins : 5 s." },
+    court: "+{n} PV toutes les 20 éliminations", effet: "Tu récupères {n} PV toutes les 20 éliminations. Délai minimum entre deux soins : 5 s." },
   { rang: 3, icone: 17, nom: "Adrénaline", valeurs: [15, 25, 35],
-    effet: "Tant qu’il te reste moins de 30 % de tes PV max, tu infliges {n} % de dégâts en plus." },
+    court: "+{n} % de dégâts sous 30 % de vie", effet: "Tant qu’il te reste moins de 30 % de tes PV max, tu infliges {n} % de dégâts en plus." },
   { rang: 3, icone: 18, nom: "Esquive", valeurs: [80, 130, 180],
-    effet: "Au début du dash, tu es invincible pendant {n} ms au maximum. L’effet cesse dès la fin du dash." },
+    court: "Invincible au début du dash", effet: "Au début du dash, tu es invincible pendant {n} ms au maximum. L’effet cesse dès la fin du dash." },
   { rang: 3, icone: 22, nom: "Détermination", valeurs: [5, 10, 15],
-    effet: "+{n} % de dégâts contre les élites et boss." },
+    court: "+{n} % de dégâts aux élites et boss", effet: "+{n} % de dégâts contre les élites et boss." },
   { rang: 3, icone: 46, nom: "Momentum", cumuls: 5, valeurs: [1, 2, 3],
-    effet: "Chaque élimination augmente ta vitesse d’attaque de {n} %, jusqu’à {max} %. Tu perds tout le bonus après 3 s sans élimination." },
+    court: "Chaque élimination accélère tes attaques", effet: "Chaque élimination augmente ta vitesse d’attaque de {n} %, jusqu’à {max} %. Tu perds tout le bonus après 3 s sans élimination." },
   { rang: 4, icone: 21, nom: "Seconde vie", valeurs: [25, 40, 60],
-    effet: "Une fois par partie, si tes PV tombent à zéro, tu reviens avec {n} % de tes PV max." },
+    court: "Reviens une fois avec {n} % de vie", effet: "Une fois par partie, si tes PV tombent à zéro, tu reviens avec {n} % de tes PV max." },
   { rang: 4, icone: 23, nom: "Bastion", valeurs: [10, 20, 30],
-    effet: "Après 12 s sans subir de dégâts, tu obtiens un bouclier qui absorbe {n} dégâts." },
+    court: "Bouclier de {n} après 12 s sans dégât", effet: "Après 12 s sans subir de dégâts, tu obtiens un bouclier qui absorbe {n} dégâts." },
   { rang: 5, icone: 25, nom: "Chronos", valeurs: [2, 3, 4],
-    effet: "Toutes les 15 s, ralentit les ennemis ordinaires et leurs tirs de moitié pendant {n} s." },
+    court: "Ralentit les ennemis toutes les 15 s", effet: "Toutes les 15 s, ralentit les ennemis ordinaires et leurs tirs de moitié pendant {n} s." },
   { rang: 5, icone: 24, nom: "Entropie", valeurs: [2, 4, 6],
-    effet: "Sur la même cible, les coups directs de ton arme principale gagnent {n} % de dégâts par seconde pendant 5 s. Le bonus disparaît si tu touches une autre cible ou après 2 s sans coup direct." },
+    court: "Dégâts croissants sur une même cible", effet: "Sur la même cible, les coups directs de ton arme principale gagnent {n} % de dégâts par seconde pendant 5 s. Le bonus disparaît si tu touches une autre cible ou après 2 s sans coup direct." },
   { rang: 4, icone: 8, nom: "Magnétisme", valeurs: [50, 40, 30],
-    effet: "Toutes les {n} s, tu attires tous les cristaux d’expérience visibles à l’écran." },
+    court: "Attire tous les cristaux toutes les {n} s", effet: "Toutes les {n} s, tu attires tous les cristaux d’expérience visibles à l’écran." },
 ]);
 
 const capacites = definirCartes("capaciteArme", 3, [
   { arme: "epee", rang: 2, icone: 9, nom: "Affûtage", valeurs: [8, 14, 20],
-    effet: "Le dernier coup de ton combo inflige {n} % de dégâts en plus." },
+    court: "+{n} % de dégâts en fin de combo", effet: "Le dernier coup de ton combo inflige {n} % de dégâts en plus." },
   { arme: "epee", rang: 2, icone: 27, nom: "Dégainage", valeurs: [15, 25, 35],
-    effet: "Ta première frappe après un dash inflige {n} % de dégâts en plus." },
+    court: "+{n} % de dégâts après un dash", effet: "Ta première frappe après un dash inflige {n} % de dégâts en plus." },
   { arme: "epee", rang: 3, icone: 28, nom: "Riposte", valeurs: [25, 45, 65],
-    effet: "Après avoir reçu un coup, ta prochaine frappe inflige {n} % de dégâts en plus." },
+    court: "+{n} % de dégâts après un coup reçu", effet: "Après avoir reçu un coup, ta prochaine frappe inflige {n} % de dégâts en plus." },
   { arme: "epee", rang: 3, icone: 26, nom: "Onde de choc", valeurs: [30, 45, 60],
-    effet: "Toutes les 3 frappes, tu projettes une onde qui inflige {n} % des dégâts de ton épée." },
+    court: "Une onde toutes les 3 frappes", effet: "Toutes les 3 frappes, tu projettes une onde qui inflige {n} % des dégâts de ton épée." },
   { arme: "epee", rang: 4, icone: 30, nom: "Lames fantômes", valeurs: [10, 17, 25],
-    effet: "Deux lames tournent à 100 px de toi. Chaque impact inflige {n} % des dégâts de base de ton épée. Une même cible ne peut être touchée que toutes les 0,6 s." },
+    court: "Deux lames tournent autour de toi", effet: "Deux lames tournent à 100 px de toi. Chaque impact inflige {n} % des dégâts de base de ton épée. Une même cible ne peut être touchée que toutes les 0,6 s." },
   { arme: "epee", rang: 5, icone: 32, nom: "Danse des lames", cumuls: 4, valeurs: [3, 5, 7],
-    effet: "Chaque combo qui touche sans que tu subisses de coup augmente les dégâts de ton épée de {n} %, jusqu’à {max} %. Un coup reçu annule le bonus." },
+    court: "+{n} % par combo sans être touché", effet: "Chaque combo qui touche sans que tu subisses de coup augmente les dégâts de ton épée de {n} %, jusqu’à {max} %. Un coup reçu annule le bonus." },
   { arme: "batte", rang: 2, icone: 10, nom: "Fracture", valeurs: [10, 15, 20],
-    effet: "Tes frappes infligent {n} % de dégâts en plus aux ennemis qui ont tous leurs PV." },
+    court: "+{n} % de dégâts aux ennemis indemnes", effet: "Tes frappes infligent {n} % de dégâts en plus aux ennemis qui ont tous leurs PV." },
   { arme: "batte", rang: 2, icone: 33, nom: "Encerclement", valeurs: [5, 10, 15],
-    effet: "Tes frappes infligent {n} % de dégâts en plus si au moins 3 ennemis sont à moins de 150 px de toi." },
+    court: "+{n} % de dégâts si tu es encerclé", effet: "Tes frappes infligent {n} % de dégâts en plus si au moins 3 ennemis sont à moins de 150 px de toi." },
   { arme: "batte", rang: 3, icone: 37, nom: "Commotion", valeurs: [10, 15, 20],
-    effet: "Chaque frappe a {n} % de chances d’étourdir un ennemi ordinaire pendant 0,5 s." },
+    court: "{n} % de chances d’étourdir", effet: "Chaque frappe a {n} % de chances d’étourdir un ennemi ordinaire pendant 0,5 s." },
   { arme: "batte", rang: 3, icone: 38, nom: "Coup de grâce", valeurs: [15, 25, 35],
-    effet: "Si la cible a moins de 25 % de ses PV max, le dernier coup du combo inflige {n} % de dégâts en plus. Bonus réduit de moitié contre les boss." },
+    court: "+{n} % sur les ennemis affaiblis", effet: "Si la cible a moins de 25 % de ses PV max, le dernier coup du combo inflige {n} % de dégâts en plus. Bonus réduit de moitié contre les boss." },
   { arme: "batte", rang: 4, icone: 29, nom: "Bowling", valeurs: [20, 35, 50],
-    effet: "Un ennemi projeté peut en percuter jusqu’à 3 autres. Chacun subit {n} % des dégâts de ta frappe." },
+    court: "L’ennemi projeté percute les autres", effet: "Un ennemi projeté peut en percuter jusqu’à 3 autres. Chacun subit {n} % des dégâts de ta frappe." },
   { arme: "batte", rang: 5, icone: 31, nom: "Inébranlable", valeurs: [20, 35, 50],
-    effet: "Réduit les dégâts reçus de {n} % pendant le dernier coup du combo." },
+    court: "−{n} % de dégâts reçus en fin de combo", effet: "Réduit les dégâts reçus de {n} % pendant le dernier coup du combo." },
   { arme: "pistolet", rang: 2, icone: 35, nom: "Tir lointain", valeurs: [8, 12, 18],
-    effet: "Ton tir inflige {n} % de dégâts en plus si la cible est à plus de 300 px du point de tir." },
+    court: "+{n} % de dégâts de loin", effet: "Ton tir inflige {n} % de dégâts en plus si la cible est à plus de 300 px du point de tir." },
   { arme: "pistolet", rang: 2, icone: 42, nom: "À bout portant", valeurs: [8, 12, 18],
-    effet: "Ton tir inflige {n} % de dégâts en plus si la cible est à moins de 150 px du point de tir." },
+    court: "+{n} % de dégâts de près", effet: "Ton tir inflige {n} % de dégâts en plus si la cible est à moins de 150 px du point de tir." },
   { arme: "pistolet", rang: 3, icone: 34, nom: "Sang-froid", valeurs: [10, 15, 20],
-    effet: "Après 1,5 s sans bouger, tes tirs infligent {n} % de dégâts en plus jusqu’à ce que tu bouges." },
+    court: "+{n} % de dégâts à l’arrêt", effet: "Après 1,5 s sans bouger, tes tirs infligent {n} % de dégâts en plus jusqu’à ce que tu bouges." },
   { arme: "pistolet", rang: 3, icone: 43, nom: "Traque", valeurs: [25, 50, 75],
-    effet: "Tes projectiles se déplacent {n} % plus vite. La cadence de tir reste la même." },
+    court: "Projectiles {n} % plus rapides", effet: "Tes projectiles se déplacent {n} % plus vite. La cadence de tir reste la même." },
   { arme: "pistolet", rang: 4, icone: 41, nom: "Changement de cible", valeurs: [20, 35, 50],
-    effet: "Après une élimination au tir, la première cible touchée par ton prochain tir subit {n} % de dégâts en plus." },
+    court: "+{n} % de dégâts après une élimination", effet: "Après une élimination au tir, la première cible touchée par ton prochain tir subit {n} % de dégâts en plus." },
   { arme: "pistolet", rang: 5, icone: 49, nom: "Balle temporelle", valeurs: [30, 45, 60],
-    effet: "Toutes les 4 s, ton prochain tir marque la première cible touchée. Après 1 s, elle subit à nouveau {n} % des dégâts directs du tir." },
+    court: "Un tir frappe deux fois toutes les 4 s", effet: "Toutes les 4 s, ton prochain tir marque la première cible touchée. Après 1 s, elle subit à nouveau {n} % des dégâts directs du tir." },
 ]);
 
 function activeAuNiveau(carte, niveau) {
@@ -119,43 +119,43 @@ function activeAuNiveau(carte, niveau) {
 const actives = definirCartes("active", 3, [
   { rang: 2, icone: 50, nom: "Boule de feu", recharge: 6, brulures: 6,
     paliers: { degats: [70, 95, 120], brulure: [10, 14, 18] },
-    effet: "{n} dégâts à l’impact, puis {brulures} brûlures de {brulure} dégâts toutes les 0,5 s." },
+    court: "Explose et brûle l’ennemi", effet: "{n} dégâts à l’impact, puis {brulures} brûlures de {brulure} dégâts toutes les 0,5 s." },
   { rang: 2, icone: 51, nom: "Nova de glace", recharge: 10,
     paliers: { duree: [1200, 1600, 2000] },
-    effet: "Gèle pendant {duree} s les ennemis dans un rayon de 265 px autour de toi." },
+    court: "Gèle les ennemis autour de toi", effet: "Gèle pendant {duree} s les ennemis dans un rayon de 265 px autour de toi." },
   { rang: 2, icone: 52, nom: "Éclair en chaîne", recharge: 8, perteRebond: 10,
     paliers: { degats: [60, 80, 100], ciblesMax: [4, 5, 6] },
-    effet: "{n} dégâts sur la première cible, puis {perte} de moins par rebond. Jusqu’à {cibles} cibles. Dégâts divisés par deux sur les boss." },
+    court: "Frappe jusqu’à {cibles} ennemis", effet: "{n} dégâts sur la première cible, puis {perte} de moins par rebond. Jusqu’à {cibles} cibles. Dégâts divisés par deux sur les boss." },
   { rang: 2, icone: 53, nom: "Tornade", recharge: 9,
     paliers: { degats: [22, 30, 40] },
-    effet: "Pendant 2,6 s, la tornade attire les ennemis et inflige {n} dégâts toutes les 0,2 s. Les boss subissent les dégâts sans être déplacés." },
+    court: "Aspire et blesse les ennemis", effet: "Pendant 2,6 s, la tornade attire les ennemis et inflige {n} dégâts toutes les 0,2 s. Les boss subissent les dégâts sans être déplacés." },
   { rang: 3, icone: 54, nom: "Vague de mammouths", recharge: 15,
     paliers: { degats: [140, 190, 240] },
-    effet: "{n} dégâts par ennemi touché. Les 3 mammouths chargent et repoussent les ennemis." },
+    court: "3 mammouths piétinent les ennemis", effet: "{n} dégâts par ennemi touché. Les 3 mammouths chargent et repoussent les ennemis." },
   { rang: 3, icone: 55, nom: "Pluie de météorites", recharge: 16,
     paliers: { degats: [90, 125, 165] },
-    effet: "8 météorites visent les groupes ennemis. Chaque impact inflige {n} dégâts de zone." },
+    court: "8 météorites frappent les ennemis", effet: "8 météorites visent les groupes ennemis. Chaque impact inflige {n} dégâts de zone." },
   { rang: 3, icone: 56, nom: "Berserker", recharge: 20,
     paliers: { duree: [2500, 3750, 5000] },
-    effet: "Dégâts et vitesse d’attaque doublés pendant {duree} s." },
+    court: "Dégâts et cadence doublés {duree} s", effet: "Dégâts et vitesse d’attaque doublés pendant {duree} s." },
   { rang: 3, icone: 57, nom: "Égide", recharge: 18,
     paliers: { duree: [1500, 2250, 3000] },
-    effet: "Pendant {duree} s, tu ne subis aucun dégât." },
+    court: "Aucun dégât pendant {duree} s", effet: "Pendant {duree} s, tu ne subis aucun dégât." },
   { rang: 4, icone: 58, nom: "Trou noir", recharge: 25,
     paliers: { degats: [320, 430, 550] },
-    effet: "Aspire les ennemis pendant 3 s, puis inflige {n} dégâts de zone." },
+    court: "Aspire les ennemis puis explose", effet: "Aspire les ennemis pendant 3 s, puis inflige {n} dégâts de zone." },
   { rang: 4, icone: 59, nom: "Armée d’ombres", recharge: 30,
     paliers: { partOmbre: [.2, .3, .4] },
-    effet: "Pendant 8 s, 3 doubles utilisent ta dernière arme à {part} % des dégâts chacun." },
+    court: "3 doubles combattent 8 s", effet: "Pendant 8 s, 3 doubles utilisent ta dernière arme à {part} % des dégâts chacun." },
   { rang: 4, icone: 60, nom: "Arrêt du temps", recharge: 30,
     paliers: { duree: [3000, 4000, 5000] },
-    effet: "Fige les ennemis et leurs tirs pendant {duree} s. Traverse-les et attaque." },
+    court: "Fige les ennemis {duree} s", effet: "Fige les ennemis et leurs tirs pendant {duree} s. Traverse-les et attaque." },
   { rang: 4, icone: 61, nom: "Apocalypse", recharge: 35,
     paliers: { degats: [700, 950, 1200] },
-    effet: "Après 2,3 s, le soleil inflige {n} dégâts à tous les ennemis à l’écran." },
+    court: "Un soleil ravage tout l’écran", effet: "Après 2,3 s, le soleil inflige {n} dégâts à tous les ennemis à l’écran." },
   { rang: 5, icone: 64, nom: "Time Travel", recharge: 45,
     paliers: { degats: [1800, 2400, 3000], degatsDouble: [75, 100, 125] },
-    effet: "Tu remontes 4 s en arrière, récupères tes PV les plus élevés de ces 4 s et deviens invincible pendant 7,7 s. Tes 6 doubles infligent {tir} dégâts par tir, puis {n} dégâts à l’explosion finale." },
+    court: "Remonte 4 s et retrouve ta vie", effet: "Tu remontes 4 s en arrière, récupères tes PV les plus élevés de ces 4 s et deviens invincible pendant 7,7 s. Tes 6 doubles infligent {tir} dégâts par tir, puis {n} dégâts à l’explosion finale." },
 ]).map(carte => activeAuNiveau(carte, 1));
 
 const catalogue = [...boosts, ...passives, ...capacites, ...actives];
@@ -199,7 +199,7 @@ function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction transfère des tickets communs aux deux derniers rangs.
   // La pitié épique adoucit les tickets, puis garantit une épique ou mieux après douze offres sans épique.
   const bonusRare = benediction || 0;
-  const tickets = [4500 - 11 * bonusRare, 3200, 1800, 445, 50 + 10 * bonusRare, 5 + bonusRare];
+  const tickets = [3600 - 11 * bonusRare, 3300, 2200, 750, 130 + 10 * bonusRare, 20 + bonusRare];
   if (etat && etat.offresSansEpic >= 12) {
     const epique = tickets[3] + tickets[4] + tickets[5];
     let ticketEpic = Math.floor(hasard() * epique);
@@ -316,6 +316,13 @@ function effetActif(carte, puissance = 1) {
   return effet;
 }
 
+function resumerEffet(carte, niveau) {
+  // Donne la phrase courte de la carte. Le détail complet se lit dans l’inventaire.
+  if (carte.recharge) return effetActif({ ...activeAuNiveau(carte, niveau), effet: carte.court });
+  // Une statistique annonce ce que ce choix ajoute, une capacité sa valeur au niveau proposé.
+  return decrireEffet({ ...carte, effet: carte.court }, carte.gain ? 1 : niveau);
+}
+
 function decrireEffet(carte, quantite) {
   // Montre le gain d’une carte au tirage et le cumul dans l’inventaire.
   if (carte.valeurs) {
@@ -349,6 +356,7 @@ function preparerCompetences(scene) {
   const annonceNiveau = document.querySelector("#montee-niveau");
   let minuterieAnnonce;
   let annonceNiveauEnCours = false;
+  let arreterAnnonce = Object;
   annonceNiveau.hidden = true;
   choix.replaceChildren();
 
@@ -391,11 +399,8 @@ function preparerCompetences(scene) {
   };
 
   function afficherIndicateurs(visible) {
-    // Ces éléments sont dessinés par Phaser derrière les commandes du tirage.
-    for (const indicateur of [scene.barreVie, scene.inventaireArmes, scene.indicateurDash, scene.etatActives]) {
-      if (scene.coop && indicateur === scene.barreVie) continue;
-      indicateur.setVisible(visible);
-    }
+    // Ce texte est dessiné par Phaser derrière les commandes du tirage.
+    scene.etatActives.setVisible(visible);
   }
 
   scene.ajouterRecompense = (competence) => {
@@ -415,7 +420,7 @@ function preparerCompetences(scene) {
         membre.pvMax += competence.gain;
         if (!membre.aTerre) membre.pv += competence.gain;
       }
-      dessinerBarreVie(scene.barreVie, scene.joueur.pv, scene.joueur.pvMax);
+      dessinerBarreVie(scene.joueur);
     }
   };
 
@@ -440,14 +445,12 @@ function preparerCompetences(scene) {
   }
 
   function annoncerMonteeNiveau() {
-    // Affiche « Niveau supérieur » puis s’efface vers les cartes en rotation.
+    // Fête le nouveau niveau puis s’efface vers les cartes en rotation.
     window.clearTimeout(minuterieAnnonce);
+    arreterAnnonce();
     annonceNiveauEnCours = true;
     annonceNiveau.classList.remove("sortie");
-    // Réécrit le texte pour que les lecteurs d’écran annoncent la zone affichée.
-    annonceNiveau.textContent = "";
     annonceNiveau.hidden = false;
-    annonceNiveau.textContent = "Niveau supérieur";
     choix.replaceChildren();
     choix.hidden = true;
     acquises.hidden = true;
@@ -455,17 +458,19 @@ function preparerCompetences(scene) {
     fermer.hidden = true;
     ouvrirMenu();
     const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    arreterAnnonce = lancerAnnonceNiveau(scene, annonceNiveau, reduit);
     minuterieAnnonce = window.setTimeout(() => {
       // Lance les cartes pendant que l’annonce s’efface.
       annonceNiveau.classList.add("sortie");
       annonceNiveauEnCours = false;
       afficher(false);
       minuterieAnnonce = window.setTimeout(() => {
-        // Masque le texte après la transition vers les cartes.
+        // Masque l’annonce après la transition vers les cartes.
+        arreterAnnonce();
         annonceNiveau.hidden = true;
         annonceNiveau.classList.remove("sortie");
       }, reduit ? 120 : 220);
-    }, reduit ? 400 : 900);
+    }, reduit ? 700 : finNiveau);
   }
 
   scene.proposerCompetences = (gains) => {
@@ -638,6 +643,7 @@ function preparerCompetences(scene) {
     if (scene.coop?.vote) terminerVote(scene);
     nettoyerTirage?.();
     window.clearTimeout(minuterieAnnonce);
+    arreterAnnonce();
     annonceNiveauEnCours = false;
     annonceNiveau.classList.remove("sortie");
     annonceNiveau.hidden = true;

@@ -279,6 +279,18 @@ function sonArmeChoisie(audio) {
   }
 }
 
+function sonNiveau(audio) {
+  // Une montée rapide, deux chocs avec un accord clair, puis trois notes douces quand le cœur arrive.
+  for (let i = 0; i < 6; i++) noteTirage(audio, 392 * 2 ** (i / 5), 0.07, 0.09, i * 0.045, "triangle");
+  for (const [retard, basse] of [[0.3, 98], [0.46, 65]]) {
+    noteTirage(audio, basse, 0.4, 0.5, retard, "triangle");
+    noteTirage(audio, basse * 2, 0.18, 0.2, retard, "square");
+  }
+  for (const note of [523, 659, 784, 1047]) noteTirage(audio, note, 0.75, 0.11, 0.46, "triangle");
+  for (const [i, note] of [1047, 1319, 1568, 2093].entries()) noteTirage(audio, note, 0.3, 0.08, 0.56 + i * 0.07, "sine");
+  for (const [i, note] of [659, 988, 1319].entries()) noteTirage(audio, note, 0.4, 0.15, 1.2 + i * 0.06, "sine");
+}
+
 function sonRevelation(audio, rang, attente = 0) {
   // Allonge l’arpège selon la rareté et ajoute une basse aux deux derniers rangs.
   noteTirage(audio, 116, 0.17, 0.33, attente, "triangle");

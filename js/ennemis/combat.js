@@ -1,4 +1,6 @@
 const espace = 2;
+// Part de l’image du joueur occupée par son corps.
+const corpsJoueur = { largeur: 0.46, hauteur: 0.72 };
 const chargeTank = 1100;
 const rayonExplosion = 72;
 
@@ -262,7 +264,8 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Les survivants des vagues précédentes ne retardent pas la suivante.
   if (scene.vague && !scene.boss && ennemi.numeroVague === scene.vague.numero &&
       !scene.ennemis.some(e => e.numeroVague === scene.vague.numero)) {
-    scene.prochainSpawnEnnemi = scene.tempsSurvie;
+    // Une vague finie de justesse garde son délai, déjà plus court que la pause.
+    scene.prochainSpawnEnnemi = Math.min(scene.prochainSpawnEnnemi, scene.tempsSurvie + pauseApresVague(scene.vague.numero));
   }
   if (scene.competences?.Vampire) {
     scene.eliminations++;
@@ -271,7 +274,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
       scene.prochainVampire = (scene.tempsSurvie || 0) + 5000;
       const joueur = scene.joueur;
       if (!joueur.aTerre) joueur.pv = Math.min(joueur.pvMax, joueur.pv + valeurPassive(scene, "Vampire"));
-      dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+      dessinerBarreVie(joueur);
     }
   }
   // Les ennemis lourds laissent un cristal jaune.
@@ -1001,9 +1004,8 @@ function projectileToucheJoueur(p, joueur) {
   const dy = joueur.y - p.y;
   if (p.missile) return Math.hypot(dx, dy) <= rayonExplosion;
   if (p.vapeurBoss) return Math.hypot(dx, dy) <= p.rayonNoyau + 12;
-  const pierre = p.texture?.key === "caillou";
-  const largeur = pierre ? p.displayWidth : p.width;
-  const hauteur = pierre ? p.displayHeight : p.height;
-  return Math.abs(dx) <= (joueur.displayWidth + largeur) / 2 + espace &&
-    Math.abs(dy) <= (joueur.displayHeight + hauteur) / 2 + espace;
+  // L’image du joueur a des bords vides. Seul le corps dessiné, plus étroit, peut être touché.
+  const ecartX = Math.max(0, Math.abs(dx) - joueur.displayWidth * corpsJoueur.largeur / 2);
+  const ecartY = Math.max(0, Math.abs(dy) - joueur.displayHeight * corpsJoueur.hauteur / 2);
+  return Math.hypot(ecartX, ecartY) <= Math.min(p.displayWidth, p.displayHeight) / 2;
 }

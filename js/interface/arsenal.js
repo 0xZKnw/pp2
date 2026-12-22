@@ -53,7 +53,7 @@ function iconeArsenal(arme, classe, largeur) {
 
 function decorArsenal(arme) {
   // Prépare le décor du coffre de l’arme et le peint une première fois.
-  const tableau = creerTableau(arme);
+  const tableau = creerTableau(tableauxArmes[arme.id]);
   dessinerTableau(tableau, 2.65);
   return tableau;
 }

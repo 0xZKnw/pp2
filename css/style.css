@@ -596,42 +596,68 @@ dialog h2 {
 #progression {
   position: fixed;
   z-index: 1;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(460px, calc(100vw - 160px));
-  padding: 8px 12px;
-  color: #fff6db;
-  background: #211d51;
-  border: 2px solid #9687db;
-  box-shadow: 0 0 0 4px #181335;
-  font-size: clamp(17px, 2.5dvh, 23px);
-  white-space: nowrap;
+  top: 18px;
+  right: 14px;
+  width: clamp(110px, 18vw, 240px);
   pointer-events: none;
 }
 
-#niveau { color: #78ffdb; }
+#progression div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#progression div + div { margin-top: 6px; }
 
-#experience {
+/* À deux, chaque joueur a déjà sa barre en bas à gauche. */
+#duo:not([hidden]) ~ #progression div:first-child { display: none; }
+#duo:not([hidden]) ~ #progression div { margin: 0; }
+
+/* L’ultime occupe le coin quand une arme spéciale est équipée. */
+#unique:not([hidden]) ~ #progression { right: 112px; }
+
+#progression div::before {
+  content: "";
+  flex: none;
+  width: 24px;
+  height: 28px;
+  background: url("../assets/images/cristal.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px #120d2b);
+}
+
+#progression div:first-child::before {
+  /* Le cœur est le deuxième symbole de la planche des compétences. */
+  height: 24px;
+  margin: 2px 0;
+  background: url("../assets/images/rouleaux.png") no-repeat 11.111% 0 / 1000% 700%;
+}
+
+#progression progress {
   flex: 1;
   min-width: 0;
-  height: 13px;
+  height: 20px;
   appearance: none;
-  border: 2px solid #100d2b;
-  background: #393376;
+  border: 3px solid #6d5f9d;
+  background: #1a1238;
+  box-shadow: 0 0 0 2px #120d2b, 0 4px 0 2px #120d2b;
 }
 
-#experience::-webkit-progress-bar { background: #393376; }
+#progression progress::-webkit-progress-bar { background: #1a1238; }
 
-#experience::-webkit-progress-value {
+#progression progress::-webkit-progress-value {
   background: #32e2bc;
-  box-shadow: inset 0 3px #98ffde, inset 0 -3px #13a69d;
+  box-shadow: inset 0 4px #98ffde, inset 0 -4px #13a69d;
+  transition: width 220ms ease-out;
 }
 
-#experience::-moz-progress-bar { background: #32e2bc; }
+#progression #vie::-webkit-progress-value {
+  background: #ff4d5e;
+  box-shadow: inset 0 4px #ff9aa0, inset 0 -4px #bd2348;
+}
+
+#progression progress::-moz-progress-bar { background: #32e2bc; }
+#progression #vie::-moz-progress-bar { background: #ff4d5e; }
 
 #fin-partie {
   width: min(94vw, 620px);
@@ -818,36 +844,27 @@ dialog footer button:hover, dialog footer button:focus-visible {
   outline: 3px solid #ffcd56;
 }
 
-@media (min-width: 701px) and (max-width: 880px) {
-  #progression { width: calc(100vw - 420px); }
-}
-
-@media (max-width: 700px) {
-  #progression { bottom: 76px; }
-}
-
 @media (max-width: 560px) {
   header {
     gap: 6px;
     font-size: 14px;
   }
 
-  #progression {
-    width: calc(100vw - 64px);
-    gap: 6px;
-  }
+  /* Passe sous le titre de la vague. */
+  #progression { top: 48px; right: 10px; width: 100px; }
+  #unique:not([hidden]) ~ #progression { right: 92px; }
 
   dialog { padding: .85em; }
 }
 
-/* Le terrain reste visible dans les espaces entre les trois machines. */
+/* Le choix d’une compétence reprend la présentation du choix d’arme. */
 dialog:has(#choix:not([hidden])) {
-  --nuit: #140f2b;
-  width: min(46em, 98vw);
+  width: 100vw;
   max-width: 100vw;
   max-height: 100dvh;
-  padding: .6em 1em;
-  font-size: clamp(17px, min(2.78dvh, 2.08vw), 26px);
+  padding: 1em .6em;
+  overflow: hidden;
+  font-size: clamp(14px, min(2.6dvh, 1.9vw), 27px);
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -858,18 +875,19 @@ dialog:has(#choix:not([hidden])) {
   visibility: hidden;
 }
 
-dialog:has(#choix:not([hidden]))::backdrop { background: #100d293d; }
+dialog:has(#choix:not([hidden]))::backdrop { background: #0b0621d9; }
 
 dialog:has(#choix:not([hidden])) #titre {
-  margin: 0 0 .2em;
-  font-size: 1.85em;
-  color: #fff1ba;
-  text-shadow: 0 3px #1b122b;
+  margin: 0 0 .5em;
+  font-size: 2.3em;
+  color: #ffe487;
+  text-transform: uppercase;
+  text-shadow: 0 .06em #e58337, 0 .13em #281333;
   -webkit-text-stroke: 5px #1b122b;
   paint-order: stroke fill;
 }
 
-/* Annonce sobre du niveau, fondue vers les cartes qui commencent à tourner. */
+/* L’annonce du niveau s’ouvre autour du joueur, qui reste visible au centre des rayons. */
 dialog:has(#montee-niveau:not([hidden])) {
   background: transparent;
   border: 0;
@@ -877,7 +895,7 @@ dialog:has(#montee-niveau:not([hidden])) {
   outline: 0;
 }
 
-dialog:has(#montee-niveau:not([hidden]))::backdrop { background: #100d293d; }
+dialog:has(#montee-niveau:not([hidden]))::backdrop { background: none; }
 
 /* Le titre et les boutons habituels restent cachés pendant l’annonce. */
 dialog:has(#montee-niveau:not([hidden])) > :is(#titre, footer) { visibility: hidden; }
@@ -894,37 +912,71 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
 #montee-niveau {
   position: fixed;
   inset: 0;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
   margin: 0;
-  padding: 1em;
-  background:
-    radial-gradient(circle at 50% 50%, #ffcd561c 0 8%, transparent 50%),
-    #0b0621bf;
-  color: #fff1ba;
-  font-size: clamp(30px, 6vmin, 64px);
-  letter-spacing: .02em;
-  text-shadow: 0 0 .4em #ffcd5640, 0 4px 0 #1b122b;
-  animation: apparition-niveau .34s ease-out;
+  overflow: hidden;
+  background: radial-gradient(circle at var(--x) var(--y), #0b062100 7%, #0b0621bf 60%);
+  font-size: min(13dvh, 17vw);
   transition: opacity .22s ease-in;
+}
+
+#montee-niveau canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* Le mot et le chiffre se posent juste au-dessus du joueur. */
+#montee-niveau strong {
+  position: absolute;
+  bottom: calc(100% - var(--y) + .55em);
+  left: var(--x);
+  translate: -50%;
+  color: #ffe487;
+  font-size: 1em;
+  font-weight: normal;
+  line-height: .8;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 .05em #e58337, 0 .11em #281333;
+  -webkit-text-stroke: .12em #1b122b;
+  paint-order: stroke fill;
+}
+#montee-niveau b {
+  display: block;
+  color: #fffbe6;
+  font-size: 1.7em;
+  font-weight: normal;
+  text-shadow: 0 .04em #ffcd56, 0 .08em #e58337, 0 .13em #281333;
 }
 
 #montee-niveau.sortie { opacity: 0; }
 
-@keyframes apparition-niveau {
-  from { opacity: 0; translate: 0 .4em; }
-  to { opacity: 1; translate: 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #montee-niveau strong { animation: claque-niveau .26s .24s cubic-bezier(.3, 0, .6, 1) backwards; }
+  #montee-niveau b { animation: claque-niveau .28s .38s cubic-bezier(.3, 0, .6, 1) backwards; }
+  #montee-niveau { animation: secousse-niveau .3s .46s steps(6); }
+}
+@keyframes claque-niveau {
+  0% { opacity: 0; scale: 3.4; }
+  55% { opacity: 1; scale: .84; filter: brightness(3); }
+  78% { scale: 1.1; }
+  100% { scale: 1; filter: none; }
+}
+@keyframes secousse-niveau {
+  0%, 100% { translate: 0; }
+  17% { translate: 0 12px; }
+  34% { translate: -8px -7px; }
+  51% { translate: 7px 5px; }
+  68% { translate: -4px -3px; }
+  85% { translate: 2px 2px; }
 }
 
 #choix:not([hidden]) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-#choix:not([hidden]) {
-  gap: 1.3em;
-  padding: .9em 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(.5em, 3vw, 2.6em);
   animation: apparition-choix .28s ease-out;
 }
 
@@ -941,127 +993,54 @@ dialog:has(#montee-niveau.sortie) > :is(#titre, footer) { visibility: visible; }
   to { opacity: 1; translate: 0 0; }
 }
 
+.carte-tirage {
+  --couleur: var(--rarete);
+  --largeur: min(14.5em, 29vw, 38dvh);
+  /* Les statistiques et les passifs ont un cadre aux coins en escalier. */
+  --contour: polygon(0 9%, 5% 9%, 5% 4.5%, 10% 4.5%, 10% 0, 90% 0, 90% 4.5%, 95% 4.5%, 95% 9%, 100% 9%,
+    100% 91%, 95% 91%, 95% 95.5%, 90% 95.5%, 90% 100%, 10% 100%, 10% 95.5%, 5% 95.5%, 5% 91%, 0 91%);
+}
+/* Une compétence active se présente en pointe, comme son losange en jeu. */
+.carte-tirage[data-categorie="active"] { --contour: polygon(50% 0, 100% 17%, 100% 83%, 50% 100%, 0 83%, 0 17%); }
+
 #choix button {
-  --fenetre: 7em;
-  --boitier: #8e213b;
-  --fond: #18132ded;
-  --filet: #77628d;
-  display: grid;
-  grid-template-rows: var(--fenetre) 1fr;
-  min-width: 0;
-  width: 100%;
-  margin: 0;
-  padding: 1.15em .38em 0;
-  scale: 1;
-  background: transparent;
-  box-shadow: none;
-  filter: drop-shadow(0 5px #140b22a8);
-  color: #fff7e2;
-  font: inherit;
-  text-transform: none;
-  text-shadow: 0 2px #120f2b;
-}
-
-/* Le bandeau d’ampoules et les deux montants en laiton encadrent la bobine. */
-#choix button::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: calc(var(--fenetre) + 1.6em);
-  background:
-    url("../assets/images/ampoules.svg") 0 .24em / 16.6667% .74em repeat-x,
-    linear-gradient(#ffe183 0 3px, #bd6430 3px 6px, var(--boitier) 6px 1.05em, #411831 1.05em 1.22em,
-      #e69b44 1.22em 37%, #ffdb74 37% 71%, #cb6430 71% 92%, #ffdc72 92% 96%, #87342d 96%);
-  box-shadow: 0 0 0 3px #22132b;
-  border-radius: 6px 6px 2px 2px;
-}
-#choix .tourne::before { animation: ampoules .28s steps(2) infinite; }
-@keyframes ampoules {
-  to { background-position: 20% .24em, 0 0; }
-}
-
-#choix button:active { transform: translateY(1px); }
-#choix button:focus { outline: none; }
-body:not(.au-clavier) #choix:not(.tirage) button:hover,
-#choix:not(.tirage) button:focus-visible, body.au-clavier #choix:not(.tirage) button:focus {
-  outline: 3px solid #fff9d6;
-  outline-offset: 4px;
-  --filet: #ffdd6d;
-  --fond: var(--selection, #31204cf5);
-  --boitier: #dc3544;
-  translate: 0 -.36em;
-  filter: drop-shadow(0 5px #401b2d) drop-shadow(0 0 4px #ffd456);
-  z-index: 1;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #choix button { transition: translate .14s ease-out; }
-}
-
-#choix .infos {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: .45em .08em 0;
-  padding: .55em .62em .7em;
-  min-height: 8em;
-  border: 3px solid var(--filet);
-  border-top: 0;
-  background: var(--fond);
-  box-shadow: 0 0 0 3px var(--nuit);
-  border-radius: 0 0 7px 7px;
-}
-#choix .rarete {
-  display: flex;
-  align-items: center;
-  gap: .5em;
+  width: var(--largeur);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  scale: 1;
+  font: inherit;
+  text-transform: none;
   color: var(--couleur);
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  font-size: .79em;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 .5em color-mix(in srgb, var(--couleur) 55%, transparent));
 }
-#choix .rarete::before, #choix .rarete::after {
-  content: "";
-  width: .36em;
-  height: .36em;
-  background: currentColor;
-  transform: rotate(45deg);
-}
-#choix strong {
-  margin: .12em 0 .08em;
-  font-size: 1.55em;
-  line-height: .95;
-  font-weight: normal;
-  text-wrap: balance;
-}
-#choix .categorie { color: #ccc2ee; font-size: .87em; }
-#choix .effet {
-  width: 100%;
-  margin-top: .52em;
-  border-top: 2px solid #594870;
-  padding-top: .5em;
-  line-height: 1.04;
-  text-wrap: pretty;
-}
-#choix .cumul {
-  color: #91eab8;
-  font-size: .81em;
-  margin-top: auto;
-  padding-top: .45em;
+#choix button:active { transform: none; }
+#choix button:focus { outline: none; }
+body:not(.au-clavier) #choix:not(.tirage) button:hover,
+#choix:not(.tirage) button:focus-visible, body.au-clavier #choix:not(.tirage) button:focus {
+  z-index: 1;
+  scale: 1.06;
+  filter: drop-shadow(0 0 .25em #fff6db) drop-shadow(0 0 1em var(--couleur));
 }
 
-/* Les trois bandes sont alignées sur la même ligne de paiement. */
-.rouleau {
-  position: relative;
-  overflow: hidden;
-  color: #c42e39;
-  background: #fff4d6;
-  box-shadow: 0 0 0 3px #34132b;
-}
+/* La couleur de la rareté ne se dévoile qu’à l’arrêt du rouleau. */
+#choix .tourne { --couleur: #8f86bd; }
+#choix .charge { --couleur: var(--rarete); }
+#choix .tourne .tableau { background: #1a1338; }
+#choix .tourne .decor-arme { opacity: 0; }
+#choix .tourne > :not(.cadre) { opacity: 0; }
+
 .bande {
   position: absolute;
   top: 50%;
   left: 0;
-  height: 61%;
+  height: 60%;
   translate: 0 -50%;
   width: 100%;
   transform: translateY(-100%);
@@ -1073,100 +1052,86 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   aspect-ratio: 1;
   background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
   image-rendering: pixelated;
-  filter: drop-shadow(0 3px #9a533443);
+  filter: drop-shadow(-.2em .28em #0b0621a8);
 }
-.rouleau::before, .rouleau::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.rouleau::before {
-  background: linear-gradient(#35132cd9, #71354c80 11%, #9d5a3333 22%, transparent 33% 67%, #9d5a3333 78%, #71354c80 89%, #35132cd9);
-  box-shadow: inset 0 0 0 3px #39172877, inset 0 0 0 6px #8b4e3229;
-}
-.rouleau::after {
-  background: currentColor;
-  clip-path: polygon(0 39%, 7% 50%, 0 61%, 0 49.5%, 100% 49.5%, 100% 39%, 93% 50%, 100% 61%, 100% 49.5%, 0 49.5%);
-}
-
-#choix .tourne .infos { opacity: 0; }
 .tourne .bande { will-change: transform; }
-#choix .charge::before {
-  --boitier: #d32b42;
-  animation: ampoules .18s steps(2) infinite, attente .35s ease-in-out infinite alternate;
-}
-#choix .charge .rouleau { box-shadow: 0 0 0 3px var(--couleur); }
-/* Une fois le rouleau arrêté, son symbole reste au centre du paysage. */
-#choix [data-rang="4"] {
-  --paysage: url("../assets/images/soleil-tirage.svg");
-  --metal: #ffbe38;
-  --reflet: #fff090;
-  --bois: #86351d;
-  --fond: #321c27;
-  --selection: #48212a;
-}
-#choix [data-rang="5"] {
-  --paysage: url("../assets/images/faille-tirage.svg");
-  --metal: #f93556;
-  --reflet: #ff9091;
-  --bois: #781338;
-  --fond: #26132c;
-  --selection: #401536;
-}
-#choix .jackpot:not(.tourne) {
-  --filet: var(--metal);
-  --boitier: var(--bois);
-  background: var(--metal);
-  border-radius: 6px;
-  box-shadow: inset 0 -4px var(--bois), 0 0 0 3px var(--nuit);
-}
-#choix .jackpot:not(.tourne)::before {
-  background-image:
-    url("../assets/images/ampoules.svg"),
-    linear-gradient(var(--reflet) 0 3px, var(--boitier) 3px 1.15em, var(--metal) 1.15em);
-  box-shadow: none;
-}
-#choix .jackpot:not(.tourne) .rouleau {
-  background: var(--paysage) center / cover;
-}
-#choix .jackpot:not(.tourne) .rouleau::before { background: none; box-shadow: none; }
-#choix .jackpot:not(.tourne) .rouleau::after,
-#choix .jackpot:not(.tourne) .bande span:not(:nth-child(2)) { visibility: hidden; }
-#choix .jackpot:not(.tourne) .bande span:nth-child(2) {
-  scale: 1.18;
-  filter: drop-shadow(0 3px var(--nuit));
-}
-#choix .jackpot .infos {
-  z-index: 1;
-  box-shadow: none;
-  border-radius: 0 0 4px 4px;
-  border-top: 3px solid var(--filet);
-  padding-top: calc(.55em - 3px);
-}
-#choix .jackpot .rarete, #choix .jackpot strong { color: var(--reflet); }
-#choix .jackpot .categorie { color: #e8cfd2; }
-#choix .jackpot .effet { border-color: var(--bois); }
+/* Une fois le rouleau arrêté, seul le symbole gagné reste devant le décor. */
+#choix button:not(.tourne) .bande span:not(:nth-child(2)) { visibility: hidden; }
 
-#choix .revele .bande { animation: verrou .24s ease-out; }
-#choix .revele .infos { animation: decouverte .24s ease-out; }
-#choix .jackpot.revele .rouleau::before { animation: reflet .4s ease-out; }
-#choix .jackpot.revele { animation: impact .36s ease-out; }
-#choix [data-rang="5"].revele { animation: faille .48s ease-out; }
+#choix .embleme { flex: none; width: 3.2em; height: 3.2em; margin-top: -2em; }
+#choix kbd {
+  z-index: 1;
+  min-width: 1em;
+  margin-top: -.75em;
+  padding: .1em .35em;
+  color: #181335;
+  background: #fff1ba;
+  border: 3px solid #181335;
+  font-size: 1.5em;
+  line-height: 1;
+}
+#choix .palier {
+  position: absolute;
+  z-index: 1;
+  /* En bas du cadre, pour laisser les coins du haut aux votes du duo. */
+  top: calc(var(--largeur) * .84);
+  right: -.35em;
+  padding: .1em .5em .15em;
+  color: #181335;
+  background: var(--couleur);
+  box-shadow: 0 0 0 3px #181335;
+}
+
+#choix .infos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: .55em;
+}
+#choix strong {
+  font-size: 1.75em;
+  font-weight: normal;
+  line-height: .95;
+  text-wrap: balance;
+  -webkit-text-stroke: 5px #1b122b;
+  paint-order: stroke fill;
+}
+#choix .effet {
+  margin-top: .5em;
+  color: #fff6db;
+  font-size: 1.15em;
+  line-height: 1.05;
+  text-wrap: balance;
+  -webkit-text-stroke: 4px #1b122b;
+  paint-order: stroke fill;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #choix button { transition: scale .14s ease-out; }
+  #choix .charge { animation: attente .35s ease-in-out infinite alternate; }
+  #choix .revele .bande { animation: verrou .24s ease-out; }
+  #choix .revele .infos { animation: decouverte .24s ease-out; }
+  #choix .revele .cadre { animation: eclair-carte .3s ease-out; }
+  #choix .jackpot.revele { animation: impact .36s ease-out; }
+  #choix [data-rang="5"].revele { animation: faille .48s ease-out; }
+}
+@keyframes eclair-carte {
+  from { filter: brightness(4); }
+}
 @keyframes impact {
-  0% { scale: .94; }
-  32% { scale: 1.05; }
-  70% { scale: .99; }
+  0% { scale: .9; }
+  32% { scale: 1.1; }
+  70% { scale: .98; }
 }
 @keyframes faille {
   0% { scale: .84 1.04; }
-  26% { scale: 1.07 .98; transform: translateX(-4px); }
-  42% { scale: .98 1.02; transform: translateX(4px); }
-  58% { transform: translateX(-2px); }
+  26% { scale: 1.12 1.04; transform: translateX(-6px); }
+  42% { scale: .98 1.02; transform: translateX(6px); }
+  58% { transform: translateX(-3px); }
   76% { scale: 1.01; transform: translateX(2px); }
 }
 @keyframes attente {
-  to { filter: brightness(1.6); }
+  to { filter: brightness(1.6) drop-shadow(0 0 1em var(--rarete)); }
 }
 @keyframes verrou {
   0% { translate: 0 -50%; }
@@ -1177,13 +1142,9 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   from { clip-path: inset(0 0 100%); }
   to { clip-path: inset(0 0 0); }
 }
-@keyframes reflet {
-  from { background-color: #fffbd4; }
-  to { background-color: transparent; }
-}
 #choix i {
   position: absolute;
-  top: calc(var(--fenetre) / 2 + 1em);
+  top: calc(var(--largeur) / 2);
   left: 47%;
   z-index: 3;
   pointer-events: none;
@@ -1208,141 +1169,114 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
   100% { opacity: 0; translate: var(--x) 3.6em; }
 }
 
-.aide-tirage, .passer { display: none; }
-#choix:not([hidden]) ~ footer {
-  margin-top: .15em;
-  gap: 1.4em;
-  align-items: center;
-}
-#choix:not([hidden]) ~ footer .aide-tirage {
-  display: inline;
-  font-size: .94em;
-  text-shadow: 0 2px #1b122b;
-  -webkit-text-stroke: 4px #1b122b;
-  paint-order: stroke fill;
-}
-#choix.tirage ~ footer .valider { display: none; }
-#choix.tirage ~ footer .passer { display: inline; }
-.aide-tirage kbd {
-  background: var(--nuit);
-  border-color: #e9a549;
-  -webkit-text-stroke: 0;
-  color: #ffe297;
-}
+/* L’inventaire reste à portée sans concurrencer les cartes. */
+#choix:not([hidden]) ~ footer { margin-top: 1.4em; }
 #choix:not([hidden]) ~ footer #basculer {
-  padding: .34em .8em;
-  font-size: .92em;
-  --haut: #fff2a1;
-  --bas: #c3612a;
-  color: #35162a;
-  background: #ffcd56;
+  padding: .3em .8em;
+  font-size: 1em;
+  color: #ccc2ee;
+  background: #1b1540;
+  box-shadow: 0 0 0 2px #494288;
 }
 
 @media (max-width: 700px) {
-  dialog:has(#choix:not([hidden])) { font-size: clamp(16px, 2.45dvh, 21px); padding: .65em .6em; }
-  dialog:has(#choix:not([hidden])) #titre { font-size: 1.52em; margin-bottom: .35em; }
-  #choix:not([hidden]) { grid-template-columns: 1fr; gap: .95em; padding: .35em; }
-  #choix button {
-    padding: 0;
-    --fenetre: 26%;
-    grid-template-columns: var(--fenetre) 1fr;
-    grid-template-rows: auto;
-    text-align: left;
-  }
-  #choix button::before {
-    width: var(--fenetre);
-    height: 100%;
-    background-size: 50% .74em, auto;
-  }
-  #choix .tourne::before { animation: none; }
-  .rouleau { margin: 1.15em .32em .45em; }
-  .bande { height: min(65%, 18vw); }
-  #choix .infos {
-    margin: 0;
-    border-top: 3px solid var(--filet);
-    border-left: none;
-    border-radius: 0 6px 6px 0;
-    padding: .36em .55em;
-    align-items: start;
-    min-height: 0;
-  }
-  #choix .jackpot .infos { padding-top: .36em; border-radius: 0 4px 4px 0; }
-  #choix .jackpot:not(.tourne) .bande { height: min(65%, 15vw); }
-  #choix .rarete { font-size: .73em; }
-  #choix strong { font-size: 1.23em; }
-  #choix .effet { margin-top: .23em; border: 0; padding: 0; }
-  #choix .cumul { padding-top: .2em; }
-  #choix i { left: 13%; top: 50%; }
-  #choix:not([hidden]) ~ footer { margin-top: .6em; }
-  #choix:not([hidden]) ~ footer .aide-tirage { display: none; }
-}
-@media (min-width: 701px) and (max-height: 570px) {
-  dialog:has(#choix:not([hidden])) { padding: .25em .6em .5em; font-size: 15px; }
-  dialog:has(#choix:not([hidden])) #titre { font-size: 1.45em; }
-  #choix:not([hidden]) { padding: .45em 0; }
-  #choix button { --fenetre: 4.5em; }
-  #choix .infos { min-height: 0; padding: .32em .5em; }
-  #choix .jackpot .infos { padding-top: calc(.32em - 3px); }
-  #choix strong { font-size: 1.25em; }
-  #choix .effet { margin-top: .25em; padding-top: .25em; }
-  #choix:not([hidden]) ~ footer { margin-top: .55em; }
+  dialog:has(#choix:not([hidden])) #titre { font-size: 1.7em; }
+  #choix strong { font-size: 1.4em; }
 }
 
+/* Les trois sorts et le dash forment une croix en bas à droite : A à gauche, E en haut, R à droite, Shift en bas. */
 #actives {
   position: fixed;
   z-index: 1;
-  bottom: 69px;
-  left: calc(50% - 94px + var(--demi-armes, 16px));
-  display: flex;
-  gap: 5px;
-  font-size: 22px;
+  right: 24px;
+  bottom: 24px;
+  width: 120px;
+  height: 120px;
+  font-size: 16px;
+  pointer-events: none;
 }
 
 #actives span {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding-left: 4px;
-  width: 53px;
-  height: 42px;
-  background: #211d51;
-  border: 2px solid #9687db;
-  box-shadow: 0 3px #120d2b;
+  --couleur: #5c5385;
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 56px;
+  height: 56px;
 }
+#actives span:nth-child(2) { top: 0; left: 32px; }
+#actives span:nth-child(3) { left: 64px; }
+#actives .dash { --couleur: #78ffdb; top: 64px; left: 32px; }
 
-#actives span:not([title]), #actives span[title=""] {
-  justify-content: center;
-  padding: 0 2px;
-  color: #b6ace2;
+/* Le losange est un carré tourné, dessiné derrière l’icône qui reste droite. */
+#actives span::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  box-sizing: border-box;
+  rotate: 45deg;
+  background: linear-gradient(135deg, #43367f, #171033 70%);
+  border: 2px solid var(--couleur);
+  box-shadow: 0 0 0 2px #120d2b, 3px 3px 0 2px #120d2b;
 }
+#actives .vide { opacity: .35; }
+#actives .vide > * { display: none; }
 
-#actives i, .icone-competence {
+#actives i {
+  position: absolute;
+  inset: 13px;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
+  image-rendering: pixelated;
+}
+.icone-competence {
   width: 38px;
   height: 38px;
   background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%;
   image-rendering: pixelated;
 }
 
-#actives b:not(:empty) {
+/* Chaque touche se place sur la pointe extérieure de son losange. */
+#actives kbd {
   position: absolute;
-  inset: 0 0 0 14px;
-  background: #181335bd;
-  display: grid;
-  place-items: center;
-  font-weight: normal;
-  font-size: 27px;
+  z-index: 1;
+  top: 50%;
+  left: 0;
+  translate: -50% -50%;
+  min-width: .9em;
+  padding: 0 .2em;
+  color: #181335;
+  background: #fff1ba;
+  border-color: #181335;
+  line-height: 1;
+  text-align: center;
 }
+#actives span:nth-child(2) kbd { top: 0; left: 50%; }
+#actives span:nth-child(3) kbd { left: 100%; }
+#actives .dash kbd { top: 100%; left: 50%; }
 
-@media (max-width: 700px) {
-  #actives { bottom: 127px; }
+/* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
+#actives b {
+  position: absolute;
+  inset: 4px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(#0d0820d9, #0d0820d9) bottom / 100% var(--reste, 0%) no-repeat;
 }
+#actives span:not(.prete)::before { border-color: #5c5385; }
+#actives span:not(.prete) i { filter: grayscale(.7); }
+#actives span:not(.prete) kbd { background: #8f86bd; }
 
-@media (max-width: 620px) {
-  #actives {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: 176px;
-  }
+/* Un sort prêt éclate une fois, puis garde une lueur de la couleur de sa rareté. */
+#actives .prete { animation: sort-pret 420ms steps(6); }
+#actives .prete::before { animation: lueur-sort 900ms steps(5) infinite alternate; }
+@keyframes sort-pret {
+  0% { scale: 1.35; filter: brightness(2.2); }
+  100% { scale: 1; filter: brightness(1); }
+}
+@keyframes lueur-sort {
+  to { box-shadow: 0 0 0 2px #120d2b, 3px 3px 0 2px #120d2b, 0 0 10px 4px var(--couleur); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #actives .prete, #actives .prete::before { animation: none; }
 }
 
 /* Ultime d’une arme spéciale : un réservoir rond en haut à droite, qui se remplit de sang.

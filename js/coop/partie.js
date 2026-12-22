@@ -180,7 +180,7 @@ function etatDuo(scene) {
     niveau: scene.niveau, xp: scene.xp, seuil: scene.seuil, vague: scene.indicateurVague.textContent,
     chrono: scene.chronoVague.hidden ? "" : scene.chronoVague.textContent,
     boss: scene.boss?.hud?.visible ? scene.boss.hudNom.text + " · " + Math.ceil(scene.boss.pv) + " PV" : "",
-    dash: autre.indicateurDash.recharge.scaleX, vitesse: 240 * (1 + .10 * (scene.competences.Sprint || 0)),
+    dash: Math.max(0, autre.resteDash || 0), vitesse: 240 * (1 + .10 * (scene.competences.Sprint || 0)),
     bloque: autre.bloque || scene.rembobinage, enDash: autre.joueur.enDash,
     envoi: scene.coop.commandes.envoi, age: performance.now() - scene.coop.commandes.date,
   };
@@ -215,8 +215,9 @@ function creerInvite(options) {
   preparerDecors(this);
   preparerMusiquesPartie(this);
   this.vagueInvite = this.pvInvite = this.dashInvite = null;
-  this.indicateurDash = creerIndicateurDash(this);
-  document.getElementById("actives").replaceChildren();
+  const actives = document.getElementById("actives");
+  actives.replaceChildren();
+  this.indicateurDash = creerIndicateurDash(actives);
   document.getElementById("alerte-vague").hidden = true;
   preparerCompetences(this);
   this.afficherRecap = liste => {
@@ -299,7 +300,7 @@ function dessinerPartieDistante(scene, etat) {
     scene.cameras.main.flash(150, 220, 40, 40);
     scene.cameras.main.shake(150, .012);
   }
-  if (scene.dashInvite === 1 && etat.dash < 1) jouerSon(sonDash);
+  if (scene.dashInvite === 0 && etat.dash > 0) jouerSon(sonDash);
   if (scene.vagueInvite !== etat.vague) sonVague(scene.sound.context, false);
   scene.vagueInvite = etat.vague;
   scene.pvInvite = deux.pv;
@@ -325,7 +326,6 @@ function dessinerPartieDistante(scene, etat) {
   chrono.textContent = etat.chrono;
   chrono.hidden = !etat.chrono;
   afficherExperience(etat);
-  scene.indicateurDash.setPosition(scene.scale.width - 16, scene.scale.height - 36);
   dessinerRecharge(scene.indicateurDash, etat.dash);
   afficherDuo(scene, etat.joueurs, etat.secours);
 }

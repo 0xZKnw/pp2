@@ -46,6 +46,7 @@
   <script defer src="js/boss/nekharos-dessin.js"></script>
   <script defer src="js/boss/nekharos-scenes.js"></script>
   <script defer src="js/competences/experience.js"></script>
+  <script defer src="js/competences/niveau.js"></script>
   <script defer src="js/joueur/deplacements.js"></script>
   <script defer src="js/joueur/vie.js"></script>
   <script defer src="js/joueur/marche.js"></script>
@@ -510,16 +511,15 @@
         <h2 id="vague">Mode Infini</h2>
         <span id="alerte-vague" role="status" hidden></span>
       </header>
-      <div id="actives"></div>
       <div id="unique" hidden><div class="reservoir"><span class="sang"></span></div><i></i><kbd>Espace</kbd></div>
+      <div id="actives"></div>
       <p id="nom-unique" hidden></p>
       <div id="progression">
-        <span id="niveau">Niv. 1</span>
-        <progress id="experience" max="30" value="0" aria-label="Expérience"></progress>
-        <span id="points">0 / 30 XP</span>
+        <div><progress id="vie" max="100" value="100" aria-label="Vie"></progress></div>
+        <div><progress id="experience" max="30" value="0" aria-label="Expérience"></progress></div>
       </div>
       <dialog aria-labelledby="titre">
-        <p id="montee-niveau" role="status" aria-live="assertive" hidden>Niveau supérieur</p>
+        <p id="montee-niveau" role="status" aria-live="assertive" hidden></p>
         <h2 id="titre">Choisis une compétence</h2>
         <div id="choix"></div>
         <p id="statut-vote" role="status" hidden></p>
@@ -555,8 +555,6 @@
         </div>
         <footer>
           <span class="aide-inventaire"><kbd>←</kbd> <kbd>→</kbd> Parcourir</span>
-          <span class="aide-tirage"><kbd>←</kbd> <kbd>→</kbd> Choisir</span>
-          <span class="aide-tirage"><kbd>Entrée</kbd> <span class="valider">Valider</span><span class="passer">Passer</span></span>
           <button id="basculer">Inventaire</button>
           <button id="fermer">Fermer <kbd>I</kbd></button>
         </footer>

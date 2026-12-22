@@ -240,7 +240,9 @@ function adapterHudBoss(scene) {
   const entete = document.querySelector("#partie header");
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
   boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
-  boss.hud.setScale(1).setPosition(largeur / 2, Math.max(88, basEntete + 36));
+  // Sur un écran étroit, elle descend sous la barre d’expérience et l’ultime.
+  const haut = largeur <= 620 ? 140 : 88;
+  boss.hud.setScale(1).setPosition(largeur / 2, Math.max(haut, basEntete + 36));
   if (boss.nekharos && scene.scale.height < 600) {
     // Dégage le visage et les mains levées sur les petits écrans.
     boss.hudLargeur = Math.min(300, largeur - 40);
@@ -626,26 +628,28 @@ function terminerBoss(scene, boss) {
 
 const HAUTEUR_COEUR = 175;
 
+// Cœur en pixels avec un reflet blanc et un bord sombre, partagé avec la montée de niveau.
+const pixelsCoeur = [
+  "  ##   ##  ",
+  " #rr# #rr# ",
+  "#rbrrrrrrr#",
+  "#brrrrrrrr#",
+  "#rrrrrrrrs#",
+  " #rrrrrss# ",
+  "  #rrrss#  ",
+  "   #rss#   ",
+  "    #s#    ",
+  "     #     ",
+];
+const couleursCoeur = { "#": "#321427", r: "#ff384e", s: "#b31543", b: "#fff5dc" };
+
 function creerCoeurVictoire(scene) {
-  // Dessine un cœur en pixels avec un reflet blanc et un bord sombre.
-  const pixels = [
-    "  ##   ##  ",
-    " #rr# #rr# ",
-    "#rbrrrrrrr#",
-    "#brrrrrrrr#",
-    "#rrrrrrrrs#",
-    " #rrrrrss# ",
-    "  #rrrss#  ",
-    "   #rss#   ",
-    "    #s#    ",
-    "     #     ",
-  ];
-  const couleurs = { "#": 0x321427, r: 0xff384e, s: 0xb31543, b: 0xfff5dc };
+  // Dessine le cœur qui tombe sur le joueur après une victoire.
   const coeur = scene.add.graphics().setDepth(10);
-  for (let y = 0; y < pixels.length; y++) {
-    for (let x = 0; x < pixels[y].length; x++) {
-      const couleur = couleurs[pixels[y][x]];
-      if (couleur) coeur.fillStyle(couleur).fillRect(x * 4 - 22, y * 4 - 20, 4, 4);
+  for (let y = 0; y < pixelsCoeur.length; y++) {
+    for (let x = 0; x < pixelsCoeur[y].length; x++) {
+      const couleur = couleursCoeur[pixelsCoeur[y][x]];
+      if (couleur) coeur.fillStyle(Phaser.Display.Color.HexStringToColor(couleur).color).fillRect(x * 4 - 22, y * 4 - 20, 4, 4);
     }
   }
   return coeur;
@@ -699,7 +703,7 @@ function animerRecompenseBoss(scene, boss, delta) {
     noteBoss(scene, 523, 0.36, 0.19, 0, "sine");
     noteBoss(scene, 659, 0.42, 0.17, 0.09, "sine");
     noteBoss(scene, 1047, 0.65, 0.14, 0.18, "sine");
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
+    dessinerBarreVie(joueur);
   }
 
   // Les cristaux jaillissent en arc, entourent le joueur puis sont aspirés.

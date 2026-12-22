@@ -756,13 +756,12 @@ function peindreCiel(couleurs) {
   return toile;
 }
 
-function creerTableau(arme) {
-  // Prépare la toile d’une arme. Le ciel ne change pas et n’est peint qu’une fois.
+function creerTableau(modele) {
+  // Prépare la toile d’un décor. Le ciel ne change pas et n’est peint qu’une fois.
   const toile = document.createElement("canvas");
   toile.className = "decor-arme";
   toile.width = largeurTableau;
   toile.height = hauteurTableau;
-  const modele = tableauxArmes[arme.id];
   return { toile, ciel: peindreCiel(modele.ciel), couches: modele.couches };
 }
 
