@@ -1,721 +1,1056 @@
-// Dessin de Nekhâros, dans le style d’Anubis : des volumes ombrés par aplats et cernés d’un trait sombre.
-// Ils sont posés à chaque image sur les articulations de nekharos-corps.js. Rien n’est tourné après coup, donc les pixels restent nets.
-const NEKHAROS_CONTOUR = couleurNekharos("#0e0814");
-
-// Les six teintes vont de l’ombre au reflet. L’or et le tissu sont ceux d’Anubis.
-const NEKHAROS_MATIERES = {
-  lin: teintesNekharos(["#3f2130", "#7a4a35", "#b57f50", "#deb67e", "#f6dfae", "#fffbe4"]),
-  peau: teintesNekharos(["#0d0a18", "#181229", "#291f42", "#40325f", "#63528c", "#ac9ad8"]),
-  or: teintesNekharos(["#3a1c16", "#703c1a", "#b06a22", "#e4a034", "#ffd464", "#fff6c4"]),
-  tissu: teintesNekharos(["#1d1122", "#2f1c34", "#462b46", "#62405a", "#825c70", "#a67d8c"]),
-  turquoise: teintesNekharos(["#0f2c3a", "#17495a", "#1f7a80", "#3fb4b0", "#89ffd9", "#e4fff0"]),
-  gemme: teintesNekharos(["#033a34", "#04634e", "#00a965", "#10d88c", "#76ffaf", "#f4ffce"]),
+// Une lettre par pixel. Les points laissent apparaître les pièces du dessous.
+const NEKHAROS_COULEURS = {
+  "X": "#10091c",
+  "a": "#20142e",
+  "b": "#362344",
+  "c": "#5b3e71",
+  "d": "#916599",
+  "2": "#a45a39",
+  "3": "#d99253",
+  "4": "#f6cc92",
+  "5": "#fff0bc",
+  "A": "#773016",
+  "B": "#c36a0c",
+  "C": "#ffad12",
+  "D": "#ffe251",
+  "F": "#043731",
+  "G": "#008049",
+  "H": "#00eb72",
+  "I": "#90ffaf",
 };
 
-function couleurNekharos(code) {
-  // Convertit une couleur #rrvvbb en nombre, dans l’ordre des octets d’une image du navigateur.
-  const rouge = parseInt(code.slice(1, 3), 16);
-  const vert = parseInt(code.slice(3, 5), 16);
-  const bleu = parseInt(code.slice(5, 7), 16);
-  return (255 << 24 | bleu << 16 | vert << 8 | rouge) >>> 0;
-}
-
-function teintesNekharos(codes) {
-  // Prépare les teintes d’une matière.
-  return codes.map(couleurNekharos);
-}
-
-function creerGrilleNekharos() {
-  // Prépare une fois la grille de pixels et la toile qui la recopie dans le jeu.
-  const { largeur, hauteur } = NEKHAROS_CASE;
-  const toile = document.createElement("canvas");
-  toile.width = largeur;
-  toile.height = hauteur;
-  const contexte = toile.getContext("2d");
-  const image = contexte.createImageData(largeur, hauteur);
-  return {
-    toile, contexte, image, pixels: new Uint32Array(image.data.buffer),
-    // Numéro du dernier membre peint sur chaque pixel.
-    membres: new Uint32Array(largeur * hauteur), membre: 0,
-    // Première et dernière ligne visibles de chaque colonne.
-    haut: new Int16Array(largeur), bas: new Int16Array(largeur).fill(hauteur),
-  };
-}
-
-function colorierNekharos(grille, x, y, couleur) {
-  // Colorie un pixel s’il est dans la partie visible de sa colonne.
-  if (x < 0 || x >= NEKHAROS_CASE.largeur || y < grille.haut[x] || y >= grille.bas[x]) return;
-  grille.pixels[y * NEKHAROS_CASE.largeur + x] = couleur;
-}
-
-function peindreZoneNekharos(grille, centre, angle, rayon, choisir, hauteur = rayon) {
-  // Parcourt un rectangle autour du centre. « choisir » reçoit la position dans le repère incliné et donne une couleur, ou null.
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  for (let y = Math.floor(centre.y - hauteur); y <= centre.y + hauteur; y++) {
-    for (let x = Math.floor(centre.x - rayon); x <= centre.x + rayon; x++) {
-      const dx = x + 0.5 - centre.x;
-      const dy = y + 0.5 - centre.y;
-      const couleur = choisir(dx * cos + dy * sin, dy * cos - dx * sin);
-      if (couleur !== null) colorierNekharos(grille, x, y, couleur);
-    }
-  }
-}
-
-function volumeNekharos(a, b, rayons, matiere, options = {}) {
-  // Décrit un volume arrondi entre deux points. Les rayons sont répartis de « a » vers « b ».
-  return { a, b, rayons, matiere, ...options };
-}
-
-function poserVolumesNekharos(grille, volumes) {
-  // Pose les volumes d’un même membre. Ils partagent un numéro et se fondent sans trait entre eux.
-  grille.membre++;
-  for (const volume of volumes) peindreVolumeNekharos(grille, volume);
-}
-
-function peindreVolumeNekharos(grille, volume) {
-  // Peint le bord sombre et l’intérieur éclairé d’un volume. Le bord ne recouvre jamais son propre membre.
-  const { a, b, rayons, matiere, repere, plat, rond } = volume;
-  const teintes = NEKHAROS_MATIERES[matiere];
-  const longueur = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2) || 0.001;
-  const axeX = (b.x - a.x) / longueur;
-  const axeY = (b.y - a.y) / longueur;
-  const marge = Math.max(...rayons) + 1.25;
-  const gauche = Math.floor(Math.min(a.x, b.x) - marge);
-  const droite = Math.max(a.x, b.x) + marge;
-  const bas = Math.max(a.y, b.y) + marge;
-  for (let ligne = Math.floor(Math.min(a.y, b.y) - marge); ligne <= bas; ligne++) {
-    const y = ligne + 0.5 - a.y;
-    let debut = gauche;
-    let fin = droite;
-    if (Math.abs(axeY) > 0.05) {
-      // Sur un membre penché, saute les colonnes trop loin de l’axe.
-      const milieu = a.x + y * axeX / axeY;
-      const ecart = marge / Math.abs(axeY);
-      debut = Math.max(gauche, Math.floor(milieu - ecart) - 1);
-      fin = Math.min(droite, milieu + ecart + 1);
-    }
-    for (let colonne = debut; colonne <= fin; colonne++) {
-      const x = colonne + 0.5 - a.x;
-      // Place le point le long de l’axe (avance) et de côté, puis mesure sa distance à cet axe.
-      const cote = y * axeX - x * axeY;
-      const avance = x * axeX + y * axeY;
-      const depasse = avance < 0 ? avance : avance > longueur ? avance - longueur : 0;
-      const place = (avance - depasse) / longueur * (rayons.length - 1);
-      const i = Math.min(rayons.length - 2, Math.floor(place));
-      const rayon = rayons[i] + (rayons[i + 1] - rayons[i]) * (place - i);
-      // Un bracelet a des bouts plats. Les muscles ont des bouts taillés à huit pans. Seul le crâne est rond.
-      const largeur = Math.abs(cote);
-      const bout = Math.abs(depasse);
-      const coupe = plat ? bout : 0;
-      let distance = plat ? largeur : Math.max(largeur, bout, 0.74 * (largeur + bout));
-      if (rond) distance = Math.sqrt(largeur * largeur + bout * bout);
-      if (distance >= rayon || coupe > 0) {
-        if (distance < rayon + 1.25 && coupe < 1.25 && grille.membres[ligne * NEKHAROS_CASE.largeur + colonne] !== grille.membre) {
-          colorierNekharos(grille, colonne, ligne, NEKHAROS_CONTOUR);
-        }
-        continue;
-      }
-      grille.membres[ligne * NEKHAROS_CASE.largeur + colonne] = grille.membre;
-      let u = depasse / rayon;
-      let v = cote / rayon;
-      if (matiere === "peau") {
-        u = facetteNekharos(u);
-        v = facetteNekharos(v);
-      }
-      let lumiere = lumiereNekharos(u * axeX - v * axeY, u * axeY + v * axeX);
-      // Un creux d’un pixel sépare les faisceaux de la peau nue, sauf sur les doigts, trop fins.
-      if (matiere === "peau" && rayon > 5 && distance > rayon - 1) lumiere = Math.max(0, lumiere - 2);
-      if (matiere === "lin") {
-        const biais = repere ? repere(colonne, ligne) : avance + 0.45 * cote + 0.018 * cote * cote;
-        colorierNekharos(grille, colonne, ligne, bandeletteNekharos(biais, lumiere));
-      } else colorierNekharos(grille, colonne, ligne, teintes[lumiere]);
-    }
-  }
-}
-
-function lumiereNekharos(x, y) {
-  // La lumière vient d’en haut à gauche, comme sur Anubis. Six paliers donnent des aplats au lieu d’un dégradé.
-  const face = Math.sqrt(Math.max(0, 1 - x * x - y * y));
-  const force = -0.48 * x - 0.6 * y + 0.64 * face;
-  if (force > 0.955) return 5;
-  if (force > 0.72) return 4;
-  if (force > 0.36) return 3;
-  if (force > 0.02) return 2;
-  return force > -0.32 ? 1 : 0;
-}
-
-function facetteNekharos(ecart) {
-  // Remplace l’arrondi d’un muscle par trois méplats de chaque côté : face, biseau et bord.
-  const force = Math.abs(ecart);
-  if (force < 0.24) return 0;
-  return Math.sign(ecart) * (force < 0.66 ? 0.5 : 0.86);
-}
-
-// Faisceaux de chaque muscle de la peau nue. Départ puis arrivée : part de la longueur du membre et écart sur le côté.
-// Les derniers nombres sont les rayons. Le côté positif est tourné vers le milieu du corps.
-const NEKHAROS_MUSCLES = {
-  bras: [[0, 0, 1, 0, 11, 11, 8], [0.25, -6, 0.9, -3, 4, 8, 4], [0.3, 5, 0.95, 3, 4, 9, 5]],
-  epaule: [[-0.3, 0, 0.2, 0, 10, 14], [-0.25, 8, 0.6, 5, 7, 9, 2.5], [-0.25, -8, 0.6, -6, 7, 10, 2.5], [-0.35, 0, 0.8, 0, 7, 9, 2]],
-  avantBras: [[0, 0, 1, 0, 9, 10, 8], [-0.05, -5, 0.75, -3, 5, 9, 3], [0, 5, 0.7, 3, 5, 8, 3]],
-  cuisse: [[0, 0, 1, 0, 14, 14, 9], [0.05, -7, 0.92, -5, 7, 10, 4], [0.5, 7, 0.95, 5, 5, 8, 4], [-0.05, 1, 0.85, 0, 7, 9, 3]],
-  mollet: [[0, 0, 1, 0, 9, 9, 7.5], [0.1, -5, 0.7, -3, 4, 8, 3], [0.1, 5, 0.62, 3, 4, 7, 3], [-0.06, 0, 0.06, 0, 6, 6]],
-};
-
-function musclerNekharos(a, b, nom, sens) {
-  // Place les faisceaux d’un muscle entre deux articulations, en miroir pour l’autre côté du corps.
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const longueur = Math.hypot(dx, dy) || 1;
-  const p = (t, cote) => ({ x: a.x + dx * t - dy / longueur * cote * sens, y: a.y + dy * t + dx / longueur * cote * sens });
-  const volumes = [];
-  for (const [t1, cote1, t2, cote2, ...rayons] of NEKHAROS_MUSCLES[nom]) {
-    volumes.push(volumeNekharos(p(t1, cote1), p(t2, cote2), rayons, "peau"));
-  }
-  return volumes;
-}
-
-function bandeletteNekharos(biais, lumiere) {
-  // Chaque bandelette fait onze pixels : une fente sombre, un bord clair, puis une ombre sous la bandelette suivante.
-  const rang = Math.floor(biais / 11);
-  const pli = biais - rang * 11;
-  const { lin } = NEKHAROS_MATIERES;
-  if (pli < 1.1) return lin[Math.max(0, lumiere - 3)];
-  if (pli < 2.4) return lin[Math.min(5, lumiere + 1)];
-  if (pli > 9) return lin[Math.max(0, lumiere - 1)];
-  return lin[lumiere];
-}
-
-function pointTorseNekharos(pose, x, y) {
-  // Place un point du torse, mesuré depuis le bassin, en suivant l’inclinaison et la respiration.
-  const hauteur = y * (1 + pose.souffle / 56);
-  const cos = Math.cos(pose.angle);
-  const sin = Math.sin(pose.angle);
-  return { x: pose.bassin.x + x * cos - hauteur * sin, y: pose.bassin.y + x * sin + hauteur * cos };
-}
-
-function dessinerTorseNekharos(grille, pose, nu) {
-  // Assemble le ventre, les flancs et les pectoraux, puis pose le collier et la ceinture.
-  const p = (x, y) => pointTorseNekharos(pose, x, y);
-  const matiere = nu ? "peau" : "lin";
-  const cos = Math.cos(pose.angle);
-  const sin = Math.sin(pose.angle);
-  const repere = (x, y) => {
-    // Les bandelettes se croisent : elles montent vers la droite sur la poitrine et vers la gauche sur le ventre.
-    const dx = x - pose.bassin.x;
-    const dy = y - pose.bassin.y;
-    const cote = dx * cos + dy * sin;
-    const hauteur = dy * cos - dx * sin;
-    return hauteur + (hauteur < -27 ? -0.32 : 0.38) * cote;
-  };
-  const volumes = [volumeNekharos(p(0, -32), p(0, -4), [29, 22, 19], matiere, { repere })];
-  volumes.push(volumeNekharos(p(-14, -45), p(14, -45), [11, 14, 11], matiere, { repere }));
-  for (const cote of [-1, 1]) {
-    if (!nu) {
-      volumes.push(volumeNekharos(p(cote * 10 + 1, -40), p(cote * 17 + 1, -42), [13.5, 13.5], matiere, { repere }));
-      continue;
-    }
-    // Trapèze, flanc, trois rangs d’abdominaux puis pectoral, du plus profond au plus saillant.
-    volumes.push(volumeNekharos(p(cote * 5, -60), p(cote * 24, -51), [5, 7, 4], matiere));
-    volumes.push(volumeNekharos(p(cote * 22, -34), p(cote * 14, -5), [6, 7, 4], matiere));
-    for (const y of [-6, -15, -24]) volumes.push(volumeNekharos(p(cote * 4, y), p(cote * 8, y - 1), [4.6, 4.4], matiere));
-    volumes.push(volumeNekharos(p(cote * 7 + 1, -41), p(cote * 25 + 1, -46), [9.5, 12, 7], matiere));
-  }
-  poserVolumesNekharos(grille, volumes);
-  dessinerCollierNekharos(grille, pose);
-}
-
-function dessinerCeintureNekharos(grille, pose) {
-  // La ceinture bombée porte une boucle ronde, comme celle d’Anubis.
-  const p = (x, y) => pointTorseNekharos(pose, x, y);
-  const { or } = NEKHAROS_MATIERES;
-  peindreZoneNekharos(grille, p(0, 0), pose.angle, 26, (x, y) => {
-    // Ombre le ruban d’or du haut vers le bas et creuse une rainure toutes les sept cases.
-    const bas = 5 - x * x / 220;
-    if (Math.abs(x) > 23 || Math.abs(y + 0.5 - 2 + x * x / 220) > 6.2) return null;
-    if (Math.abs(x) > 22 || Math.abs(y + 0.5 - 2 + x * x / 220) > 5.2) return NEKHAROS_CONTOUR;
-    if (y > bas) return or[1];
-    if (Math.abs(Math.abs(x) - 15) < 0.6) return or[1];
-    if (y < bas - 6.5) return or[x < 6 ? 5 : 4];
-    return x < -4 ? or[4] : x < 12 ? or[3] : or[2];
-  }, 10 + 24 * Math.abs(Math.sin(pose.angle)));
-  poserVolumesNekharos(grille, [volumeNekharos(p(0, 1), p(0, 2), [7.5, 7.5], "or")]);
-  poserVolumesNekharos(grille, [volumeNekharos(p(0, 1), p(0, 2), [4, 4], "turquoise")]);
-}
-
-function dessinerCollierNekharos(grille, pose) {
-  // Pose les rangs du collier en demi-lune : or, perles turquoise, or. La teinte suit l’arrondi des épaules.
-  const { or, turquoise } = NEKHAROS_MATIERES;
-  peindreZoneNekharos(grille, pointTorseNekharos(pose, 2, -62), pose.angle, 34, (x, y) => {
-    const rang = Math.sqrt(x * x / 784 + y * y / 529);
-    if (y < -3 || rang > 1.05) return null;
-    if (rang > 1 || y < -2) return NEKHAROS_CONTOUR;
-    const lumiere = x < -12 ? 5 : x < 4 ? 4 : x < 18 ? 3 : 2;
-    if (rang > 0.86) return or[lumiere];
-    if (rang > 0.82) return or[1];
-    if (rang > 0.6) {
-      const perle = (Math.atan2(y, x) * 11 + 40) % 2;
-      return perle < 0.55 ? or[1] : turquoise[Math.max(1, lumiere - 1)];
-    }
-    if (rang > 0.56) return or[1];
-    return or[Math.max(1, lumiere - 1)];
-  });
-}
-
-// Détails du visage posés sur le crâne arrondi, tourné vers la droite. Le point laisse voir le volume.
-const NEKHAROS_VISAGES = {
-  lin: [
-    "...............................",
-    "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
-    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
-    ".kkkkkkkkkrrrrkkkkkkkkrrrrkkkkk",
-    ".kkkkkkkkrRyyRrkkkkkkrRyyRrkkkk",
-    "..kkkkkkkrRRRRrkkkkkkrRRRRrkkk.",
-    "....kkkkkkrrrrkkk..kkkrrrrkkk..",
-    ".......kkkkkkkk.....kkkkkk.....",
-  ],
-  peau: [
-    "...............................",
-    "...kkkkkkk............kkkkkk...",
-    "....kkkkkkkkk......kkkkkkkkk...",
-    "....kkkvvkkkkkk..kkkkkkvvkkk...",
-    "....kkvVGVvkkkk..kkkkvVGVvkk...",
-    ".....kkvVVvvkk....kkvvVVvkk....",
-    "......kkkkkkk..kk..kkkkkkk.....",
-    "..............kkkk.............",
-    "..............k..k.............",
-    "...............................",
-    ".......kkkkkkkkkkkkkkkkkkk.....",
-    "......kktktktktktktktktktkk....",
-    "......kktktktktktktktktktkk....",
-    "......kkkkkkkkkkkkkkkkkkkkk....",
-    "......kktktktktktktktktktkk....",
-    ".......kkkkkkkkkkkkkkkkkkk.....",
-  ],
-};
-// Le cobra se dresse au milieu du bandeau d’or. Les chiffres sont les teintes de l’or.
-const NEKHAROS_COBRA = [
-  "...kkkkk..",
-  "..k55443k.",
-  "..k5kk443k",
-  "..k55433k.",
-  "...k543k..",
-  "..k55432k.",
-  ".k5544332k",
-  ".k5b44b32k",
-  ".k5544332k",
-  "..k55432k.",
-  "...k543k..",
-  "...k543k..",
-  "...k543k..",
+const NEKHAROS_COSTUMES = [
+  { // Bandages
+    tete: { x: -14, y: -31, lignes: [
+      ".............................",
+      ".............................",
+      ".............................",
+      "...........XXXXXXX...........",
+      "........XXXXbbaaaXXXX........",
+      "......XXXXXcc44443cbXX.......",
+      ".....Xbba33444553333bXXX.....",
+      "....Xbbb33343344422322bXX....",
+      "...XXb3333344455442222bbXX...",
+      "..XXbbc3334444554443332baX...",
+      ".XXb33c3334444444443322baXX..",
+      ".Xb33333222ccccccc2222222XX..",
+      "XXb33334444cccbcccbbb33222XX.",
+      "XX333344444cccbdd444332222aX.",
+      "ba322344444544434443333222aX.",
+      "bb4322344455554334333333bXXX.",
+      "bb4333344455544444333bbbbXXb.",
+      "bb4333444444444443322bbbb2bb.",
+      "a3333444444223343322222bb22a.",
+      "aaa33444455422233b222322222a.",
+      "baXX344455444333bb23332222aa.",
+      "baaXAA2bb5444433332bbb222aXa.",
+      "baaaAABbbb34444333222222baaa.",
+      "3baaaABBAaab344333322222bb2a.",
+      "3baaaAAAAbaXaaa223333222bb2b.",
+      ".XXXaaabbbbbaabbb233322bb22b.",
+      ".XXXaaabccccc4442222bbaa2233.",
+      ".bbba233444444443322bbaa2233.",
+      "..baa223444444444332aaXa3333.",
+      "..bbX2233344444443baaaaa3333.",
+      "..baaa233334444222baabbb333..",
+      "...Baaab2bb3333222aabbb333...",
+      "...BBAbb23333322aaaabbb333...",
+      "...bbAAb22222aaaXaabbb333....",
+      "....bbAbbaaaaaXXXbbbbb333....",
+      ".........AAaXXaabbcbac33.....",
+      "..................cba23......",
+    ] },
+    buste: { x: -38, y: -63, lignes: [
+      "......................aAAAAAXaaaa2222..................................",
+      ".....................aaAAAAbbaaXa22222b22b2222aaXX.....................",
+      "...................XXXXXaabccccc332222b2aa2222aaaXXX...................",
+      "..................aXXXXaaabcc4444333322aaa2223bb22XXXXX................",
+      ".................b3333b2333344444333322aaa33333222bbbbaX...............",
+      "...............3333333b2233344444333bbaaaa3333222BBBbbaaa..............",
+      "..............BBBBBBBbb2233344444bbbbXXbb33332222BBBBBB3333............",
+      "............BBBBBBBBBbbX2334444422bbbXXbb33332222BBBBBB3333b...........",
+      "...........3BBBBBBBbbbAXX222444222XXXXbbb3333b222aBBBBBB333bbb.........",
+      ".........333BBBBBBBbbbAAA222444222XXXXbbb3333bb22bBBbbBBBBBCCCb........",
+      "........CCCCBbbbbbBBbbbAAAAAAbaaaXabbbcc3333bbb22bBBbbBBBBBBCCbb4......",
+      "......bbbbCCCbbbbbBBBbbbbAAAAAaXXaabbbcc3222bbbbbbBBbbBBBBBBCCbb43.....",
+      ".....44bbbbCCbbbbCCBBBBbbbbbAABB2aabbbbb2222abbbbBBBBBBBbbbbCCbb233....",
+      "....4444bbbbCCCCCCCbbbBBbbbbbBBBbbBBbbbb2222aabbBBbbBBBBbbbbbCCa23333..",
+      "..44444443bbbCCCCCCbbbBBBbbbCCBbbbBBbbCCCCCCCCCBBBbbBBBBBBBbbCCa333344.",
+      ".4bb3332333bbCCCCCCcbbCBbbbbCCCbbbbbbbCCCCCCCCBbbbBBBBbbbBBBBCCbb335544",
+      "44bb33333333bbbCCCC22CC2bbbbCCCbbbbbbbbCCCCbbBBbbbBBBBbbbbbBBBCXbbb5544",
+      "444433334433bbbCCCCCCCC22bbCCCbbbBBBbbbbCCCbbBBBBBBBBBbbbbbBBBaabbb4444",
+      "44444433443222bbCCCCCCCC2CCCCbbbbBBBbbbbCCCbbbBBBBbbBBBBBbbBBBaa334ccc4",
+      "44444443333222bbbCCCCCCCCCCCCbbbbCCBbbbbBBBbbbbBBBbbbbBBBBBBBaaa334ccc4",
+      "244444444333433bbbCCCCCCCCCCCbbbCCCCbccbBBBbbbbBBBbbbbbBBBBBBaaa33333dd",
+      "3444444444444333bbbAAAACCCCCCCCCCCCCbccbCBBbbbbBBBbbbbbBBBBBXXab33333dd",
+      "3444444444444444bbbbaaaabbCCCCCCCCCCCbCCCCCbbbbbBBbbbbBBBBBXXXbbbb3322d",
+      "3bb44444cc5544444bbbb222bbbbbCCCCCCCCCCCCCCCbbbbBCCbBBCCBBBabbddbbbbbbb",
+      "ddb44444cc554444422d444444bbbaaaCCCCCCCCCCCCCbbbCCCCBBCCbbb4444ddbbbbbb",
+      "ddcc44444cc5444442dd444444ddddXaabbbbBBCCCCCCCCCCCCCCCCbbbb4444444bbbbb",
+      "ddcc44444ccb444442d444444dddddd444bbbaabbACCCCCCCCCCCCbbbbb4444444433bb",
+      "44cc44444ccb44444444444444dd22444444222bbXXaCCCBBCCCabbbb4444444444333a",
+      "444444443cbbb44334444444444422444444422bbbb333aaaaaaabb224444444444333a",
+      "444444443dbbb4333444444444444444444442bbb443333aaaabbbb222222244443332b",
+      "4444444444bbb3333444444444444444444433334444333222bbbb44443322233bbbbbb",
+      "4444444444bbb333444444444444444445333334444443344bbbbb444433d33332bbbbb",
+      "bb4444444422b334444444444444444422333344444444344bbbb22dddddd3333222bbb",
+      "bba344444222b344444442244444444ccc3334444444444bbbcc2222dddd44433322bXX",
+      "bbbXXbb3322244444444322444444bccccc44444444444bbbccdd222dd4444433322XXX",
+      "ccbXXbbb22234444442233333444bbcccc444444444444bbbccdddddd44444433322XXX",
+      "ccbXXbbb2233444422223333344bbbccc44444444444444444233344444433333bbbXXX",
+      "cbbXXbb223334444222222233XXbbb444444444444444455444444444433333aaabbXXX",
+      "bbbbbb2223333ccc22222222bXXbbb444444444444444455544444444433322aaabbbXX",
+      "bbXbbb222233cccc2222222aabb224444444442244444455544444444443322222bbbbX",
+      "bbXXbb222bbccc222222aaaa333224444444b2224444444444444444444333322222bbX",
+      "bbXXXXXaaabb22222bbbaa3333334444455bbb2244433ccbbbbb4444444433332222bbX",
+      ".XXXXXXaaabb22222bb333333334444445bbb444443333cbbbbbbbb34444333322222b.",
+      "..aaaabbbbbbbbb33333333333444444bbbb444444333322bbbbbbb33222bbbb22222..",
+      "...aabbbbbbbbb333333333344444444bbb4444443332222bb33333332222bbbbb22...",
+      "....bbbbbbbb3333333333334444444b222444444333222444333333332222bbbbX....",
+      ".....b2222223333333bb333344444bb222bbccccc44444444334443332222bbbb.....",
+      "......22222223333bbbb33333444Xbbbbbccccccc4444444444444bbb2222222......",
+      ".......222222bbbbb22333333aaaaabbbcccccc444444444444bbbbbb222222.......",
+      ".........bbccbbb2222333333aabbcccccccc44444444444222bbbbbbbbbbb........",
+      "...........cc2222222233aaXabbcccccc44444444444bbb223332222bbbbb........",
+      ".............22222222bbaaabbcccccc44444444444bbbdd333332222bbbX........",
+      "...............222bbbbbb222233344444444444bb2222d3333332222bbb.........",
+      "................22bbbbb2222223344444444bbbbbb23333322222222bbb.........",
+      "................XXbbbbb222222344444444bbbbbb443333332222222bbb.........",
+      "................XXbbbbbbb223334444444bbbbb4444433333322bbbbbbb.........",
+      "................XXbbbbbbb223333444bbbbbb33344444433bbbbbbbXbbb.........",
+      "................XXbbbbb2222233344bbbbbbb333333344bbbbb22bbXXX..........",
+      "................XXbbbbb2222233baaabb22222222333bbbbaaa22bbXXX..........",
+      "................XXbbbbbA22222bbaaabb2222222223bbbbbaaaBBBBBBX..........",
+      "................XXabbbbAA2bbAABBBBbb22222b222CCBBBBBBBBBBBBBb..........",
+      ".................XabbbaaabbbAABBBBBCCC33CCCBBCCBBBBBBBBBBAAbb..........",
+      "................XbbBBbaabbbAAABBBBBCCC33CCCBBBBBBAABBBBAAAAA...........",
+      "................XbbBBbbbbbAAAABBBBCCCC33CCCBBBBBBAABBBBAAAAA...........",
+    ] },
+    pagne: { x: -22, y: -4, lignes: [
+      "XXaabbbAA2222bbaaabb2222222222bbbbbbBBBBBBBB..",
+      "XXaabbbAA2bbAABBBBbb22222b222CCBBBBBBBBBBBBB..",
+      ".XaAbbaaabbbAABBBBBCCC33CCCBBCCBBBBBBBBBBAAA..",
+      "XbbBBbaabbbAAABBBBBCCC33CCCBBBBBBAAABBBAAAAA..",
+      "XbbBBbbbbbAAABBBBBCCCC4CCCCCBBBBBAAABBBAAABB..",
+      "XaaBBbbbbAAABBBBBCCCC44CCCCCBBBBBBAABBBAAABB..",
+      "aaaBBAABBBBBBBBBBCCCC44CCCCCBBBBBBAABBBBBAAB..",
+      "XaaaaXaBBBBBBBBBBCCC34CCCCCBBBBBBBBBBBBBBaaa..",
+      "aaaaaaaaaaaaaaBB3CC33aaaBCCBBBBBBBBBBBBaaaaX..",
+      "....c3322aaaaabbbaaaaaaaabbaXXXXXXaaXXaaaXbb..",
+      ".............bbbbbaXXaaaXbbXXXXXXXXaaaaaaXbb..",
+      "..................baaaaaabbbXabbbaaaaaccaabb..",
+      "..................aaaBBaaabbaaabbbccccccaabb..",
+      "..................aaaBBbbaaaaaaabbcccccaaccb..",
+      "..................XXaBBbbaaccaaaabbbccaaaccb..",
+      "..................XXaBBbccXaccaaaaabaaaaccccc.",
+      "..................XaaBBbccaacccaaaaaaaXacccac.",
+      "..................baaCCbccaaacccaaaaaaacccaac.",
+      "..................aaaCCbccaaaacccaXaaaacccaXb.",
+      "..................aaaCCCbbaaaXccccaaaaccccaab.",
+      "..................aaaCCCbbbbbaaccccaaccccbaXb.",
+      "..................aaaCCCbbbbbbXcccccccccbbXab.",
+      "..................aaaCCBBbbbbbbacccccbbbbaaac.",
+      "..................bXaaBBCCbbbbbXaccccbbaaXaac.",
+      "..................bXXaaBCCbbccbaaaccccaaaaaac.",
+      "..................bXaaXaCCBbcccaaXaccccaaaaac.",
+      "..................aaaaaaCCBbcccaaaacccccaaaacc",
+      "..................aacaaaaaaacccaaaaacccccaabcc",
+      "..................XXccaaaaaXbccaaaaaacccccbbcc",
+      "..................XXccbaaaaXbcccXabbaaccccbbcc",
+      "..................XXccbbbaaaacccaabbaaacccbbcc",
+      "..................aaccbbbaaaacccaabbbaXcccbccc",
+      "..................abbccbbBaaacccaabbbaaXbbbccc",
+      "..................XbbbccbbaaacccaabbbaaaXbbcc.",
+      "..................XCCbccbbaaacccaaabccaaaXac..",
+      ".................XCCCCcccbbaaccccaabccaaaXaa..",
+      "................XXCCCCcccbbbaccccaaacccaaXa...",
+      "................XXCCCCCCcbbbbccccaaacccaaaa...",
+      "...............XXXCCCCCCCbbbbbccccaacccbaa....",
+      "...............XXXCCCCCCCbbbbbccccaacccbb.....",
+      "..............XXXXXXXCCCCbbbbbccccaaccccb.....",
+      ".............XXXXXXXXCCCCCbbbaccccaacccc......",
+      ".............XXXXXXXXaCCCCbbbaccccaacccc......",
+      "............XaaXaaXXXbbbbbbbbbccccaacccc......",
+      "............XaaXaaaXXbbbbbbbbbccccaaccc.......",
+      "............XXXXaaaXXbbbbbccbaacccbbbcc.......",
+      ".............XXXbbaaBbbbbbccbaacccbbbcc.......",
+      ".............XXXbbaaCCbbbbccbaaccccbbbc.......",
+      "............XXbbbbaaCCbbccccbbbccccbbbb.......",
+      "............XbbbbbaaCCCcccccbbbbcccaBB........",
+      "............bbbbbaaCCCCCccccbbbbcccbBB........",
+      "............bbbbaaaCCCCCCCBBbbbbcccbBB........",
+      "............baXXaaaCCCCCCCCBbbbbcccbB.........",
+      "............bbaaaaaCCCCCCCCCbbbbcccbC.........",
+      "............XXaaaaaCCCCCCCCCbbbbcccbC.........",
+      "..............XXaaaaXXaCCCCCbbbbcccb..........",
+      "...............XXaaaXaaaCCCCbbbbcccc..........",
+      "...............XaaaXXaaaaaCCbbbbcccc..........",
+      "................aaaXXXaaaaBCbbbbccc...........",
+      ".................aXX.XXaaaBBbbbbbbb...........",
+      "..................X...XaaaBBBbbbBBb...........",
+      "......................XaaCCCCCbbBB............",
+      ".......................XaCCCCCCBBB............",
+      ".......................XbCCCCCCBBB............",
+      ".......................XbCCBBCCCB.............",
+      ".......................XbbCBBCCCa.............",
+      ".......................XbbXXaCCCa.............",
+      ".......................XbbXaaCCC..............",
+      "........................XXXaa222..............",
+      "...........................XX22...............",
+      "...........................XX2................",
+      "...........................XX.................",
+      "...........................Xa.................",
+      "...........................X..................",
+      "..............................................",
+      "..............................................",
+    ] },
+    brasTendu: { x: -33, y: -26, lignes: [
+      "......................................................bbbbbbccbbbb...........",
+      "....................................................4444444444bbXXX..........",
+      "..................................................dd4444444444444444.........",
+      "................................................Xbb344444443344444444........",
+      "...............................................Xbb2233bbaaa334444444444......",
+      "..............................................Xbbb22333baaa4444444444444.....",
+      "..............................................Xbbb22333bba4444444bb333233....",
+      ".............................................XX2bbbbbbb4444444444bb3333333...",
+      "............................................XXXaabbbbb44444444444443333444...",
+      "...........................................XXXaaaabbbb444444444444444334444..",
+      "..........................................XXXXaaaX3b44444444422244444433333..",
+      "..........................................cc4335543444443344422244444444333..",
+      ".........................................3c44455544444333344444244444444433..",
+      "........................................334444455444443333ccc444444444444444.",
+      "..................................bbbbb333444444444444433ccccdddbb44444cc554.",
+      ".......................bbbbb444444bbbb3333344bbbbb2244422ccccddddb44444cc554.",
+      "................XXbXXaaabbbb444444433333333cccbbbb22333222333ddddcc44444cc54.",
+      "..............aaabbXXaaa3333aa444444333333ccccc22bb333332233344ddcc44444ccb44",
+      ".............aaaab2222233333ccXb4444443333cccdd22bb33444443334444cc44444ccb44",
+      "...........abbAAAA2223333333ccbbb444444444444ddd2cccc4444444444444444443cbbb4",
+      ".........BBabbbAAA222333344444bbb2224444444444444cccc4444444444444444443dbbb.",
+      "........ABBBbbbbAABBB333444444cccc22444444444444444dd44444444444444444444bb..",
+      "......AAABBBbbbbbbbBBBbb4444455cccc4444444444444444dd4444444bbb4444444444bb..",
+      "....AAAABBBBBBBbbbbBBBbbb44445555c44444444b44444444444444444bbbbb444444443...",
+      "...aabbbBBBBBBBbbbBBBBBbbdd555555534444444bXX4444444444444444bbbba34444333...",
+      ".bb222bbbACCBBBBCBBBbbBB3ccc55555534444444bXXbb4444444444444433bbbXXbbb33....",
+      "bbb2233bbbCCCCCCCC2bbbBB3ccbbb555444444444baabaa4444434444444333bbXXbbbb.....",
+      "33bb3333bbCCCCCCCCC222BB3322bb555444444443aaaaaaabbb332444444333bbXXbbbb.....",
+      "33333333344CCCCCCCCCCCCB3322bb555444444433aaaccccbbb33bb44444333bbXXbbb......",
+      "33444443344b2CCCCCCCCCCBBCC44bbb4443344433aabcccccbbbbbb43333222bbbbbb.......",
+      "334444433444223CCCCC222BBCC44bbb4433334333aabbbbccb22bbb33333222bXbbb........",
+      "bbb444444433223CCCCC22bBBCC44bbb4433333333aabbbbbbb22bbb33333b22bXa..........",
+      "bbbbbb444433333CCCCCbbbBBBB443bb333333333aaaabbbbbbbbbbb3222bbbbbX...........",
+      "444bbb4444333bACCCCBBBBBBBB22bbb333332222aaaabbbbbbbbbbb2222bbbbX............",
+      "44444b444444222BBBBBBBBBBBB22bbb332222222XXXXaaabbbbbbbb2222bXX..............",
+      "444444d44444222BBBBBBbbbAAb22bb2222222222XXXaaXaabbbbbb22222XX...............",
+      "4444445544443bbAAABBbbbAAAbbbb2222222222aX...................................",
+      "4444555544443bAAAABBbbbAAXbbbb2222baaaaX.....................................",
+      "X444555444443aAAAXXXXXXXXXXXbbaXXXaaaa.......................................",
+      "abbb55544bb23aXXXXXXXXXXXXXXXXXXXXaaX........................................",
+      "abbcc4444cc23aXXX.....XXXXXXXXXXXXX..........................................",
+      ".bbccc444cc23aXX.............................................................",
+      "..bccccbbbc23aaX.............................................................",
+      "...ccccbbbc23................................................................",
+      "....cbXXbb...................................................................",
+      ".....bb......................................................................",
+    ] },
+    bras: { x: -36, y: -16, lignes: [
+      ".............................bbbbbbccbbbb...........",
+      "...........................4444444444bbXXX..........",
+      ".........................dd4444444444444444.........",
+      ".......................Xbb344444443344444444........",
+      "......................Xbb2233bbaaa334444444444......",
+      ".....................Xbbb22333baaa4444444444444.....",
+      ".....................Xbbb22333bba4444444bb333233....",
+      "....................XX2bbbbbbb4444444444bb3333333...",
+      "...................XXXaabbbbb44444444444443333444...",
+      "...................ddaaaabbbb444444444444444334444..",
+      "..................2ddaaaX3b44444444422244444433333..",
+      ".................cc4335543444443344422244444444333..",
+      ".................444455544444333344444244444444433..",
+      "................34444455444443333ccc444444444444444.",
+      ".............b333444444444444433ccccdddbb44444cc554.",
+      ".......4443333333344bbbbb2244422ccccddddb44444cc554.",
+      "....aa444433333333cccbbbb22333222333ddddcc44444cc54.",
+      "...aab44444333333ccccc22bb333332233344ddcc44444ccb44",
+      "..2ccXb4444443333cccdd22bb33444443334444cc44444ccb44",
+      ".33ccbbb444444444444ddd2cccc4444444444444444443cbbb4",
+      "44444bbb2224444444444444cccc4444444444444444443dbbb.",
+      "44444cccc22444444444444444dd44444444444444444444bb..",
+      "444455cccc4444444444444444dd4444444bbb4444444444bb..",
+      "d4445555c44444444b44444444444444444bbbbb444444443...",
+      "dd555555534444444bXX4444444444444444bbbba34444333...",
+      "ccc55555534444444bXXbb4444444444444433bbbXXbbb33....",
+      "ccbbb555444444444baabaa4444434444444333bbXXbbbb.....",
+      "222bb555444444443aaaaaaabbb332444444333bbXXbbbb.....",
+      "222bb555444444433aaaccccbbb33bb44444333bbXXbbb......",
+      "CC44bbb4443344433aabcccccbbbbbb43333222bbbbbb.......",
+      "CC44bbb4433334333aabbbbccb22bbb33333222bXbbb........",
+      ".444bbb4433333333aabbbbbbb22bbb33333b22bXa..........",
+      "..443bb333333333aaaabbbbbbbbbbb3222bbbbbX...........",
+      "...32bb333332222aaaabbbbbbbbbbb2222bbbbX............",
+      "....2bb332222222XXXXaaabbbbbbbb2222bXX..............",
+      ".....bb222222222XXXaaXaabbbbbb22222XX...............",
+    ] },
+    poignet: { x: -33, y: -12, lignes: [
+      "...........................bbbbb..........",
+      "....................Xbbbbbbbb444444.......",
+      "................XXbXXaabbbbb444444443.....",
+      "..............aaabbXXaaa3333aa44444444....",
+      ".............aaaab2222233333ccXb4444444...",
+      "...........abbAAAA2223333333ccbbb444444...",
+      ".........BBabbbAAA222333344444bbb2224444..",
+      "........ABBBbbbbAABBB333444444cccc2244444.",
+      "......AAABBBbbbbbbbBBBbb4444455cccc4444444",
+      "....AAAABBBBBBBbbbbBBBbbb44445555c4444444c",
+      "...aabbbBBBBBBBbbbBBBBBbbdd555555534444444",
+      ".bb222bbbACCBBBBCBBBbbBB3ccc55555534444444",
+      "bbb2233bbbCCCCCCCC2bbbBB3ccbbb555444444444",
+      "33bb3333bbCCCCCCCCC222BB3322bb55544444444.",
+      "33333333344CCCCCCCCCCCCB3322bb55544444444.",
+      "33444443344b2CCCCCCCCCCBBCC44bbb444334443.",
+      "334444433444223CCCCC222BBCC44bbb443333433.",
+      "bbb444444433223CCCCC22bBBCC44bbb443333333.",
+      "bbbbbb444433333CCCCCbbbBBBB443bb33333333..",
+      ".44bbb4444333bACCCCBBBBBBBB22bbb3333bb3...",
+      ".4444b444444222BBBBBBBBBBBB22bbb3322bb....",
+      ".44444d44444222BBBBBBbbbAAb22bb222222.....",
+      ".444445544443bbAAABBbbbAAAbbbb222222......",
+      ".444555544443bAAAABBbbbAAXbbbb2222b.......",
+      ".b44555444443aAAAXXXXXXXXXXXbbaaa.........",
+      ".bbb55544bb23aXXXXXXXXXXXXXXXX............",
+      "...cc4444cc23aXXX.....XXXXXX..............",
+      "........4cc23aXX..........................",
+    ] },
+    jambe: { x: -59, y: -15, lignes: [
+      "..........................................................AA.........",
+      ".......................................................aaXaaaaa......",
+      "....................................................bbcccaaaaaaaa....",
+      ".................................................2bbbbcc43333aaaabbb.",
+      "..............................................2222Xb444444333333bbbbb",
+      "...........................................XX222bb44444444444333bbbbb",
+      "...........................................XX22bb44444444444443333bbb",
+      "...........................................XXXXbb44444444444444333322",
+      "............................................XXX4444bb4444444444433332",
+      "...........................................Xb333bbbbb4444444444d33333",
+      "..........................................Xbb33bbb444444444444dd33333",
+      ".........................................XXbbbbb4444444444bbbc3333443",
+      ".........................................Xbbbbbb44444222ccbbbc3344443",
+      "........................................XXbbbbb444444222ccbbbbbb44443",
+      "........................................Xbbbbb44444444444444ddbb44433",
+      ".......................................XXbbb3344433444455544444b44433",
+      ".......................................XXaa33322444444455544444333333",
+      "........................................Xaa33222444444455544444333333",
+      "........................................Xbb22224444444444444444333332",
+      ".......................................Xbb2222444bbbbccdd444444332222",
+      ".......................................Xbb2222bbbbbbbccddcbbb43332222",
+      "......................................Xbb3222bbbbbbbbddddccbbbb332222",
+      "......................................Xb3322bbbb4444445544444bbb32222",
+      ".....................................Xbb33bbbb3344444455444444bbb2222",
+      ".....................................Xbaaabb33334444445544444433bbbbb",
+      ".....................................Xaaaab3333344444555544443332bbbb",
+      "......................................XaaXb33333444445555444433322aab",
+      "......................................Xaaa223334444444444444333222aa.",
+      "......................................XXXa22233444444bbbbbcc3322222..",
+      "......................................XXXa22222bbb44bbbbbbccbb22222..",
+      "......................................XXX222222bb44444433cccbb2222...",
+      "....................................XXXaa2222244444444433cccbbb22....",
+      "..................................XXXXaaabbbcc444444443333cbbbb22....",
+      ".................................Xbbaaaa3333344444444433332bbaa2.....",
+      "................................Xbbbaaa333334444444444333222baa......",
+      "...............................Xbbb4443333334444444443332222aX.......",
+      "..............................XXbb44444333344444444433222222a........",
+      ".............................XXbbb44444223344bbbbbbb3322bbb..........",
+      "............................Xbbb3333444222bbbbbbbbbbbb2bbb...........",
+      "...........................Xbb44333344442bbbbcccbbbbbbbbb............",
+      "...........................Xcc444444444444bbbcccbbbbbbbb.............",
+      "..........................XX3c4444433444444ddccbbbbbbbaa.............",
+      ".........................XX33344444334444444dddb222bbbaa.............",
+      ".........................XX333444444444444444332222bbbba.............",
+      "........................XXa333b44444442444444433222222ba.............",
+      "........................Xaa333bc4444422344444433222222b..............",
+      "........................Xaa333ccc444442344333333222222b..............",
+      "........................Xaa332ccc33443324433333222222XX..............",
+      "........................Xaa222cccc3333322b33322222222XX..............",
+      "........................Xaa2222cccbb33222bb3322222222XX..............",
+      "........................Xbbbb222ccbb332222bbb2222222aaa..............",
+      "........................Xbbbb22244443332222bbb22222aXX...............",
+      "........................Xbbb3334444433322222bbbbbbba.................",
+      "........................Xbb22334444444332222bbbbbbb..................",
+      ".......................XXbb2234444444433222aaaXXX....................",
+      ".......................Xbb222344444422222baaaXX......................",
+      "......................Xbbb222bbbb22332222bbaXX.......................",
+      "......................Xbbb22bbbbb22332222bbb.........................",
+      ".....................XbbbbBBbbbbb22222222bb..........................",
+      "....................XbbbbBBBBCCCC22bbbbbbbb..........................",
+      "...................XXXAABBBBBCCCCCbbbbbbXXX..........................",
+      "...................XXXAABBBBBCCCCbbbBBBXXXX..........................",
+      "...................XXXABBBBBCCCCBBbbbBBXXXX..........................",
+      "...................XXXbBBBBBCCCCBBBbbAAAXXX..........................",
+      "..................XXbbbBBBBCCCCBBBBbbAAAXXX..........................",
+      "..................XbbbbBBBBCCCCBBBBbbAAaaX...........................",
+      ".................XXbbCCBBCCCCCCBBBBbbbAaaX...........................",
+      ".................XXXXCCBBCCCCCCBBBBbbbbXX............................",
+      ".................XXXXaaaaabbbbCBBBBBBBbXX............................",
+      ".................XXXXaaaaabbbbaaBBBBBBbXX............................",
+      "..................XXXaaad34444ccbXaaaaXX.............................",
+      ".................XXX444444444444bbbbaaXX.............................",
+      "................XXX44444444444443bbbaXX..............................",
+      "...............XXbb444444444444433bbaaXX.............................",
+      "...............Xbb3444333444444433bbbaaX.............................",
+      ".............XXXb33333333333444433bbbaaXX............................",
+      "............XXXXdd33334443334444333bbbXXX............................",
+      "...........XXXbddd443344433344433322bbXXX............................",
+      "...........XX33224444444434444433222bbXXX............................",
+      "..........XXX3322444444443444433bbbbbaXXX............................",
+      "..........XXbbb22bb4444422244333bbbbXaXXX............................",
+      "..........XXbbb2bbbbbb222222222bbXXXXXXX.............................",
+      "..........XXXaaXbbbXbbbbbaaabbbbbXXXXX...............................",
+      "...........XXaaXbbbbbbbbbaaabbbbbXX..................................",
+    ] },
+    cuisse: { x: -30, y: -17, lignes: [
+      "............................bbb.........",
+      ".........................BBBbbbb........",
+      ".....................XbaaaBBAABBBB......",
+      "..................XbbbbXaaaaXaBBBBBB....",
+      "................XXXbbbbbbcccaaaaaaaaa...",
+      "...............XXX33bbbbbcc43333aaaaabb.",
+      "..............Xbb2222Xb444444333333bbbbb",
+      "..............XX222bb44444444444333bbbbb",
+      "..............XX22bb44444444444443333bbb",
+      "..............XXXXbb44444444444444333322",
+      "...............XXX4444bb4444444444433332",
+      "..............Xb333bbbbb4444444444d33333",
+      ".............Xbb33bbb444444444444dd33333",
+      "............XXbbbbb4444444444bbbc3333443",
+      "............Xbbbbbb44444222ccbbbc3344443",
+      "...........XXbbbbb444444222ccbbbbbb44443",
+      "...........Xbbbbb44444444444444ddbb44433",
+      "..........XXbbb3344433444455544444b44433",
+      "..........XXaa33322444444455544444333333",
+      "...........Xaa33222444444455544444333333",
+      "...........Xbb22224444444444444444333332",
+      "..........Xbb2222444bbbbccdd444444332222",
+      "..........Xbb2222bbbbbbbccddcbbb43332222",
+      ".........Xbb3222bbbbbbbbddddccbbbb332222",
+      ".........Xb3322bbbb4444445544444bbb32222",
+      "........Xbb33bbbb3344444455444444bbb2222",
+      "........Xbaaabb33334444445544444433bbbbb",
+      "........Xaaaab3333344444555544443332bbbb",
+      ".........XaaXb33333444445555444433322aab",
+      ".........Xaaa223334444444444444333222aa.",
+      ".........XXXa22233444444bbbbbcc3322222..",
+      ".........XXXa22222bbb44bbbbbbccbb2222...",
+      ".........XXX222222bb44444433cccbb222....",
+      ".......XXXaa2222244444444433cccbbb2.....",
+      ".....XXXXaaabbbcc444444443333cbbbb2.....",
+      "....Xbbaaaa3333344444444433332bbbb......",
+      "...Xbbbaaa333334444444444333222bb.......",
+      "..Xbbb44433333344444444433322222........",
+      ".XXbb44444333344444444433222222.........",
+      ".Xbbb44444223344bbbbbbb3322bbb..........",
+      "..b3333444222bbbbbbbbbbbb2bbb...........",
+      "...333344442bbbbcccbbbbbbbbb............",
+      "...4444444444bbbcccbbbbbbb..............",
+      "....4433444444ddccbbbbbbb...............",
+      ".....4334444444dddb222b.................",
+      "......4444444444332222..................",
+      ".........54444444332....................",
+      "...............4443.....................",
+    ] },
+    mollet: { x: -25, y: -12, lignes: [
+      ".......................Xa................",
+      ".....................XXXaabbbcc4.........",
+      "...................XXXXaaabbbb444445.....",
+      "..................Xbbaaaa333334444444....",
+      ".................Xbbbaaa3333344444444....",
+      "................Xbbb444333333444444444...",
+      "...............XXbb4444433334444444443...",
+      "..............XXbbb44444223344bbbbbbb33..",
+      ".............Xbbb3333444222bbbbbbbbbbbbb.",
+      "............Xbb44333344442bbbbcccbbbbbbb.",
+      "............Xcc444444444444bbbcccbbbbbbbb",
+      "...........XX3c4444433444444ddccbbbbbbbaa",
+      "..........XX33344444334444444dddb222bbbaa",
+      "..........XX333444444444444444332222bbbb.",
+      ".........XXa333b44444442444444433222222b.",
+      ".........Xaa333bc4444422344444433222222b.",
+      ".........Xaa333ccc444442344333333222222..",
+      ".........Xaa332ccc33443324433333222222X..",
+      ".........Xaa222cccc3333322b33322222222X..",
+      ".........Xaa2222cccbb33222bb3322222222X..",
+      ".........Xbbbb222ccbb332222bbb22222222...",
+      ".........Xbbbb22244443332222bbb22222aX...",
+      ".........Xbbb3334444433322222bbbbbbba....",
+      ".........Xbb22334444444332222bbbbbbb.....",
+      "........XXbb2234444444433222aaaXXXb......",
+      "........Xbb222344444422222baaaXXXX.......",
+      ".......Xbbb222bbbb22332222bbaXXXX........",
+      ".......Xbbb22bbbbb22332222bbbXX..........",
+      "......XbbbbBBbbbbb22222222bbbX...........",
+      ".....XbbbbBBBBCCCC22bbbbbbbbX............",
+      "....XXXAABBBBBCCCCCbbbbbbXXX.............",
+      "....XXXAABBBBBCCCCbbbBBBXXXX.............",
+      "....XXXABBBBBCCCCBBBbBBBAXX..............",
+      "....XXXbBBBBBCCCCBBBAAAAAA...............",
+      "...XXXbbbBBBCCCCBBBBAAAAA................",
+    ] },
+    pied: { x: -24, y: -19, lignes: [
+      "......................XXaaaaXX........",
+      "....................XXaa22222XX.......",
+      "...................Xaa222333322X......",
+      "..................Xaa22233333322X.....",
+      ".................Xaa222333333222X.....",
+      ".................Xa2223333322222X.....",
+      "................Xaa2233333322222X.....",
+      "................Xa2233333322222aaX....",
+      "................Xa2233333222222aaX....",
+      "...............Xa2233333322222aaaX....",
+      "...............Xa223333322222aaaaX....",
+      "...............Xa2233333222aaaaaaX....",
+      "...............Xa2222222aaaaaaaXXX....",
+      "...............XaaaaaaaaaaaXXXXABXX...",
+      "...............XaaXXXXXXAAABBBCCBBXX..",
+      "...............XXAABBBBBBBBCCCCBBBBX..",
+      "...............XABBBBBBCCCCCCBBBBBAAX.",
+      "...............XABBBBCCCCCCCBBBBBBAAX.",
+      "...............XABBBBCCCCCCCBBBBBAAAX.",
+      "...............XABBBBCCCCCCBBBBBBAAAX.",
+      "...............XABBBBBBCCCBBBBBBBAAAX.",
+      "...............XXAABBBBBBBBBBBBAAAaaX.",
+      "................XaaaAAAAAAAAAaaaaaaXX.",
+      ".................XXaaaaaabbbbaaaaXXX..",
+      "...............XXXaaad34444ccbXaaaaXX.",
+      "..............XXX444444444444bbbbaaXX.",
+      ".............XXX44444444444443bbbaXX..",
+      "............XXbb444444444444433bbaaXX.",
+      "............Xbb3444333444444433bbbaaX.",
+      "..........XXXb33333333333444433bbbaaXX",
+      ".........XXXXdd33334443334444333bbbXXX",
+      "........XXXbddd443344433344433322bbXXX",
+      "........XX33224444444434444433222bbXXX",
+      ".......XXX3322444444443444433bbbbbaXXX",
+      ".......XXbbb22bb4444422244333bbbbXaXXX",
+      ".......XXbbb2bbbbbb222222222bbXXXXXXX.",
+      ".......XXXaaXbbbXbbbbbaaabbbbbXXXXX...",
+      "........XXaaXbbbbbbbbbaaabbbbbXX......",
+    ] },
+  },
+  { // Après la mue
+    // Profil de la case 40 avec les mêmes aplats que le buste.
+    tete: { x: -15, y: -32, lignes: [
+      ".................................",
+      ".................................",
+      "............XXXXXXX..............",
+      ".........XXXXXbbbbXXXX...........",
+      "........XXXaaaaaaaaabbX..........",
+      "......XXXXb333333332bbbX.........",
+      ".....XXbb23333ccccc22bbbX........",
+      "....XXbb2223ccccccccccbbbX.......",
+      "...XXbb33ccccccccccccccbbbX......",
+      "...Xbb333ccccccccccccccbbbX......",
+      "..Xbb333ccccccccccccccccbbbX.....",
+      "..Xbb33cccccccccccccccccbbbX.....",
+      ".Xbbb3cccccccccccccccccbbaaX.....",
+      ".Xbb33ccccccccccccbbccbbbbXX.....",
+      ".Xbb3cccccccccccccbbccbbbbXXX....",
+      ".Xbb3cccccccccccccbbbbbaaaXXX....",
+      "Xbb22cccccccccc22ccbbbaaaaaXX....",
+      ".bb22cccccccccd22ccbbaabbaXXX....",
+      ".babbbbbcbcc22bbccabaaabbbXXX....",
+      ".XaXaAAAbbcccaaaXXaaaaabbbXX.....",
+      ".XaaaAAAaaaaaXXXXXaaaaaabbXX.....",
+      ".X2aaAAAaabcaXXXXabcaaabbbXX.....",
+      ".X222bAAbbbcbabbcccbaaaabXXXX....",
+      ".Xbb2bbbbbcdbaabbcbaaaXXaaabX....",
+      "..XbabbbaXbbXabbbbbaaaXXbbbbb....",
+      ".XXaaXb22cccccbaaaXaaXXXbbbbb....",
+      ".Xaa2abbbcccccbbabXaaXXXbbbbaa...",
+      ".ba22abXaab2bXbbbbbbbXXccbbbaa...",
+      ".BB22XXaaAA2AbbbbbbbbXXccbbbbb...",
+      ".BBBaaXaaAAAA22bbbbbXXaccbbbbbb..",
+      ".BBBaXXXabbbcccbbbbXXXaccbbcbbb..",
+      ".bbAAXXXbbbccccbbbXXXaaccbbccbb..",
+      ".bbbAAAbbccccccbbXXXaacccaaaccb..",
+      ".AbbbbAbbccccccXXXXaaacccaaaabba.",
+      "..BbbbbbbbaXXXXXXXaaaaccbaaabbaa.",
+      "....BBBbbbbXXXXXXaabaaccbaaaaaaa.",
+      "......BBBbbbbAaXXabbaaccbXabaaaBB",
+      "........BBbbb2222BBbaabbbXbaaaBBB",
+      "...........b22222BBBaabbbbbBBB...",
+      ".............2222BBAaa33.........",
+      "...............BBBB..............",
+    ] },
+    buste: { x: -38, y: -63, lignes: [
+      "......................cXccccaaaXaaXXX..................................",
+      ".....................accccccbbbXbbXXXbbbbaXbbbbXX......................",
+      "...................baacccccbbbbbbbaaccbbbaaabbaaXX.....................",
+      "..................bbaXA222bbbbbbbbaaccbbbaaaaaaaXXX....................",
+      ".................bbaaaA222bbbbbbbbXaccbbbcaaaaaBBbbX...................",
+      "...............BBbbXaaA222AbbbbbXXXaccbbbccaaaaBBbbbX..................",
+      "..............BBBBaXXbbcccccbbbXXXaaccbbbbbbbaaBBBbbX..................",
+      "............33BBBBAXXbbcccccbbXXXaaccccXabbbbaaBBBBBbX.................",
+      "...........X33CBBBAAAbbccccbbXXXaaacccbaaabbbaaBBBBBBX.................",
+      "...........X33BBBbAAbbbbccbXXXXaaaacccaaaaabbaaBBBBBBXX................",
+      "...........XbBBBBbbbbbbbAAaXXXXabbbbccaaaaaaaaaBBBBBBBX................",
+      "...........X2BBBBBBBbbbbAAAaXXXbbbbbccaXaaaaaBBBbbBBBBX................",
+      ".....XXX...X2BBBBBBBBBbbAABBBBBbbbbbccaabbBBBBBbbbBBBBXX...............",
+      "....3bbbXXXXbbbbbbbBBBBBBBBBBBbbb22233333BBBBBBbbBBBBBXXXXXXXXXXXXXXX..",
+      "..333bbbbaabbbbbbbbCBBBBBBBBBbbBB2222333322BBBBBBBBBBBBaaaXXXXXXXXaabb.",
+      ".DD3333bbaabCC222CCCCcccBBBBbbBBB22222333222CCBBBBBBBBBaaaaaaaaaaaaabb2",
+      "2222333222bBCC2BBCCCCcccCCBbbbBBBB222BB3322CCCBBBBbb22BB233333333332222",
+      "ccccccc222bBCCBBCCCCCcccCCCcccBBBB22BBBBB3CBBBBBBBbb22BBB33ccccc2222222",
+      "ccccccccccbbBBBCCCCCCCCCCCCcccCCCBcccCCBBccBBBbccBBbb2BBBbcccccc222bbcc",
+      "cccccccccccbaBBCCCCCCCCCCCCcccCCCBcccCCCCcccbbCcc2BBbBBBBbbcccccccbbbcc",
+      "cccccccccccbaaaCCCBBCCCCCCCCCCCCCCcccCCCCccbbCCCcBBBBBBBBbbccccccccbbcc",
+      "ccccccccccccaaaAAAAAAACCCCCCCCCCCCcccCCCCCcbbCCCCCBBBBBBBabcccccccccccc",
+      "ccccccccccccaaaaXXXaaaaaaaAAACCCCCCCCCCCCCCBBCCCCCCCCCBBBaacccccccccccc",
+      "cccccc222ccccaaXaaaaacccaaaAAACCCCCCCCCBBCCBBCCCCCCCCCCCBaacccccccccccc",
+      "2222222222ccccaaaaccccccccccbaaaCCCBAAABDDBBBBAAAACCCCCCaaXaacccccccccc",
+      "2222222222ccccbaacccccccccccccccbbbaaXADDDBBBBXaaaaaaaAaaaXaabbbbcccccb",
+      "ccccccccccccccbbccccccccccccccccGGGaaaADDGGBBBBbbGGaaaaaaabbbbbbbbbbbbb",
+      "cccccccccccccbbbcccc2ccGGGGGcccccGGGGb3DDGGGBBBbGGGGFFbbcccccccccccbaaa",
+      "cccccccccccccbbccccc2ccGGGGGGGGccGGGGbDDGGHHGBBBGGGGccccccccccccccccaaa",
+      "ccccccccccccbbccccccccccccccGGGGGGGGGDDGGGHHGGBBGGGGccccccccccccccccaaX",
+      "bcccccccccbbbccccccccccccccccccGGGGGGDDGGG33GGGBBGGGGGGGcccccccGcccccaa",
+      "bbbbbbcccbbbbccc22cccccccccccccGGGGGGGGGGGDDGGGBBBGGGGGGGGGGGGGGcccccaa",
+      "aabbbbbbbbbbccc222cccccccccccccGGGGGGGGGGGDDGGGGBBBGGGGGGGGGGGccccccbba",
+      "aaaaaaaabbbcccc22bbcccbbbbbGGGGGGGGGBBGGGGHHHGGGBBBGGGGGGGccccccccccbba",
+      "XXaaaaaaccccccbbbbbbbbbbbFFGGGGGGGGGBBGGGGHHHGGGBBAGGGGGGGccccccccccbba",
+      "XXaaabbbcccccbbbbbbaaaaaaFFaaaaaGGGGBBBGGGHHHGGGBAAGGGGGGGGGccccccbbbaa",
+      "XXXaabbbbbbbbaaaaaaaaaaaaaaaaaaaGGGGGBBBGGGGGGGBBAAGGGGGGGGGGFFbbbbbaaa",
+      "XXXaaabbbbbbaaaaaaaXaaaaaaaaGGGGGGGGGBBBGGGGGGGBAAGGGGGGGaaaaFFbbaaaaaX",
+      "XXXXaaaaabbbaaaXXXXXXaaacccGGGGGGGGGGGBBBGGGGGBBAGGGGGGGGaaaaaaaaaXXXXX",
+      "XXXXXXaaaXXXXXXXXXXcccccccGGGGbbbGGGGGGBBBGGGGBBGGGGGbbGGGbbbbaaXXXXXXX",
+      "XXXXXXXXXXXXXXacccccccccGGGGGbbbbGGGGGGBBBGGGGAAGGGGGbbbbbbbFbbbbbbbXXX",
+      "XXXXXXXXXbbbbccccccccccGGbbaabbbbGGGGGGGBBBBbAAAGbbGGFFbaabbFFbbbbbbaaX",
+      ".aaaaaaaabbbbccccccbbFGGbbaaabbbbbccGGGGBBBBBBAGGbbbbFFbaaabFFFbbbaaaa.",
+      "..aaaaaaaaaaabbccccbFFFaaaaabbbbbbbbbGGGbBBBBBaGGGGbbbbbaaXaaFFFaaaaa..",
+      "...aaaaaaaaaabbcccFFFFaaaXaabbbbbbbbbGGGbbBBBaaGGGGbbbbaaXXXabFFaaaa...",
+      "....bbbbbbbccbbcccFFFaaXXXaabbbaabbbGGGccbbbbaaccGGbbbaaXXXXabbaaaa....",
+      ".....bbbaabccbbbbFFFaaXaaaaaaaaaabbbGGcccbbbbaaccbbbbbaXXaaaaabaaX.....",
+      "......aaaabbbbbaaaaaXXabbccaaaaaabbbbbccaaaGGaaaabbbbaaaaaaXXXXXX......",
+      ".......aabbbbbbaaaaaXXabbcccaaaaabbbbbaaaaaGGXaaaaaaaaXaaaXXXXXX.......",
+      ".........bbbbbbaaaaaXXaabbcccaaXaaaaaaaaaaaGGaaaaaaXXXXaaaXXXXX........",
+      "...........aaaaaaaaaaaaaabbccaaaXXaaacccccGGGccccaaXXXaaaXXXXX.........",
+      ".............aaaaXaaaabbabbbbbaaabbcccccccbGGcccccbXXXaXXXXX...........",
+      "...............aaaaaabbbbbbbbaaaabbcccccccbGGbccccbbXXaXXXX............",
+      "................aaabbbbbbbcccaaaabbccccccbbGFbbbbbbaXXbbXXX............",
+      "................aabbbbbbbbccccaaaabbbbbbbbaaFbbbbbaaXXbbXXX............",
+      "................aabbbbccbbcccccaaaaaabbbbaaaaaaaaaaXXccbXXX............",
+      "................aaabbbccccbbccccaXaaaaaaaaaaaaaaaaaXXccaXXX............",
+      "................aaaabbbcccbbbcccaaabbcccccaaaacccbbbbccaXXX............",
+      "................22XXbbbbbbbbbbccbaabbccccccbbbcccbbbbbaaaXXX...........",
+      "................22AAAAAAbbbbbbccbaaabccccccbbbcccbaaBBBBBBaaX..........",
+      "................3BAAAAAABBBBBBB3CCCa33CCCCCCCCCBBBBBBBBBBBaaX..........",
+      "................3BAbbbAABBBBBBBCCCCDDCCCCCCCCCCBBBBBBBAABaXX...........",
+      "................BBAbbbAAABBBBBBCCCDDDCCCCBBBBBBBBBBBBAAAAaXX...........",
+      "................BBAbbbAAABBBBBCCCDDDDCCCCBBBBBBAABBBBAAAAaaX...........",
+    ] },
+    pagne: { x: -22, y: -4, lignes: [
+      "33AAAAAAABBBa33cbbaa33ccccbbbbccBBBaBBBBBBaa..",
+      "33AAAAAABBBBBBB3CCCa33CCCCCCCCCBBBBBBBBBBBaa..",
+      "3BAbbbAABBBBBBBCCCCDDCCCCCCCCCCBBBBBBBAABaXX..",
+      "3BAbbbAAABBBBBBCCCDDDCCCCBBBBBBBBBBBBAAAAaXX..",
+      "CAAbbbAAAABBBBCCCCDDDDCCCBBBBBAAABBBBAAAAaaa..",
+      "AAAAAAAAAABBBBCCCCDDDDCCCBBBBBAAABBBBAAAAaaa..",
+      "AAAAAAAAAABBBBCCCCDDCCCCCBBBBBAAABBBBBBAAaaa..",
+      "aaaaAAAAAABBBBCCCCCCCCCCCBBBBBBBBBBBBBBAAXXX..",
+      "aaaabbaaaaaBBBCCCCCCCCCCCBBBBBBBBBBBBBAAaXXX..",
+      "....bbaaaaaaaaXXXXAAABBBBBBBBBBBBaaaaXXaaXXa..",
+      ".............aaXXXAAAXbbbaaaaaaaaaaXaaXXbaaa..",
+      "..................AAAaabbXXaaaaaaaaabbXXbbaa..",
+      "..................BBbaabccaaacccaaaccbXXbcaa..",
+      "..................BBbbXaccaaaccccccccaaacccX..",
+      "..................BBcbbacccaXXcccccccaaccccc..",
+      "..................BBcccXXcccXXaaaaaaaXccccccX.",
+      "..................BBcccXXccccaaaaaaaaacccccca.",
+      "..................CBcccaXcccccXaaaaaaaccbbcca.",
+      "..................CCcccaaaccccXXaaaaacccbbccX.",
+      "..................CCccccaaaccccaaaaaccccbbccc.",
+      "..................CCccccbbaacccaaaaacccbbbccc.",
+      "..................CCccccbbbXXccccaaccccbbbccc.",
+      "..................CCCCCbbbbXXcccccbccccaXbccc.",
+      "..................CCCCCbbccXXXccccbbccbaabccc.",
+      "..................CCCCCbbcccXXcccccbbbbaabccc.",
+      "..................CCCCCBbcccaXXcccccbbaaabccc.",
+      "..................XXCCCBbcccaaaaccccccaaabcccc",
+      "..................baaCCBacccaaaXXccccccaaccccc",
+      "..................baaaaaaacccaaaXXcccccccccccc",
+      "..................bbaaaaaacccaaaaXXccccccccccc",
+      "..................cbbaaaaacccaaaaaXccccccccccc",
+      "..................ccbBaaaaccccaaaaaXcccccccccc",
+      "..................cccBBaaaccccaabbbaXccccccccc",
+      "..................cccBBaaaccccaabbbaXXXcccccc.",
+      "..................ccccaaabbcccaaaccaaXXXccBB..",
+      ".................ccccccabbbccccaacccaaXXBBBB..",
+      "................CCcccccabbbccccaacccaaaXBBB...",
+      "................CCCCcccbbbbccccaaccccaaaBBC...",
+      "...............CCCCCCCCbbbbccccaaccccaaaaC....",
+      "...............CCCCCCCCbbbbbccccbbcccaaaa.....",
+      "..............aaCCCCCCCbbbbbccccbbccccaaa.....",
+      ".............aXXXXCCCCCbbbbaccccabcccccb......",
+      ".............aaXXXaCCCCbbcaaccccaacccccb......",
+      "............XaaaaXABBBBbbcaaccccaacccccb......",
+      "............XbbaaaBBaaabccaaccccaaccccc.......",
+      "............bbbbaaBBaaaccccbccccaaccccc.......",
+      "............bbbbXaBBcaaccccbbcccccccccc.......",
+      "............cccbaaBBcccccccbbccccbb2CCC.......",
+      "............cccbaaBBcccccccbbccccbb2CCC.......",
+      "............cccbaaBBcccccccbbbcccbbBCC........",
+      "............cccbbCCCCccccccbbbcccbBBCC........",
+      "............cccbbCCCCCCCCCccbbcccbBCCC........",
+      "............XbbbbCCCCCCCCCccbbcccbBCC.........",
+      "............XXbbCCCCCCCCCCccbbcccbBBB.........",
+      "............aabbCCCCCCCCCCccbbcccbBBB.........",
+      ".............aabbCXXaCCCCCccbbcccbbB..........",
+      "..............abbbXaaaCCCCcccccccbaX..........",
+      "...............bbbXaaaaCCCcccccccaaa..........",
+      "................bXXXaXXXCCcccccccaa...........",
+      ".................X.XaaaaBCcccccccaX...........",
+      "...................XaaaaBBccccccbXX...........",
+      "....................XaaaBBBcccBBbb............",
+      "....................XaaaBBBCCCBBbb............",
+      ".....................XaACBBCCCBBaX............",
+      "......................aACCBCCCBaa.............",
+      "......................bbCCBBCCCaa.............",
+      "......................bbBBBBCCCaa.............",
+      ".......................XXXXBCCCC..............",
+      ".......................XXXXaBCCC..............",
+      ".......................X.XaaBBB...............",
+      ".........................Xaabb................",
+      "..........................XXb.................",
+      "..........................Xaa.................",
+      "..........................Xa..................",
+      "..........................X...................",
+      "..............................................",
+    ] },
+    brasTendu: { x: -33, y: -26, lignes: [
+      ".............................................................................",
+      "........................................................XXXXX................",
+      "......................................................XXXbbbXXXXXXX..........",
+      "...................................................XXXbbbbbbbbbbbbXXX........",
+      ".................................................XXXbbbbb333bbbbbbbbbbb......",
+      "................................................XXbbb33DDDDDDDDD3333bbbb.....",
+      "................................................Xbbb333CCCCCCDDDDD3333bbb....",
+      ".............................................XXXXbbb33cbbCCCCC2222233322bb...",
+      "............................................XbbXXbbbbbbbbbcccccccccccc222b...",
+      "...........................................bbbbXXbbbbbbbbccccccccccccccccbb..",
+      "..........................................bbbbbbbbbbbbbcccccccccccccccccccb..",
+      "..........................................32222bbbbbbbbcccccccccccccccccccb..",
+      ".........................................332222aabbaabccccccccccccccccccccc..",
+      "........................................cccccccaabbaabcccccccccccccccccccccc.",
+      "..................................Xabbbcccccccccbbaabbcccccbbcccccccc222cccc.",
+      ".......................XXXX....XXXabbbbbbcccccccbbaabbccbbbbbccc222222222ccc.",
+      "................bbbbbbXXXbbXXXXXXXbbbbbbbccccccccbaabbbbbbbbbbbc222222222ccc.",
+      "..............bXbb33bbXXabbaaaaaabbbbbbbcccccccccbaabbbbbbbbbbbcccccccccccccc",
+      ".............abbbb33bbbc3b22aaaabbbbbbbbccccccccbbXaaaaaabbbccccccccccccccccc",
+      "...........aaabbbbbccbbcbb22333333bbbbbccccccccbbbaaaaaaabbbccccccccccccccccc",
+      ".........AAAAabbbbccccccbb2333333ccccccccccccccbbbbaaaaaaabbbbcccccccccccccc.",
+      "........AAAAAAbbbccccccabbcccccccccccccccccccccccccccaaaaaaabbbbcccccccccbb..",
+      "......AAAAAAAABBBcccccaabbcccccccccccccccbbccccccccccccaaXaaaabbbbbbbcccbbb..",
+      "....AAAAAAAAAABBBcccbbbbbccccccccccccccbbbccccccccccccccaXXXXaaaabbbbbbbbb...",
+      "...AAABBBBBBBBBBBBBbbbbbbccccccccccccbbbbbcccccccccccccccXXXXXaaaaaaaaabbb...",
+      ".aaABBBBBBBBBBBBBBCbbbbbcccccccccccccbbbbbccccccccccccccccbbXXXXXaaaaaacc....",
+      "aaaaBBBBBCCBBB222CCbbccccccccccc22cccbbbbbcc222222ccccccccbbaaXXXaaabbbc.....",
+      "baaXaBBBCCCCB2222CCCcccccccccccc22cccbbbbbcc222222ccccccccbbaaXXXXaabbbb.....",
+      "bbbaaBBCCCCCDDD2BBB3cccccccccccccccccaaabbccccbbbcccccccccbbaaXXXXaaabb......",
+      "cccbaaACCCCDDDD3BBB3ccccccccccccccccaaaabbcccccbbccccccccbbaaXXXXXXaaa.......",
+      "cccbbaaCCCDDDD33BBBCCcccccccccccccccaaaabbbccccccccccccbbbaaXXXXXXXXX........",
+      "ccccbbaCCCDDDDcccBBCCcccccccccccccccaXaaabbbbcccccccbbbbbaaaXXXXXXX..........",
+      "cccccbaaCCCCCccccBBBBccccccccccbbccbXXaaabbbbbbbbbbbbbbaaaXXXXXXXX...........",
+      "ccccccaaCCCCCCBBBBBBBBcccccccccbbbbXXXaaabbbbbbbbbbbbaaaaXXXXXaaa............",
+      "ccccccaaCCCCCBBBBBBBBBbbbbbbcccbbbXaaaaaaaaaaaaaaaaaaaaXXXXXaaa..............",
+      "ccccccaaABBBBBBBAAABBbbbbbbbbbbbbXXaaaaaaaaaaaaaaaaXXXXXXXXaaa...............",
+      "ccccccaaABBBBBBAAAABBbbbbbbbbbbbaXXXXXXXXX...................................",
+      "ccccccaaABBBBBAAAAAAaaabbbbbbbbbXXXXXXXX.....................................",
+      "cccccccAAAAAAAAAAAAaaaabbbbbbbXXXXXXXX.......................................",
+      "cccccccAaaaXXXXXXXXaaaaaaabbXXXXXX...........................................",
+      "cccccc2aaXXXXXXXXXXXXaaaaaXXXXXX.............................................",
+      ".cccc22aaX....XXXXX..........................................................",
+      "..ccc22aX....................................................................",
+      "...cc22aX....................................................................",
+      "....222aX....................................................................",
+      ".....bb......................................................................",
+    ] },
+    bras: { x: -36, y: -16, lignes: [
+      "....................................................",
+      "...............................XXXXX................",
+      ".............................XXXbbbXXXXXXX..........",
+      "..........................XXXbbbbbbbbbbbbXXX........",
+      "........................XXXbbbbb333bbbbbbbbbbb......",
+      ".......................XXbbb33DDDDDDDDD3333bbbb.....",
+      ".......................Xbbb333CCCCCCDDDDD3333bbb....",
+      "....................XXXXbbb33cbbCCCCC2222233322bb...",
+      "...................XbbXXbbbbbbbbbcccccccccccc222b...",
+      "...................3bbXXbbbbbbbbccccccccccccccccbb..",
+      "..................33bbbbbbbbbbcccccccccccccccccccb..",
+      ".................32222bbbbbbbbcccccccccccccccccccb..",
+      ".................c2222aabbaabccccccccccccccccccccc..",
+      "................ccccccaabbaabcccccccccccccccccccccc.",
+      ".............ccccccccccbbaabbcccccbbcccccccc222cccc.",
+      ".......XXabbbbbbcccccccbbaabbccbbbbbccc222222222ccc.",
+      "....XXXXXbbbbbbbccccccccbaabbbbbbbbbbbc222222222ccc.",
+      "...baaaabbbbbbbcccccccccbaabbbbbbbbbbbcccccccccccccc",
+      "..2bbaabbbbbbbbccccccccbbXaaaaaabbbccccccccccccccccc",
+      ".22333333bbbbbccccccccbbbaaaaaaabbbccccccccccccccccc",
+      "b2333333ccccccccccccccbbbbaaaaaaabbbbcccccccccccccc.",
+      "ccccccccccccccccccccccccccccaaaaaaabbbbcccccccccbb..",
+      "ccccccccccccccccbbccccccccccccaaXaaaabbbbbbbcccbbb..",
+      "ccccccccccccccbbbccccccccccccccaXXXXaaaabbbbbbbbb...",
+      "ccccccccccccbbbbbcccccccccccccccXXXXXaaaaaaaaabbb...",
+      "ccccccccccccbbbbbccccccccccccccccbbXXXXXaaaaaacc....",
+      "ccccccc22cccbbbbbcc222222ccccccccbbaaXXXaaabbbc.....",
+      "ccccccc22cccbbbbbcc222222ccccccccbbaaXXXXaabbbb.....",
+      "ccccccccccccaaabbccccbbbcccccccccbbaaXXXXaaabb......",
+      "cccccccccccaaaabbcccccbbccccccccbbaaXXXXXXaaa.......",
+      "cccccccccccaaaabbbccccccccccccbbbaaXXXXXXXXX........",
+      ".ccccccccccaXaaabbbbcccccccbbbbbaaaXXXXXXX..........",
+      "..ccccbbccbXXaaabbbbbbbbbbbbbbaaaXXXXXXXX...........",
+      "...cccbbbbXXXaaabbbbbbbbbbbbaaaaXXXXXaaa............",
+      "....ccbbbXaaaaaaaaaaaaaaaaaaaaXXXXXaaa..............",
+      ".....bbbaXaaaaaaaaaaaaaaaaXXXXXXXXaaa...............",
+    ] },
+    poignet: { x: -33, y: -12, lignes: [
+      "..........................................",
+      "....................XXXXXXX....XXXX.......",
+      "................bbbbbXXXXbbXXXXXXXbbb.....",
+      "..............bXbb33bbXXabbaaaaaabbbbb....",
+      ".............abbbb33bbbc3b22aaaabbbbbbb...",
+      "...........aaabbbbbccbbcbb22333333bbbbb...",
+      ".........AAAAabbbbccccccbb2333333ccccccc..",
+      "........AAAAAAbbbccccccabbccccccccccccccc.",
+      "......AAAAAAAABBBcccccaabbcccccccccccccccb",
+      "....AAAAAAAAAABBBcccbbbbbccccccccccccccbbb",
+      "...AAABBBBBBBBBBBBBbbbbbbccccccccccccbbbbb",
+      ".aaABBBBBBBBBBBBBBCbbbbbcccccccccccccbbbbb",
+      "aaaaBBBBBCCBBB222CCbbccccccccccc22cccbbbbb",
+      "baaXaBBBCCCCB2222CCCcccccccccccc22cccbbbb.",
+      "bbbaaBBCCCCCDDD2BBB3cccccccccccccccccaaab.",
+      "cccbaaACCCCDDDD3BBB3ccccccccccccccccaaaaa.",
+      "cccbbaaCCCDDDD33BBBCCcccccccccccccccaaaaa.",
+      "ccccbbaCCCDDDDcccBBCCcccccccccccccccaXaaa.",
+      "cccccbaaCCCCCccccBBBBccccccccccbbccbXXaa..",
+      ".cccccaaCCCCCCBBBBBBBBcccccccccbbbbXXXa...",
+      ".cccccaaCCCCCBBBBBBBBBbbbbbbcccbbbXaaa....",
+      ".cccccaaABBBBBBBAAABBbbbbbbbbbbbbXXaa.....",
+      ".cccccaaABBBBBBAAAABBbbbbbbbbbbbaXXX......",
+      ".cccccaaABBBBBAAAAAAaaabbbbbbbbbXXX.......",
+      ".ccccccAAAAAAAAAAAAaaaabbbbbbbbXX.........",
+      ".ccccccAaaaXXXXXXXXaaaaaaabbaX............",
+      "...ccc2aaXXXXXXXXXXaXaaaaaXX..............",
+      "........aX....XXXXXaaaaXXX................",
+    ] },
+    jambe: { x: -59, y: -15, lignes: [
+      "..........................................................AA.........",
+      ".......................................................aaaAAABB......",
+      "....................................................cccccaaaaaaaa....",
+      ".................................................cccccccccaaaaaaaaXX.",
+      "..............................................222cccccccccccccccaaaXX",
+      "...........................................aa2222cccccccccccccccaaaXX",
+      "..........................................Xaa22bbcccccccccccaaXXXabbb",
+      ".........................................XXaa2bbbcccccccaaaaaaXXXXbbb",
+      ".........................................XXaa222cccccaaXaaabbbXXXXbbb",
+      ".........................................XXX222cccaaaaacccccccccaaXbb",
+      "........................................XXXX22ccaaXaaaccccccccccaaXXX",
+      "........................................bbb22aaaXaabbcccccccccccaaaXX",
+      ".......................................bbbbbaaXabbbbccccccccccccbaaaX",
+      ".......................................bbbbaaaccccbbccccccccccbbbaaaX",
+      "......................................bbbbaabbccccccccccccccccbbbbbaa",
+      "......................................bbbbabbccccccccccc22cccccbbbbaX",
+      "......................................bbbX22cccccccccc222ccccccbbccba",
+      ".....................................XbbXX22cccccccc2222cccccccbbccba",
+      ".....................................XXX222cccccccc222cccccccccbbcbba",
+      ".....................................XXX222cccccc2222cccbbcccccbbcbaa",
+      ".....................................XXX22cccccc222bbccbbcccccbbccaaX",
+      ".....................................XXb2cccccc22ccbbbbbccccccbbccaaX",
+      "....................................XXabbccccccccccbbbbcccccccbbbbaXX",
+      "....................................XaabbbbbbbccccbbbbccccccccbbbbaXX",
+      "....................................XXXbbbbbbbbbbbbbbccccccccbaaaaaaa",
+      "....................................XXXaabbbbbbbbbccbcccccccbbaaaaaXa",
+      ".....................................XXaaabbbbbcccccbccccccbbaaaaaXaa",
+      ".....................................XXXaabbbbccccccbbcccccbbaaaaXXa.",
+      ".....................................XXaaaaabcccccccbbcccbbbaXXaaXX..",
+      "....................................XaabbaaaccccccccbbbbbbaaaXXaXXX..",
+      "...................................XaaabbbaaccccccccbbbbbaaaXXXXXX...",
+      ".................................XXaaaa2bbbbccccccccbbaaaaaXXXXXX....",
+      "...............................XXXaaaa22bbbbcccccccbbXaaaXXXXXXXX....",
+      "..............................Xbbbaa222bbbbbccccccbbbXaaXXXXXXXX.....",
+      "............................XXbbbb22222bbbbbccccccbbbXXaaaXXXXX......",
+      "...........................XXbbb2222ccbbbbbbbbbbbaaaXaaaaaXXXX.......",
+      "..........................Xbbbb222cccbbbbbbbbbbbaaaaaaaaaaaXX........",
+      ".........................XXbbb222cccbbccbbbbbbbaaXXabbaaXaa..........",
+      "........................XXbbDDccccccbbccbbbbaaaaXXXbbbXXXa...........",
+      ".......................XbbbDDDccccccbbccbbbaaaaXaaabbXXXX............",
+      "......................XbbbDDDcccccccccccbbbaaaaaaaaXXXXX.............",
+      ".....................XXab33DcccccccccccccbbaaaaaaaXXXXX..............",
+      ".....................Xaa233bccccccccccccccbbaaaaaXXXXX...............",
+      "....................XXaa22bbccccccccccccccbbaaaaaaaaXX...............",
+      "....................Xaa22bbbcccccc222ccccbbaaaabbbaaXX...............",
+      "....................Xaa2bbbbcccccc22cccccbaaaacbbbaaXX...............",
+      "....................XXabbbbbccccbbccccccbbaaacccbbaXXX...............",
+      "....................XXXbbbbbccbbbbccccccbaaaccccbbaaXX...............",
+      "....................XXXbbaabbbbbcccccccbaaaccccbbaaaXX...............",
+      "....................XXXbbabbbbbbccccccbaaaacccbbaaXXX................",
+      "....................XXXXaabbbbbccccbbbaaaacccbbbaaaX.................",
+      ".....................XXXabbbbbbccccbbaaaabbbbbbaaaaX.................",
+      ".....................XXbbbbbbbbccccbbaaaabbbbaaaXXX..................",
+      ".....................XaabbbbbbccccbbbaaaaaaaaaaXXX...................",
+      ".....................XaabbbbbbcccbbbaaaaaaaaXXXXX....................",
+      ".....................XXabbbbbccccbbbaaaaaaXXXXX......................",
+      "....................XXaabbaabcccbbbaaaaaaaXXXX.......................",
+      "....................XbbbbbaabccbbbaaaaaaXXXX.........................",
+      "...................XbbbbbbAAAAAbbbaaaaaXXXX..........................",
+      "..................Xbbb2BBBCCCCBBBAaaaaXXXX...........................",
+      "..................XbbBBBBBBCCCBBBAAaaXaXX............................",
+      ".................XbbBBBBBBBCCCBAAAAAaaaaX............................",
+      ".................XbbBBBBBBBCCCBAAAAAAaaaX............................",
+      ".................XbbBBBBBBDDCBBBBAAAAAaaX............................",
+      "................XbbbBBBBBBDDBBBBBAAAAAaX.............................",
+      "................XbbBBBBBBDDDBBBBBAAAAAXX.............................",
+      "................XbbBBBBBBDDDBBBBBAAAAXXX.............................",
+      "...............XXXbAAAABBBBBBBBBAAAAAXX..............................",
+      "...............XXXXAaaaaaaaaaaAAAAAAaaX..............................",
+      "................XXXaaaaabbaaaXaXAAAaaaX..............................",
+      "................XXXcccccccccccaaXaaaaX...............................",
+      "...............XXaacccccccccccbbaaXXX................................",
+      "..............XXaaaccccccccccccbaaXXX................................",
+      ".............XXaaaccccccccccccccaaaaXX...............................",
+      "............XXaaacccccccccbbccccbaaaaX...............................",
+      "...........XXXaaccccccccccbbccccbbbbaXX..............................",
+      "..........XbbbbccccccbbcccbbccccbbbbbXX..............................",
+      ".........XXbbbbbbbcccbbcccbbccccbbbbbXX..............................",
+      "........XXXbbbbbbbccc222caacccccbbbbbXX..............................",
+      ".......XXXXbbbbaabccc222aaacccccbbXXXXX..............................",
+      ".......XXXXbbbbaabccccbbaabbccccaaXXXXX..............................",
+      ".......XXXXXXbbaXXXXXXbbaXbbbbbaaXXXXX...............................",
+      "........XXXXXaaaXXXXXXXbbXXXXXXXXXXXX................................",
+      ".........XXXXaaaXXXXXXXbbXXXXXXXXX...................................",
+    ] },
+    cuisse: { x: -30, y: -17, lignes: [
+      "............................AAA.........",
+      ".........................AAAAAAA........",
+      ".....................22AAAAAAAAAAB......",
+      "..................bb222aaaaAAAAAABBB....",
+      "................Xbbb222aacccbaaaaaBBB...",
+      "...............XXbbb2ccccccccaaaaaaaaXX.",
+      "..............XXXb22cccccccccccccccaaaXX",
+      ".............XXaa222cccccccccccccccaaaXX",
+      ".............XaaabbbcccccccccccaaXXXabbb",
+      "............XXaaabbbcccccccaaaaaaXXXXbbb",
+      "............XXaa222cccccaaXaaabbbXXXXbbb",
+      "............XXX222cccaaaaacccccccccaaXbb",
+      "...........XXXX22ccaaXaaaccccccccccaaXXX",
+      "..........XXXb22aaaXaabbcccccccccccaaaXX",
+      ".........XbbbbbaaXabbbbccccccccccccbaaaX",
+      ".........XbbbbaaaccccbbccccccccccbbbaaaX",
+      "........Xbbbbaabbccccccccccccccccbbbbbaa",
+      "........Xbbbbabbccccccccccc22cccccbbbbaX",
+      "........XbbbX22cccccccccc222ccccccbbccba",
+      "........XbbXX22cccccccc2222cccccccbbccba",
+      "........XXX222cccccccc222cccccccccbbcbba",
+      "........XXX222cccccc2222cccbbcccccbbcbaa",
+      "........XXX22cccccc222bbccbbcccccbbccaaX",
+      "........XXb2cccccc22ccbbbbbccccccbbccaaX",
+      ".......XXabbccccccccccbbbbcccccccbbbbaXX",
+      ".......XaabbbbbbbccccbbbbccccccccbbbbaXX",
+      ".......XXXbbbbbbbbbbbbbbccccccccbaaaaaaa",
+      ".......XXXaabbbbbbbbbccbcccccccbbaaaaaXa",
+      "........XXaaabbbbbcccccbccccccbbaaaaaXaa",
+      "........XXXaabbbbccccccbbcccccbbaaaaXXa.",
+      "........XXaaaaabcccccccbbcccbbbaXXaaXX..",
+      ".......XaabbaaaccccccccbbbbbbaaaXXaXX...",
+      "......XaaabbbaaccccccccbbbbbaaaXXXXX....",
+      "....XXaaaa2bbbbccccccccbbaaaaaXXXXX.....",
+      "..XXXaaaa22bbbbcccccccbbXaaaXXXXXXX.....",
+      ".Xbbbaa222bbbbbccccccbbbXaaXXXXXXX......",
+      "Xbbbb22222bbbbbccccccbbbXXaaaXXXX.......",
+      "bbb2222ccbbbbbbbbbbbaaaXaaaaaXXX........",
+      "bb222cccbbbbbbbbbbbaaaaaaaaaaaX.........",
+      ".222cccbbccbbbbbbbaaXXabbaaXaa..........",
+      "..cccccbbccbbbbaaaaXXXbbbXXXa...........",
+      "...ccccbbccbbbaaaaXaaabbXXXX............",
+      "...ccccccccbbbaaaaaaaaXXXX..............",
+      "....ccccccccbbaaaaaaaXXXX...............",
+      ".....ccccccccbbaaaaaXXX.................",
+      "......cccccccbbaaaaaaa..................",
+      ".........cccbbaaaabb....................",
+      "...............aabb.....................",
+    ] },
+    mollet: { x: -25, y: -12, lignes: [
+      "....................Xaaa2................",
+      "...................Xaaaa2bbbbccc.........",
+      "..................baaaa22bbbbccccccc.....",
+      "................bbbaa222bbbbbccccccbb....",
+      "...............bbbb22222bbbbbccccccbb....",
+      "..............bbb2222ccbbbbbbbbbbbaaaX...",
+      "............bbbb222cccbbbbbbbbbbbaaaaa...",
+      "...........bbbb222cccbbccbbbbbbbaaXXabb..",
+      "..........bbbDDccccccbbccbbbbaaaaXXXbbbX.",
+      ".........bbbDDDccccccbbccbbbaaaaXaaabbXX.",
+      ".......XbbbDDDcccccccccccbbbaaaaaaaaXXXXX",
+      "......XXab33DcccccccccccccbbaaaaaaaXXXXX.",
+      "......Xaa233bccccccccccccccbbaaaaaXXXXX..",
+      ".....XXaa22bbccccccccccccccbbaaaaaaaaXX..",
+      ".....Xaa22bbbcccccc222ccccbbaaaabbbaaXX..",
+      ".....Xaa2bbbbcccccc22cccccbaaaacbbbaaXX..",
+      ".....XXabbbbbccccbbccccccbbaaacccbbaXXX..",
+      ".....XXXbbbbbccbbbbccccccbaaaccccbbaaXX..",
+      ".....XXXbbaabbbbbcccccccbaaaccccbbaaaXX..",
+      ".....XXXbbabbbbbbccccccbaaaacccbbaaXXX...",
+      ".....XXXXaabbbbbccccbbbaaaacccbbbaaaX....",
+      "......XXXabbbbbbccccbbaaaabbbbbbaaaaX....",
+      "......XXbbbbbbbbccccbbaaaabbbbaaaXXX.....",
+      "......XaabbbbbbccccbbbaaaaaaaaaaXXX......",
+      "......XaabbbbbbcccbbbaaaaaaaaXXXXX.......",
+      "......XXabbbbbccccbbbaaaaaaXXXXXX........",
+      ".....XXaabbaabcccbbbaaaaaaaXXXXX.........",
+      ".....XbbbbbaabccbbbaaaaaaXXXXX...........",
+      "....XbbbbbbAAAAAbbbaaaaaXXXX.............",
+      "...Xbbb2BBBCCCCBBBAaaaaXXXX..............",
+      "...XbbBBBBBBCCCBBBAAaaXaXX...............",
+      "..XbbBBBBBBBCCCBAAAAAaaaaX...............",
+      "..XbbBBBBBBBCCCBAAAAAAaaaX...............",
+      "..XbbBBBBBBDDCBBBBAAAAAaaX...............",
+      ".XbbbbBBBBBDDCBBBBAAAAAaX................",
+    ] },
+    pied: { x: -24, y: -19, lignes: [
+      "......................XXaaaaXX........",
+      "....................XXaabbbbbXX.......",
+      "...................XaabbbccccbbX......",
+      "..................XaabbbccccccbbX.....",
+      ".................XaabbbccccccbbbX.....",
+      ".................XabbbcccccbbbbbX.....",
+      "................XaabbccccccbbbbbX.....",
+      "................XabbccccccbbbbbaaX....",
+      "................XabbcccccbbbbbbaaX....",
+      "...............XabbccccccbbbbbaaaX....",
+      "...............XabbcccccbbbbbaaaaX....",
+      "...............XabbcccccbbbaaaaaaX....",
+      "...............XabbbbbbbaaaaaaaXXX....",
+      "...............XaaaaaaaaaaaXXXXABXX...",
+      "...............XaaXXXXXXAAABBBCCBBXX..",
+      "...............XXAABBBBBBBBCCCCBBBBX..",
+      "...............XABBBBBBCCCCCCBBBBBAAX.",
+      "...............XABBBBCCCCCCCBBBBBBAAX.",
+      "...............XABBBBCCCCCCCBBBBBAAAX.",
+      "...............XABBBBCCCCCCBBBBBBAAAX.",
+      "...............XABBBBBBCCCBBBBBBBAAAX.",
+      "...............XXAABBBBBBBBBBBBAAAaaX.",
+      "................XaaaAAAAAAAAAaaaaaaXX.",
+      ".................XXaaaaaabbbbaaaaXXX..",
+      ".............XXXcccccccccccaaXaaaaX...",
+      "............XXaacccccccccccbbaaXXX....",
+      "...........XXaaaccccccccccccbaaXXX....",
+      "..........XXaaaccccccccccccccaaaaXX...",
+      ".........XXaaacccccccccbbccccbaaaaX...",
+      "........XXXaaccccccccccbbccccbbbbaXX..",
+      ".......XbbbbccccccbbcccbbccccbbbbbXX..",
+      "......XXbbbbbbbcccbbcccbbccccbbbbbXX..",
+      ".....XXXbbbbbbbccc222caacccccbbbbbXX..",
+      "....XXXXbbbbaabccc222aaacccccbbXXXXX..",
+      "....XXXXbbbbaabccccbbaabbccccaaXXXXX..",
+      "....XXXXXXbbaXXXXXXbbaXbbbbbaaXXXXX...",
+      ".....XXXXXaaaXXXXXXXbbXXXXXXXXXXXX....",
+      "......XXXXaaaXXXXXXXbbXXXXXXXXX.......",
+    ] },
+  },
 ];
-const NEKHAROS_ENCRES = {
-  k: NEKHAROS_CONTOUR, r: couleurNekharos("#78180c"), R: couleurNekharos("#f83818"), y: couleurNekharos("#ffffe6"),
-  v: couleurNekharos("#04634e"), V: couleurNekharos("#10d88c"), G: couleurNekharos("#f4ffce"), t: couleurNekharos("#d6c8a8"),
-  b: NEKHAROS_MATIERES.turquoise[3], 2: NEKHAROS_MATIERES.or[2], 3: NEKHAROS_MATIERES.or[3], 4: NEKHAROS_MATIERES.or[4], 5: NEKHAROS_MATIERES.or[5],
-};
-
-function poserDessinNekharos(grille, centre, angle, dessin, encres = NEKHAROS_ENCRES) {
-  // Copie un petit dessin écrit case par case, incliné autour de son centre.
-  const largeur = dessin[0].length;
-  peindreZoneNekharos(grille, centre, angle, Math.max(largeur, dessin.length) / 2 + 3, (x, y) => {
-    const case_ = dessin[Math.floor(y + dessin.length / 2)]?.[Math.floor(x + largeur / 2)];
-    return encres[case_] ?? null;
-  });
-}
-
-function dessinerTeteNekharos(grille, pose, nu) {
-  // Arrondit le crâne et la mâchoire, pose le regard puis le bandeau d’or et son cobra.
-  const cou = pointTorseNekharos(pose, 3, -54);
-  // La tête tourne par crans : ses yeux et ses dents gardent des lignes droites.
-  const angle = Math.round((pose.angle + pose.cou) / 0.12) * 0.12;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const p = (x, y) => ({ x: cou.x + x * cos - y * sin, y: cou.y + x * sin + y * cos });
-  const matiere = nu ? "peau" : "lin";
-  const repere = (x, y) => (y - cou.y) * cos - (x - cou.x) * sin + 0.2 * (x - cou.x) + 4;
-  const visage = [
-    volumeNekharos(p(3, -8), p(6, -7), [12, 11], matiere, { repere }),
-    volumeNekharos(p(-1, -21), p(2, -20), [16.5, 16], matiere, { repere, rond: true }),
-  ];
-  if (nu) visage.push(volumeNekharos(p(-1, -11), p(1, -10), [6, 5], matiere), volumeNekharos(p(13, -11), p(14, -10), [4.5, 4], matiere));
-  poserVolumesNekharos(grille, visage);
-  if (nu) poserDessinNekharos(grille, p(1.5, -15), angle, NEKHAROS_VISAGES.peau);
-  else poserDessinNekharos(grille, p(1.5, -19), angle, NEKHAROS_VISAGES.lin);
-  const { or } = NEKHAROS_MATIERES;
-  peindreZoneNekharos(grille, p(-0.5, -21), angle, 21, (x, y) => {
-    // Le bandeau fait le tour du crâne : il descend sur le front et remonte vers les tempes.
-    const crane = Math.sqrt(x * x + y * y);
-    const ligne = y + 12 - 5 * Math.sqrt(Math.max(0, 1 - x * x / 330));
-    if (crane > 19.4 || ligne < -1 || ligne > 7) return null;
-    if (crane > 18.2 || ligne < 0 || ligne > 6) return NEKHAROS_CONTOUR;
-    if (ligne > 2.4 && ligne < 3.6) return or[1];
-    const lumiere = x < -13 ? 3 : x < -4 ? 5 : x < 7 ? 4 : x < 13 ? 3 : 2;
-    return or[ligne > 3 ? lumiere - 1 : lumiere];
-  });
-  poserDessinNekharos(grille, p(5, -37), angle, NEKHAROS_COBRA);
-}
-
-function basPagneNekharos(x, longueur) {
-  // Le bas du tissu est déchiré : chaque lanière de quatre pixels a sa longueur.
-  const dents = [9, 2, 6, 0, 0, 0, 0, 4, 1, 7];
-  return longueur - (dents[Math.floor((x + 20) / 4)] ?? 9);
-}
-
-function pagneNekharos(x, y, longueur) {
-  // Dit si un point est dans le tissu.
-  return y >= 2 && Math.abs(x) < 19 - 3 * y / 56 && y < basPagneNekharos(x, longueur);
-}
-
-function dessinerPagneNekharos(grille, pose) {
-  // Deux pans plissés encadrent une tresse d’or. Le tissu se décale ligne par ligne, sans tourner ses pixels.
-  const { tissu, or } = NEKHAROS_MATIERES;
-  const pente = Math.tan(-pose.angle * 0.35 + (pose.pagne || 0));
-  const longueur = Math.min(58, 263 - pose.bassin.y);
-  const centre = { x: pose.bassin.x, y: pose.bassin.y + 30 };
-  peindreZoneNekharos(grille, centre, 0, 21 + 60 * Math.abs(pente), (px, py) => {
-    const y = py + 30;
-    const x = px + y * pente;
-    if (!pagneNekharos(x, y, longueur)) {
-      const bord = pagneNekharos(x - 1, y, longueur) || pagneNekharos(x + 1, y, longueur) || pagneNekharos(x, y - 1, longueur);
-      return bord ? NEKHAROS_CONTOUR : null;
-    }
-    const cote = Math.abs(x);
-    if (cote < 6.5) {
-      // Les chevrons de la tresse s’éclairent à gauche.
-      if (cote > 5.5) return NEKHAROS_CONTOUR;
-      const maille = (y + cote * 0.9) % 6;
-      if (maille < 1.2) return or[1];
-      return or[maille < 3 ? (x < 0 ? 5 : 4) : (x < 0 ? 3 : 2)];
-    }
-    if (y + 3 >= basPagneNekharos(x, longueur)) return or[x < 0 ? 4 : 3];
-    if (y < 8) return tissu[0];
-    const plis = [1, 3, 4, 2, 1, 3, 3, 2, 0];
-    return tissu[plis[Math.floor((x + 19 + y / 14) / 4.5) % plis.length]];
-  }, 31);
-}
-
-function dessinerJambeNekharos(grille, pose, sens, nu) {
-  // Relie la hanche, le genou et la cheville. Le talon reste sur la trajectoire donnée par le squelette.
-  const hanche = { x: pose.bassin.x + sens * 14, y: pose.bassin.y + 9 };
-  const pied = sens < 0 ? pose.arriere : pose.avant;
-  const chute = pose.chute?.[sens < 0 ? 0 : 1] || 0;
-  const matiere = nu ? "peau" : "lin";
-  const genou = articulationNekharos(hanche, pied, 32, -sens);
-  if (pose.marche) {
-    // De trois quarts, le genou proche passe devant la hanche lorsque le talon décolle.
-    const pli = Math.max(0, 249 - pied.y);
-    deplacerPoseNekharos(genou, (hanche.x + pied.x) / 2 + 7 + sens * 5 + pli * 0.85,
-      (hanche.y + pied.y) / 2, pose.marche);
-  }
-  // À genoux, la rotule touche le sol et le tibia se couche derrière la cuisse.
-  if (chute) deplacerPoseNekharos(genou, genouAuSolNekharos(sens).x, genouAuSolNekharos(sens).y, chute);
-  dessinerPiedNekharos(grille, pied, matiere);
-  poserVolumesNekharos(grille, nu ? musclerNekharos(genou, pied, "mollet", sens) : [volumeNekharos(genou, pied, [11, 13.5, 9], matiere)]);
-  if (chute < 0.5) poserBraceletNekharos(grille, genou, pied, 0.62, 0.98, 10.5);
-  poserVolumesNekharos(grille, nu ? musclerNekharos(hanche, genou, "cuisse", sens) : [volumeNekharos(hanche, genou, [16, 17, 14, 11], matiere)]);
-}
-
-// Pied tourné vers la droite. Les chiffres sont les teintes du bandage ou de la peau, les lettres majuscules celles des orteils.
-const NEKHAROS_PIED = [
-  "..........55444333kk...........",
-  "..........555444433333kk.......",
-  "...kkkkkk55544444433333kk......",
-  "..k554443k1111144444433332kk...",
-  ".k5544433255551111114444332kk..",
-  ".k54443322444555551111133322kk.",
-  ".k444333214444444555555111122k.",
-  ".k1114332134444444444555544321k",
-  ".k5541112133444444444433kkkkkk.",
-  ".k54444311kkkkk3333kkkkkkEFEEDk",
-  ".k44444332kEDCkkkkkkEEDDkEEEDDk",
-  ".k34444332kEDCkEEDCkEEDDkEEDDCk",
-  ".kk3333322kDCBkEDCCkEDDCkEDDCCk",
-  "..k2222211kgBBkgGCBkgGCBkGgDCBk",
-  "..kkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
-];
-
-function dessinerPiedNekharos(grille, pied, matiere) {
-  // Pose le pied sous la cheville : talon bandé, cou-de-pied, puis quatre orteils aux griffes d’or.
-  const teintes = NEKHAROS_MATIERES[matiere];
-  const { peau, or } = NEKHAROS_MATIERES;
-  const encres = {
-    k: NEKHAROS_CONTOUR, 1: teintes[1], 2: teintes[2], 3: teintes[3], 4: teintes[4], 5: teintes[5],
-    B: peau[1], C: peau[2], D: peau[3], E: peau[4], F: peau[5], g: or[4], G: or[5],
-  };
-  const angle = pied.angle || 0;
-  const centre = {
-    x: Math.round(pied.x) + 4.5 * Math.cos(angle) - 10.5 * Math.sin(angle),
-    y: Math.round(pied.y) + 4.5 * Math.sin(angle) + 10.5 * Math.cos(angle),
-  };
-  poserDessinNekharos(grille, centre, angle, NEKHAROS_PIED, encres);
-}
-
-function poserBraceletNekharos(grille, a, b, debut, fin, rayon) {
-  // Entoure une partie du membre d’un tube d’or, marqué d’un cartouche.
-  const p = t => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  const longueur = Math.hypot(b.x - a.x, b.y - a.y) * (fin - debut);
-  if (longueur < 4) return;
-  poserVolumesNekharos(grille, [volumeNekharos(p(debut), p(fin), [rayon + 1, rayon], "or", { plat: true })]);
-  if (longueur < 9) return;
-  const { or, turquoise } = NEKHAROS_MATIERES;
-  peindreZoneNekharos(grille, p((debut + fin) / 2), Math.atan2(b.y - a.y, b.x - a.x), rayon + 2, (x, y) => {
-    // Deux rainures ferment le tube. Le cartouche reste au milieu.
-    if (Math.abs(y) < rayon - 0.5 && Math.abs(Math.abs(x) - longueur / 2 + 2.2) < 0.6) return or[1];
-    if (Math.abs(x) > 2.6 || Math.abs(y) > 4.6) return null;
-    return Math.abs(x) > 1.6 || Math.abs(y) > 3.6 ? NEKHAROS_CONTOUR : turquoise[y < 0 ? 4 : 3];
-  });
-}
-
-function dessinerBrasNekharos(grille, pose, sens, nu) {
-  // Dessine le biceps puis l’épaule. Renvoie le coude, utilisé ensuite par l’avant-bras.
-  const epaule = epauleNekharos(pose, sens);
-  const main = sens < 0 ? pose.gauche : pose.droite;
-  const coude = coudeNekharos(epaule, main, sens, pose);
-  if (nu) {
-    poserVolumesNekharos(grille, musclerNekharos(epaule, coude, "bras", sens));
-    poserVolumesNekharos(grille, musclerNekharos(epaule, coude, "epaule", sens));
-    return coude;
-  }
-  poserVolumesNekharos(grille, [volumeNekharos(epaule, coude, [13, 14, 11], "lin")]);
-  // Le bandage de l’épaule s’affine vers le biceps au lieu de former une boule.
-  const p = t => ({ x: epaule.x + (coude.x - epaule.x) * t, y: epaule.y + (coude.y - epaule.y) * t });
-  poserVolumesNekharos(grille, [volumeNekharos(p(-0.15), p(0.5), [15, 17.5, 12], "lin")]);
-  return coude;
-}
-
-function dessinerAvantBrasNekharos(grille, pose, sens, coude, boss, nu) {
-  // Les poignets passent devant le torse pendant le revers et la préparation du coup de poing.
-  const main = sens < 0 ? pose.gauche : pose.droite;
-  if ((boss.geste === "garde" || pose.marche) && !nu) {
-    const bout = { x: main.x + sens * 16 - 21 * (pose.marche || 0), y: main.y + 40 };
-    rubanNekharos(grille, main, bout, boss.age + sens * 150, 6);
-  }
-  poserVolumesNekharos(grille, nu ? musclerNekharos(coude, main, "avantBras", sens) : [volumeNekharos(coude, main, [12, 14, 10], "lin")]);
-  poserBraceletNekharos(grille, coude, main, 0.18, 0.66, 13);
-  orienterMainNekharos(main, coude, sens, pose);
-  if (!pose.prisePierre && !main.devant) dessinerMainNekharos(grille, main, nu);
-}
-
-// Paume, quatre doigts puis pouce de chaque vue : x et y du départ, x et y de l’arrivée, puis rayon du poignet et de la paume, ou rayon du doigt.
-// La paume fait toujours face à l’écran : le pouce est vers l’extérieur bras baissé, au-dessus bras tendu et vers la tête bras levé.
-const NEKHAROS_DOIGTS = {
-  garde: [[0, -8, 0, 4, 9, 12], [-9, 11, -9, 5, 4.2], [-3, 13, -3, 5, 4.6], [3, 13, 3, 5, 4.6], [9, 11, 9, 5, 4.4], [12, -3, 3, 1, 4.4]],
-  haute: [[0, 8, 0, -4, 9, 12], [9, -11, 9, -5, 4.2], [3, -13, 3, -5, 4.6], [-3, -13, -3, -5, 4.6], [-9, -11, -9, -5, 4.4], [-12, 3, -3, -1, 4.4]],
-  direct: [[-8, 0, 4, 0, 9, 12], [11, 9, 5, 9, 4.2], [13, 3, 5, 3, 4.6], [13, -3, 5, -3, 4.6], [11, -9, 5, -9, 4.4], [-3, -12, 1, -3, 4.4]],
-  ouverte: [[0, -8, 0, 5, 8, 11], [-9, 5, -16, 19, 3.8], [-4, 8, -7, 24, 4], [2, 8, 3, 25, 4.2], [8, 6, 12, 21, 4], [10, -2, 21, 7, 4.4]],
-};
-
-function dessinerMainNekharos(grille, main, nu) {
-  // Pose la paume bandée puis les doigts un par un. Chaque doigt garde son propre contour.
-  const cos = Math.cos(main.rotation);
-  const sin = Math.sin(main.rotation);
-  const placer = (x, y) => ({
-    x: main.x + x * main.direction * cos - y * sin,
-    y: main.y + x * main.direction * sin + y * cos,
-  });
-  NEKHAROS_DOIGTS[main.vue].forEach(([x1, y1, x2, y2, rayon, paume], i) => {
-    const matiere = i > 0 || nu ? "peau" : "lin";
-    const bout = paume ?? (main.vue === "ouverte" ? rayon - 1.4 : rayon);
-    poserVolumesNekharos(grille, [volumeNekharos(placer(x1, y1), placer(x2, y2), [rayon, bout], matiere)]);
-  });
-}
-
-function agripperNekharos(grille, main, sens) {
-  // Le dos de la main reste sur la corniche. Les doigts se rabattent sur la face avant en serrant.
-  if (main.decolle >= 0.45) {
-    dessinerMainNekharos(grille, main, false);
-    return;
-  }
-  const pression = 2 * main.pression;
-  poserVolumesNekharos(grille, [volumeNekharos({ x: main.x - 3, y: main.y - 3 + pression },
-    { x: main.x + 3, y: main.y - 3 + pression }, [12, 12], "lin")]);
-  for (let i = 0; i < 4; i++) {
-    const pli = progressionNekharos(main.serrage, [0.28, 0.1, 0, 0.06][i], 1);
-    const x = main.x - sens * (i - 1.5) * (6.6 + 1.4 * (1 - pli));
-    const y = main.y + [3, 1, 0, 1][i] + pression;
-    poserVolumesNekharos(grille, [volumeNekharos({ x, y }, { x, y: y + 4 + [7, 11, 13, 11][i] * pli }, [4.8, 4.2], "peau")]);
-  }
-  poserVolumesNekharos(grille, [volumeNekharos({ x: main.x - sens * 12, y: main.y - 4 + pression },
-    { x: main.x - sens * 17, y: main.y + 3 + pression }, [4.6, 4], "peau")]);
-}
-
-function tenirPierreNekharos(grille, pose) {
-  // Les doigts se referment devant la pierre, puis s’ouvrent après le lancer.
-  const { serrage } = pose.prisePierre;
-  for (const cote of [-1, 1]) {
-    const main = cote < 0 ? pose.gauche : pose.droite;
-    poserVolumesNekharos(grille, [volumeNekharos({ x: main.x + cote * 3, y: main.y - 2 },
-      { x: main.x + cote * 3, y: main.y + 3 }, [12, 12], "lin")]);
-    for (let i = 0; i < 4; i++) {
-      const y = main.y - 9 + 6 * i;
-      const depart = { x: main.x - cote * 2, y };
-      const arrivee = { x: main.x - cote * (10 + 3 * serrage), y: y - (1 - serrage) * (10 - 4 * i) };
-      poserVolumesNekharos(grille, [volumeNekharos(depart, arrivee, [4.6, 4], "peau")]);
-    }
-  }
-}
-
-function dessinerGemmeNekharos(grille, pose, age) {
-  // Taille la gemme en losange dans sa monture d’or. Un reflet la traverse régulièrement.
-  const centre = pointTorseNekharos(pose, 5, -29);
-  const { gemme, or } = NEKHAROS_MATIERES;
-  const reflet = Math.floor(age / 55) % 42 - 12;
-  peindreZoneNekharos(grille, centre, pose.angle, 21, (x, y) => {
-    const bord = Math.abs(x) / 8 + Math.abs(y) / 12;
-    if (bord > 1.6) return null;
-    if (bord > 1.35) return NEKHAROS_CONTOUR;
-    if (bord > 1) return x + y < 0 ? or[5] : or[2];
-    if (Math.abs(x + y - reflet) < 1) return gemme[5];
-    if (bord < 0.4) return gemme[y < 0 ? 5 : 4];
-    return gemme[(y < 0 ? 2 : 1) + (x < 0 ? 1 : 0)];
-  });
-}
-
-// Fissures vertes de la poitrine, depuis la gemme. Elles restent courtes en combat et s’étendent à la mort.
-const NEKHAROS_FISSURES = [
-  [[-4, -35], [-9, -33], [-18, -38], [-29, -36], [-34, -42]],
-  [[12, -37], [19, -35], [22, -39], [31, -41], [39, -48]],
-  [[10, -23], [17, -20], [14, -14], [21, -7], [18, -2]],
-  [[-2, -24], [-11, -20], [-8, -17], [-12, -11], [-18, -7]],
-  [[12, -29], [19, -26], [24, -30], [33, -26], [38, -28]],
-];
-
-function fissurerNekharos(grille, pose, mort) {
-  // Trace la lumière le long des cassures du torse, sans déborder sur le décor.
-  const m = NEKHAROS_MORT;
-  let p = 0.46;
-  if (mort) p += 0.1 * progressionNekharos(mort.temps, m.lancer + m.vol, m.saut) + 0.44 * progressionNekharos(mort.temps, m.pied, m.explosion);
-  for (const chemin of NEKHAROS_FISSURES) {
-    let depart = [5, -29];
-    for (let i = 0; i < chemin.length && i < p * 5; i++) {
-      const longueur = Math.min(1, p * 5 - i);
-      for (let j = 0; j <= 12 * longueur; j++) {
-        const x = depart[0] + (chemin[i][0] - depart[0]) * j / 12;
-        const y = depart[1] + (chemin[i][1] - depart[1]) * j / 12;
-        const point = pointTorseNekharos(pose, x, y);
-        const colonne = Math.floor(point.x);
-        const ligne = Math.floor(point.y);
-        if (grille.pixels[ligne * NEKHAROS_CASE.largeur + colonne]) {
-          colorierNekharos(grille, colonne, ligne, NEKHAROS_MATIERES.gemme[i < 2 ? 4 : 3]);
-        }
-      }
-      depart = chemin[i];
-    }
-  }
-}
-
-function rubanNekharos(grille, depart, fin, t, ampleur) {
-  // Trace le contour du ruban, puis son lin clair. L’ondulation avance vers le bout libre.
-  const dx = fin.x - depart.x;
-  const dy = fin.y - depart.y;
-  const longueur = Math.hypot(dx, dy) || 1;
-  for (const contour of [true, false]) {
-    for (let i = 0; i <= longueur; i++) {
-      const p = i / longueur;
-      const pli = Math.sin(p * 7 - t / 96);
-      const onde = ampleur * pli * Math.sin(Math.PI * p);
-      const colonne = Math.floor(depart.x + p * dx - dy / longueur * onde);
-      const ligne = Math.floor(depart.y + p * dy + dx / longueur * onde);
-      const marge = contour ? 3 : 2;
-      for (let a = -marge; a <= marge; a++) {
-        for (let b = -marge; b <= marge; b++) {
-          // Le bas du ruban est dans l’ombre et ses replis sont plus foncés.
-          const couleur = contour ? NEKHAROS_CONTOUR : NEKHAROS_MATIERES.lin[(pli > 0 ? 4 : 3) + (b < 0 ? 1 : b > 1 ? -1 : 0)];
-          colorierNekharos(grille, colonne + a, ligne + b, couleur);
-        }
-      }
-    }
-  }
-}
-
-function dessinerSilhouetteNekharos(grille, boss, pose, nu) {
-  // Pose les membres du plus éloigné au plus proche.
-  if (!nu) {
-    // Deux pans du bandage flottent derrière le crâne.
-    const nuque = pointTorseNekharos(pose, -8, -70);
-    rubanNekharos(grille, nuque, { x: nuque.x - 38, y: nuque.y - 4 }, boss.age, 7);
-    rubanNekharos(grille, nuque, { x: nuque.x - 29, y: nuque.y + 14 }, boss.age + 260, 6);
-  }
-  dessinerJambeNekharos(grille, pose, 1, nu);
-  dessinerJambeNekharos(grille, pose, -1, nu);
-  const droit = dessinerBrasNekharos(grille, pose, 1, nu);
-  dessinerTorseNekharos(grille, pose, nu);
-  if (nu) {
-    fissurerNekharos(grille, pose, boss.mort);
-    dessinerGemmeNekharos(grille, pose, boss.age);
-  }
-  dessinerTeteNekharos(grille, pose, nu);
-  dessinerPagneNekharos(grille, pose);
-  dessinerCeintureNekharos(grille, pose);
-  dessinerAvantBrasNekharos(grille, pose, 1, droit, boss, nu);
-  const gauche = dessinerBrasNekharos(grille, pose, -1, nu);
-  dessinerAvantBrasNekharos(grille, pose, -1, gauche, boss, nu);
-}
-
-function copierGrilleNekharos(grille, contexte) {
-  // Ajoute la grille à l’image du jeu, puis la vide pour le plan suivant.
-  grille.contexte.putImageData(grille.image, 0, 0);
-  contexte.drawImage(grille.toile, 0, 0);
-  grille.pixels.fill(0);
-}
-
-function limiterCostumeNekharos(boss, pose, nu) {
-  // Pendant la mue, le lin se défait de haut en bas avec un bord irrégulier. Dans le tombeau, la pierre cache le bas du corps.
-  const { largeur, hauteur } = NEKHAROS_CASE;
-  const { haut, bas } = boss.grille;
-  const mue = boss.geste === "mue";
-  const limite = 84 + 192 * progressionNekharos(boss.etatTemps, NEKHAROS_MUE.tremble, NEKHAROS_MUE.cri);
-  for (let x = 0; x < largeur; x++) {
-    haut[x] = 0;
-    bas[x] = pose.rebord ?? hauteur;
-    if (!mue) continue;
-    const bord = Math.max(0, Math.min(hauteur, Math.round(limite + 6 * Math.sin(x / 18 + limite / 24) + 3 * Math.sin(x / 7))));
-    if (nu) bas[x] = bord;
-    else haut[x] = bord;
-  }
-}
-
-function dessinerCorpsNekharos(boss) {
-  // Dessine la pose du moment dans la texture du boss, avec les deux costumes pendant la mue.
-  boss.grille ??= creerGrilleNekharos();
-  const { grille } = boss;
-  const c = boss.toile.context;
-  c.clearRect(0, 0, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
-  const pose = squeletteNekharos(boss);
-  const nu = boss.phase2 || boss.geste === "cri2" || boss.geste === "genoux";
-  for (const costume of boss.geste === "mue" ? [false, true] : [nu]) {
-    limiterCostumeNekharos(boss, pose, costume);
-    dessinerSilhouetteNekharos(grille, boss, pose, costume);
-  }
-  copierGrilleNekharos(grille, c);
-  if (boss.mort) eblouirNekharos(c, boss.mort.temps);
-  if (pose.blocTenu) dessinerBlocTenu(c, boss.imageBloc, pose.blocTenu, boss.sens);
-  if (!pose.prisePierre && !pose.droite.devant && !pose.gauche.devant) return;
-  // Les mains posées sur la pierre passent devant elle et ne sont pas coupées par le rebord.
-  grille.bas.fill(NEKHAROS_CASE.hauteur);
-  if (pose.prisePierre) tenirPierreNekharos(grille, pose);
-  if (pose.droite.devant) agripperNekharos(grille, pose.droite, 1);
-  if (pose.gauche.devant) agripperNekharos(grille, pose.gauche, -1);
-  copierGrilleNekharos(grille, c);
-}
-
-function eblouirNekharos(c, temps) {
-  // Le corps entier blanchit juste avant l’explosion.
-  const p = progressionNekharos(temps, NEKHAROS_MORT.pied, NEKHAROS_MORT.explosion);
-  if (!p) return;
-  c.save();
-  c.globalCompositeOperation = "source-atop";
-  c.fillStyle = "rgba(201,255,170," + p ** 5 + ")";
-  c.fillRect(0, 0, NEKHAROS_CASE.largeur, NEKHAROS_CASE.hauteur);
-  c.restore();
-}
-
-function dessinerBlocTenu(c, image, bloc, sens) {
-  // Garde le bloc dans le même sens que le projectile Phaser au moment du lâcher.
-  c.save();
-  c.translate(Math.round(bloc.x), Math.round(bloc.y));
-  c.scale(sens, 1);
-  c.drawImage(image, -image.width / 2, -image.height / 2);
-  c.restore();
-}
