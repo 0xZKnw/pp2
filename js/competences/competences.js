@@ -333,6 +333,9 @@ function preparerCompetences(scene) {
   const invite = scene.coop?.hote === false;
   scene.etatGacha = creerEtatGacha();
   scene.secondeVieUtilisee = false;
+  // Phaser réutilise la scène quand le joueur relance une partie.
+  scene.prochainVampire = 0;
+  scene.tempsAimant = 0;
   scene.competences = niveaux;
   let choixRestants = 0;
   let selection = 0;
