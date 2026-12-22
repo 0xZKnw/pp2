@@ -127,7 +127,7 @@ test("le troisième coup projette bien plus loin que les deux premiers", () => {
   assert.equal(course(0), 43);
   assert.equal(course(1), 43);
   assert.equal(course(2), 162);
-  assert.equal(course(2, true), 324);
+  assert.equal(course(2, true), 162);
 });
 
 test("la cible peut changer pendant la préparation mais plus pendant le balayage", () => {

@@ -31,7 +31,93 @@ const ouvrirTestsBoss = document.getElementById("ouvrir-tests-boss");
 const retourTestsBoss = document.getElementById("retour-tests-boss");
 const demos = [...document.querySelectorAll("#demos button:not(#retour-tests-boss)")];
 const boutonsTests = [...demos, retourTestsBoss];
-const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirParametres, ouvrirCredits];
+const guide = document.getElementById("guide");
+const ouvrirGuide = document.getElementById("ouvrir-guide");
+const retourGuide = document.getElementById("retour-guide");
+const ongletsGuide = [...guide.querySelectorAll("nav button")];
+const fichesGuide = document.getElementById("fiches-guide");
+
+const detailGuide = document.getElementById("detail-guide");
+
+function choisirCarteGuide(bouton, carte) {
+  // Garde la sélection visible et compare les niveaux dans une seule fiche.
+  const ancien = fichesGuide.querySelector('[aria-pressed="true"]');
+  if (ancien) {
+    ancien.tabIndex = -1;
+    ancien.setAttribute("aria-pressed", false);
+  }
+  bouton.tabIndex = 0;
+  bouton.setAttribute("aria-pressed", true);
+  const rarete = raretes[carte.rang];
+  const progressive = rangCompetence(carte, 1) !== rangCompetence(carte, carte.niveauMax);
+  const condition = {
+    "Tir lointain": "Incompatible avec À bout portant",
+    "À bout portant": "Incompatible avec Tir lointain"
+  }[carte.nom];
+  detailGuide.style.setProperty("--couleur", rarete.couleur);
+  detailGuide.innerHTML = '<span class="icone-guide"></span><h3>' + carte.nom + "</h3><div>" +
+    [progressive ? "Rareté progressive" : rarete.nom, lienCarte(carte)].filter(Boolean).join(" · ") + "</div>";
+  placerIcone(detailGuide.firstChild, carte.icone);
+  if (condition) detailGuide.insertAdjacentHTML("beforeend", "<strong>" + condition + "</strong>");
+  for (let niveau = 1; niveau <= carte.niveauMax; niveau++) {
+    const ligne = document.createElement("p");
+    const palier = raretes[rangCompetence(carte, niveau)];
+    const precision = progressive ? " · " + palier.nom : "";
+    ligne.innerHTML = "<b>Niveau " + niveau + precision + "</b>" + decrireEffet(carte, niveau);
+    ligne.style.setProperty("--couleur", palier.couleur);
+    detailGuide.append(ligne);
+  }
+  detailGuide.scrollTop = 0;
+}
+
+function afficherGuide(index) {
+  // Les statistiques se consultent par attribut, les passifs par famille d’armes.
+  const attributs = {
+    Combat: ["Puissance", "Agilité", "Précision", "Concentration", "Amplification"],
+    Défense: ["Vitalité", "Carapace", "Réflexes"],
+    Mobilité: ["Sprint", "Ruée", "Recharge rapide", "Dash prolongé"],
+    Progression: ["Aimant", "Savoir", "Bénédiction"]
+  };
+  // Trie uniquement l’affichage pour préserver l’ordre du catalogue en partie.
+  const cartes = [[...passives, ...capacites], actives, boosts][index].slice().sort((a, b) => a.rang - b.rang);
+  for (const bouton of ongletsGuide) bouton.setAttribute("aria-pressed", bouton === ongletsGuide[index]);
+  fichesGuide.replaceChildren();
+  const groupes = new Map();
+  for (const carte of cartes) {
+    let titre = raretes[carte.rang].nom;
+    if (index === 0) titre = lienCarte(carte) || "Universels";
+    if (index === 2) titre = Object.keys(attributs).find(nom => attributs[nom].includes(carte.nom)) || "Autres";
+    if (!groupes.has(titre)) {
+      const groupe = document.createElement("section");
+      groupe.innerHTML = "<h3>" + titre + "</h3>";
+      fichesGuide.append(groupe);
+      groupes.set(titre, groupe);
+    }
+    const bouton = document.createElement("button");
+    bouton.tabIndex = -1;
+    bouton.setAttribute("aria-pressed", false);
+    bouton.style.setProperty("--couleur", raretes[carte.rang].couleur);
+    bouton.innerHTML = '<span class="cadre-tuile"><span class="icone-guide"></span></span>' + carte.nom;
+    placerIcone(bouton.querySelector(".icone-guide"), carte.icone);
+    bouton.onclick = () => choisirCarteGuide(bouton, carte);
+    groupes.get(titre).append(bouton);
+  }
+  fichesGuide.scrollTop = 0;
+  choisirCarteGuide(fichesGuide.querySelector("button"), cartes[0]);
+  ongletsGuide[index].focus({ preventScroll: true });
+}
+
+ouvrirGuide.onclick = () => {
+  // Ouvre le catalogue sans démarrer de partie.
+  decor.pause();
+  accueil.hidden = true;
+  guide.hidden = false;
+  afficherGuide(0);
+};
+retourGuide.onclick = () => revenirAccueil(guide, ouvrirGuide);
+for (const [index, bouton] of ongletsGuide.entries()) bouton.onclick = () => afficherGuide(index);
+
+const lignesAccueil = [ouvrirHistoire, infini, ouvrirArsenal, ouvrirGuide, ouvrirParametres, ouvrirCredits];
 const boutonsAccueil = [...lignesAccueil, ouvrirTestsBoss];
 const coop = document.getElementById("coop");
 const boutonsDifficulte = [normal, enfer, coop, retourDifficulte];
@@ -276,6 +362,25 @@ document.addEventListener("keydown", (event) => {
   if (!testsBoss.hidden) return naviguerTestsBoss(event);
   if (!salon.hidden) return naviguerSalon(event);
   if (!histoire.hidden) return naviguerHistoire(event);
+  if (!guide.hidden) {
+    // Les flèches horizontales changent de catégorie, les verticales sélectionnent une compétence.
+    const index = ongletsGuide.indexOf(guide.querySelector('nav [aria-pressed="true"]'));
+    if (event.key === "Escape") retourGuide.click();
+    else if (event.key === "ArrowRight") afficherGuide((index + 1) % ongletsGuide.length);
+    else if (event.key === "ArrowLeft") afficherGuide((index + ongletsGuide.length - 1) % ongletsGuide.length);
+    else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const boutons = [...fichesGuide.querySelectorAll("button")];
+      const position = boutons.findIndex(bouton => bouton.tabIndex === 0);
+      const pas = event.key === "ArrowDown" ? 1 : -1;
+      const suivant = boutons[(position + pas + boutons.length) % boutons.length];
+      suivant.click();
+      suivant.focus({ preventScroll: true });
+      suivant.scrollIntoView({ block: "nearest" });
+    }
+    else return;
+    event.preventDefault();
+    return;
+  }
   if (!arsenal.hidden) return naviguerArsenal(event);
   if (!credits.hidden) {
     // Les flèches parcourent le générique sans déplacer la sélection de l’accueil.

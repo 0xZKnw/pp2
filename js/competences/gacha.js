@@ -8,7 +8,7 @@ const nomsCategoriesGacha = {
   capaciteArme: "Capacités d'armes",
   passive: "Capacités passives",
   active: "Capacités actives",
-  boostStat: "Boosts de stats",
+  boostStat: "Statistiques",
 };
 
 // Chances des armes par rang, sur 1 000 tirages d'arme : le mythique reste à 0,1 %.
@@ -65,7 +65,7 @@ function poidsGachaCompetence(competence, origine, niveaux, etat) {
   // puis les bonus de Bénédiction (légendaire et mythique) et de pitié épique.
   const categorie = categorieDeCompetence(competence, origine);
   let poids = raretes[competence.rang].poids * (poidsCategoriesGacha[categorie] / 10);
-  if (competence.rang >= 4) poids *= 1 + (niveaux["Bénédiction"] || 0);
+  if (competence.rang >= 4) poids *= 1 + 0.2 * (niveaux["Bénédiction"] || 0);
   if (competence.rang >= 3) poids *= multiplicateurEpicGacha(etat);
   return { poids, categorie };
 }

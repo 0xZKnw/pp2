@@ -28,15 +28,13 @@ function dessinerRecharge(indicateur, progression) {
 }
 
 function effetsDash(scene) {
-  // Applique les soins et l’explosion à la position de départ du dash.
+  // Réserve la prochaine frappe d’épée et protège le début du dash.
   const joueur = scene.joueur;
-  if (scene.competences.Élan) {
-    joueur.pv = Math.min(joueur.pvMax, joueur.pv + 2);
-    dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
-  }
-  if (scene.competences.Supernova) {
-    animerCercle(scene, joueur.x, joueur.y, 0, 200, 0xffc568);
-    blesserDansRayon(scene, joueur, 200, 100);
+  if (scene.competences.Dégainage && scene.lameEquipee?.famille === "epee") joueur.degainage = true;
+  if (scene.competences.Esquive) {
+    const duree = scene.dashRestant / (1 + 0.15 * (scene.competences.Ruée || 0));
+    const debut = scene.prochainDash - scene.rechargeDash;
+    joueur.prochainDegat = Math.max(joueur.prochainDegat || 0, debut + Math.min(duree, valeurPassive(scene, "Esquive")));
   }
 }
 
@@ -60,8 +58,8 @@ function actualiserDash(scene, temps, x, y, bossBloque, demandeDistante) {
     // La distance est en pixels et la recharge en millisecondes. Ruée modifie seulement la vitesse.
     scene.dashX = x;
     scene.dashY = y;
-    scene.dashRestant = 120 + 60 * (scene.competences["Dash prolongé"] || 0);
-    scene.rechargeDash = 4000 / (1 + 0.25 * (scene.competences["Recharge rapide"] || 0));
+    scene.dashRestant = 120 + 40 * (scene.competences["Dash prolongé"] || 0);
+    scene.rechargeDash = 4000 / (1 + 0.10 * (scene.competences["Recharge rapide"] || 0));
     scene.prochainDash = temps + scene.rechargeDash;
     effetsDash(scene);
     jouerSon(sonDash);
@@ -77,16 +75,18 @@ function avancerJoueur(scene, x, y, delta, personnages) {
   // Calcule la distance de marche ou de dash et pousse les ennemis devant le joueur.
   const joueur = scene.joueur;
   const sprint = scene.competences.Sprint || 0;
-  const vitesse = 240 * (1 + 0.15 * sprint);
+  const elan = joueur.finElan > scene.tempsSurvie ? 0.1 * (scene.competences.Élan || 0) : 0;
+  const vitesse = 240 * (1 + 0.1 * sprint + elan);
   joueur.court = vitesse >= 240 * (1 + seuilCourse);
   let distance = (vitesse * delta) / 1000;
   if (scene.dashRestant > 0) {
     // La vitesse de base du dash est de 1 pixel par milliseconde.
     x = scene.dashX;
     y = scene.dashY;
-    const vitesseDash = 1 + 0.25 * (scene.competences.Ruée || 0);
+    const vitesseDash = 1 + 0.15 * (scene.competences.Ruée || 0);
     distance = Math.min(delta * vitesseDash, scene.dashRestant);
     scene.dashRestant -= distance;
+    if (!scene.dashRestant && scene.competences.Élan) joueur.finElan = scene.tempsSurvie + 2000;
   }
   joueur.marcheX = x;
   joueur.marcheY = y;

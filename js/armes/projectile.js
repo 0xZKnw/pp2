@@ -91,7 +91,7 @@ function animerArmes(scene, delta) {
   if (scene.armesActives.length === 0) return;
   if (scene.rage) delta *= 2;
   const angle = directionEnnemiProche(scene, scene.joueur);
-  const vitesse = 1 + 0.2 * (scene.competences?.Agilité || 0);
+  const vitesse = cadenceArmes(scene);
   for (const objet of scene.armesActives) {
     objet.attente -= delta;
     if (objet.direction !== undefined) objet.age += delta;
@@ -115,76 +115,37 @@ function tirerSalve(scene, arme, angle, origine = scene.joueur, puissance = 1) {
   // Applique les capacités de l’arme équipée à cette salve uniquement.
   // Un coup de mêlée peut déclencher une scène de boss après le calcul de la visée.
   if (attaquesSuspendues(scene)) return;
-  // Chaque ombre compte ses propres salves sans avancer le compteur du joueur.
-  const compteurs = origine === scene.joueur ? scene : origine;
-  const bonus = scene.competences;
-  const rapide = arme === mitraillette;
-  let degats = degatsBalle(scene, arme);
-  if (rapide && bonus.Frénésie) {
-    compteurs.salvesMinigun++;
-    if (compteurs.salvesMinigun === 5) {
-      degats *= 3;
-      compteurs.salvesMinigun = 0;
-    }
-  }
+  const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(angle);
+  balle.arme = arme;
+  balle.departX = origine.x;
+  balle.departY = origine.y;
+  balle.degats = degatsBalle(scene, arme) * puissance;
+  if (arme.cibles > 1) balle.traverses = new Set();
+  if (arme.zone) {
+    balle.roquette = true;
+    balle.setOrigin(arme === rpg ? .91 : .5, .5).setFlipY(Math.cos(angle) < 0).setDepth(1.5);
+  } else {
+    const rapide = arme === mitraillette;
+    if (arme !== pistolet) balle.idImpact = rapide ? "balleRapide" : "balle";
 
-  function tirer(direction, proportion = 1) {
-    // Mémorise les effets sur la balle pour conserver ses propriétés après un changement d’arme.
-    const balle = scene.add.image(origine.x, origine.y, arme.balle).setRotation(direction);
-    balle.arme = arme;
-    if (arme.cibles > 1) balle.traverses = new Set();
-    if (!arme.zone && arme !== pistolet) balle.idImpact = rapide ? "balleRapide" : "balle";
-    if (arme.zone) {
-      balle.roquette = true;
-      balle.setOrigin(arme === rpg ? .91 : .5, .5).setFlipY(Math.cos(direction) < 0).setDepth(1.5);
-    }
-    balle.degats = Math.round(degats * proportion) * puissance;
-    let rayon = arme.rayon;
-    balle.jugement = bonus.Jugement;
-    balle.lointain = bonus["Tir lointain"];
-    balle.departX = origine.x;
-    balle.departY = origine.y;
-    balle.lourde = bonus["Balle lourde"];
-    balle.ricochet = bonus.Ricochet;
-    if (rapide) {
-      balle.rapide = bonus["Balles rapides"];
-      balle.givre = bonus.Givre;
-      if (bonus["Gros calibre"]) {
-        balle.recul = true;
-        balle.setScale(2);
-        rayon *= 2;
-      }
-      if (bonus.Infinité) balle.traverses = new Set();
-    }
-    lancerTir(scene, balle, direction, rayon);
-    return balle;
   }
-
-  const principale = tirer(angle);
-  if (!arme.zone) scene.sonCombat?.(rapide ? "rafale" : "balle");
-  if (rapide) principale.guidage = bonus.Guidage;
-  principale.singularite = bonus.Singularité;
-  if (bonus["Tir arrière"]) tirer(angle + Math.PI);
-  if (bonus["Double détente"]) tirer(angle, .6);
-  if (bonus.Rosace) {
-    for (let i = 0; i < 8; i++) {
-      tirer(angle + (i + 0.5) * Math.PI / 4, .4);
+  if (origine === scene.joueur) {
+    const bonus = scene.competences || {};
+    const temps = scene.tempsSurvie || 0;
+    balle.principale = true;
+    balle.vitesseTraque = 1 + 0.25 * (bonus.Traque || 0);
+    if (bonus["Sang-froid"] && temps - origine.immobileDepuis >= 1500) balle.stable = valeurPassive(scene, "Sang-froid");
+    if (origine.changementCible) {
+      balle.changement = valeurPassive(scene, "Changement de cible");
+      origine.changementCible = false;
+    }
+    if (bonus["Balle temporelle"] && temps >= (origine.prochainEcho || 0)) {
+      balle.temporel = valeurPassive(scene, "Balle temporelle");
+      origine.prochainEcho = temps + 4000;
     }
   }
-  if (!rapide) return;
-  if (bonus["Tir croisé"]) {
-    tirer(angle - Math.PI / 12, .6);
-    tirer(angle + Math.PI / 12, .6);
-  }
-  if (bonus.Saturation) {
-    compteurs.salvesSaturation++;
-    if (compteurs.salvesSaturation === 10) {
-      compteurs.salvesSaturation = 0;
-      for (let i = 0; i < 12; i++) {
-        tirer(angle + i * Math.PI / 6, .4);
-      }
-    }
-  }
+  lancerTir(scene, balle, angle, arme.rayon);
+  if (!arme.zone) scene.sonCombat?.(arme === mitraillette ? "rafale" : "balle");
 }
 
 function attirerEnnemis(scene, centre) {

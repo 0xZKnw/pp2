@@ -426,7 +426,6 @@ function deplacerStanley(scene, boss, distance, delta) {
     if (loin) vitesse = 340;
   }
   const course = vitesse > 220;
-  if (scene.competences?.Chronos) vitesse /= 2;
   const avantX = boss.x;
   const avantY = boss.y;
   const pas = vitesse * delta / 1000;

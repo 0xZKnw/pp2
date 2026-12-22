@@ -465,7 +465,6 @@ function avancerReposForeuse(scene, boss, delta) {
   tournerMeche(boss, delta, 70);
   if (distance > FOREUSE_DISTANCE_ARRET) {
     let vitesse = boss.phase2 ? FOREUSE_VITESSE_PHASE2 : FOREUSE_VITESSE;
-    if (scene.competences.Chronos) vitesse /= 2;
     const pas = Math.min(vitesse * delta / 1000, distance - FOREUSE_DISTANCE_ARRET);
     const direction = boss.cap + boss.detour * 0.9;
     deplacerCarre(boss, Math.cos(direction) * pas, Math.sin(direction) * pas, scene.ennemis.concat(scene.joueur));
@@ -528,7 +527,6 @@ function poursuivreSousTerre(scene, boss, delta) {
   if (distance === 0) return;
   let vitesse = PLONGEE_VITESSE;
   if (boss.phase2) vitesse *= 1.25;
-  if (scene.competences.Chronos) vitesse /= 2;
   const pas = Math.min(distance, vitesse * delta / 1000);
   const x = boss.x + dx / distance * pas;
   const y = boss.y + dy / distance * pas;

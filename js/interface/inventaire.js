@@ -30,7 +30,7 @@ function statistiquesObjet(scene, carte) {
   // Complète la description avec les valeurs après amélioration.
   if (carte.id) {
     let cadence = 1000 / (carte.delai || dureeCoup);
-    cadence *= 1 + 0.2 * (scene.competences.Agilité || 0);
+    cadence *= cadenceArmes(scene);
     if (scene.rage) cadence *= 2;
     let texte = "Cadence " + cadence.toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " / s";
     if (!carte.balle) texte += " · Portée " + longueurLame(scene, carte).toLocaleString("fr-FR") + " px";
@@ -97,7 +97,7 @@ function ajouterCase(scene, grille, carte) {
     placerIcone(icone, carte.icone);
     bouton.append(icone);
   }
-  bouton.append(carte.recharge ? carte.nom + " · Nv. " + scene.competences[carte.nom] : carte.nom);
+  bouton.append(carte.recharge || carte.valeurs ? carte.nom + " · Nv. " + scene.competences[carte.nom] : carte.nom);
   if (carte.degats || carte.recharge) {
     const valeur = document.createElement("small");
     if (carte.degats) {
@@ -212,6 +212,7 @@ function afficherFiche(scene, carte) {
   const rarete = raretes[rangCompetence(carte, scene.competences[carte.nom])];
   let categorie = "Passif";
   if (carte.id) categorie = "Arme";
+  if (carte.valeurs) categorie += " · Niveau " + scene.competences[carte.nom] + "/3";
   if (carte.recharge) categorie = "Capacité active · Niveau " + scene.competences[carte.nom] + "/" + carte.niveauMax;
   if (carte.arme) categorie += " · " + lienCarte(carte);
   if (carte.gain) {

@@ -154,20 +154,43 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
   }
 }
 
-function blesserDansRayon(scene, centre, rayon, degats) {
+function blesserDansRayon(scene, centre, rayon, degats, impact) {
   // En partant de la fin, on peut retirer une cible éliminée sans sauter la suivante.
   for (let i = scene.ennemis.length - 1; i >= 0; i--) {
     const cible = scene.ennemis[i];
     const distance = Math.hypot(cible.x - centre.x, cible.y - centre.y);
-    if (distance <= rayon) blesserEnnemi(cible, degats, scene);
+    if (distance <= rayon) blesserEnnemi(cible, degats, scene, false, cible === centre ? impact : undefined);
   }
 }
 
-function multiplicateurJoueur(scene) {
-  // Ces bonus dépendent du joueur et s’appliquent quelle que soit la cible.
-  let multiplicateur = scene.rage ? 2 : 1;
-  if (scene.competences?.Adrénaline && scene.joueur.pv <= scene.joueur.pvMax * 0.3) multiplicateur *= 2;
-  return multiplicateur;
+function multiplicateurJoueur(scene, cible, supplement = 0) {
+  // Additionne les bonus avant le multiplicateur temporaire de Berserker.
+  const bonus = scene.competences;
+  if (bonus?.Adrénaline && scene.joueur.pv < scene.joueur.pvMax * 0.3) supplement += valeurPassive(scene, "Adrénaline");
+  if (bonus?.Détermination && (cible?.estBoss || cible?.espece?.elite)) supplement += 5 * bonus.Détermination;
+  return (scene.rage ? 2 : 1) * (1 + supplement / 100);
+}
+
+function degatsDirects(scene, cible, base, impact) {
+  // Seul le coup principal peut charger Entropie, critiquer et préparer un écho.
+  const joueur = scene.joueur;
+  const temps = scene.tempsSurvie || 0;
+  let bonus = impact.bonus || 0;
+  if (scene.competences?.Entropie) {
+    if (joueur.cibleSuivie !== cible || temps - joueur.dernierImpact >= 2000) {
+      joueur.cibleSuivie = cible;
+      joueur.debutSerie = temps;
+    }
+    joueur.dernierImpact = temps;
+    bonus += Math.min(5, Math.floor((temps - joueur.debutSerie) / 1000)) * valeurPassive(scene, "Entropie");
+  }
+  const critique = scene.competences?.Précision && Math.random() < 0.05 * scene.competences.Précision;
+  const degats = Math.round(base * multiplicateurJoueur(scene, cible, bonus) * (critique ? 1.5 : 1));
+  if (impact.tir?.temporel) {
+    joueur.echo = { cible, naissance: cible.naissance, date: temps + 1000,
+      degats: Math.round(degats * impact.tir.temporel / 100) };
+  }
+  return degats;
 }
 
 function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
@@ -181,13 +204,13 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     return false;
   }
   const bonus = scene.competences;
-  degats *= multiplicateurJoueur(scene);
-  if (bonus?.Chasseur && ennemi.typeNom === "Tireur") degats *= 2;
+  if (impact?.principal) degats = degatsDirects(scene, ennemi, degats, impact);
+  else if (!impact?.differe) degats *= multiplicateurJoueur(scene, ennemi);
   // Hors de sa première phase, seul Anubis décide de ce que produit un coup.
   const protege = ennemi.anubis && ennemi.etat !== "combat";
   if (degats > 0 && !protege) {
     if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
-    if (impact && scene.impacts) {
+    if (impact && !impact.differe && scene.impacts) {
       const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
       noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
     }
@@ -223,9 +246,13 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
       return false;
     }
   }
-  if (bonus?.Exécution && ennemi.pv <= ennemi.pvMax * 0.1) ennemi.pv = 0;
   if (ennemi.pv > 0) return false;
 
+  if (bonus?.Momentum) {
+    scene.joueur.momentum = Math.min(5, (scene.joueur.momentum || 0) + 1);
+    scene.joueur.finMomentum = scene.tempsSurvie + 3000;
+  }
+  if (impact?.principal && impact.tir && bonus?.["Changement de cible"]) scene.joueur.changementCible = true;
   if (ennemi.galerie) effacerGalerie(ennemi);
   scene.grilleHorde?.oublier(ennemi);
   scene.ennemis.splice(index, 1);
@@ -239,10 +266,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   }
   if (scene.competences?.Vampire) {
     scene.eliminations++;
-    if (scene.eliminations === 5) {
+    if (scene.eliminations >= 20 && (scene.tempsSurvie || 0) >= (scene.prochainVampire || 0)) {
       scene.eliminations = 0;
+      scene.prochainVampire = (scene.tempsSurvie || 0) + 5000;
       const joueur = scene.joueur;
-      if (!joueur.aTerre) joueur.pv = Math.min(joueur.pvMax, joueur.pv + 3);
+      if (!joueur.aTerre) joueur.pv = Math.min(joueur.pvMax, joueur.pv + valeurPassive(scene, "Vampire"));
       dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
     }
   }
@@ -309,6 +337,8 @@ function deplacerSurAxe(carre, axe, autreAxe, pas, personnages, pousse) {
     if ((voisin.estBoss && !voisin.solide) || progressionSaut(voisin) > 0) continue;
     if (pousse && !voisin.estBoss) {
       // Si un autre ennemi est devant, il avance à son tour juste assez pour libérer la place.
+      const bowling = carre.bowling;
+      if (bowling && !voisin.numero && !voisin.estBoss && bowling.size < 3) bowling.add(voisin);
       const manque = Math.abs(pas) - placeLibre;
       deplacerSurAxe(voisin, axe, autreAxe, sens * manque, personnages, true);
     } else if (sens > 0) {
@@ -756,6 +786,15 @@ function deplacerEnnemis(ennemis, principal, delta, personnages, scene, temps) {
       if (ennemi.projection) vitesse = (2 * ennemi.reculRestant + duree) / ennemi.projection;
       deplacerCarre(ennemi, (ennemi.reculX * vitesse * duree) / 1000, (ennemi.reculY * vitesse * duree) / 1000,
         personnages, Boolean(ennemi.projection));
+      if (ennemi.bowling) {
+        const serie = ennemi.bowling;
+        for (const victime of serie) {
+          if (serie.touchees.has(victime)) continue;
+          serie.touchees.add(victime);
+          blesserEnnemi(victime, serie.degats, scene);
+        }
+        if (ennemi.reculRestant <= 0) ennemi.bowling = null;
+      }
       continue;
     }
     ennemi.projection = 0;
@@ -764,7 +803,7 @@ function deplacerEnnemis(ennemis, principal, delta, personnages, scene, temps) {
     const dy = joueur.y - ennemi.y;
     const distance = Math.hypot(dx, dy);
 
-    const ralenti = gele || scene?.competences?.Chronos;
+    const ralenti = gele || scene?.chronosActif;
     if (ennemi.ruee > 0) {
       avancerRuee(ennemi, delta, personnages, ralenti, scene.telegraphes);
       continue;
@@ -789,7 +828,7 @@ function deplacerEnnemis(ennemis, principal, delta, personnages, scene, temps) {
     if (distance > 0) {
       let vitesse = ennemi.vitesse ?? 75;
       if (gele) vitesse /= 2;
-      if (scene?.competences?.Chronos) vitesse /= 2;
+      if (scene?.chronosActif) vitesse /= 2;
       const attaque = ennemi.espece?.attaque;
       const phase = (scene?.tempsSurvie || 0) / 180 + ennemi.decalage;
       if (attaque === "sprint") vitesse *= Math.sin(phase) > 0.5 ? 1.7 : 0.7;
@@ -839,15 +878,31 @@ function infligerDegatsJoueur(joueur, degats, sourceX, sourceY, temps, scene) {
     degats = Math.round(degats * 1.5);
     joueur.touche = true;
   }
-  if (scene.competences?.Carapace) degats = Math.max(1, degats - 2);
-  if (scene.competences?.Bastion) degats = Math.ceil(degats / 2);
+  const combattant = joueur.numero === 2 ? scene.autre : scene;
+  const bonus = scene.competences || {};
+  let reduction = 4 * (bonus.Carapace || 0);
+  if (bonus.Inébranlable && combattant.lameEquipee?.famille === "batte" && coupFinalCombo(combattant)) {
+    reduction += valeurPassive(scene, "Inébranlable");
+  }
+  degats = Math.max(1, Math.round(degats * (100 - Math.min(50, reduction)) / 100));
+  joueur.attenteBastion = 0;
+  if (bonus.Bastion && joueur.bouclier) {
+    const absorbe = Math.min(joueur.bouclier, degats);
+    joueur.bouclier -= absorbe;
+    degats -= absorbe;
+  }
+  if (degats > 0) {
+    joueur.danse = 0;
+    joueur.comboBlesse = true;
+    if (bonus.Riposte && combattant.lameEquipee?.famille === "epee") joueur.riposte = true;
+  }
   joueur.pv = Math.max(0, joueur.pv - degats);
   const titulaire = scene.coop ? joueur : scene;
   if (joueur.pv === 0 && scene.competences?.["Seconde vie"] && !titulaire.secondeVieUtilisee) {
-    joueur.pv = joueur.pvMax;
+    joueur.pv = Math.ceil(joueur.pvMax * valeurPassive(scene, "Seconde vie") / 100);
     titulaire.secondeVieUtilisee = true;
   }
-  joueur.prochainDegat = temps + (scene.competences?.Réflexes ? 1000 : 500);
+  joueur.prochainDegat = temps + 500 + 100 * (bonus.Réflexes || 0);
 
   if (typeof joueur.setTint === "function" && scene.time && scene.time.delayedCall) {
     joueur.setTint(0xff4444);
@@ -905,11 +960,12 @@ function mettreAJourProjectiles(scene, delta, temps) {
   // Déplace les projectiles ennemis et vérifie s’ils touchent le joueur.
   if (scene.tempsFige || !scene.projectiles) return false;
 
-  if (scene.competences?.Chronos) delta /= 2;
+  const tempsImage = delta;
   let touche = false;
   const joueurs = scene.membres || [scene.joueur];
   for (let i = scene.projectiles.length - 1; i >= 0; i--) {
     const p = scene.projectiles[i];
+    delta = scene.chronosActif && !p.tirBoss ? tempsImage / 2 : tempsImage;
     if (p.missile) {
       const arrive = p.teleguide ? avancerRoquetteStanley(scene, p, delta) : avancerMissile(scene, p, delta);
       if (!arrive) continue;

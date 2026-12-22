@@ -393,7 +393,7 @@ Après la chute d’arrivée, un coffre propose deux des trois armes de base : �
 
 Avec le pistolet pour seule arme, le joueur garde les bras libres et ne frappe pas. Le pistolet apparaît à côté de lui à chaque tir, comme quand il complète une lame. L’épée et la batte restent proposées dans chaque tirage tant qu’il n’en a aucune. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’arme de départ est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
-Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les améliorations possibles des armes équipées, le pistolet s’il manque encore, l’épée et la batte si le joueur n’en a aucune, sinon l’autre arme de corps à corps. Prendre cette dernière remplace l’arme tenue et ramène au début de l’autre arbre : la progression de l’ancienne branche est perdue. Cet échange n’est jamais la seule proposition. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/competences/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. Un coffre tombe, tremble et change de couleur jusqu’à la rareté de la meilleure arme, puis s’ouvre ([coffre.js](js/armes/coffre.js)). Chaque carte montre seulement le nom de l’arme et son dessin devant un décor animé qui lui est propre ([tableaux.js](js/armes/tableaux.js)). La couleur et le nombre de losanges donnent la rareté. La forme du cadre et l’emblème donnent la famille : pointe et lames croisées pour l’épée, créneaux et marteau pour la batte, arrondi et viseur pour le pistolet. Une amélioration rappelle en petit l’arme remplacée. Quand les deux armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Un premier clic ou Entrée ouvre le coffre tout de suite. Cliquez ensuite sur une carte pour choisir directement cette arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. En bas de l’écran, la première case montre l’arme de corps à corps et la seconde le pistolet. Un **+** marque une proposition disponible et une croix indique une famille absente.
+Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les améliorations possibles des armes équipées, le pistolet s’il manque encore, l’épée et la batte si le joueur n’en a aucune, sinon l’autre arme de corps à corps. Prendre cette dernière remplace l’arme tenue et ramène au début de l’autre arbre : la progression de l’ancienne branche est perdue. Cet échange n’est jamais la seule proposition. Pour chaque choix, le jeu tire d’abord une rareté selon les chances des armes de [gacha.js](js/competences/gacha.js) (50 % commune, 28 % peu commune, 14 % rare, 6 % épique, 1,9 % légendaire, 0,1 % mythique), puis une arme disponible de ce rang ; les rangs absents redistribuent leurs chances aux autres. Un coffre tombe, tremble et change de couleur jusqu’à la rareté de la meilleure arme, puis s’ouvre ([coffre.js](js/armes/coffre.js)). Chaque carte montre seulement le nom de l’arme et son dessin devant un décor animé qui lui est propre ([tableaux.js](js/armes/tableaux.js)). La couleur et le nombre de losanges donnent la rareté. La forme du cadre et l’emblème donnent la famille : pointe et lames croisées pour l’épée, créneaux et marteau pour la batte, arrondi et viseur pour le pistolet. Une amélioration rappelle en petit l’arme remplacée. Quand les deux armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Attendez que le coffre s’ouvre, puis cliquez sur une carte ou appuyez sur Entrée pour choisir une arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal. En bas de l’écran, la première case montre l’arme de corps à corps et la seconde le pistolet. Un **+** marque une proposition disponible et une croix indique une famille absente.
 
 Chaque flèche coûte une récompense d’amélioration. L’arme obtenue remplace la précédente jusqu’à la fin de la partie. Les attaques restent automatiques.
 
@@ -403,7 +403,7 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 | Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
-Tranchant et les autres capacités de corps à corps suivent l’épée, la batte et toutes leurs évolutions. Lame jumelle ajoute 20 % de dégâts sur une arme déjà double. Les deux extrémités partagent un numéro de coup pour éviter de frapper deux fois la même cible. Le Minigun garde les compétences de pistolet et débloque notamment Tir croisé. Le RPG conserve les bonus de tir et échange la cadence contre une explosion.
+Chaque évolution conserve les passifs de sa famille d’origine (épée, batte ou pistolet). Les deux extrémités d’une arme double partagent un numéro de coup pour éviter de frapper deux fois la même cible.
 
 #### Comment fonctionne la batte
 
@@ -423,7 +423,7 @@ Pour comparer les cadences, divisez les dégâts par le délai en secondes. Ces 
 | Batte | 61 au départ en comptant le troisième coup, plus fort et plus long. Les poings atteignent 178 sur un angle étroit, la hache berserker 136 sur 240 degrés et la masse sismique 112 sur tout le cercle. |
 | Pistolet | 80 au départ, puis 140 pour le Minigun, 131 par cible pour le RPG ou 190 pour le fusil antimatériel. |
 
-Puissance et Tranchant s’additionnent sur les dégâts de base avant arrondi. Agilité accélère toutes les armes. Les tirs supplémentaires de Double détente et Tir croisé infligent 60 % des dégâts, ceux de Rosace et Saturation 40 %. Guidage ne pilote que la balle principale du Minigun.
+Puissance augmente les dégâts de base des armes. Agilité augmente leur cadence de 15 % par niveau, jusqu’à 60 %. Traque accélère les projectiles de 25 %, 50 % ou 75 % sans modifier la cadence.
 
 #### Tester une récompense
 
@@ -466,32 +466,16 @@ Dans [competences.js](js/competences/competences.js), `definirCartes` donne à c
 
 #### Boosts de stats
 
-Sprint passe de commune à peu commune, puis rare et enfin épique. Après quatre prises, la vitesse augmente de 60 % et Sprint quitte les tirages. Ruée, Dash prolongé et Knockback acceptent trois prises. Aimant, Recharge rapide et Agilité en acceptent quatre. Tranchant et Concentration en acceptent cinq. Vitalité, Puissance et Amplification restent disponibles sans limite. La portée dépend de l’arme équipée. L’épée longue atteint 115 px, la claymore 139 px et l’espadon colossal 163 px. L’inventaire affiche le nombre de prises et le gain total. Les boosts propres à l’épée apparaissent seulement avec cette arme équipée.
+#### Guide des compétences
 
-| Rareté | Boosts et gain par prise |
-| --- | --- |
-| Commune | Sprint (+15 % de vitesse), Vitalité (+10 PV max et soin de 10 PV), Puissance (+7 % des dégâts de base des armes) |
-| Peu commune | Ruée (+25 % de vitesse du dash), Aimant (+24 px d’attraction), Recharge rapide (+25 % de vitesse de recharge du dash), Concentration (+10 % de vitesse de recharge des actives) |
-| Rare | Agilité (+20 % de vitesse d’attaque), Dash prolongé (+60 px), Amplification (+15 % de dégâts des actives) |
-| Rare, corps à corps | Tranchant (+15 % des dégâts de base de l’arme tenue), Knockback (+50 % de vitesse de recul) |
+Depuis le menu principal, ouvrez **Compétences**. Les flèches gauche et droite changent de catégorie, haut et bas font défiler les fiches et Échap revient à l’accueil. Les effets affichés reprennent les valeurs de l’inventaire à chaque niveau.
 
-Avec une prise de Ruée, le dash de 120 pixels dure 96 ms au lieu de 120 ms. La vitesse de recharge divise le délai de base du dash. Quatre prises de Recharge rapide doublent cette vitesse et font passer le délai de 4 à 2 secondes.
+- **Passifs** — 12 généraux et 6 par famille d’armes. Chacun possède trois niveaux. Magnétisme est un passif légendaire indépendant d’Aimant. Il attire tous les cristaux visibles toutes les 50, 40 ou 30 secondes selon son niveau. Tir lointain et À bout portant sont incompatibles.
+- **Actives** — 13 compétences à trois niveaux avec leur recharge de base.
+- **Statistiques** — 15 améliorations cumulables avec des plafonds propres à chacune. Sprint devient plus rare à chaque prise jusqu’au niveau 4.
 
-#### Capacités
+Les quatre flèches permettent de parcourir les trois cartes. Les commandes deviennent disponibles quand les trois rouleaux sont arrêtés. Entrée valide la carte sélectionnée. L’inventaire conserve cette sélection.
 
-Chaque capacité s’apprend une seule fois par partie. Les passives restent actives avec toutes les armes. Les capacités d’arme sont proposées pour les armes possédées.
-
-| Famille | Rare | Épique | Légendaire | Mythique |
-| --- | --- | --- | --- | --- |
-| Active | Boule de feu, Nova de glace, Éclair en chaîne, Tornade | Vague de mammouths, Pluie de météorites, Berserker, Égide | Trou noir, Armée d’ombres, Arrêt du temps, Apocalypse | Time Travel |
-| Passive | Réflexes, Secouriste, Carapace, Élan, Savoir | Vampire, Adrénaline, Esquive, Chasseur | Bénédiction, Seconde vie, Exécution, Bastion | Supernova, Chronos |
-| Corps à corps | Onde de choc, Brise-garde | Contre-attaque, Bourrasque | Lames fantômes, Lame jumelle | Excalibur, Tempête |
-| Pistolet | Tir arrière, Tir lointain | Double détente, Balle lourde | Jugement, Rosace | Singularité, Ricochet |
-| Minigun | Gros calibre, Balles rapides | Tir croisé, Givre | Frénésie, Saturation | Infinité, Guidage |
-
-Les quatre flèches permettent de parcourir les trois cartes. La première flèche termine le tirage et déplace la sélection. Entrée valide la carte sélectionnée. L’inventaire conserve cette sélection.
-
-Sur un ennemi à pleine vie, Brise-garde ajoute 20 % aux coups de mêlée et Jugement ajoute 40 % aux balles de pistolet. Tir lointain ajoute 30 % à partir de 300 px. Les deux bonus du pistolet s’additionnent. Une balle de 30 dégâts passe à 51 si les deux conditions sont réunies.
 
 En Normal et dans les démos, **C** ouvre la console de test et suspend la partie. Tapez `/help` pour voir les commandes. Saisissez `/give mammouths`, `/give tranchant` ou `/give katana`, puis validez avec Entrée. Un fragment de nom suffit s’il est unique. Pour tester l’inventaire complet, tapez `/give all`. La commande ouvre les familles manquantes et ajoute les compétences sans augmenter les niveaux déjà acquis. Tapez `/invincible` pour ignorer les dégâts et répétez la commande pour désactiver la protection. La commande `/deny` retire les compétences et rééquipe uniquement l’épée de départ sans changer la vague ni le niveau. Échap reprend la partie. Les ajouts restent dans la partie en cours. Hors combat de boss, entrez un numéro de 1 à 999 dans **Vague** puis cliquez sur **Aller à la vague**. Ce raccourci de test conserve le personnage et ses améliorations. La progression naturelle reste illimitée.
 
@@ -513,7 +497,6 @@ Dans [actives.js](js/competences/actives.js), `memoriser` enregistre au maximum 
 
 Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup envoie huit vagues autour du joueur et une neuvième vers la cible. Au pistolet, Singularité attire les voisins du premier ennemi touché par la balle principale, puis Ricochet cherche une deuxième cible. Avec Guidage et Infinité, une balle qui traverse un ennemi cherche une cible qu’elle n’a pas déjà touchée.
 
-Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’une fois par partie. Supernova frappe dans un rayon de 200 pixels au départ du dash. Chronos réduit de moitié la vitesse des ennemis et de leurs projectiles.
 
 #### Chances par carte
 
@@ -522,13 +505,13 @@ Vampire rend 3 PV toutes les 5 éliminations. Seconde vie ne se déclenche qu’
 | Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
-| Avec Bénédiction | 44,45 % | 32 % | 18 % | 4,45 % | 1 % | 0,1 % |
+| Avec Bénédiction niv. 3 | 44,67 % | 32 % | 18 % | 4,45 % | 0,8 % | 0,08 % |
 
 Le jeu suit un compteur de rareté dans [gacha.js](js/competences/gacha.js).
 
 - **Offres sans épique ou mieux.** Après cinq offres, le poids des trois rangs supérieurs est multiplié par 1,5. Il atteint ×3 après huit offres. Après douze, `tirerRang` ne tire plus que ces trois rangs pour les compétences. Si les cartes du rang sont épuisées, la recherche descend toujours vers un rang disponible. Une carte épique ou meilleure affichée suffit à remettre ce compteur à zéro.
 
-À rareté égale, chaque carte reçoit un **poids**, c’est-à-dire une part du tirage. Avec des poids de 2 et 3, la première carte occupe deux chances sur cinq et la seconde trois. La carte retenue est retirée de la liste de ce tirage pour éviter un doublon. Les rouleaux révèlent des résultats déjà calculés. Passer l’animation ne relance aucun tirage.
+À rareté égale, chaque carte reçoit un **poids**, c’est-à-dire une part du tirage. Avec des poids de 2 et 3, la première carte occupe deux chances sur cinq et la seconde trois. La carte retenue est retirée de la liste de ce tirage pour éviter un doublon. Les rouleaux révèlent des résultats déjà calculés.
 
 Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
 

@@ -362,7 +362,7 @@ function avancerPoursuiteSphinx(scene, boss, delta, temps) {
   // Fait descendre le mur vivant, ses pas et l’écran. Le joueur doit fuir vers le bas en esquivant.
   const t = boss.etatTemps;
   const sphinx = boss.sphinx;
-  const vitesseJoueur = 240 * (1 + 0.15 * (scene.competences.Sprint || 0));
+  const vitesseJoueur = 240 * (1 + 0.10 * (scene.competences.Sprint || 0));
   boss.avance = vitesseSphinx(t, vitesseJoueur);
   boss.hudTemps = 1 - t / SPHINX_DUREE;
   marcherSphinx(scene, boss, delta);

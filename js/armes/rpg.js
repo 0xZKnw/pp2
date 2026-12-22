@@ -10,9 +10,9 @@ const rpg = {
   zone: 74, // Rayon de l’effet en pixels, distinct de la taille du dessin.
 };
 
-function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance, rayon = rpg.zone) {
+function explosionRpg(scene, cible, puissance = 1, degats = rpg.degats * puissance, rayon = rpg.zone, impact) {
   // La même portée détermine les dégâts et le cercle visible.
-  blesserDansRayon(scene, cible, rayon, degats);
+  blesserDansRayon(scene, cible, rayon, degats, impact);
   exploserMissile(scene, cible, rayon);
   noterImpact(scene, cible, 0, "rpg", rayon);
 }

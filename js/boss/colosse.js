@@ -395,7 +395,6 @@ function mettreAJourReposBoss(scene, boss, delta) {
     const avantX = boss.x;
     const avantY = boss.y;
     let vitesse = boss.phase2 ? BOSS_VITESSE_PHASE2 : BOSS_VITESSE;
-    if (scene.competences && scene.competences.Chronos) vitesse /= 2;
     const pas = Math.min((vitesse * delta) / 1000, distance - BOSS_DISTANCE_ARRET);
     const personnages = scene.ennemis.concat(joueur);
     deplacerCarre(boss, (dx / distance) * pas, (dy / distance) * pas, personnages);

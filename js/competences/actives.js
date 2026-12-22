@@ -66,7 +66,7 @@ function vitesseRecharge(scene) {
 
 function puissanceActive(scene) {
   // Partage le bonus du prochain lancement avec la fiche du sort.
-  return 1 + 0.15 * (scene.competences.Amplification || 0);
+  return 1 + 0.10 * (scene.competences.Amplification || 0);
 }
 
 function secondesRestantes(scene, carte) {
@@ -178,7 +178,7 @@ function frapperParSort(scene, sort, cible, base) {
   }
   const reste = Math.floor(cible.pvMax * 0.3) - sort.degatsBoss;
   if (reste <= 0) return;
-  degats = Math.min(degats, reste / multiplicateurJoueur(scene));
+  degats = Math.min(degats, reste / multiplicateurJoueur(scene, cible));
   const avant = cible.pv;
   blesserEnnemi(cible, degats, scene);
   sort.degatsBoss += avant - cible.pv;
@@ -314,7 +314,7 @@ function avancerOmbres(scene, sort, delta) {
   // Les trois doubles suivent le joueur et reprennent son arme actuelle.
   const arme = scene.armesPossedees.at(-1);
   sort.arme = arme;
-  const vitesse = (1 + 0.2 * (scene.competences.Agilité || 0)) * (scene.rage ? 2 : 1);
+  const vitesse = (1 + 0.15 * (scene.competences.Agilité || 0)) * (scene.rage ? 2 : 1);
   for (let i = 0; i < 3; i++) {
     const angle = i * Math.PI * 2 / 3 + sort.age / 1500;
     const ombre = sort.points[i] ||= { attente: 0, salvesMinigun: 0, salvesSaturation: 0 };

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { lireScripts } = require("./sources.js");
 const { runInNewContext } = require("node:vm");
 
-const source = lireScripts("ennemis/opti", "competences/experience");
+const source = lireScripts("competences/competences", "ennemis/opti", "competences/experience");
 const { gagnerExperience, ramasserCristaux } = runInNewContext(
   source + "\n({ gagnerExperience, ramasserCristaux })",
   { document: { querySelector: Object } }
@@ -156,13 +156,13 @@ test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", (
     // Mémorise le retrait du dessin.
     detruit = true;
   };
-  scene.competences = { Chasseur: 1, Exécution: 1 };
+  scene.competences = {};
   cible.typeNom = "Tireur";
   cible.pvMax = 100;
   assert.equal(blesser(cible, 5, scene), false);
-  assert.equal(cible.pv, 20);
+  assert.equal(cible.pv, 25);
   assert.equal(scene.cristaux.length, 0);
-  assert.equal(blesser(cible, 5, scene), true);
+  assert.equal(blesser(cible, 25, scene), true);
   assert.equal(blesser(cible, 30, scene), false);
   assert.equal(scene.cristaux.length, 1);
   assert.equal(scene.cristaux[0].points, 10);
@@ -205,7 +205,7 @@ test("XP des vagues, des élites et du mode Enfer", () => {
 test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", () => {
   // Huit cristaux à la limite du quatrième boost donnent deux niveaux et dix PV.
   const scene = nouvellePartie();
-  scene.competences = { Aimant: 4, Secouriste: 1 };
+  scene.competences = { Aimant: 4, Secouriste: 2 };
   scene.joueur.pv = 85;
   scene.joueur.pvMax = 100;
   const ramasser = runInNewContext(source + "\nramasserCristaux", {
@@ -215,20 +215,20 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
       assert.deepEqual([pv, max], [95, 100]);
     },
   });
-  for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(160, 0));
-  scene.cristaux.push(cristalEn(161, 0));
+  for (let i = 0; i < 8; i++) scene.cristaux.push(cristalEn(184, 0));
+  scene.cristaux.push(cristalEn(185, 0));
   ramasser(scene, 500);
   assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 95, 1]);
 });
 
-test("Savoir donne 20 % d’XP en plus par cristal, y compris au passage de niveau", () => {
+test("Savoir donne 5 % d’XP en plus par cristal, y compris au passage de niveau", () => {
   // Trois cristaux bleus dépassent de six points le premier seuil. Un jaune ajoute 24 XP.
   const scene = nouvellePartie();
   scene.competences = { Savoir: 1 };
   for (let i = 0; i < 3; i++) scene.cristaux.push(cristalEn(0, 0));
   ramasserCristaux(scene, 16);
-  assert.deepEqual([scene.choix, scene.xp], [1, 6]);
+  assert.deepEqual([scene.choix, scene.xp], [1, 1.5]);
   scene.cristaux.push(cristalEn(0, 0, 20));
   ramasserCristaux(scene, 16);
-  assert.deepEqual([scene.choix, scene.xp], [1, 30]);
+  assert.deepEqual([scene.choix, scene.xp], [1, 22.5]);
 });

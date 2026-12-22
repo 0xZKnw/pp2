@@ -90,7 +90,7 @@ function ouvrirRecompenseArme(scene) {
     const tableau = creerTableau(arme);
     const carte = creerCarteRecompense(scene, arme, tableau);
     carte.onclick = () => {
-      // Tant que le coffre est fermé, le clic remonte jusqu’au menu qui l’ouvre.
+      // Attend l’ouverture du coffre avant de choisir une arme.
       if (!lots.classList.contains("tirage")) choisir(arme, carte);
     };
     tableaux.push(tableau);
@@ -139,7 +139,6 @@ function ouvrirRecompenseArme(scene) {
     setTimeout(() => menu.close(), 650);
   }
 
-  menu.onclick = reveler;
   menu.oncancel = (event) => {
     // Échap ne contourne pas une récompense en attente.
     event.preventDefault();
@@ -147,9 +146,9 @@ function ouvrirRecompenseArme(scene) {
   menu.onkeydown = (event) => {
     // Tab et Entrée gardent leur fonctionnement natif.
     event.stopPropagation();
+    if (lots.classList.contains("tirage")) return event.preventDefault();
     if (!event.key.startsWith("Arrow")) return;
     event.preventDefault();
-    reveler();
     const boutons = [...lots.children];
     const pas = ["ArrowUp", "ArrowLeft"].includes(event.key) ? -1 : 1;
     boutons[(boutons.indexOf(document.activeElement) + pas + boutons.length) % boutons.length].focus();

@@ -1567,3 +1567,5 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #partie.cinematique :is(#vague, #actives, #progression) {
   visibility: hidden;
 }
+
+#accueil > button + button { margin-top: clamp(10px, 2.5dvh, 30px); }

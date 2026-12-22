@@ -69,7 +69,7 @@ function preparerMouvementDuo(scene, temps, bloque) {
   }
   actualiserDash(autre, temps, touches.x, touches.y, bloque || autre.joueur.aTerre, touches.dash);
   touches.dash = false;
-  if (bloque || (autre.dashRestant > 0 && scene.competences.Esquive)) {
+  if (bloque) {
     autre.joueur.prochainDegat = Math.max(autre.joueur.prochainDegat, temps + 1);
   }
 }

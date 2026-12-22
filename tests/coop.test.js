@@ -6,7 +6,7 @@ const { lireScripts } = require("./sources.js");
 const jeu = {
   document: { getElementById: Object, querySelectorAll: Array },
 };
-runInNewContext(lireScripts("ennemis/bestiaire", "ennemis/opti", "ennemis/combat", "boss/boss", "coop/duo", "coop/partie"), jeu);
+runInNewContext(lireScripts("competences/competences", "ennemis/bestiaire", "ennemis/opti", "ennemis/combat", "boss/boss", "coop/duo", "coop/partie"), jeu);
 
 test("Secours à 90 px inclus, 2,5 secondes entières et une seule fois par personne", () => {
   // Croise les huit conditions d’interruption avec les deux côtés du seuil de temps.
@@ -202,7 +202,7 @@ test("Le bonus Seconde vie est disponible une fois pour chaque membre du duo", (
   for (const numero of [1, 2]) {
     const membre = { numero, x: 0, y: 0, pv: 30, pvMax: 110 };
     jeu.infligerDegatsJoueur(membre, 100, 0, 0, 0, scene);
-    assert.equal(membre.pv, 110);
+    assert.equal(membre.pv, 28);
     jeu.infligerDegatsJoueur(membre, 100, 0, 0, 2000, scene);
     assert.equal(membre.pv, 0);
   }

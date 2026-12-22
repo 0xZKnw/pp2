@@ -180,7 +180,7 @@ function etatDuo(scene) {
     niveau: scene.niveau, xp: scene.xp, seuil: scene.seuil, vague: scene.indicateurVague.textContent,
     chrono: scene.chronoVague.hidden ? "" : scene.chronoVague.textContent,
     boss: scene.boss?.hud?.visible ? scene.boss.hudNom.text + " · " + Math.ceil(scene.boss.pv) + " PV" : "",
-    dash: autre.indicateurDash.recharge.scaleX, vitesse: 240 * (1 + .15 * (scene.competences.Sprint || 0)),
+    dash: autre.indicateurDash.recharge.scaleX, vitesse: 240 * (1 + .10 * (scene.competences.Sprint || 0)),
     bloque: autre.bloque || scene.rembobinage, enDash: autre.joueur.enDash,
     envoi: scene.coop.commandes.envoi, age: performance.now() - scene.coop.commandes.date,
   };

@@ -83,11 +83,13 @@ function donnerObjet(scene, commande) {
   const carte = resultats[0];
   const niveau = scene.competences[carte.nom] || 0;
   if (carte.id && scene.armesPossedees.includes(carte)) return "Arme déjà obtenue.";
+  if (!compatiblePassif(carte, scene.competences)) return "Tir lointain et À bout portant sont incompatibles.";
   if (!carte.id && estAuMaximum(carte, niveau)) return carte.nom + " au maximum.";
   if (carte.arme && !scene.armesPossedees.some(arme => arme.compatibilites.includes(carte.arme))) {
     return "Arme nécessaire : " + lienCarte(carte);
   }
   scene.ajouterRecompense(carte);
+  if (carte.valeurs) return carte.nom + " · Niveau " + (niveau + 1) + "/3";
   if (carte.recharge) {
     const place = scene.equipees.indexOf(carte);
     return carte.nom + " · Niveau " + (niveau + 1) + "/" + carte.niveauMax + (place === -1 ? " en réserve (inventaire I)" : " sur " + touchesActives[place]);
@@ -112,7 +114,7 @@ function aideTerminal() {
     ["Armes", catalogueArmes],
     ["Compétences actives", actives],
     ["Compétences passives", passives],
-    ["Bonus de stats", boosts],
+    ["Statistiques", boosts],
     ["Capacités d’armes", capacites],
   ];
   for (const [titre, cartes] of groupes) {

@@ -28,7 +28,7 @@ function creerCarte(carte, scene) {
   bouton.style.setProperty("--couleur", rarete.couleur);
   const prises = scene?.competences?.[carte.nom] || 0;
   let cumul = "";
-  if (carte.recharge) {
+  if (carte.recharge || carte.valeurs) {
     cumul = "Niveau " + (prises + 1) + "/" + carte.niveauMax;
   } else if (carte.niveauMax) {
     cumul = "Max : " + carte.niveauMax;
@@ -38,6 +38,9 @@ function creerCarte(carte, scene) {
   if (carte.gain && prises) cumul = "Déjà ×" + prises + " · " + cumul;
   let effet = decrireEffet(carte, prises + 1);
   if (carte.gain && prises) effet = "Après ce choix, " + effet[0].toLowerCase() + effet.slice(1);
+  if (prises + 1 < carte.niveauMax && rangCompetence(carte, prises + 2) !== carte.rang) {
+    effet += " Prochain niveau (" + (prises + 2) + ") : " + raretes[rangCompetence(carte, prises + 2)].nom + ".";
+  }
   const arme = carte.arme ? " · " + lienCarte(carte) : "";
   bouton.innerHTML = `
     <span class="rouleau" aria-hidden="true"><span class="bande"></span></span>
@@ -106,8 +109,8 @@ function animerTirage(choix, cartes, audio) {
     }
   }
 
-  function passer() {
-    // Révèle immédiatement les vrais choix et empêche tout nouveau son de rotation.
+  function nettoyer() {
+    // Retire les effets avant l’inventaire ou à la fermeture de la scène.
     cancelAnimationFrame(image);
     choix.classList.remove("tirage");
     for (const roue of rouleaux) {
@@ -155,5 +158,5 @@ function animerTirage(choix, cartes, audio) {
     choix.classList.add("tirage");
     image = requestAnimationFrame(avancer);
   }
-  return passer;
+  return nettoyer;
 }
