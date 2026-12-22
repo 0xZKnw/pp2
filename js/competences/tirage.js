@@ -53,7 +53,9 @@ function creerCarte(carte, scene) {
   let categorie = `<span class="categorie">${familleCarte(carte)}${arme}</span>`;
   if (carte.recharge) {
     const touche = touchePrevue(carte, scene);
-    const commande = touche ? "Touche <kbd>" + touche + "</kbd>" : "En réserve : <kbd>I</kbd>";
+    let commande = touche ? "Touche <kbd>" + touche + "</kbd>" : "En réserve : <kbd>I</kbd>";
+    // En duo, seul l’hôte lance les sorts.
+    if (scene?.coop?.hote === false) commande = "Lancée par J1";
     categorie = `<span class="categorie sort">Compétence active<span>${commande}</span></span>`;
   }
   bouton.innerHTML = `
