@@ -1,45 +1,59 @@
 const choixMaximum = 2;
+// Chances en pourcentage de voir deux améliorations plutôt qu’une amélioration et une nouvelle arme.
+const chanceDeuxAmeliorations = 65;
 
-function optionsArmes(scene, type = "toutes") {
-  // Propose les familles absentes et les enfants directs des armes équipées.
+function nouvellesArmes(scene) {
+  // Propose les armes qui s’ajoutent à l’équipement sans rien remplacer.
+  // L’épée et la batte partagent la même main : aucune des deux n’est nouvelle quand le joueur tient l’autre.
   const options = [];
   const melee = famillesMelee.some(famille => scene.emplacements[famille]);
-  if (type === "nouvelle" || type === "toutes") {
-    for (const famille of famillesArmes) {
-      if (!famillesMelee.includes(famille) && !scene.emplacements[famille]) options.push(armesParId.get(famille));
-    }
-  }
-  if (type === "evolution" || type === "toutes") {
-    for (const famille of famillesArmes) {
-      const arme = scene.emplacements[famille];
-      if (!arme) continue;
-      for (const id of arme.suites) options.push(armesParId.get(id));
-    }
-  }
-  // Changer d’arme de corps à corps ramène au début de l’autre arbre.
-  // Cet échange n’est jamais la seule proposition : le choix est obligatoire et ferait perdre une arme finale.
-  // Un joueur qui n’a que le pistolet ne perd rien : les deux armes lui sont toujours proposées.
-  if (type !== "evolution" && (options.length > 0 || !melee)) {
-    for (const famille of famillesMelee) {
-      if (!scene.emplacements[famille]) options.push(armesParId.get(famille));
-    }
+  for (const famille of famillesArmes) {
+    if (scene.emplacements[famille]) continue;
+    if (melee && famillesMelee.includes(famille)) continue;
+    options.push(armesParId.get(famille));
   }
   return options;
 }
 
-function tirerOptions(choix, hasard) {
-  // Tire jusqu’à deux armes différentes : d’abord une rareté disponible, puis une arme de ce rang.
-  const restantes = [...choix];
+function ameliorationsArmes(scene) {
+  // Donne les enfants directs des armes équipées.
   const options = [];
-  while (options.length < choixMaximum && restantes.length) {
-    const poids = chancesRaretesArme.map((chance, rang) =>
-      restantes.some(arme => arme.rang === rang) ? chance : 0);
-    const rang = tirerIndicePondere(poids, hasard);
-    const groupe = restantes.filter(arme => arme.rang === rang);
-    const index = Math.min(groupe.length - 1, Math.floor(hasard() * groupe.length));
-    const arme = groupe[index];
+  for (const famille of famillesArmes) {
+    const arme = scene.emplacements[famille];
+    if (!arme) continue;
+    for (const id of arme.suites) options.push(armesParId.get(id));
+  }
+  return options;
+}
+
+function optionsArmes(scene, type = "toutes") {
+  // Réunit les propositions possibles pour une catégorie de récompense.
+  if (type === "nouvelle") return nouvellesArmes(scene);
+  if (type === "evolution") return ameliorationsArmes(scene);
+  return [...nouvellesArmes(scene), ...ameliorationsArmes(scene)];
+}
+
+function tirerArme(choix, hasard) {
+  // Chaque famille a la même chance, quel que soit son nombre de branches.
+  // Une Lame élémentaire garde ainsi une chance sur deux de montrer la Lame du chaos face aux trois suites du pistolet.
+  const familles = famillesArmes.filter(famille => choix.some(arme => arme.famille === famille));
+  const famille = familles[Math.floor(hasard() * familles.length)];
+  const groupe = choix.filter(arme => arme.famille === famille);
+  return groupe[Math.floor(hasard() * groupe.length)];
+}
+
+function tirerOptions(scene, type, hasard) {
+  // Montre au moins une amélioration dès qu’il en existe une, puis une autre amélioration ou une nouvelle arme.
+  const ameliorations = type === "nouvelle" ? [] : ameliorationsArmes(scene);
+  const nouvelles = type === "evolution" ? [] : nouvellesArmes(scene);
+  const options = [];
+  while (options.length < choixMaximum && ameliorations.length + nouvelles.length > 0) {
+    let groupe = ameliorations;
+    if (options.length > 0 && nouvelles.length && hasard() * 100 >= chanceDeuxAmeliorations) groupe = nouvelles;
+    if (!groupe.length) groupe = groupe === ameliorations ? nouvelles : ameliorations;
+    const arme = tirerArme(groupe, hasard);
     options.push(arme);
-    restantes.splice(restantes.indexOf(arme), 1);
+    groupe.splice(groupe.indexOf(arme), 1);
   }
   return options;
 }
@@ -62,7 +76,7 @@ function offrirArmeDepart(scene, hasard = Math.random) {
 }
 
 function offrirArme(scene, type = "toutes") {
-  // Prépare un tirage de deux propositions parmi les évolutions, le pistolet et l’autre arme de corps à corps.
+  // Prépare un tirage de deux propositions parmi les améliorations et les armes compatibles.
   if (!optionsArmes(scene, type).length) return false;
   scene.lots.push({ type, choix: null });
   scene.revelerLot = true;
@@ -86,7 +100,7 @@ function choixArmes(scene, hasard = Math.random) {
     return [];
   }
   if (!lot.choix) {
-    lot.choix = tirerOptions(options, hasard);
+    lot.choix = tirerOptions(scene, lot.type, hasard);
     // Après la Lame fine, un tirage qui propose un élément laisse choisir entre le givre et le feu.
     const lame = scene.emplacements.epee;
     if (lame?.id === "fine" && lot.choix.some(arme => arme.famille === "epee")) {

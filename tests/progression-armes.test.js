@@ -55,8 +55,8 @@ test("une arme de corps à corps chasse l’autre et ramène au début de son ar
     scene.obtenirArme(projectile.armesParId.get(projectile.armesParId.get(depart).suites[0]));
     const fantome = image();
     scene.fantomes.push(fantome);
-    // La progression de l’ancienne branche est perdue, le pistolet reste.
-    assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === autre));
+    // Un tirage ne propose jamais l’autre arme de corps à corps. La console peut encore l’équiper.
+    assert.ok(!projectile.optionsArmes(scene).some(arme => arme.id === autre));
     scene.obtenirArme(projectile.armesParId.get(autre));
     assert.equal(ids(), autre + ",pistolet");
     assert.equal(scene.lameEquipee.id, autre);
@@ -66,7 +66,7 @@ test("une arme de corps à corps chasse l’autre et ramène au début de son ar
     for (const id of projectile.armesParId.get(autre).suites) {
       assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === id));
     }
-    assert.ok(projectile.optionsArmes(scene).some(arme => arme.id === depart));
+    assert.ok(!projectile.optionsArmes(scene).some(arme => arme.id === depart));
   }
 });
 
@@ -127,44 +127,75 @@ test("Stanley perd sa carapace face au pistolet seulement si le joueur n’a ni 
   assert.equal(jeu.stanleyVulnerable(boss, false || avecEpee), false);
 });
 
-test("changer d’arme de corps à corps n’est jamais la seule proposition", () => {
-  // Le choix d’un boss est obligatoire. Un joueur arrivé au bout ne doit pas perdre son arme finale.
-  const scene = partie();
-  scene.emplacements = { epee: jeu.armesParId.get("laser"), pistolet: jeu.armesParId.get("minigun") };
-  assert.equal(jeu.offrirArme(scene), false);
-  scene.emplacements = { batte: jeu.armesParId.get("marteau"), pistolet: jeu.armesParId.get("mp5") };
-  assert.ok(jeu.offrirArme(scene));
-  assert.equal(jeu.choixArmes(scene, () => 0).map(arme => arme.id).sort().join(","), "assaut,epee");
+test("un tirage ne propose jamais une arme qui remplacerait celle que le joueur tient", () => {
+  // Essaie chaque arme de corps à corps, avec et sans pistolet, sur tout l’éventail du hasard.
+  for (const arme of jeu.catalogueArmes) {
+    if (arme.famille === "pistolet") continue;
+    const autre = arme.famille === "epee" ? "batte" : "epee";
+    for (const pistolet of [undefined, "pistolet", "minigun"]) {
+      for (let i = 0; i < 20; i++) {
+        const scene = partie();
+        scene.emplacements = { [arme.famille]: arme };
+        if (pistolet) scene.emplacements.pistolet = jeu.armesParId.get(pistolet);
+        if (!jeu.offrirArme(scene)) continue;
+        for (const choix of jeu.choixArmes(scene, () => i / 20)) assert.notEqual(choix.famille, autre);
+      }
+    }
+  }
 });
 
-test("un tirage propose deux choix maximum, familles et évolutions mélangées", () => {
-  // Avec l’épée équipée, les options sont pistolet, aiguisee, fine, longue et batte.
+test("deux améliorations sortent plus souvent qu’une amélioration et une nouvelle arme", () => {
+  // Avec l’épée seule, la nouvelle arme possible est le pistolet.
+  const bilan = { ameliorations: 0, nouvelle: 0 };
+  let tour = 0;
+  for (let i = 0; i < 1000; i++) {
+    const scene = partie();
+    jeu.offrirArme(scene);
+    const choix = jeu.choixArmes(scene, () => {
+      // Parcourt régulièrement toutes les valeurs, sans dépendre du vrai hasard.
+      tour = (tour + .61803398875) % 1;
+      return tour;
+    }).map(arme => arme.id);
+    assert.equal(choix.length, 2);
+    assert.notEqual(choix[0], choix[1]);
+    assert.ok(["aiguisee", "fine", "longue"].includes(choix[0]));
+    if (choix[1] === "pistolet") bilan.nouvelle++;
+    else bilan.ameliorations++;
+  }
+  assert.ok(bilan.ameliorations > 600 && bilan.ameliorations < 700, JSON.stringify(bilan));
+});
+
+test("un lot garde ses propositions même si le hasard change ensuite", () => {
   const scene = partie();
   jeu.offrirArme(scene);
-  const choix = jeu.choixArmes(scene, () => .5).map(arme => arme.id);
-  assert.equal(choix.join(","), "batte,pistolet");
-  // Le lot garde ses propositions même si le hasard change ensuite.
-  assert.equal(jeu.choixArmes(scene, () => 0).map(arme => arme.id).join(","), choix.join(","));
+  const choix = jeu.choixArmes(scene, () => .1).map(arme => arme.id).join(",");
+  assert.equal(choix, "aiguisee,fine");
+  assert.equal(jeu.choixArmes(scene, () => .99).map(arme => arme.id).join(","), choix);
 });
 
-test("les chances d’un rang restent proportionnelles à sa rareté", () => {
-  // 500 chances sur 920 pour la commune : .54 reste commune, .55 passe peu commune.
-  const commun = partie();
-  jeu.offrirArme(commun);
-  assert.equal(jeu.choixArmes(commun, () => .54).map(arme => arme.id).join(","), "batte,pistolet");
-  const rare = partie();
-  jeu.offrirArme(rare);
-  assert.equal(jeu.choixArmes(rare, () => .55).map(arme => arme.id).join(","), "fine,aiguisee");
-  const tresRare = partie();
-  jeu.offrirArme(tresRare);
-  assert.equal(jeu.choixArmes(tresRare, () => .99).map(arme => arme.id).join(","), "longue,fine");
+test("les branches du pistolet ne cachent pas la suite de l’arme de corps à corps", () => {
+  // La Lame élémentaire a une seule suite, le pistolet de base en a trois.
+  let vues = 0;
+  let tour = 0;
+  for (let i = 0; i < 1000; i++) {
+    const scene = partie();
+    scene.emplacements = { epee: jeu.armesParId.get("elementaire"), pistolet: jeu.armesParId.get("pistolet") };
+    jeu.offrirArme(scene);
+    const choix = jeu.choixArmes(scene, () => {
+      // Même parcours régulier que dans le test précédent.
+      tour = (tour + .61803398875) % 1;
+      return tour;
+    });
+    if (choix.some(arme => arme.id === "chaos")) vues++;
+  }
+  assert.ok(vues > 650, "Lame du chaos proposée " + vues + " fois sur 1000");
 });
 
 test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout est terminé", () => {
   // Deux tirages successifs : la branche choisie remplace l’arme et interdit l’autre.
   const scene = partie();
   jeu.offrirArme(scene);
-  jeu.choixArmes(scene, () => .99);
+  jeu.choixArmes(scene, () => .5);
   assert.ok(jeu.confirmerArme(scene, jeu.armesParId.get("fine")));
   assert.equal(scene.emplacements.epee.id, "fine");
   assert.equal(scene.lots.length, 0);

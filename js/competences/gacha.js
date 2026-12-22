@@ -11,9 +11,6 @@ const nomsCategoriesGacha = {
   boostStat: "Statistiques",
 };
 
-// Chances des armes par rang, sur 1 000 tirages d'arme : le mythique reste à 0,1 %.
-const chancesRaretesArme = [500, 280, 140, 60, 19, 1];
-
 // Poids de chaque catégorie de compétence, sur 100 tirages de compétences.
 const poidsCategoriesGacha = {
   capaciteArme: 40,

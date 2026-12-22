@@ -1821,7 +1821,7 @@ async function verifierProgressionArmes() {
   // Parcourt le chemin principal avec une récompense par étape.
   await lire("partieTest.prochainSpawnEnnemi = Infinity; window.ciblesTest = partieTest.ennemis; partieTest.ennemis = []; true");
   for (const id of ["aiguisee", "katana", "double", "laser"]) {
-    const hasard = id === "aiguisee" ? .65 : .9999;
+    const hasard = id === "aiguisee" ? .1 : .9999;
     await lire(`offrirArme(partieTest); choixArmes(partieTest, () => ${hasard}); true`);
     await verifier('document.querySelector("#arbre[open] #lots button") && document.querySelectorAll("#lots button").length === 2 && [...document.querySelectorAll("#lots button")].every(b => b.textContent === armesParId.get(b.dataset.armeId).nom) && document.querySelectorAll("#lots .decor-arme").length === 2');
     // Échap et T ne ferment pas une récompense en attente.
