@@ -189,8 +189,8 @@ test("30 points permettent des vagues modernes très différentes", () => {
   for (const [pointsForts, tirage, rapides, tireurs, tanks] of [
     [0, 0, 12, 0, 0],
     [10, 0.9, 8, 0, 1],
-    [20, 0.6, 4, 2, 1],
-    [30, 0, 0, 6, 0],
+    [20, 0.6, 6, 1, 1],
+    [30, 0, 10, 1, 0],
     [30, 0.99, 0, 0, 3],
   ]) {
     const valeurs = [0, (pointsForts + 0.5) / 31, tirage];
@@ -198,6 +198,20 @@ test("30 points permettent des vagues modernes très différentes", () => {
     const quantites = { Rapide: 0, Tireur: 0, Standard: 0 };
     for (const espece of vague.restants) quantites[espece.nom]++;
     assert.deepEqual(quantites, { Rapide: rapides, Tireur: tireurs, Standard: tanks });
+  }
+});
+
+test("Le nombre de tireurs reste plafonné, survivants compris", () => {
+  // Essaie de nombreuses vagues dans toutes les époques, du début aux vagues tardives.
+  const tireDeLoin = runInNewContext(source + "\ntireDeLoin");
+  for (const [numero, presents, places] of [[1, 0, 1], [1, 1, 0], [4, 0, 2], [8, 1, 2], [16, 0, 5], [36, 0, 10], [101, 4, 6]]) {
+    let maximum = 0;
+    for (let i = 0; i < 200; i++) {
+      const vague = creerVague(numero, Math.random, [], presents);
+      maximum = Math.max(maximum, vague.restants.filter(tireDeLoin).length);
+      assert.equal(vague.restants.reduce((somme, type) => somme + type.danger, 0), vague.danger);
+    }
+    assert.equal(maximum, places);
   }
 });
 

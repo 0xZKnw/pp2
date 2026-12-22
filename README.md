@@ -234,6 +234,8 @@ En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique 
 
 Chaque ennemi coûte par défaut 1 point pour le rôle Rapide, 5 pour un tireur et 10 pour un tank. Le jeu déduit le coût exact de chaque espèce tirée. Chaque époque conserve au moins une espèce à 1 point pour dépenser le reste.
 
+`plafondTireurs` limite les ennemis qui tirent de loin : 1 à la vague 1, 2 à la vague 4, puis un de plus toutes les quatre vagues jusqu’à 10. Les tireurs encore en vie comptent. Les points restants vont aux ennemis de contact. En Enfer, la horde contient au plus 5 tireurs au départ, puis un de plus toutes les 20 secondes jusqu’à 20.
+
 | Époque | Espèce à 15 PV | Coûts particuliers en points de danger |
 |---|---|---|
 | Moderne | Pigeon | Fantassin 4 |
