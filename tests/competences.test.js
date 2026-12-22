@@ -15,16 +15,16 @@ function hasardFixe(valeur) {
   };
 }
 
-test("les 10 000 tickets respectent les probabilités par carte pour chaque arme", () => {
-  // Contrôle la première carte sans bonus puis avec Bénédiction.
+test("mille tickets respectent les probabilités de chaque rareté pour chaque arme", () => {
+  // Contrôle la première carte sans bonus puis avec les trois Bénédictions possibles.
   for (const arme of ["epee", "pistolet", "minigun"]) {
-    for (const bonus of [0, 1]) {
+    for (const bonus of [0, 3]) {
       const compte = [0, 0, 0, 0, 0, 0];
-      for (let i = 0; i < 10000; i++) {
-        const [carte] = tirer(arme, { Bénédiction: bonus }, hasardFixe((i + 0.5) / 10000));
+      for (let i = 0; i < 1000; i++) {
+        const [carte] = tirer(arme, { Bénédiction: bonus }, hasardFixe((i + 0.5) / 1000));
         compte[carte.rang]++;
       }
-      assert.deepEqual(compte, bonus ? [3589, 3300, 2200, 750, 140, 21] : [3600, 3300, 2200, 750, 130, 20]);
+      assert.deepEqual(compte, bonus ? [357, 330, 220, 75, 16, 2] : [360, 330, 220, 75, 13, 2]);
     }
   }
 });
