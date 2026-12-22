@@ -199,7 +199,7 @@ function tirerRang(hasard, benediction, etat) {
   // Répartit 10 000 tickets du commun au mythique. Bénédiction transfère des tickets communs aux deux derniers rangs.
   // La pitié épique adoucit les tickets, puis garantit une épique ou mieux après douze offres sans épique.
   const bonusRare = benediction || 0;
-  const tickets = [4500 - 11 * bonusRare, 3200, 1800, 445, 50 + 10 * bonusRare, 5 + bonusRare];
+  const tickets = [3600 - 11 * bonusRare, 3300, 2200, 750, 130 + 10 * bonusRare, 20 + bonusRare];
   if (etat && etat.offresSansEpic >= 12) {
     const epique = tickets[3] + tickets[4] + tickets[5];
     let ticketEpic = Math.floor(hasard() * epique);

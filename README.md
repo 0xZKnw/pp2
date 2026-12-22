@@ -508,8 +508,8 @@ Les effets se combinent. Avec Onde de choc et Tempête, chaque troisième coup e
 
 | Tirage | Commune | Peu commune | Rare | Épique | Légendaire | Mythique |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Normal | 45 % | 32 % | 18 % | 4,45 % | 0,5 % | 0,05 % |
-| Avec Bénédiction niv. 3 | 44,67 % | 32 % | 18 % | 4,45 % | 0,8 % | 0,08 % |
+| Normal | 36 % | 33 % | 22 % | 7,5 % | 1,3 % | 0,2 % |
+| Avec Bénédiction niv. 3 | 35,67 % | 33 % | 22 % | 7,5 % | 1,6 % | 0,23 % |
 
 Le jeu suit un compteur de rareté dans [gacha.js](js/competences/gacha.js).
 
@@ -517,7 +517,7 @@ Le jeu suit un compteur de rareté dans [gacha.js](js/competences/gacha.js).
 
 À rareté égale, chaque carte reçoit un **poids**, c’est-à-dire une part du tirage. Avec des poids de 2 et 3, la première carte occupe deux chances sur cinq et la seconde trois. La carte retenue est retirée de la liste de ce tirage pour éviter un doublon. Les rouleaux révèlent des résultats déjà calculés.
 
-Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,0055)³, soit environ 1,64 % par montée de niveau sans Bénédiction.
+Avec trois compétences, les chances normales et les deux derniers rangs disponibles, la chance de voir au moins une légendaire ou mythique est de 1 − (1 − 0,015)³, soit environ 4,43 % par montée de niveau sans Bénédiction.
 
 ## Mesurer les grandes vagues
 

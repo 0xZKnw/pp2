@@ -24,7 +24,7 @@ test("les 10 000 tickets respectent les probabilités par carte pour chaque arme
         const [carte] = tirer(arme, { Bénédiction: bonus }, hasardFixe((i + 0.5) / 10000));
         compte[carte.rang]++;
       }
-      assert.deepEqual(compte, bonus ? [4489, 3200, 1800, 445, 60, 6] : [4500, 3200, 1800, 445, 50, 5]);
+      assert.deepEqual(compte, bonus ? [3589, 3300, 2200, 750, 140, 21] : [3600, 3300, 2200, 750, 130, 20]);
     }
   }
 });
