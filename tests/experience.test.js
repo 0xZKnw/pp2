@@ -96,10 +96,10 @@ test("un cristal hors champ perd son dessin, garde ses points et le retrouve à 
   assert.equal(scene.xp, 10);
 });
 
-test("huit cristaux simultanés donnent deux choix et conservent 10 XP", () => {
-  // Vérifie les paliers de 30 puis 40 XP et le reste sur la barre suivante.
+test("neuf cristaux simultanés donnent deux choix et conservent 10 XP", () => {
+  // Vérifie les paliers de 30 puis 50 XP et le reste sur la barre suivante.
   const scene = nouvellePartie();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 9; i++) {
     scene.cristaux.push(cristalEn(0, 0));
   }
   ramasserCristaux(scene, 16);
@@ -107,19 +107,19 @@ test("huit cristaux simultanés donnent deux choix et conservent 10 XP", () => {
   assert.equal(scene.niveau, 3);
   assert.equal(scene.choix, 2);
   assert.equal(scene.xp, 10);
-  assert.equal(scene.seuil, 50);
+  assert.equal(scene.seuil, 70);
 });
 
-test("chaque palier coûte 10 XP de plus que le précédent", () => {
+test("chaque palier coûte 20 XP de plus que le précédent", () => {
   // Compare les gains groupés et progressifs pour tous les totaux de 0 à 2 000 XP.
   const progressive = nouvellePartie();
   for (let xp = 0; xp <= 2000; xp++) {
     const groupee = nouvellePartie();
     const gains = gagnerExperience(groupee, xp);
-    const depense = 30 * gains + 5 * gains * (gains - 1);
+    const depense = 30 * gains + 10 * gains * (gains - 1);
     assert.equal(groupee.niveau, progressive.niveau);
     assert.equal(groupee.niveau, gains + 1);
-    assert.equal(groupee.seuil, 30 + 10 * gains);
+    assert.equal(groupee.seuil, 30 + 20 * gains);
     assert.equal(groupee.xp, xp - depense);
     assert.ok(groupee.xp >= 0 && groupee.xp < groupee.seuil);
     gagnerExperience(progressive, 1);

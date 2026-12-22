@@ -703,7 +703,7 @@ async function verifierBossVagues() {
   // Les derniers orbes sont crédités avant le choix de compétence et le tirage d’arme.
   await verifier('document.querySelector("#choix:not(.tirage) button")');
   const gain = await lire("56 * (1 + .05 * (partieTest.competences.Savoir || 0))");
-  assert.equal(await lire("partieTest.xp"), Math.round((gain - 40) * 10) / 10);
+  assert.equal(await lire("partieTest.xp"), Math.round((gain - 50) * 10) / 10);
   await lire('document.querySelector("#choix button").click()');
   await prendreRecompenseBoss();
   await verifier("partieTest.vague.numero === 21 && partieTest.ennemis.length > 0 && !partieTest.boss");
@@ -1327,7 +1327,7 @@ async function partie(nombre) {
   await lire(`for (let i = 0; i < 12; i++) deposerCristal(partieTest, 85, 0);
     partieTest.joueur.x = 45;`);
   await verifier('partieTest.niveau === 2 && document.querySelector("dialog").open');
-  assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 40]);
+  assert.deepEqual(await lire('[partieTest.cristaux.length, partieTest.xp, partieTest.seuil]'), [0, 0, 50]);
   await verifier('partieTest.scene.isPaused()');
   // L’annonce sobre précède le tirage et couvre l’écran.
   assert.equal(await lire('document.querySelector("#montee-niveau").textContent'), "Niveau supérieur");
@@ -1408,8 +1408,9 @@ async function partie(nombre) {
     if (i === 0 && nombre === 26) {
       await verifier('partieTest.scene.isActive()');
       // Regroupe les 25 paliers suivants pour vérifier les choix en attente.
-      await lire(`for (let i = 0; i < 1000; i++) {
-        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y, true);
+      // Ils coûtent 7 250 XP : 1 812 cristaux jaunes de 4 points et un bleu de 2 points.
+      await lire(`for (let i = 0; i <= 1812; i++) {
+        deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y, i < 1812);
       }`);
       await verifier('partieTest.niveau === 27 && partieTest.scene.isPaused()');
     }
@@ -1436,7 +1437,7 @@ async function partie(nombre) {
   await appuyer("Escape", "Escape", 27);
   await verifier('partieTest.scene.isActive()');
   if (nombre === 26) {
-    await lire(`for (let i = 0; i < 145; i++) {
+    await lire(`for (let i = 0; i < 275; i++) {
       deposerCristal(partieTest, partieTest.joueur.x, partieTest.joueur.y);
     }`);
     await verifier('partieTest.niveau === 28 && document.querySelector("#choix:not(.tirage) button")?.offsetWidth');

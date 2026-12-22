@@ -49,11 +49,11 @@ function gagnerExperience(scene, points) {
   // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
   scene.xp = Math.round((scene.xp + points) * 10) / 10;
   let gains = 0;
-  // Avec 80 XP au niveau 1, on paie 30 puis 40. Il reste 10 XP et deux choix à proposer.
+  // Avec 80 XP au niveau 1, on paie 30 puis 50. La barre est vide et il y a deux choix à proposer.
   while (scene.xp >= scene.seuil) {
     scene.xp = Math.round((scene.xp - scene.seuil) * 10) / 10;
     scene.niveau++;
-    scene.seuil += 10;
+    scene.seuil += 20;
     gains++;
   }
   return gains;
