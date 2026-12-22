@@ -379,6 +379,8 @@ function update(temps, delta) {
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
+  avancerPassifs(this, delta);
+  if (this.autre) avancerPassifs(this.autre, delta);
 
   const etatBoss = this.boss?.etat;
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
@@ -409,9 +411,6 @@ function update(temps, delta) {
   if (!this.tempsFige) deplacerEnnemis(proches, this.joueur, delta, personnages, this, temps);
 
   const joueur = this.joueur;
-  if (this.dashRestant > 0 && this.competences.Esquive) {
-    joueur.prochainDegat = Math.max(joueur.prochainDegat, temps + 1);
-  }
   const enMouvement = x !== 0 || y !== 0;
   if (this.autre) deplacerPartenaire(this, delta, personnages, proches, joueurBloque);
   if (joueur.pv <= 0 && this.autre) {

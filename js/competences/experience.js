@@ -71,10 +71,15 @@ function afficherExperience(scene) {
 function ramasserCristaux(scene, delta) {
   // Un cristal attiré continue de suivre le joueur même s’il fait un dash.
   let points = 0;
-  const attraction = 64 + 24 * (scene.competences?.Aimant || 0);
+  const periode = scene.competences?.Magnétisme && valeurPassive(scene, "Magnétisme") * 1000;
+  if (periode) scene.tempsAimant = (scene.tempsAimant || 0) + delta;
+  const attirer = periode && scene.tempsAimant >= periode;
+  if (attirer) scene.tempsAimant %= periode;
+  const attraction = 64 + 30 * (scene.competences?.Aimant || 0);
   // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
+    if (attirer && scene.cameras.main.worldView.contains(cristal.x, cristal.y)) cristal.attire = true;
     const cible = scene.coop ? cibleDuo(scene, cristal) : scene.joueur;
     const dx = cible.x - cristal.x;
     const dy = cible.y - cristal.y;
@@ -98,7 +103,7 @@ function ramasserCristaux(scene, delta) {
     if (distance <= pas + 8) {
       scene.cristaux.splice(i, 1);
       cristal.destroy();
-      points += scene.competences?.Savoir ? cristal.points * 1.2 : cristal.points;
+      points += cristal.points * (1 + 0.05 * (scene.competences?.Savoir || 0));
     } else {
       cristal.x += dx / distance * pas;
       cristal.y += dy / distance * pas;
@@ -114,7 +119,7 @@ function ramasserCristaux(scene, delta) {
   if (scene.competences?.Secouriste) {
     const joueur = scene.joueur;
     for (const membre of scene.membres || [joueur]) {
-      if (!membre.aTerre) membre.pv = Math.min(membre.pvMax, membre.pv + 5 * gains);
+      if (!membre.aTerre) membre.pv = Math.min(membre.pvMax, membre.pv + valeurPassive(scene, "Secouriste") * gains);
     }
     dessinerBarreVie(scene.barreVie, joueur.pv, joueur.pvMax);
   }

@@ -100,16 +100,15 @@ function longueurLame(scene, arme = scene.lameEquipee) {
   return arme?.onde || arme?.portee || portee;
 }
 
-function degatsAvecBonus(scene, degats, tranchant = 0) {
+function degatsAvecBonus(scene, degats) {
   // Les bonus s’additionnent sur les dégâts de base, avec un seul arrondi par impact.
   const puissance = scene.competences?.Puissance || 0;
-  return Math.round(degats * (100 + 7 * puissance + 15 * tranchant) / 100);
+  return Math.round(degats * (100 + 5 * puissance) / 100);
 }
 
 function degatsLame(scene, arme = scene.lameEquipee) {
   // Les lames, les ondes et les renvois partagent les mêmes bonus de dégâts.
-  const base = degatsAvecBonus(scene, arme?.degats || 30, scene.competences?.Tranchant);
-  return arme?.double && scene.competences?.["Lame jumelle"] ? Math.round(base * 1.2) : base;
+  return degatsAvecBonus(scene, arme?.degats || 30);
 }
 
 function zoneTouchee(cible) {
@@ -165,17 +164,51 @@ function trajectoireEpee(scene, debut, fin) {
   return positions;
 }
 
+function cadenceArmes(scene) {
+  // Seule la cadence permanente et le bonus temporaire de Momentum accélèrent les armes.
+  const bonus = scene.competences || {};
+  return 1 + 0.15 * (bonus.Agilité || 0) + (scene.joueur?.momentum || 0) * (bonus.Momentum || 0) / 100;
+}
+
+function bonusMelee(scene, cible, final) {
+  // Une frappe dépense une seule Riposte ou un seul Dégainage, même si elle balaie plusieurs cibles.
+  const joueur = scene.joueur;
+  const bonus = scene.competences || {};
+  if (batteEnMain(scene)) {
+    let gain = 0;
+    if (bonus.Fracture && cible.pv === cible.pvMax) gain += valeurPassive(scene, "Fracture");
+    if (bonus.Encerclement && joueur.encercle) gain += 5 * bonus.Encerclement;
+    if (final && bonus["Coup de grâce"] && cible.pv < cible.pvMax / 4) {
+      gain += valeurPassive(scene, "Coup de grâce") * (cible.estBoss ? 0.5 : 1);
+    }
+    return gain;
+  }
+  if (joueur.frappeBonus !== scene.coupLame || joueur.gainFrappe === undefined) {
+    joueur.frappeBonus = scene.coupLame;
+    joueur.gainFrappe = 0;
+    if (joueur.riposte) joueur.gainFrappe += valeurPassive(scene, "Riposte");
+    if (joueur.degainage) joueur.gainFrappe += valeurPassive(scene, "Dégainage");
+    joueur.degainage = joueur.riposte = false;
+  }
+  let gain = joueur.gainFrappe;
+  if (final && bonus.Affûtage) gain += valeurPassive(scene, "Affûtage");
+  if (joueur.danse) gain += joueur.danse * valeurPassive(scene, "Danse des lames");
+  joueur.comboTouche = true;
+  return gain;
+}
+
 function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scene.joueur, puissance = 1, positions, jumelle = false) {
   // La lame tenue suit le bras. Les autres armes, les lames doubles et les fantômes ont leur propre axe.
   const profil = arme || scene.lameEquipee;
   const double = profil?.double && (!fantome || arme);
   const lame = new Phaser.Geom.Line();
-  const longueur = longueurLame(scene, profil);
+  const spectre = fantome && !arme;
+  const longueur = spectre ? 68 : longueurLame(scene, profil);
   const etapes = positions ? positions.length - 1 : Math.max(1, Math.ceil(Math.abs(fin - debut) / (Math.PI / 36)));
   const projette = !fantome && !arme && coupFinalBatte(scene);
   function touche(cible) {
     // Le corps dessiné peut bouger indépendamment du carré qui bloque les déplacements.
-    if (profil?.onde && Math.hypot(cible.x - origine.x, cible.y - origine.y) <= longueur) return true;
+    if (!spectre && profil?.onde && Math.hypot(cible.x - origine.x, cible.y - origine.y) <= longueur) return true;
     const zone = zoneTouchee(cible);
     Phaser.Geom.Rectangle.Inflate(zone, 4, 4);
     for (let j = 0; j <= etapes; j++) {
@@ -201,7 +234,7 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
     return false;
   }
 
-  const degats = Math.round(degatsLame(scene, profil) * (projette ? forceFinaleBatte : 1)) * puissance;
+  const degats = spectre ? Math.round((profil?.degats || 30) * valeurPassive(scene, "Lames fantômes") / 100) : Math.round(degatsLame(scene, profil) * (projette ? forceFinaleBatte : 1)) * puissance;
   const cibles = scene.grilleHorde?.autour(origine.x, origine.y, longueur + 180) || scene.ennemis;
   for (let i = cibles.length - 1; i >= 0; i--) {
     const ennemi = cibles[i];
@@ -214,10 +247,10 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         const cle = scene.joueur?.numero === 2 ? "coupPartenaireRecu" : "coupLameRecu";
         if (ennemi[cle] === coup) continue;
         ennemi[cle] = coup;
-      } else if (fantome && !arme && (ennemi.estBoss || ennemi.espece?.elite)) {
-        const maintenant = scene.time?.now || 0;
+      } else if (spectre) {
+        const maintenant = scene.tempsSurvie || 0;
         if (maintenant < (ennemi.prochainCoupFantome || 0)) continue;
-        ennemi.prochainCoupFantome = maintenant + 400;
+        ennemi.prochainCoupFantome = maintenant + 600;
       }
       const impact = {
         angle: Math.atan2(ennemi.y - origine.y, ennemi.x - origine.x),
@@ -226,14 +259,20 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
         final: !arme && coupFinalCombo(scene),
         projete: projette,
       };
-      const premierCoup = scene.competences?.["Brise-garde"] && ennemi.pv === ennemi.pvMax;
+      impact.principal = !fantome && !arme;
+      if (impact.principal) impact.bonus = bonusMelee(scene, ennemi, impact.final);
       const pvAvant = ennemi.pv;
-      const elimine = blesserEnnemi(ennemi, premierCoup ? Math.round(degats * 1.2) : degats, scene, true, impact);
+      const elimine = blesserEnnemi(ennemi, degats, scene, true, impact);
       // Les coups de l’arme tenue remplissent la jauge de sa compétence unique.
       if (!fantome && !arme && profil?.unique) chargerUnique(scene, pointsCoupUnique * (projette ? 2 : 1));
       // Un combo chorégraphié peut marquer chaque coup qui touche, comme la Langue de dragon.
       if (!fantome && !arme) choregraphie(scene)?.toucher?.(scene, ennemi);
+      if (spectre) continue;
       if (projette) fracasserBatte(scene);
+      if (impact.principal && profil?.famille === "batte" && scene.competences?.Commotion &&
+          !elimine && !ennemi.estBoss && !ennemi.espece?.elite && Math.random() < valeurPassive(scene, "Commotion") / 100) {
+        ennemi.arretRestant = 500;
+      }
       if (!elimine && profil?.incendie && ennemi.pv < pvAvant) {
         enflammer(ennemi, profil.incendie);
       }
@@ -245,23 +284,18 @@ function toucherEnnemis(scene, debut, fin, fantome = false, arme, origine = scen
           if (profil?.givre) ennemi.givreRestant = profil.givre;
           // Une lame fantôme ne coupe pas l’élan d’un ennemi en plein vol.
           if (ennemi.projection && !projette) continue;
-          const niveau = scene.competences?.Knockback || 0;
-          const vitesseRecul = (240 + 120 * niveau) * (projette ? 1.25 * profil.recul : 1);
+          const vitesseRecul = 240 * (projette ? 1.25 * profil.recul : 1);
           ennemi.reculX = (dx / distance) * vitesseRecul;
           ennemi.reculY = (dy / distance) * vitesseRecul;
-          ennemi.reculRestant = (scene.competences?.Bourrasque ? 360 : 180) * (projette ? 2 : 1);
+          ennemi.reculRestant = 180 * (projette ? 2 : 1);
           ennemi.projection = projette ? ennemi.reculRestant : 0;
+          ennemi.bowling = null;
+          if (projette && scene.competences?.Bowling) {
+            ennemi.bowling = new Set();
+            ennemi.bowling.touchees = new Set();
+            ennemi.bowling.degats = Math.round(profil.degats * valeurPassive(scene, "Bowling") / 100);
+          }
         }
-      }
-    }
-  }
-  const famille = profil?.famille ?? "epee";
-  if (!fantome && !jumelle && (famille === "epee" || famille === "batte") && scene.competences?.["Contre-attaque"]) {
-    for (let i = scene.projectiles.length - 1; i >= 0; i--) {
-      const projectile = scene.projectiles[i];
-      if (!projectile.tirBoss && touche(projectile)) {
-        renvoyerTir(scene, projectile);
-        scene.projectiles.splice(i, 1);
       }
     }
   }
@@ -318,11 +352,20 @@ function animerEpee(scene, delta) {
   // Sans épée ni batte, le joueur ne donne aucun coup. Seul son pistolet tire.
   if (pistoletSeul(scene)) return;
   if (scene.rage) delta *= 2;
-  if (scene.competences?.Agilité) delta *= 1 + 0.2 * scene.competences.Agilité;
+  delta *= cadenceArmes(scene);
+  if (batteEnMain(scene) && scene.competences?.Encerclement) {
+    let proches = 0;
+    for (const cible of scene.ennemis) {
+      if (!cible.sousTerre && Math.hypot(cible.x - joueur.x, cible.y - joueur.y) < 150) proches++;
+      if (proches === 3) break;
+    }
+    joueur.encercle = proches >= 3;
+  }
   if (scene.lameEquipee) delta *= dureeCoup / scene.lameEquipee.delai;
   scene.ageExcalibur = tourComplet ? (scene.ageExcalibur || 0) + delta : null;
-  if (scene.competences?.["Lames fantômes"] && !suspendu) tournerFantomes(scene, delta);
-  for (const lame of scene.fantomes || []) lame.setVisible(!suspendu);
+  const spectres = !batteEnMain(scene) && scene.competences?.["Lames fantômes"] && !suspendu;
+  if (spectres) tournerFantomes(scene, delaiImage);
+  for (const lame of scene.fantomes || []) lame.setVisible(Boolean(spectres));
   avancerCombo(scene, delta, tourComplet);
   placerEpees(scene, tourComplet);
   if (batteEnMain(scene) || scene.fracas || scene.poussieres?.length) animerBatte(scene, delaiImage);
@@ -386,6 +429,13 @@ function avancerCombo(scene, delta, tourComplet) {
     delta -= duree - avant;
     scene.sensCoup *= -1;
     // Les coups forment un combo qui recommence : trois coups, ou huit avec la Double hache.
+    if (coupFinalCombo(scene) && scene.joueur) {
+      const joueur = scene.joueur;
+      if (!batte && scene.competences?.["Danse des lames"] && joueur.comboTouche && !joueur.comboBlesse) {
+        joueur.danse = Math.min(4, (joueur.danse || 0) + 1);
+      }
+      joueur.comboBlesse = joueur.comboTouche = false;
+    }
     scene.coupCombo = (scene.coupCombo + 1) % nombreCoupsCombo(scene);
     scene.coupLame = (scene.coupLame || 0) + 1;
     scene.tempsCoup = 0;
@@ -461,10 +511,9 @@ function dessinerOnde(onde) {
 }
 
 function lancerVagues(scene) {
-  // Décale les huit vagues de Tempête pour laisser la voie centrale à Onde de choc.
+  // Projette une vague tous les trois coups d’épée.
   const onde = scene.competences?.["Onde de choc"];
-  const tempete = scene.competences?.Tempête;
-  if (attaquesSuspendues(scene) || (!onde && !tempete)) return;
+  if (!onde || batteEnMain(scene) || attaquesSuspendues(scene)) return;
   scene.coupsOnde++;
   if (scene.coupsOnde < 3) return;
   scene.coupsOnde = 0;
@@ -475,16 +524,12 @@ function lancerVagues(scene) {
   function vague(angle) {
     // Lance un arc visible dans la direction de son déplacement.
     const arc = scene.add.graphics().setPosition(joueur.x, joueur.y).setRotation(angle);
+    arc.degats = Math.round(degatsLame(scene) * valeurPassive(scene, "Onde de choc") / 100);
     lancerTir(scene, arc, angle, 36);
     dessinerOnde(arc);
   }
 
-  if (onde) vague(direction);
-  if (tempete) {
-    for (let i = 0; i < 8; i++) {
-      vague(direction + (i + 0.5) * Math.PI / 4);
-    }
-  }
+  vague(direction);
 }
 
 function tournerFantomes(scene, delta) {
@@ -504,7 +549,7 @@ function tournerFantomes(scene, delta) {
     }
     const lame = scene.fantomes[i];
     const angle = fin + i * Math.PI;
-    lame.scaleX = 2 * longueurLame(scene) / portee;
+    lame.scaleX = 2 * 68 / portee;
     lame.setPosition(scene.joueur.x + 32 * Math.cos(angle), scene.joueur.y + 32 * Math.sin(angle));
     lame.setRotation(angle);
     toucherEnnemis(scene, debut + i * Math.PI, angle, true);
@@ -558,13 +603,15 @@ function lancerTir(scene, tir, direction, rayon) {
   scene.tirsAllies.push(tir);
 }
 
-function degatsImpact(tir, ennemi, scene) {
-  // Additionne les bonus sur la même base, y compris après un ricochet.
-  const base = tir.degats ?? degatsLame(scene);
-  let bonus = 0;
-  if (tir.jugement && ennemi.pv === ennemi.pvMax) bonus += 40;
-  if (tir.lointain && Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY) >= 300) bonus += 30;
-  return base + Math.round(base * bonus / 100);
+function impactDistance(scene, tir, ennemi) {
+  // Seule la première cible peut bénéficier du changement de cible et de l’écho.
+  const impact = { angle: tir.direction, id: tir.idImpact || tir.texture?.key, tir, principal: tir.principale };
+  if (!tir.principale) return impact;
+  const distance = Math.hypot(ennemi.x - tir.departX, ennemi.y - tir.departY);
+  impact.bonus = (tir.stable || 0) + (tir.changement || 0);
+  if (distance > 300) impact.bonus += valeurPassive(scene, "Tir lointain");
+  if (distance < 150) impact.bonus += valeurPassive(scene, "À bout portant");
+  return impact;
 }
 
 function avancerTirs(scene, delta) {
@@ -579,7 +626,7 @@ function avancerTirs(scene, delta) {
         tir.setRotation(tir.direction);
       }
     }
-    const pas = delta * (tir.arme?.rayonLaser ? 2.4 : tir.rapide ? 1 : 0.5);
+    const pas = delta * (tir.arme?.rayonLaser ? 2.4 : 0.5) * (tir.vitesseTraque || 1);
     const trajet = new Phaser.Geom.Line();
     Phaser.Geom.Line.SetToAngle(trajet, tir.x, tir.y, tir.direction, pas);
     tir.setPosition(trajet.x2, trajet.y2);
@@ -596,8 +643,6 @@ function avancerTirs(scene, delta) {
       scene.tirsAllies.splice(i, 1);
     } else if (tir.imageOnde !== undefined) {
       dessinerOnde(tir);
-    } else if (tir.vagueLaser) {
-      dessinerVagueLaser(tir);
     }
   }
 }
@@ -647,7 +692,7 @@ function verifierTrajet(scene, tir, trajet) {
     if (tir.missile || tir.roquette) {
       if (tir.missile) impactMissileRenvoye(scene, tir, ennemi);
       else {
-        explosionRpg(scene, ennemi, tir.puissance, degatsImpact(tir, ennemi, scene), tir.arme?.zone);
+        explosionRpg(scene, ennemi, tir.puissance, tir.degats, tir.arme?.zone, impactDistance(scene, tir, ennemi));
         if (tir.singularite) attirerEnnemis(scene, ennemi);
         if (tir.lourde && !ennemi.estBoss) ennemi.arretRestant = 400;
         if (tir.ricochet && !tir.rebondSur && rebondir(scene, tir, ennemi)) return false;
@@ -671,19 +716,9 @@ function impactMissileRenvoye(scene, tir, ennemi) {
 
 function appliquerImpact(scene, tir, ennemi) {
   // Les effets temporaires concernent seulement les ennemis ordinaires qui survivent à l’impact.
-  const degats = degatsImpact(tir, ennemi, scene);
-  const impact = { angle: tir.direction, id: tir.idImpact || tir.texture?.key, tir };
-  const elimine = blesserEnnemi(ennemi, degats, scene, false, impact);
-  if (!elimine && !ennemi.estBoss) {
-    if (tir.lourde) ennemi.arretRestant = 400;
-    if (tir.givre) ennemi.givreRestant = 2000;
-    if (tir.recul && !ennemi.projection) {
-      ennemi.reculX = Math.cos(tir.direction) * 150;
-      ennemi.reculY = Math.sin(tir.direction) * 150;
-      ennemi.reculRestant = 80;
-    }
-  }
-  if (tir.singularite && !ennemi.estBoss) attirerEnnemis(scene, ennemi);
+  const impact = impactDistance(scene, tir, ennemi);
+  blesserEnnemi(ennemi, tir.degats ?? degatsLame(scene), scene, false, impact);
+  tir.temporel = tir.changement = 0;
 }
 
 function rebondir(scene, tir, ennemi) {

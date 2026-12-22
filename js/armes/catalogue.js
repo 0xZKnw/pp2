@@ -19,7 +19,7 @@ const catalogueArmes = [
   { id: "laser", nom: "Épée laser double", famille: "epee", rang: 5, degats: 75, delai: 320,
     modele: "laser", double: true, portee: 130,
     unique: "Cyclone",
-    effet: "Combo en trois coups : grand slash et vague d’énergie, moulinet des deux lames, lames lancées autour du joueur. Ultime : Cyclone.", suites: [] },
+    effet: "Combo en trois coups : grand balayage, moulinet des deux lames, lames lancées autour du joueur. Ultime : Cyclone.", suites: [] },
   { id: "fine", nom: "Lame fine", famille: "epee", rang: 1, degats: 36, delai: 440,
     modele: "epee", effet: "Lame légère et rapide. Ouvre le choix entre le givre et le feu.", suites: ["givre", "feu"] },
   { id: "givre", nom: "Lame de givre", famille: "epee", rang: 3, degats: 70, delai: 510,
@@ -98,9 +98,7 @@ const armesParId = new Map();
 for (const arme of catalogueArmes) {
   if (armesParId.has(arme.id)) throw new Error("Arme en double " + arme.id);
   armesParId.set(arme.id, arme);
-  // Les compétences de corps à corps portent le nom « epee » et conviennent aussi à la batte.
-  const famille = arme.famille === "batte" ? "epee" : arme.famille;
-  arme.compatibilites = arme.compatibilites || [famille];
+  arme.compatibilites = [arme.famille];
 }
 
 function fichierImageArme(arme) {

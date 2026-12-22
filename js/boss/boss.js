@@ -716,7 +716,7 @@ function animerRecompenseBoss(scene, boss, delta) {
     const vol = Math.max(0, (bonus.temps - 800 - i * 15) / 550);
     if (vol >= 1) {
       orbe.dessin.destroy();
-      const points = scene.competences.Savoir ? orbe.points * 1.2 : orbe.points;
+      const points = orbe.points * (1 + 0.05 * (scene.competences.Savoir || 0));
       bonus.niveaux += gagnerExperience(scene, points);
       afficherExperience(scene);
       continue;

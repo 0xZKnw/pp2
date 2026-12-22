@@ -40,10 +40,10 @@ test("chaque récompense existante appartient à une seule des cinq catégories"
   }
   assert.deepEqual(comptes, {
     arme: catalogueArmes.length,
-    capaciteArme: 24,
-    passive: 15,
+    capaciteArme: 18,
+    passive: 12,
     active: 13,
-    boostStat: 12,
+    boostStat: 15,
   });
 });
 
@@ -66,12 +66,14 @@ test("les passives, les boosts et les capacités suivent le catalogue", () => {
   // Vérifie les cas limites : lien à une arme d'abord, et active réservée aux boutons acquis.
   const parNom = new Map(classificationGacha().map((entree) => [entree.nom, entree.categorie]));
   assert.equal(parNom.get("Vampire"), "passive");
-  assert.equal(parNom.get("Bénédiction"), "passive");
+  for (const nom of ["Carapace", "Précision", "Réflexes", "Savoir", "Bénédiction"]) {
+    assert.equal(parNom.get(nom), "boostStat", nom);
+  }
   assert.equal(parNom.get("Recharge rapide"), "boostStat");
   assert.equal(parNom.get("Dash prolongé"), "boostStat");
   assert.equal(parNom.get("Sprint"), "boostStat");
   assert.equal(parNom.get("Ruée"), "boostStat");
-  assert.equal(parNom.get("Excalibur"), "capaciteArme");
+  assert.equal(parNom.get("Traque"), "capaciteArme");
   assert.equal(parNom.get("Pistolet"), "arme");
 });
 
@@ -103,10 +105,10 @@ test("chaque ticket mène au bon rang, y compris après douze offres sans épiqu
   // Les bornes exclues viennent du barème du jeu, en cumulant les chances de gauche à droite.
   for (const [benediction, offresSansEpic, bornes] of [
     [false, 0, [4500, 7700, 9500, 9945, 9995, 10000]],
-    [true, 0, [4445, 7645, 9445, 9890, 9990, 10000]],
+    [true, 0, [4489, 7689, 9489, 9934, 9994, 10000]],
     [false, 8, [3500, 6700, 8500, 9835, 9985, 10000]],
     [false, 12, [0, 0, 0, 445, 495, 500]],
-    [true, 12, [0, 0, 0, 445, 545, 555]],
+    [true, 12, [0, 0, 0, 445, 505, 511]],
   ]) {
     const total = bornes.at(-1);
     for (let ticket = 0; ticket < total; ticket++) {

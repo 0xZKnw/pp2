@@ -208,7 +208,7 @@ function creerEnnemiLeger(x, y, taille) {
     sprite: undefined, galerie: undefined, sousTerre: undefined, enCourse: undefined,
     ruee: undefined, frappe: undefined, tempsMelee: undefined, animationTir: undefined, ballesRestantes: undefined,
     delaiBalle: undefined, cibleX: undefined, cibleY: undefined, prochainTunnel: undefined, attenteMarche: undefined,
-    reculRestant: undefined, reculX: undefined, reculY: undefined, projection: undefined, givreRestant: undefined, incendie: null, arretRestant: undefined,
+    bowling: null, reculRestant: undefined, reculX: undefined, reculY: undefined, projection: undefined, givreRestant: undefined, incendie: null, arretRestant: undefined,
     gelFin: undefined, coupLameRecu: undefined, prochainCoupFantome: undefined, coupsRecus: undefined,
     numeroTemps: undefined,
     setPosition(x, y) {
@@ -266,7 +266,7 @@ function actualiserHorde(scene, delta, personnages) {
     if (scene.tempsFige || ennemi.gelFin > scene.tempsSurvie) continue;
     ennemi.attenteMarche = (ennemi.attenteMarche || 0) + delta;
     if (ennemi.decalage % 8 !== scene.groupeHorde) continue;
-    const vitesse = scene.competences.Chronos ? ennemi.vitesse / 2 : ennemi.vitesse;
+    const vitesse = scene.chronosActif ? ennemi.vitesse / 2 : ennemi.vitesse;
     const distance = Math.hypot(dx, dy);
     const pas = Math.min(distance, vitesse * ennemi.attenteMarche / 1000);
     ennemi.attenteMarche = 0;

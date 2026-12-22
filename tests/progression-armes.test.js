@@ -251,15 +251,13 @@ test("le tirage de compétences exclut les armes et conserve les compatibilités
     const groupes = jeu.regrouperCompetences(arme.compatibilites, {});
     const cartes = groupes.flat();
     assert.equal(cartes.some(carte => carte.id), false);
-    assert.ok(cartes.some(carte => carte.nom === "Tranchant"));
-    assert.ok(cartes.some(carte => carte.nom === "Lame jumelle"));
+    assert.equal(cartes.filter(c => c.arme === arme.famille).length, 6);
+    assert.ok(cartes.every(c => !c.arme || c.arme === arme.famille));
   }
-  const groupesMinigun = jeu.regrouperCompetences(jeu.armesParId.get("minigun").compatibilites, {}).flat();
-  assert.ok(groupesMinigun.some(carte => carte.nom === "Double détente"));
-  assert.ok(groupesMinigun.some(carte => carte.nom === "Tir croisé"));
-  const groupesRpg = jeu.regrouperCompetences(jeu.armesParId.get("rpg").compatibilites, {}).flat();
-  assert.ok(groupesRpg.some(carte => carte.nom === "Double détente"));
-  assert.equal(groupesRpg.some(carte => carte.nom === "Tir croisé"), false);
+  for (const id of ["minigun", "rpg", "antimateriel"]) {
+    const cartes = jeu.regrouperCompetences(jeu.armesParId.get(id).compatibilites, {}).flat();
+    assert.ok(cartes.some(carte => carte.nom === "Traque"));
+  }
 });
 
 test("les outils de l’Arsenal calculent correctement les lignées et écarts", () => {
@@ -432,7 +430,7 @@ test("Puissance augmente proportionnellement toutes les armes et chaque évoluti
   // Compare toutes les branches avec et sans bonus cumulés.
   const degats = runInNewContext(source + "\ndegatsArme");
   for (const arme of jeu.catalogueArmes) {
-    assert.equal(degats({ competences: { Puissance: 10 } }, arme), Math.round(arme.degats * 1.7), arme.nom);
+    assert.equal(degats({ competences: { Puissance: 10 } }, arme), Math.round(arme.degats * 1.5), arme.nom);
     const scene = { competences: { Puissance: 6, Tranchant: 5, Agilité: 4 } };
     for (const id of arme.suites) {
       const suite = jeu.armesParId.get(id);
@@ -441,12 +439,12 @@ test("Puissance augmente proportionnellement toutes les armes et chaque évoluti
   }
 });
 
-test("le Minigun ne guide que sa balle principale et réduit les tirs supplémentaires", () => {
+test("Traque accélère la balle du Minigun sans dupliquer les tirs", () => {
   // Reproduit une dixième salve avec les compétences qui ajoutent des projectiles.
   const projectile = lireScripts("armes/projectile");
   const scene = {
     joueur: { x: 0, y: 0 }, tirsAllies: [], salvesSaturation: 9,
-    competences: { Guidage: 1, Rosace: 1, Saturation: 1, "Tir croisé": 1, "Double détente": 1 },
+    competences: { Traque: 3 },
     add: {
       image() {
         // Remplace uniquement le dessin Phaser par une balle sans texture.
@@ -456,9 +454,7 @@ test("le Minigun ne guide que sa balle principale et réduit les tirs supplémen
   };
   const minigun = runInNewContext(source + projectile + "\n({ tirerSalve, mitraillette })");
   minigun.tirerSalve(scene, minigun.mitraillette, 0);
-  assert.equal(scene.tirsAllies.length, 24);
-  assert.equal(scene.tirsAllies.filter(tir => tir.guidage).length, 1);
+  assert.equal(scene.tirsAllies.length, 1);
+  assert.equal(scene.tirsAllies[0].vitesseTraque, 1.75);
   assert.equal(scene.tirsAllies[0].degats, 14);
-  assert.equal(scene.tirsAllies.filter(tir => tir.degats === 8).length, 3);
-  assert.equal(scene.tirsAllies.filter(tir => tir.degats === 6).length, 20);
 });

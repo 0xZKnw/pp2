@@ -109,20 +109,12 @@ test("Excalibur couvre chaque tour même si la cible change de côté", () => {
   }
 });
 
-test("Jugement et Tir lointain additionnent leurs bonus à partir de 300 px", () => {
-  // Couvre les deux bonus, les deux états de PV et les trois distances autour du seuil.
-  const degats = runInNewContext(sourceEpee + "\ndegatsImpact");
-  for (const jugement of [false, true]) {
-    for (const lointain of [false, true]) {
-      for (const pv of [99, 100]) {
-        for (const distance of [299, 300, 301]) {
-          const tir = { degats: 30, jugement, lointain, departX: 75, departY: 40 };
-          const cible = { x: 75, y: 40 - distance, pv, pvMax: 100 };
-          const attendu = 30 + (jugement && pv === 100 ? 12 : 0) + (lointain && distance >= 300 ? 9 : 0);
-          assert.equal(degats(tir, cible, {}), attendu);
-        }
-      }
-    }
+test("le bonus de distance respecte les deux seuils", () => {
+  // Vérifie chaque limite avec les deux cartes.
+  const impact = runInNewContext(sourceEpee + lireScripts("competences/competences") + "\nimpactDistance");
+  for (const [nom, x, attendu] of [["Tir lointain", 300, 0], ["Tir lointain", 301, 18], ["À bout portant", 150, 0], ["À bout portant", 149, 18]]) {
+    const tir = { principale: true, departX: 0, departY: 0 };
+    assert.equal(impact({competences: {[nom]: 3}}, tir, {x, y: 0}).bonus, attendu);
   }
 });
 

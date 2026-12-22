@@ -1,4 +1,4 @@
-#arsenal {
+#arsenal, #guide {
   box-sizing: border-box;
   position: fixed;
   inset: 0;
@@ -10,15 +10,15 @@
   font-size: clamp(15px, min(2.3dvh, 1.5vw), 22px);
 }
 
-#arsenal:not([hidden]) {
+#arsenal:not([hidden]), #guide:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(15em, 23em);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: 1.4dvh 1.6em;
 }
-#titre-arsenal, #familles-arsenal { grid-column: 1 / -1; }
+#titre-arsenal, #familles-arsenal, #categories-guide { grid-column: 1 / -1; }
 
-#titre-arsenal {
+#titre-arsenal, #titre-guide {
   margin: 0;
   font-size: clamp(34px, min(6.6dvh, 8vw), 66px);
   font-weight: normal;
@@ -27,7 +27,7 @@
   text-shadow: 0 .06em #e58337, 0 .12em #281333, .055em .12em #281333;
 }
 
-#arsenal #retour-arsenal {
+#arsenal #retour-arsenal, #guide #retour-guide {
   position: absolute;
   top: 2dvh;
   left: 2.5vw;
@@ -38,8 +38,8 @@
 }
 
 /* Onglets : l’emblème de la famille, celui des cartes du coffre, précède son nom. */
-#familles-arsenal { display: flex; justify-content: center; gap: .9em; }
-#familles-arsenal button {
+#familles-arsenal, #categories-guide { display: flex; justify-content: center; gap: .9em; }
+#familles-arsenal button, #categories-guide button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,7 +48,7 @@
   margin: 0;
   font-size: 1.15em;
 }
-#familles-arsenal [aria-pressed=true] {
+#familles-arsenal [aria-pressed=true], #categories-guide [aria-pressed=true] {
   --haut: #fff1ba;
   --bas: #e58337;
   background: #ffcd56;
@@ -200,7 +200,7 @@ body:not(.au-clavier) .carte-arsenal:hover {
 .carte-arsenal.hors-chemin { opacity: .42; filter: saturate(.35); }
 
 /* Fiche : la carte du coffre en grand, puis l’effet et la lignée. */
-#detail-arsenal {
+#detail-arsenal, #detail-guide {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -230,7 +230,7 @@ body:not(.au-clavier) .carte-arsenal:hover {
 @keyframes flottement-arme { from { margin-top: -2.5%; } to { margin-top: 2.5%; } }
 .carte-fiche .embleme { width: 2.6em; height: 2.6em; margin-top: -1.5em; }
 #detail-arsenal .gemmes { flex-shrink: 0; margin: 0; }
-#detail-arsenal h3 {
+#detail-arsenal h3, #detail-guide h3 {
   margin: 0;
   font-size: 1.9em;
   font-weight: normal;
@@ -338,4 +338,72 @@ body:not(.au-clavier) .carte-arsenal:hover {
 @media (prefers-reduced-motion: reduce) {
   .carte-arsenal { transition: none; }
   .carte-arsenal[data-rang="5"] .cadre-tuile, .carte-fiche .arme-offerte { animation: none; }
+}
+
+/* Le guide partage les cadres, la fiche et les onglets de l’Arsenal. */
+#titre-guide, #categories-guide, #aide-guide { grid-column: 1 / -1; }
+#aide-guide { margin: .25em 0; color: #cec7ff; }
+#fiches-guide { overflow: auto; scrollbar-color: #9687db #181335; padding: 0 .75em .6em; }
+#fiches-guide section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.7em, 1fr));
+  gap: .6em .3em;
+  margin-bottom: 1em;
+}
+#fiches-guide h3 {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffe487;
+  text-transform: uppercase;
+  font-weight: normal;
+}
+#fiches-guide h3::after { content: ""; flex: 1; height: 2px; background: #514783; }
+#menu #fiches-guide button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .6em;
+  width: 100%;
+  margin: 0;
+  padding: .5em 0;
+  background: none;
+  box-shadow: none;
+  font-size: 1em;
+  line-height: 1;
+  text-transform: none;
+}
+#fiches-guide .cadre-tuile { width: 3.8em; }
+.icone-guide {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("../assets/images/rouleaux.png") no-repeat center / 1000% 700%, radial-gradient(#494385, #12102f);
+  image-rendering: pixelated;
+}
+#fiches-guide button:is(:hover, :focus-visible, [aria-pressed=true]) .cadre-tuile {
+  box-shadow: 0 0 0 3px #fff6db, 0 0 0 6px #100d2b, 0 0 1.2em var(--couleur);
+}
+#menu #fiches-guide button[aria-pressed=true] { color: #ffe487; }
+#detail-guide .icone-guide { flex: none; width: min(6em, 14dvh); margin: .4em; box-shadow: 0 0 1em #090621; }
+#detail-guide > * { flex: none; }
+#detail-guide strong { color: #ffe487; }
+#detail-guide p { width: 100%; margin: .35em 0 0; padding-top: .5em; border-top: 2px solid #393366; text-align: left; }
+#detail-guide b { display: block; color: var(--couleur); margin-bottom: .2em; text-transform: uppercase; }
+@media (max-width: 720px) {
+  #guide:not([hidden]) { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1.1fr); }
+  #guide #retour-guide { position: static; grid-row: 1; grid-column: 1; justify-self: start; padding: .3em; font-size: .9em; }
+  #titre-guide { grid-row: 1; font-size: 6vw; padding-left: 18vw; }
+  #categories-guide { gap: .65em; }
+  #categories-guide button { font-size: 1em; width: 28vw; }
+  #aide-guide, #detail-guide .icone-guide { display: none; }
+  #fiches-guide section { grid-template-columns: repeat(auto-fill, minmax(6em, 1fr)); }
+}
+@media (max-height: 510px) {
+  #titre-guide { font-size: 1.65em; }
+  #guide #retour-guide { padding: .25em; }
+  #categories-guide button { padding: .25em 0; }
+  #aide-guide, #detail-guide .icone-guide { display: none; }
 }

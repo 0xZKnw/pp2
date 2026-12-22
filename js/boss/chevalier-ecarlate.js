@@ -483,7 +483,6 @@ function avancerCyclone(scene, boss, progression, debut, temps, delta) {
   }
   // Il reste plus lent que la marche du joueur, qui avance à 240 pixels par seconde.
   let vitesse = boss.phase2 ? 215 : 190;
-  if (scene.competences?.Chronos) vitesse /= 2;
   const dx = joueur.x - boss.x;
   const dy = joueur.y - boss.y;
   const distance = Math.hypot(dx, dy);
@@ -732,7 +731,6 @@ function avancerReposChevalier(scene, boss, delta) {
   boss.sprite.flipX = dx < 0;
   if (distance > 150) {
     let vitesse = boss.phase2 ? 180 : 135;
-    if (scene.competences?.Chronos) vitesse /= 2;
     const pas = Math.min(distance - 150, vitesse * delta / 1000);
     deplacerCarre(boss, dx / distance * pas, dy / distance * pas, [joueur]);
     boss.distanceMarche += pas;

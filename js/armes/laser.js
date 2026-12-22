@@ -5,8 +5,6 @@ const rayonOrbiteLaser = 200; // Distance au joueur atteinte par les lames lanc�
 const grossissementVolLaser = 0.6; // En plein vol, les lames lancées grandissent de 60 %.
 // Longueur de la lame d’énergie qui prolonge la pointe pendant les coups 1 et 2, en pixels.
 const allongesLaser = [130, 80];
-const porteeVagueLaser = 400; // Distance parcourue par la vague d’énergie du premier coup, en pixels.
-const rayonVagueLaser = 60; // Demi-hauteur de la zone touchée par la vague, en pixels.
 const lancerLaser = 0.12; // Part du troisième coup où les lames quittent la poignée.
 const retourLaser = 0.88; // Part du troisième coup où elles s’y raccrochent.
 // Dans laser.png, chaque lame va de 13 à 50 pixels du centre de la poignée.
@@ -165,14 +163,13 @@ function trajectoireLaser(scene, debut, fin) {
 }
 
 function frapperLaser(scene, avant, apres) {
-  // Touche les ennemis sur le trajet des lames, lance la vague du premier coup et secoue l’écran aux coups 1 et 3.
+  // Touche les ennemis sur le trajet des lames et secoue l’écran aux coups 1 et 3.
   const segments = trajectoireLaser(scene, avant, apres);
   // Le troisième coup frappe deux fois plus fort, car il dure deux fois plus longtemps.
   const puissance = scene.coupCombo === 2 ? 2 : 1;
   if (segments.length > 0) toucherEnnemis(scene, 0, 0, false, null, scene.joueur, puissance, segments);
   const duree = dureeCoupActuel(scene);
   if (scene.coupCombo === 0 && avant < 0.1 * duree && apres >= 0.1 * duree) secouerLaser(scene, 80, 4);
-  if (scene.coupCombo === 0 && avant < 0.22 * duree && apres >= 0.22 * duree) lancerVagueLaser(scene);
   if (scene.coupCombo === 2) {
     if (avant < lancerLaser * duree && apres >= lancerLaser * duree) secouerLaser(scene, 90, 4);
     if (avant < retourLaser * duree && apres >= retourLaser * duree) secouerLaser(scene, 140, 7);
@@ -184,60 +181,6 @@ function secouerLaser(scene, duree, pixels) {
   const camera = scene.cameras?.main;
   if (!camera?.shake || scene.decors?.mouvementReduit.matches) return;
   camera.shake(duree, pixels / Math.max(camera.width, camera.height));
-}
-
-function lancerVagueLaser(scene) {
-  // Le grand slash projette un croissant d’énergie qui traverse tous les ennemis sur 400 px.
-  if (directionEnnemiProche(scene, scene.joueur) === undefined) return;
-  const direction = scene.visee;
-  const x = scene.joueur.x + 40 * Math.cos(direction);
-  const y = scene.joueur.y + 40 * Math.sin(direction);
-  const vague = scene.add.graphics().setPosition(x, y).setRotation(direction).setDepth(2.5);
-  lancerTir(scene, vague, direction, rayonVagueLaser);
-  vague.traverses = new Set();
-  vague.porteeMax = porteeVagueLaser;
-  vague.vagueLaser = true;
-  vague.idImpact = "laser";
-  dessinerVagueLaser(vague);
-}
-
-function couleurHex(numero) {
-  // Convertit une couleur de la palette en nombre 0xRRGGBB, le format attendu par Phaser.
-  const [r, v, b] = paletteEffetsLaser[numero];
-  return r * 65536 + v * 256 + b;
-}
-
-function dessinerVagueLaser(vague) {
-  // Croissant en blocs de 3 pixels : bord avant blanc, puis rose, magenta et une queue cyan qui scintille.
-  // Il s’effrite en damier sur son dernier tiers.
-  const image = Math.floor(vague.distanceParcourue / 12);
-  if (vague.imageLaser === image) return;
-  vague.imageLaser = image;
-  vague.clear();
-  const reste = 1 - vague.distanceParcourue / porteeVagueLaser;
-  const niveau = Math.min(4, Math.ceil(reste * 6));
-  const bandes = [7, 7, 5, 5, 3, 3, 3, 1];
-  // 22 lignes de 3 pixels de chaque côté : le croissant mesure environ 130 pixels de haut.
-  for (let ligne = -22; ligne <= 22; ligne++) {
-    const h = Math.abs(ligne) / 22;
-    const avant = Math.round(14 * (1 - h * h));
-    const epaisseur = Math.max(1, Math.round(3 + 10 * (1 - h)));
-    // Une lueur cyan en damier dépasse devant le bord blanc.
-    for (let k = -2; k < 0; k++) {
-      if (pixelGarde(avant - k + 40, ligne + 40, Math.min(niveau, 2))) {
-        vague.fillStyle(couleurHex(k === -1 ? 6 : 4), 1).fillRect((avant - k) * 3, ligne * 3, 3, 3);
-      }
-    }
-    for (let k = 0; k < epaisseur + 7; k++) {
-      let couleur = k < epaisseur ? bandes[Math.min(7, Math.floor(k * 8 / epaisseur))] : 0;
-      // Derrière le croissant, des traits cyan avancent d’une case à chaque image.
-      if (k >= epaisseur && (ligne + image + k) % 4 === 0) couleur = k === epaisseur ? 6 : 4;
-      if (couleur === 0) continue;
-      const x = avant - k;
-      if (!pixelGarde(x + 40, ligne + 40, k >= epaisseur ? Math.min(niveau, 2) : niveau)) continue;
-      vague.fillStyle(couleurHex(couleur), 1).fillRect(x * 3, ligne * 3, 3, 3);
-    }
-  }
 }
 
 function hasard(n) {

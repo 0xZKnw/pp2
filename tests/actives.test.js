@@ -77,12 +77,12 @@ test("sans cible le feu reste prêt, avec cible un seul lancement applique l’i
   jeu.lancerActive(scene, feu);
   assert.equal(scene.sorts.length, 1);
   jeu.avancerActives(scene, 100);
-  assert.equal(cible.pv, 9844);
+  assert.equal(cible.pv, 9856);
   jeu.avancerActives(scene, 2899);
   assert.equal(scene.recharges[feu.nom], 1501.5);
   jeu.avancerActives(scene, 1001);
   assert.equal(scene.recharges[feu.nom], 0);
-  assert.ok(Math.abs(cible.pv - (10000 - 228 * 1.3)) < 1e-8);
+  assert.ok(Math.abs(cible.pv - (10000 - 228 * 1.2)) < 1e-8);
   assert.equal(scene.sorts.length, 0);
 });
 
@@ -351,7 +351,7 @@ test("l’éclair inflige la moitié des dégâts sur un boss à chaque position
       assert.equal(scene.recharges[eclair.nom], 8000);
       for (let t = 0; t < 1500; t += 50) jeu.avancerActives(scene, 50);
       for (const [i, cible] of scene.ennemis.entries()) {
-        const base = (100 - 10 * i) * (1 + Amplification * .15);
+        const base = (100 - 10 * i) * (1 + Amplification * .10);
         assert.equal(cible.pv, 10000 - (i === position ? base / 2 : base));
       }
     }

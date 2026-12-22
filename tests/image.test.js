@@ -66,7 +66,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
     // Aucune attaque adverse pendant la mesure.
     return false;
   }
-  const jeu = runInNewContext(lireScripts("ennemis/vagues", "jeu") + `
+  const jeu = runInNewContext(lireScripts("competences/competences", "ennemis/vagues", "jeu") + `
     lireDirection = Object;
     actualiserDash = Object;
     ({ update, terminerImage })`, contexte);
@@ -74,7 +74,7 @@ test("la pause de choc est retirée une fois à la survie et au mouvement de l�
     for (let pas = 1; pas <= 50; pas++) {
       const scene = {
         tempsSurvie: 0, tempsCoup: 0, dureePauses: 17, arretImpact: duree, tempsFige: true,
-        touches: { x: 0, y: 0 }, joueur: {}, prairie: {}, trace: { clear: Object }, etincelles: { clear: Object },
+        competences: {}, touches: { x: 0, y: 0 }, joueur: {}, prairie: {}, trace: { clear: Object }, etincelles: { clear: Object },
         effetsActifs: {}, sorts: [],
       };
       for (let temps = pas; temps <= 100; temps += pas) {
