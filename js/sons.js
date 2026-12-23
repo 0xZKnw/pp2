@@ -235,13 +235,15 @@ function jouerNote(audio, frequence, duree, volume, retard, forme, frequenceFin,
   const debut = audio.currentTime + retard;
   const onde = audio.createOscillator();
   const gain = audio.createGain();
-  onde.type = forme;
+  // Les signaux de boss et de tirage gardent leur rythme avec des aigus plus doux.
+  const tranchant = forme === "square" || forme === "sawtooth";
+  onde.type = tranchant ? "triangle" : forme;
   onde.frequency.setValueAtTime(frequence, debut);
   if (frequenceFin !== frequence) {
     onde.frequency.exponentialRampToValueAtTime(Math.max(1, frequenceFin), debut + duree);
   }
   gain.gain.setValueAtTime(0, debut);
-  gain.gain.linearRampToValueAtTime(volume * sonClic.volume, debut + montee);
+  gain.gain.linearRampToValueAtTime(volume * sonClic.volume * (tranchant ? .48 : .72), debut + montee);
   gain.gain.exponentialRampToValueAtTime(0.0001, debut + duree);
   onde.connect(gain);
   gain.connect(audio.destination);
@@ -315,10 +317,8 @@ function sonRevelation(audio, rang, attente = 0) {
 }
 
 function sonImpact(scene) {
-  // Superpose une percussion grave et une descente rapide au moment du choc.
-  for (let i = 0; i < 7; i++) {
-    noteTirage(scene.sound.context, 180 - i * 22, 0.33, 0.16, i * 0.026, "triangle");
-  }
+  // Une seule percussion pour tout le groupe touché.
+  scene.sonCombat("impact", .8);
 }
 
 function sonActive(scene, carte) {
@@ -327,24 +327,20 @@ function sonActive(scene, carte) {
     jouerSon(sonParadoxe);
     return;
   }
-  const motifs = {
-    "Boule de feu": [185, 247, 370, 494, 740],
-    "Nova de glace": [1047, 1568, 2093, 1319, 1568, 2093],
-    "Éclair en chaîne": [880, 110, 1760],
-    "Tornade": [262, 330, 392, 523, 392, 330, 262, 330],
-    "Vague de mammouths": [98, 73, 98, 73, 123, 82, 147, 98],
-    "Pluie de météorites": [784, 659, 523, 392, 330, 262],
-    "Berserker": [110, 110, 165, 220, 247, 330],
-    "Égide": [440, 554, 659, 880, 1109, 1319],
-    "Trou noir": [523, 494, 392, 330, 247, 196, 123, 98, 65],
-    "Armée d’ombres": [147, 220, 294, 349, 440, 587],
-    "Apocalypse": [131, 196, 262, 330, 392, 523, 659, 784, 1047, 1568],
-    "Time Travel": [1568, 1175, 988, 784, 587, 494, 392, 294, 196, 98, 196, 392, 494, 587, 784, 988, 1175, 1568],
+  // Chaque sort déclenche sa propre matière sonore une fois au lancement.
+  const effets = {
+    "Boule de feu": "sort-feu",
+    "Nova de glace": "sort-glace",
+    "Éclair en chaîne": "sort-eclair",
+    "Tornade": "sort-tornade",
+    "Vague de mammouths": "sort-troupeau",
+    "Pluie de météorites": "sort-meteorites",
+    "Berserker": "sort-berserker",
+    "Égide": "sort-egide",
+    "Trou noir": "sort-vortex",
+    "Armée d’ombres": "sort-ombres",
+    "Apocalypse": "sort-apocalypse",
+    "Time Travel": "sort-voyage",
   };
-  const notes = motifs[carte.nom];
-  for (let i = 0; i < notes.length; i++) {
-    const retard = i * (carte.rang >= 4 ? 0.15 : 0.085);
-    noteTirage(scene.sound.context, notes[i], 0.35, 0.09, retard, "square");
-    noteTirage(scene.sound.context, notes[i] / 2, 0.6, 0.16, retard, "triangle");
-  }
+  if (effets[carte.nom]) scene.sonCombat(effets[carte.nom]);
 }
