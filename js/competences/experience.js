@@ -4,6 +4,7 @@ function preparerExperience(scene) {
   scene.xp = 0;
   scene.seuil = 30;
   scene.cristaux = [];
+  scene.ageMagnetisme = null;
   afficherExperience(scene);
 }
 
@@ -72,12 +73,28 @@ function ramasserCristaux(scene, delta) {
   const periode = scene.competences?.Magnétisme && valeurPassive(scene, "Magnétisme") * 1000;
   if (periode) scene.tempsAimant = (scene.tempsAimant || 0) + delta;
   const attirer = periode && scene.tempsAimant >= periode;
-  if (attirer) scene.tempsAimant %= periode;
+  if (attirer) {
+    scene.tempsAimant %= periode;
+    scene.ageMagnetisme = 0;
+  } else if (scene.ageMagnetisme != null) {
+    scene.ageMagnetisme += delta;
+    if (scene.ageMagnetisme >= 1150) scene.ageMagnetisme = null;
+  }
+  if (scene.ageMagnetisme != null && scene.etincelles) {
+    for (const joueur of scene.membres || [scene.joueur]) {
+      if (!joueur.aTerre) dessinerMagnetisme(scene, scene.etincelles, joueur, scene.ageMagnetisme);
+    }
+  }
   const attraction = 100 + 30 * (scene.competences?.Aimant || 0);
   // En partant de la fin, retirer un cristal ne déplace aucun de ceux qui restent à examiner.
   for (let i = scene.cristaux.length - 1; i >= 0; i--) {
     const cristal = scene.cristaux[i];
-    if (attirer && scene.cameras.main.worldView.contains(cristal.x, cristal.y)) cristal.attire = true;
+    if (attirer) {
+      // La caméra limite uniquement le dessin, jamais la portée de Magnétisme.
+      if (cristal.dessin) cristal.y = cristal.dessin.y;
+      cristal.attire = true;
+      cristal.magnetise = true;
+    }
     const cible = scene.coop ? cibleDuo(scene, cristal) : scene.joueur;
     const dx = cible.x - cristal.x;
     const dy = cible.y - cristal.y;
@@ -97,7 +114,14 @@ function ramasserCristaux(scene, delta) {
       continue;
     }
 
-    const pas = 720 * delta / 1000;
+    // Les cristaux lointains rattrapent le joueur puis ralentissent pour rendre leur arrivée lisible.
+    let pas = 720 * delta / 1000;
+    if (cristal.magnetise) {
+      const excedent = Math.max(0, distance - 360);
+      // Même à moins de 360 px, la vitesse baisse jusqu’au contact sans bloquer la poursuite.
+      const vitesse = 420 + 1.2 * Math.min(distance, 360);
+      pas = vitesse * delta / 1000 + excedent * (1 - Math.exp(-3.5 * delta / 1000));
+    }
     if (distance <= pas + 8) {
       scene.cristaux.splice(i, 1);
       cristal.destroy();
@@ -106,6 +130,10 @@ function ramasserCristaux(scene, delta) {
       cristal.x += dx / distance * pas;
       cristal.y += dy / distance * pas;
       dessinerCristal(scene, cristal);
+      if (cristal.magnetise && cristal.dessin && scene.etincelles) {
+        if (scene.coop) cristal.dessin.cibleMagnetisme = cible === scene.membres[0] ? 1 : 2;
+        tracerCristalMagnetique(scene, scene.etincelles, cristal, cible);
+      }
     }
   }
 

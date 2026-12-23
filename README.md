@@ -474,7 +474,7 @@ Dans [competences.js](js/competences/competences.js), `definirCartes` donne à c
 
 Depuis le menu principal, ouvrez **Compétences**. Les flèches gauche et droite changent de catégorie, haut et bas font défiler les fiches et Échap revient à l’accueil. Les effets affichés reprennent les valeurs de l’inventaire à chaque niveau.
 
-- **Passifs** — 12 généraux et 6 par famille d’armes. Chacun possède trois niveaux. Magnétisme est un passif légendaire indépendant d’Aimant. Il attire tous les cristaux visibles toutes les 50, 40 ou 30 secondes selon son niveau. Tir lointain et À bout portant sont incompatibles.
+- **Passifs** — 12 généraux et 6 par famille d’armes. Chacun possède trois niveaux. Magnétisme est un passif légendaire indépendant d’Aimant. Il attire tous les cristaux au sol, même hors écran, toutes les 50, 40 ou 30 secondes selon son niveau. Tir lointain et À bout portant sont incompatibles.
 - **Actives** — 13 compétences à trois niveaux avec leur recharge de base.
 - **Statistiques** — 15 améliorations cumulables avec des plafonds propres à chacune. Sprint devient plus rare à chaque prise jusqu’au niveau 4.
 

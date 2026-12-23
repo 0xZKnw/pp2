@@ -75,6 +75,34 @@ function poseEnnemi(ennemi, distance, delta) {
   return Math.floor(ennemi.pose);
 }
 
+function appliquerGivre(sprite, froid) {
+  // Le rendu Canvas ne gère pas setTint. Chaque espèce partage une seule planche bleutée.
+  if (!froid) {
+    if (sprite.plancheNormale) {
+      sprite.setTexture(sprite.plancheNormale, sprite.frame.name);
+      sprite.plancheNormale = null;
+    }
+    return;
+  }
+  if (sprite.plancheNormale) return;
+  const textures = sprite.scene.textures;
+  const cle = "gel-" + sprite.texture.key;
+  if (!textures.exists(cle)) {
+    const source = sprite.frame.source.image;
+    const toile = document.createElement("canvas");
+    toile.width = source.width;
+    toile.height = source.height;
+    const g = toile.getContext("2d");
+    g.drawImage(source, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(45, 170, 255, .58)";
+    g.fillRect(0, 0, toile.width, toile.height);
+    textures.addSpriteSheet(cle, toile, { frameWidth: sprite.frame.cutWidth, frameHeight: sprite.frame.cutHeight });
+  }
+  sprite.plancheNormale = sprite.texture.key;
+  sprite.setTexture(cle, sprite.frame.name);
+}
+
 function animerEnnemis(ennemis, joueur, delta = 0) {
   // Sépare la hauteur du dessin de la position au sol utilisée par les collisions.
   for (const ennemi of ennemis) {
@@ -83,6 +111,9 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
     // Phaser saute les dessins masqués. Le joueur peut s’approcher d’un ennemi figé : la visibilité change avant le test du gel.
     const cache = horsChamp(ennemi, joueur.scene?.cameras?.main);
     sprite.visible = !cache;
+    // Le gel suspend la pose, mais la teinte doit changer même sur une image figée.
+    const froid = ennemi.givreRestant > 0 || ennemi.gelFin > joueur.scene?.tempsSurvie;
+    if (froid || sprite.plancheNormale) appliquerGivre(sprite, froid);
     if (joueur.scene?.tempsFige || ennemi.gelFin > joueur.scene?.tempsSurvie) continue;
     if (cache) {
       sprite.setPosition(ennemi.x, ennemi.y);
@@ -98,7 +129,7 @@ function animerEnnemis(ennemis, joueur, delta = 0) {
     } else {
       sprite.flipX = Math.abs(pasX) > 0.01 && !ennemi.reculRestant ? pasX < 0 : dx < 0;
     }
-    if (sprite.texture.key === "rat" && Math.abs(dy) > Math.abs(dx)) {
+    if ((sprite.plancheNormale || sprite.texture.key) === "rat" && Math.abs(dy) > Math.abs(dx)) {
       // La première ligne montre le profil, la deuxième la face et la troisième le dos.
       image += dy > 0 ? 16 : 32;
       sprite.flipX = false;
@@ -940,7 +971,7 @@ function verifierContactEnnemis(joueur, ennemis, temps, scene) {
 
   for (const ennemi of ennemis) {
     // Le boss ne blesse pas au simple contact : seules ses attaques annoncées comptent.
-    if (ennemi.estBoss || ennemi.espece?.attaque === "taille" || progressionSaut(ennemi) > 0 || ennemi.gelFin > scene?.tempsSurvie) continue;
+    if (ennemi.arretRestant > 0 || ennemi.estBoss || ennemi.espece?.attaque === "taille" || progressionSaut(ennemi) > 0 || ennemi.gelFin > scene?.tempsSurvie) continue;
     if (ennemi.espece?.melee && !ennemi.enCourse) continue;
     const margeX = Math.abs(joueur.x - ennemi.x) - ecartMinimum(joueur, ennemi, "x");
     const margeY = Math.abs(joueur.y - ennemi.y) - ecartMinimum(joueur, ennemi, "y");

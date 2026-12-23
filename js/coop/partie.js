@@ -134,6 +134,16 @@ function etatDuo(scene) {
   const images = [];
   const dangers = [];
   const autre = scene.autre;
+  // Transmet seulement les états, l’invité dessine le givre et le feu localement.
+  const enFeu = new Set();
+  for (const ennemi of scene.ennemis || []) {
+    if (ennemi.incendie) enFeu.add(ennemi.sprite);
+  }
+  for (const sort of scene.sorts || []) {
+    if (sort.nom === "Boule de feu" && sort.impact) {
+      for (const cible of sort.touches) enFeu.add(cible.sprite);
+    }
+  }
   const equipement = new Set([autre.corpsJoueur, autre.bras, autre.secondBras, autre.epee,
     autre.lameJumelle, autre.secondeHache, ...autre.entailles]);
   for (const arme of autre.armesActives) {
@@ -150,7 +160,7 @@ function etatDuo(scene) {
     }
     if (objet.type !== "Image" && objet.type !== "Sprite") continue;
     if (!dansVueInvite(scene, objet) || objet.texture.key.startsWith("flash-impact-")) continue;
-    let cle = objet.texture.key;
+    let cle = objet.plancheNormale || objet.texture.key;
     let image = objet.frame.name;
     let retourne = objet.flipX;
     if (objet === scene.corpsJoueur || objet === scene.autre.corpsJoueur) {
@@ -167,15 +177,18 @@ function etatDuo(scene) {
       objet.scaleX, retourne ? 1 : 0];
     const local = equipement.has(objet);
     const flash = scene.tempsSurvie - objet.impactDuo < 150;
-    if (local || flash || objet.scaleY !== objet.scaleX || objet.rotation || objet.flipY ||
+    const effets = (objet.plancheNormale ? 1 : 0) | (enFeu.has(objet) ? 2 : 0) | (objet.cibleMagnetisme << 2);
+    if (effets || local || flash || objet.scaleY !== objet.scaleX || objet.rotation || objet.flipY ||
         objet.originX !== .5 || objet.originY !== .5 || objet.alpha !== 1) {
       dessin.push(objet.scaleY, objet.rotation, objet.flipY ? 1 : 0, objet.originX, objet.originY,
         objet.alpha, local ? 1 : 0);
-      if (flash) dessin.push(objet.impactDuo);
+      if (flash || effets) dessin.push(flash ? objet.impactDuo : null);
+      if (effets) dessin.push(effets);
     }
     images.push(dessin);
   }
   return {
+    ageMagnetisme: scene.ageMagnetisme ?? undefined,
     type: "partie", joueurs, images, dangers, secours: scene.secours, sol: scene.prairie.texture.key,
     niveau: scene.niveau, xp: scene.xp, seuil: scene.seuil, vague: scene.indicateurVague.textContent,
     chrono: scene.chronoVague.hidden ? "" : scene.chronoVague.textContent,
@@ -206,6 +219,7 @@ function creerInvite(options) {
   this.imagesDuo = [];
   this.objetsDuo = new Map();
   this.flashs = [];
+  this.effetsInvite = this.add.graphics().setDepth(3);
   this.etatInvite = null;
   this.dangersDuo = [];
   this.joueur = new Phaser.Math.Vector2();
@@ -348,7 +362,7 @@ function preparerImagesDuo(scene, images) {
   }
   const libres = scene.imagesDuo.filter(objet => !objet.visible);
   for (const [id, cle, cadre, x, y, profondeur, sx, gauche, sy = sx, angle = 0, bas = 0,
-    ox = .5, oy = .5, alpha = 1, local = 0, flash] of images) {
+    ox = .5, oy = .5, alpha = 1, local = 0, flash, effets = 0] of images) {
     if (!scene.textures.exists(cle) || !scene.textures.get(cle).has(cadre)) continue;
     let objet = scene.objetsDuo.get(id);
     if (!objet) {
@@ -366,7 +380,12 @@ function preparerImagesDuo(scene, images) {
     objet.butX = x;
     objet.butY = y;
     objet.suitInvite = local;
-    if (objet.texture.key !== cle || objet.frame.name !== cadre) objet.setTexture(cle, cadre);
+    if (objet.plancheNormale && (objet.plancheNormale !== cle || !(effets & 1))) appliquerGivre(objet, false);
+    if ((objet.plancheNormale || objet.texture.key) !== cle) objet.setTexture(cle, cadre);
+    else if (objet.frame.name !== cadre) objet.setFrame(cadre);
+    if (effets & 1) appliquerGivre(objet, true);
+    objet.enFeu = !!(effets & 2);
+    objet.cibleMagnetisme = effets >> 2;
     objet.setScale(sx, sy).setRotation(angle).setFlip(!!gauche, !!bas).setOrigin(ox, oy).setAlpha(alpha);
     ajusterProfondeur(objet, profondeur);
     if (Number.isFinite(flash) && objet.impactDuo !== flash) {
@@ -411,6 +430,12 @@ function animerVueInvite(scene, x, y, delta) {
   const deux = etat.joueurs[1];
   anticiperPas(scene, x, y, delta, maintenant);
   const part = Math.min(1, (maintenant - scene.reception + delta) / scene.intervalle);
+  scene.effetsInvite.clear();
+  if (etat.ageMagnetisme != null) {
+    for (const joueur of etat.joueurs) {
+      if (!joueur.aTerre) dessinerMagnetisme(scene, scene.effetsInvite, joueur, etat.ageMagnetisme);
+    }
+  }
   for (const objet of scene.objetsDuo.values()) {
     if (objet.suitInvite) {
       objet.setPosition(objet.butX + scene.joueur.x - deux.x, objet.butY + scene.joueur.y - deux.y);
@@ -418,6 +443,9 @@ function animerVueInvite(scene, x, y, delta) {
       objet.x = objet.origineX + (objet.butX - objet.origineX) * part;
       objet.y = objet.origineY + (objet.butY - objet.origineY) * part;
     }
+    const cible = etat.joueurs[objet.cibleMagnetisme - 1];
+    if (cible) tracerCristalMagnetique(scene, scene.effetsInvite, objet, cible);
+    if (objet.enFeu) dessinerBrulure(scene.effetsInvite, objet, maintenant);
   }
   positionnerPrairie(scene);
   positionnerReperes(scene, etat.joueurs);

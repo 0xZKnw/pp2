@@ -64,7 +64,7 @@ const passives = definirCartes("passive", 3, [
   { rang: 5, icone: 24, nom: "Entropie", valeurs: [2, 4, 6],
     court: "Dégâts croissants sur une même cible", effet: "Sur la même cible, les coups directs de ton arme principale gagnent {n} % de dégâts par seconde pendant 5 s. Le bonus disparaît si tu touches une autre cible ou après 2 s sans coup direct." },
   { rang: 4, icone: 8, nom: "Magnétisme", valeurs: [50, 40, 30],
-    court: "Attire tous les cristaux toutes les {n} s", effet: "Toutes les {n} s, tu attires tous les cristaux d’expérience visibles à l’écran." },
+    court: "Attire tous les cristaux toutes les {n} s", effet: "Toutes les {n} s, tu attires tous les cristaux d’expérience au sol, même hors écran." },
 ]);
 
 const capacites = definirCartes("capaciteArme", 3, [
