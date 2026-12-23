@@ -369,6 +369,7 @@ function update(temps, delta) {
   // Les échéances utilisent l’horloge corrigée des pauses. La survie repart de zéro à chaque partie.
   temps -= this.dureePauses || 0;
   this.tempsSurvie += delta;
+  if (this.orage) avancerOrage(this, delta);
   avancerPassifs(this, delta);
   if (this.autre) avancerPassifs(this.autre, delta);
 

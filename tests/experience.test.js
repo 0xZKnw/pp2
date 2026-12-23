@@ -221,6 +221,57 @@ test("Aimant et Secouriste cumulent portée et soins pour plusieurs niveaux", ()
   assert.deepEqual([scene.choix, scene.joueur.pv, scene.cristaux.length], [2, 90, 1]);
 });
 
+test("Magnétisme ramène aussi les cristaux hors écran et donne leur XP uniquement à l’arrivée", () => {
+  // Compare une attraction normale, le déclenchement légendaire et la fin de l’effet.
+  const scene = nouvellePartie();
+  scene.competences = { Aimant: 1, Magnétisme: 3 };
+  scene.cameras = { main: { worldView: { left: -500, right: 500, top: -300, bottom: 300 } } };
+  scene.seuil = 100;
+  const proche = cristalEn(120, 0);
+  const visible = cristalEn(450, 0);
+  const loin = cristalEn(5000, 0);
+  scene.cristaux.push(proche, visible, loin);
+  scene.tempsAimant = 29980;
+  ramasserCristaux(scene, 10);
+  assert.ok(proche.attire && !proche.magnetise);
+  assert.ok(!visible.attire && scene.ageMagnetisme == null);
+  ramasserCristaux(scene, 10);
+  assert.equal(scene.ageMagnetisme, 0);
+  assert.ok(visible.magnetise && visible.attire);
+  assert.ok(loin.magnetise && loin.attire && !loin.dessin);
+  assert.equal(scene.xp, 0);
+  const nouveau = cristalEn(900, 0);
+  scene.cristaux.push(nouveau);
+  let imagesVisibles = 0;
+  for (let i = 0; i < 150; i++) {
+    ramasserCristaux(scene, 16);
+    if (!loin.detruit && loin.x <= 500) {
+      assert.ok(loin.dessin);
+      assert.ok(scene.xp <= 20);
+      imagesVisibles++;
+    }
+  }
+  assert.ok(imagesVisibles > 25);
+  assert.equal(scene.ageMagnetisme, null);
+  assert.equal(scene.xp, 30);
+  assert.ok(loin.detruit && !nouveau.attire);
+});
+
+test("Magnétisme ralentit aussi les cristaux qui commencent près du joueur", () => {
+  // Compare deux pas de même durée de chaque côté de l’ancien seuil.
+  for (const distance of [120, 300, 900]) {
+    const scene = nouvellePartie();
+    scene.competences = { Magnétisme: 1 };
+    scene.tempsAimant = 49990;
+    const cristal = cristalEn(distance, 0);
+    scene.cristaux.push(cristal);
+    ramasserCristaux(scene, 16);
+    const x = cristal.x;
+    ramasserCristaux(scene, 16);
+    assert.ok(x > cristal.x && distance - x > x - cristal.x);
+  }
+});
+
 test("Savoir donne 5 % d’XP en plus par cristal, y compris au passage de niveau", () => {
   // Trois cristaux bleus dépassent de six points le premier seuil. Un jaune ajoute 24 XP.
   const scene = nouvellePartie();

@@ -2,9 +2,9 @@
 // Les temps sont en unités du combo : 500 pour un coup ordinaire, 1000 pour le troisième coup laser.
 const degre = Math.PI / 180;
 const rayonOrbiteLaser = 200; // Distance au joueur atteinte par les lames lancées au troisième coup.
-const grossissementVolLaser = 0.6; // En plein vol, les lames lancées grandissent de 60 %.
+const grossissementVolLaser = 0.1; // En vol, les lames restent proches de leur taille en main.
 // Longueur de la lame d’énergie qui prolonge la pointe pendant les coups 1 et 2, en pixels.
-const allongesLaser = [130, 80];
+const allongesLaser = [24, 16];
 const lancerLaser = 0.12; // Part du troisième coup où les lames quittent la poignée.
 const retourLaser = 0.88; // Part du troisième coup où elles s’y raccrochent.
 // Dans laser.png, chaque lame va de 13 à 50 pixels du centre de la poignée.

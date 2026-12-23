@@ -213,7 +213,7 @@ test("chaque choix consomme un seul lot et les tirages s’arrêtent quand tout 
   assert.equal(scene.lots.length, 1);
   // Quand les trois familles sont au bout de leur arbre, plus aucun tirage n’est proposé.
   scene.emplacements = {
-    epee: jeu.armesParId.get("laser"), batte: jeu.armesParId.get("tambour"),
+    epee: jeu.armesParId.get("laser"), batte: jeu.armesParId.get("mjolnir"),
     pistolet: jeu.armesParId.get("magma"),
   };
   scene.lots = [];
@@ -311,7 +311,12 @@ test("les outils de l’Arsenal calculent correctement les lignées et écarts",
   assert.deepEqual([...elementaire].sort(), ["chaos", "elementaire", "epee", "feu", "fine", "givre"]);
   assert.equal(arsenal.parentsArsenal.get("elementaire").map(arme => arme.id).join(), "givre,feu");
   const statsLaser = arsenal.detailsStatsArsenal(jeu.armesParId.get("laser"));
-  assert.ok(statsLaser.includes("Double lame") && statsLaser.includes("Longue portée"));
+  assert.ok(statsLaser.includes("Double lame"));
+  // Même la dernière lame élémentaire reste plus courte que la première épée longue.
+  const longues = ["longue", "claymore", "espadon", "langue"];
+  for (const arme of jeu.catalogueArmes.filter(a => a.famille === "epee")) {
+    assert.equal(arsenal.detailsStatsArsenal(arme).includes("Longue portée"), longues.includes(arme.id), arme.nom);
+  }
   // L’Arsenal ne donne aucun chiffre : ni dégâts, ni cadence, ni portée.
   for (const arme of jeu.catalogueArmes) {
     assert.ok(!arsenal.detailsStatsArsenal(arme).some(texte => /\d/.test(texte)), arme.id);
@@ -413,7 +418,7 @@ test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
     blesserEnnemi(cible, degats) { cible.pv -= degats; return false; }
   });
   const cible = { pv: 100 };
-  const scene = { ennemis: [cible] };
+  const scene = { ennemis: [cible], impacts: [], sonCombat: () => assert.fail("La brûlure doit rester silencieuse") };
   enflammer(cible, 18);
   avancerIncendies(scene, 450);
   assert.equal(cible.pv, 100);
@@ -423,6 +428,7 @@ test("une nouvelle frappe renouvelle le feu sans cumul ni retard", () => {
   avancerIncendies(scene, 2000);
   assert.equal(cible.pv, 28);
   assert.equal(cible.incendie, null);
+  assert.equal(scene.impacts.length, 0);
 });
 
 test("la console ne propose que les récompenses disponibles pour chaque équipement", () => {

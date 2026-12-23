@@ -119,10 +119,10 @@ const tableauxArmes = {
     couches: [["nuages", 24, "#12295c", 10], ["eclair", 34, "#f0fbff", 1.5], ["eclair", 92, "#9fe0ff", 2.3], ["relief", 118, 24, "#0c1d47", 17],
       ["anneaux", 60, 118, 3, 70, "#8fd6ff", .6]],
   },
-  tambour: {
-    ciel: ["#1a0f08", "#5a3418", "#e0a040"],
-    couches: [["rayons", 60, 62, 8, "#ffe27a", .1], ["colonnes", "#2c1810", "#ffd06a"],
-      ["anneaux", 60, 62, 4, 90, "#fff2b0", .7], ["points", 20, ["#ffe27a", "#fff6db"], 0, -16, 2]],
+  mjolnir: {
+    ciel: ["#090f30", "#34328c", "#66edff"],
+    couches: [["nuages", 28, "#121c56", 11], ["eclair", 20, "#abefff", 1.6], ["eclair", 95, "#fafbff", 1.9],
+      ["relief", 119, 26, "#18124b", 14], ["anneaux", 60, 117, 4, 88, "#99edff", .75]],
   },
   tonfa: {
     ciel: ["#f0d9a8", "#f7b27a", "#e8634a"],

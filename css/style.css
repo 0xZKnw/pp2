@@ -1362,6 +1362,10 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #unique.prete .reservoir { border-color: #ff8a7a; animation: unique-prete 700ms steps(4) infinite alternate; }
 #unique.vide .sang { visibility: hidden; }
 /* Avec l’Épée laser double, le réservoir se remplit d’énergie bleue et violette. */
+#unique[data-arme="mjolnir"] i { background-image: url("../assets/images/mjolnir.png"); }
+#unique[data-arme="mjolnir"] .sang { background: linear-gradient(#fff4a8, #64f6ff 25%, #2455ee 75%, #271369); }
+#unique[data-arme="mjolnir"].prete .reservoir { border-color: #acfaff; animation-name: unique-prete-laser; }
+#nom-unique[data-arme="mjolnir"] { white-space: nowrap; font-size: min(7vw, 11vh, 105px); color: #fffdd1; -webkit-text-stroke-color: #101940; text-shadow: 0 .07em #23cfff, .05em .1em #5e4ce3; }
 #unique[data-arme="laser"] i { background-image: url("../assets/images/laser.png"); }
 #unique[data-arme="laser"] .sang { background: linear-gradient(#a6f6ff, #1fc8ff 25%, #5b2fd1 70%, #3a1170); }
 #unique[data-arme="laser"] .sang::before {

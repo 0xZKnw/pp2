@@ -63,7 +63,9 @@ function detailsStatsArsenal(arme) {
   const attributs = [];
   if (arme.double) attributs.push("Double lame");
   if (arme.paire) attributs.push("Une arme dans chaque main");
-  if (arme.portee) attributs.push("Longue portée");
+  if (arme.portee && (arme.famille !== "epee" || arme.portee >= armesParId.get("longue").portee)) {
+    attributs.push("Longue portée");
+  }
   if (arme.arc > 2) attributs.push("Balayage large");
   if (arme.zone) attributs.push("Explosion");
   if (arme.onde) attributs.push("Onde de choc");

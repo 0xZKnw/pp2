@@ -404,7 +404,7 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 | Famille | Chemins possibles |
 | --- | --- |
 | Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame élémentaire → Lame de givre ou Lame de feu · Épée longue → Claymore → Espadon colossal |
-| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
+| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique → Mjölnir · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
 Chaque évolution conserve les passifs de sa famille d’origine (épée, batte ou pistolet). Les deux extrémités d’une arme double partagent un numéro de coup pour éviter de frapper deux fois la même cible.
@@ -474,7 +474,7 @@ Dans [competences.js](js/competences/competences.js), `definirCartes` donne à c
 
 Depuis le menu principal, ouvrez **Compétences**. Les flèches gauche et droite changent de catégorie, haut et bas font défiler les fiches et Échap revient à l’accueil. Les effets affichés reprennent les valeurs de l’inventaire à chaque niveau.
 
-- **Passifs** — 12 généraux et 6 par famille d’armes. Chacun possède trois niveaux. Magnétisme est un passif légendaire indépendant d’Aimant. Il attire tous les cristaux visibles toutes les 50, 40 ou 30 secondes selon son niveau. Tir lointain et À bout portant sont incompatibles.
+- **Passifs** — 12 généraux et 6 par famille d’armes. Chacun possède trois niveaux. Magnétisme est un passif légendaire indépendant d’Aimant. Il attire tous les cristaux au sol, même hors écran, toutes les 50, 40 ou 30 secondes selon son niveau. Tir lointain et À bout portant sont incompatibles.
 - **Actives** — 13 compétences à trois niveaux avec leur recharge de base.
 - **Statistiques** — 15 améliorations cumulables avec des plafonds propres à chacune. Sprint devient plus rare à chaque prise jusqu’au niveau 4.
 

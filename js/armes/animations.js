@@ -45,7 +45,7 @@ function creerTexturesArmes(scene) {
 // Deux teintes par arme pour garder une silhouette distincte quand les coups se croisent.
 const couleursCoups = {
   epee: [0x1467d4, 0x66faff], batte: [0xbf5521, 0xffdf83],
-  hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
+  mjolnir: [0x2342cc, 0x7affff], hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
   feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
@@ -277,7 +277,7 @@ function dessinerTirs(scene) {
 function marquerFrappe(scene, ennemi, impact) {
   // Un seul arrêt pour toute la foule, même si la lame touche sur plusieurs images.
   if (scene.decors?.mouvementReduit.matches) return;
-  const lourd = impact.final || impact.id === "marteau" || impact.id === "poings";
+  const lourd = impact.final || impact.id === "marteau" || impact.id === "mjolnir" || impact.id === "poings";
   const frappe = { debut: scene.tempsSurvie, angle: impact.angle, lourd };
   if (!ennemi.estBoss) ennemi.choc = frappe;
   if (scene.tempsSurvie < scene.prochainChoc) return;
@@ -356,7 +356,7 @@ function noterImpact(scene, cible, angle, id, rayon, frappe) {
     scene.sonCombat?.("lame");
     scene.sonCombat?.("impact", frappe?.lourd ? .78 : 1);
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
-    scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
+    scene.sonCombat?.(id === "marteau" || id === "mjolnir" ? "acier" : "impact");
   }
   if (scene.impacts.length >= 32) scene.impacts.shift();
   scene.impacts.push({ x: cible.x, y: cible.y - (cible.hauteur || 0), angle, id, rayon, age: 0, frappe });
@@ -383,13 +383,50 @@ function eclatFrappe(g, choc, t, couleur) {
   }
 }
 
+function dessinerBrulure(g, sprite, temps) {
+  // Trois langues de feu décalées suivent le corps, y compris pendant un bond.
+  const pixel = Math.max(2, Math.min(5, Math.round(Math.min(sprite.displayWidth, sprite.displayHeight) / 26)));
+  const x = Math.round(sprite.x);
+  const y = Math.round(sprite.y + (0.5 - sprite.originY) * sprite.displayHeight);
+  const image = Math.floor(temps / 75) + (sprite.idDuo || 0);
+  for (let i = -1; i <= 1; i++) {
+    const phase = (image + 4 + 3 * i) % 4;
+    const gauche = x + i * pixel * 5;
+    const bas = y + pixel * (i === 0 ? 6 : 3);
+    const vent = phase < 2 ? 1 : -1;
+    const pointe = 7 + (phase % 3);
+    function trait(dx, dy, largeur, hauteur) {
+      // Dessine depuis la base de la flamme, en inversant son inclinaison.
+      g.fillRect(gauche + (vent > 0 ? dx : -dx - largeur) * pixel, bas - dy * pixel, largeur * pixel, hauteur * pixel);
+    }
+    g.fillStyle(0xd52b0b, .85);
+    trait(-2, 5, 5, 5);
+    trait(-3, 5, 1, 3);
+    trait(3, 6, 1, 4);
+    trait(-1, pointe, 3, pointe - 5);
+    g.fillStyle(0xff7310);
+    trait(-2, 4, 5, 3);
+    trait(-1, 6, 3, 6);
+    trait(0, pointe, 1, pointe - 6);
+    trait(1, pointe + 1, 1, 2);
+    trait(-3, 6, 1, 2);
+    trait(2, 5, 1, 2);
+    g.fillStyle(0xffd12b);
+    trait(-1, 3, 3, 3);
+    trait(0, 5, 1, 2);
+    trait(-2, pointe + phase + 1, 1, 1);
+    g.fillStyle(0xfff5ac);
+    trait(0, 2, 1, 2);
+  }
+}
+
 function animerImpacts(scene, delta) {
   // Le choc initial laisse des éclats qui s’écartent et retombent.
   const g = scene.etincelles;
   for (let i = scene.impacts.length - 1; i >= 0; i--) {
     const choc = scene.impacts[i];
     const { x, y, angle, id } = choc;
-    const lourd = id === "marteau" || id === "poings";
+    const lourd = id === "marteau" || id === "mjolnir" || id === "poings";
     const tir = id === "balle" || id === "balleRapide";
     // Ramène la durée de chaque impact à la même échelle, de 0 à 1.
     let duree = choc.frappe ? 245 : 172;

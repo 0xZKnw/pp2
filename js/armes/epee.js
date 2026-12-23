@@ -312,10 +312,11 @@ function avancerIncendies(scene, delta) {
     const cible = scene.ennemis[i];
     const feu = cible.incendie;
     if (!feu) continue;
+    if (cible.sprite?.visible && scene.etincelles) dessinerBrulure(scene.etincelles, cible.sprite, scene.tempsSurvie);
     feu.attente -= delta;
     while (feu.attente <= 0) {
       feu.attente += 500;
-      if (scene.impacts) noterImpact(scene, cible, -Math.PI / 2, "feu");
+      // La brûlure continue sans rejouer le choc de la lame.
       if (--feu.restant === 0) cible.incendie = null;
       if (blesserEnnemi(cible, feu.degats, scene, true) || !feu.restant) break;
     }

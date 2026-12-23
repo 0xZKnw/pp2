@@ -10,6 +10,7 @@ const pointsBossUnique = 30;
 const plafondUnique = 5; // Points gagnés au plus par seconde, quoi qu’il arrive.
 const reposUnique = 10000; // En millisecondes après un ultime, pendant lesquelles la jauge ne se remplit pas.
 const competencesUniques = {
+  mjolnir: { nom: "Courroux du ciel", lancer: lancerMjolnir, avancer: avancerMjolnir, dessiner: dessinerMjolnir, posture: postureMjolnir },
   doublehache: { nom: "Saignée", lancer: lancerSaignee, avancer: avancerSaignee, dessiner: dessinerSaignee, posture: postureSaignee },
   chaos: { nom: "Constellation", lancer: lancerConstellation, avancer: avancerConstellation, dessiner: dessinerConstellation, posture: postureConstellation },
   laser: { nom: "Cyclone", lancer: lancerCycloneLaser, avancer: avancerCycloneLaser, dessiner: dessinerCycloneLaser, posture: postureCycloneLaser },
@@ -35,6 +36,8 @@ function preparerUniques(scene) {
   scene.finReposUnique = 0;
   scene.uniquesOffertes = new Set();
   scene.ultime = null;
+  scene.orage = null;
+  scene.imageOrage = null;
   scene.traineeSaignee = null;
   scene.caseUnique = document.getElementById("unique");
   afficherUnique(scene);
@@ -257,6 +260,7 @@ function postureSaignee(scene) {
 
 function dessinerUnique(scene, delta) {
   // Dessine la compétence en cours et ce qu’elle laisse derrière elle, comme la traînée de la Saignée.
+  if (scene.orage) dessinerOrage(scene);
   if (scene.ultime) competencesUniques[scene.ultime.arme].dessiner(scene, delta);
   else if (scene.traineeSaignee) dessinerSaignee(scene, delta);
 }
@@ -286,7 +290,7 @@ function avancerGrosPlan(scene, ultime, delta) {
   const duree = ultime.dureeGrosPlan || dureeGrosPlan;
   const entree = 1 - (1 - Math.min(1, ultime.age / 160)) ** 3;
   const sortie = Math.min(1, Math.max(0, (ultime.age - duree + 200) / 200));
-  camera.setZoom(ultime.zoom + (zoomGrosPlan - ultime.zoom) * entree * (1 - sortie * sortie * (3 - 2 * sortie)));
+  camera.setZoom(ultime.zoom + ((ultime.zoomPlan || zoomGrosPlan) - ultime.zoom) * entree * (1 - sortie * sortie * (3 - 2 * sortie)));
   if (ultime.age < duree) return true;
   camera.setZoom(ultime.zoom);
   document.getElementById("nom-unique").hidden = true;

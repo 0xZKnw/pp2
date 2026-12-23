@@ -74,6 +74,53 @@ const posesFlamme = [
 ];
 const couleursFlamme = { r: "#b32049", o: "#ff451d", y: "#ffa61d", h: "#fff268", w: "#fffef3" };
 
+function tracerCristalMagnetique(scene, g, cristal, cible) {
+  // La pointe reste derrière le cristal et pivote si le joueur change de direction.
+  if (scene.decors?.mouvementReduit.matches) return;
+  const angle = Math.atan2(cristal.y - cible.y, cristal.x - cible.x);
+  pointe(g, cristal.x, cristal.y, angle, 62, 6, 0x984dff, .54);
+  pointe(g, cristal.x, cristal.y, angle, 44, 3, 0x88ffff, .95);
+  pointe(g, cristal.x, cristal.y, angle, 23, 1.5, 0xfffbc8, 1);
+}
+
+function dessinerMagnetisme(scene, g, joueur, age) {
+  // Deux anneaux et leurs étincelles convergent sur le joueur, même sans cristal à proximité.
+  const { x, y } = joueur;
+  const reduit = scene.decors?.mouvementReduit.matches;
+  const alpha = Math.min(1, (1150 - age) / 300);
+  if (!reduit) {
+    const rayon = Math.min(580, Math.hypot(scene.scale.width, scene.scale.height) / 2);
+    for (let vague = 0; vague < 2; vague++) {
+      const t = (age - vague * 220) / 750;
+      if (t < 0 || t >= 1) continue;
+      const r = 30 + rayon * (1 - t) ** 2;
+      const intensite = Math.min(1, t * 7, (1 - t) * 5);
+      const couleur = vague ? 0xffcb50 : 0x6ffaff;
+      g.lineStyle(10, 0x8c45ff, .24 * intensite).strokeCircle(x, y, r);
+      g.lineStyle(2, couleur, .85 * intensite).strokeCircle(x, y, r);
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8 + vague * .2 + t * .45;
+        const px = x + r * Math.cos(a);
+        const py = y + r * Math.sin(a);
+        pointe(g, px, py, a, 15 + 45 * (1 - t), 3, couleur, intensite);
+        if (i % 4 === 0) etoileArme(g, px, py, a, 13, couleur, intensite);
+      }
+    }
+  }
+  // Un aimant bicolore au-dessus de la tête identifie le passif sans masquer le combat.
+  const haut = y - 93 + (reduit ? 0 : 6 * Math.cos(age / 110));
+  g.fillStyle(0x26184a, .9 * alpha).fillCircle(x, haut, 23);
+  g.lineStyle(2, 0xffd26e, alpha).strokeCircle(x, haut, 23);
+  for (const sens of [-1, 1]) {
+    const bord = x + sens * 9 - 4;
+    g.fillStyle(sens < 0 ? 0xff4664 : 0x49dcff, alpha);
+    g.fillRect(bord, haut - 6, 8, 14);
+    g.fillRect(x + (sens < 0 ? -9 : 0), haut + 5, 9, 8);
+    g.fillStyle(0xfffbe0, alpha).fillRect(bord, haut - 12, 8, 5);
+  }
+  etoileArme(g, x, haut - 5, 0, 6, 0xffce52, alpha);
+}
+
 function dessinerActives(scene) {
   // Superpose le dessin basse résolution à la caméra de Phaser.
   const toile = scene.calque;
@@ -563,7 +610,7 @@ function dessinerActives(scene) {
         crayon.globalAlpha = progression((3000 - age) / 300);
         for (const cible of sort.touches) {
           if (!cible.active) continue;
-          const p = ecran(cible);
+          const p = ecran(cible.estBoss ? cible : cible.sprite || cible);
           lumiere(p.x, p.y, 13 + 7 * (1 - age % 500 / 500), "#ff5a0b");
           braises(p.x, p.y, age, 7, 23, feu, 10);
           flamme(p.x, p.y - 5, -Math.PI / 2, age + p.x, 0.62);

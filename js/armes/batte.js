@@ -80,7 +80,7 @@ function frapperOnde(scene, avant, apres) {
   const geste = tempsBatte(scene);
   const milieu = (geste.arme + geste.fin) / 2 * dureeCoupActuel(scene);
   if (!onde || avant >= milieu || apres < milieu) return;
-  animerCercle(scene, scene.joueur.x, scene.joueur.y, 20, onde, 0xffcb43);
+  animerCercle(scene, scene.joueur.x, scene.joueur.y, 20, onde, scene.lameEquipee.id === "mjolnir" ? 0x72efff : 0xffcb43);
 }
 
 function fracasserBatte(scene) {
