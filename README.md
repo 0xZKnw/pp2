@@ -404,7 +404,7 @@ Chaque flèche coûte une récompense d’amélioration. L’arme obtenue rempla
 | Famille | Chemins possibles |
 | --- | --- |
 | Épée | Épée aiguisée → Katana → Katana double → Épée laser double · Lame élémentaire → Lame de givre ou Lame de feu · Épée longue → Claymore → Espadon colossal |
-| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique · Tonfa → Matraque de combat → Poings divins |
+| Batte | Hache → Hache bipenne → Hache berserker · Marteau → Marteau de guerre → Masse sismique → Mjölnir · Tonfa → Matraque de combat → Poings divins |
 | Pistolet | MP5 → Fusil d’assaut → Minigun · Magnum → Lance-grenades → RPG · Carabine → Fusil de précision → Fusil antimatériel |
 
 Chaque évolution conserve les passifs de sa famille d’origine (épée, batte ou pistolet). Les deux extrémités d’une arme double partagent un numéro de coup pour éviter de frapper deux fois la même cible.

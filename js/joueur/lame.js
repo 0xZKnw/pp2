@@ -86,7 +86,8 @@ function poserLameEnMain(scene, posture) {
   epee.setFlipY(posture.flip ? posture.flip[0] : scene.sensCoup < 0).setRotation(posture.angleLame);
   epee.setPosition(position.x, position.y);
   const hauteur = Math.sin(posture.angleLame);
-  ajusterProfondeur(epee, hauteur < -0.5 ? -1 : 2);
+  const saut = scene.ultime?.arme === "mjolnir" && scene.ultime.phase === "frappe";
+  ajusterProfondeur(epee, hauteur < -0.5 && !saut ? -1 : 2);
   ajusterProfondeur(scene.bras, epee.depth + 0.1);
   // De dos, le personnage tient l’épée devant lui. Son corps cache donc la poignée et les mains.
   const deDos = posture.vue === "haut" || posture.vue === "haut-cote";
@@ -164,7 +165,7 @@ function animerEntailles(scene) {
   for (let i = 0; i < scene.entailles.length; i++) {
     const entaille = scene.entailles[i];
     const jumelle = i === 1;
-    if (arme?.double || arme?.id === "poings" || comboChoregraphie(scene) || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
+    if (scene.ultime?.arme === "mjolnir" || arme?.double || arme?.id === "poings" || comboChoregraphie(scene) || numero < 0 || numero > 7 || scene.rembobinage || scene.competences?.Excalibur ||
         (jumelle && !scene.competences?.["Lame jumelle"])) {
       entaille.setVisible(false);
       continue;

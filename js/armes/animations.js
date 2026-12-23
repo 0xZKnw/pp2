@@ -45,7 +45,7 @@ function creerTexturesArmes(scene) {
 // Deux teintes par arme pour garder une silhouette distincte quand les coups se croisent.
 const couleursCoups = {
   epee: [0x1467d4, 0x66faff], batte: [0xbf5521, 0xffdf83],
-  hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
+  mjolnir: [0x2342cc, 0x7affff], hache: [0xb11e38, 0xff8047], marteau: [0x553494, 0xffcb43],
   feu: [0xff3514, 0xffc72b], elementaire: [0x8622bf, 0xffacf8],
   givre: [0x126eed, 0x84fffa], katana: [0x8622bf, 0xffacf8],
   poings: [0xe4760a, 0xffef79], laser: [0xda084c, 0xff5e9f],
@@ -277,7 +277,7 @@ function dessinerTirs(scene) {
 function marquerFrappe(scene, ennemi, impact) {
   // Un seul arrêt pour toute la foule, même si la lame touche sur plusieurs images.
   if (scene.decors?.mouvementReduit.matches) return;
-  const lourd = impact.final || impact.id === "marteau" || impact.id === "poings";
+  const lourd = impact.final || impact.id === "marteau" || impact.id === "mjolnir" || impact.id === "poings";
   const frappe = { debut: scene.tempsSurvie, angle: impact.angle, lourd };
   if (!ennemi.estBoss) ennemi.choc = frappe;
   if (scene.tempsSurvie < scene.prochainChoc) return;
@@ -356,7 +356,7 @@ function noterImpact(scene, cible, angle, id, rayon, frappe) {
     scene.sonCombat?.("lame");
     scene.sonCombat?.("impact", frappe?.lourd ? .78 : 1);
   } else if (id !== "rpg" && id !== "balle" && id !== "balleRapide") {
-    scene.sonCombat?.(id === "marteau" ? "acier" : "impact");
+    scene.sonCombat?.(id === "marteau" || id === "mjolnir" ? "acier" : "impact");
   }
   if (scene.impacts.length >= 32) scene.impacts.shift();
   scene.impacts.push({ x: cible.x, y: cible.y - (cible.hauteur || 0), angle, id, rayon, age: 0, frappe });
