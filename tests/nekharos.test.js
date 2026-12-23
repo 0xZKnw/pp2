@@ -666,18 +666,33 @@ test("les rochers proches touchent terre plus tôt et conservent le temps annonc
   assert.deepEqual(impacts, [220, 300, 380, 460]);
 });
 
-test("la visée fixe le temps de vol du rocher au contact et au-delà de 600 pixels", () => {
+test("la pierre suit le joueur jusqu’au lâcher puis conserve sa cible et son temps de vol", () => {
   // Le joueur peut encore quitter la cible sans que le temps de vol change.
   for (const [distance, vol] of [[0, 140], [75, 180], [900, 460]]) {
-    const { scene, boss, joueur } = combat(distance, 80);
+    const { scene, boss, joueur } = combat(400, 80);
     lancerAttaqueNekharos(boss, "bloc");
     for (let t = 10; t <= 1000; t += 10) {
-      if (t === 760) joueur.x = 400;
+      if (t === 500) joueur.x = -150;
+      if (t === 900) joueur.x = 250;
+      if (t === 1000) joueur.x = distance;
       jeu.avancerCombatNekharos(scene, boss, 10, t);
+      assert.equal(boss.attaque.cible.x, joueur.x);
     }
+    joueur.x = -100;
+    jeu.avancerCombatNekharos(scene, boss, 10, 1010);
     assert.equal(boss.blocs[0].vol, vol);
     assert.equal(boss.blocs[0].cible.x, distance);
   }
+});
+
+test("une salve après un bond ne peut pas être suivie de quatre nouveaux blocs", () => {
+  // Le prochain tour du cycle normal prévoyait aussi une salve.
+  const { scene, boss } = combat(420, 0);
+  boss.rang = 1;
+  boss.aPietine = true;
+  jouerAttaque(scene, boss, "bloc");
+  assert.equal(boss.aPietine, false);
+  assert.equal(jeu.choisirAttaqueNekharos(boss, 420), "bande");
 });
 
 test("le recul des épaules garde la gemme sur l’origine du rayon", () => {

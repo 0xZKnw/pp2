@@ -13,7 +13,7 @@ const NEKHAROS_MORT = {
 };
 // Taille du tombeau (en pixels du dessin), ligne qui sépare son dessus de sa face avant, et taille de la jambe.
 const TOMBEAU = { largeur: 216, hauteur: 92, dessus: 51 };
-const JAMBE = { largeur: 60, hauteur: 109 };
+const JAMBE = { largeur: 60, hauteur: 109, axeX: 32, axeY: 44 };
 // Ligne du sommet du crâne dans la case du sprite.
 const NEKHAROS_SORTIE = { crane: 100 };
 
@@ -224,8 +224,36 @@ function avancerArriveeNekharos(scene, boss, delta) {
   changerEtatNekharos(scene, boss, "combat", false);
 }
 
+function animerCoupDePied(boss, t, sol) {
+  // Le tibia se déplie, la pointe fouette la dalle puis la cheville amortit le retour.
+  const e = NEKHAROS_ENTREE;
+  const age = t - e.pied;
+  const f = progressionNekharos;
+  const retrait = f(t, e.retrait - 160, e.poings - 100);
+  if (retrait >= 1) {
+    boss.jambe.setVisible(false);
+    boss.pied.setVisible(false);
+    return;
+  }
+  const extension = 1 - Math.pow(1 - Math.min(1, age / 205), 3);
+  const recul = f(age, 205, 500);
+  const hauteur = (54 + 164 * extension - 31 * recul + 10 * f(age, 500, 840)) * (1 - retrait);
+  const angle = 0.56 - 0.72 * f(age, 0, 220) + 0.23 * recul - 0.09 * f(age, 500, 880) + 0.65 * retrait;
+  const flexion = -0.5 + 0.66 * f(age, 0, 145) - 0.28 * f(age, 145, 370) + 0.1 * recul - 0.45 * retrait;
+  // Le genou reste derrière la paroi avant, même lorsque le pied se replie.
+  const longueur = hauteur - JAMBE.axeY * NEKHAROS_ECHELLE;
+  const x = Math.round(boss.tombeauX + 90 + Math.sin(angle) * longueur + 40 * (1 - extension + retrait));
+  const rebord = sol - (TOMBEAU.hauteur - TOMBEAU.dessus) * NEKHAROS_ECHELLE;
+  const y = Math.round(rebord + 5 - Math.cos(angle) * longueur);
+  const coupe = JAMBE.axeY - 3;
+  const visible = Math.min(JAMBE.hauteur, Math.ceil(hauteur / NEKHAROS_ECHELLE) + 9);
+  boss.jambe.setVisible(visible > coupe).setPosition(x, y).setRotation(angle);
+  if (visible > coupe) boss.jambe.setCrop(0, coupe, JAMBE.largeur, visible - coupe);
+  boss.pied.setVisible(hauteur > 4).setPosition(x, y).setRotation(angle + flexion);
+}
+
 function avancerDalleEtJambe(scene, boss, delta, t) {
-  // Au coup de pied, la dalle s’envole en tournant, se plante dans le sable, et la jambe reste dressée.
+  // Au coup de pied, la dalle s’envole en tournant, se plante dans le sable, et laisse voir le pied.
   const e = NEKHAROS_ENTREE;
   const sol = solTombeau(boss);
   if (passeInstantNekharos(t, delta, e.pied)) {
@@ -233,7 +261,8 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
     scene.cameras.main.shake(260, 0.018);
     scene.sonCombat?.("nekhDalle");
     noteBoss(scene, 70, 0.5, 0.22, 0, "sawtooth", 35);
-    semerSable(boss, boss.tombeauX, sol - 110, 24, 260, true);
+    semerSable(boss, boss.tombeauX + 110, sol - 145, 22, 240, true);
+    semerSable(boss, boss.tombeauX - 145, sol - 130, 9, 125, true);
   }
   const depart = { x: boss.tombeauX, y: sol - TOMBEAU.hauteur * NEKHAROS_ECHELLE + 42 };
   // Le bord inférieur est le pivot. Après l’impact il ne peut plus glisser dans le décor.
@@ -241,12 +270,13 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   const p = Math.min(1, (t - e.pied) / (e.plantee - e.pied));
   const impact = Math.max(0, t - e.plantee);
   const angleFinal = -1.32;
-  const angle = angleFinal * p - 2 * Math.PI * p + 0.045 * Math.sin(impact / 24) * Math.exp(-impact / 95);
+  // Le côté frappé monte en premier, sans faire repasser la dalle devant la jambe.
+  const angle = angleFinal * (1 - Math.pow(1 - p, 2)) + 0.045 * Math.sin(impact / 24) * Math.exp(-impact / 95);
   const profondeur = 42 * progressionNekharos(impact, 0, 94);
   const distance = TOMBEAU.largeur - profondeur;
   const x = depart.x + (pointe.x + Math.cos(angleFinal) * distance - depart.x) * p;
   const finY = pointe.y + Math.sin(angleFinal) * distance;
-  const y = depart.y + (finY - depart.y) * p - 925 * p * (1 - p);
+  const y = depart.y + (finY - depart.y) * p - 1010 * p * (1 - p);
   boss.dalle.setVisible(true).setPosition(Math.round(x), Math.round(y)).setRotation(angle);
   if (p < 1) {
     boss.ombre.fillStyle(0x1c0c16, 0.2 + 0.14 * p);
@@ -267,16 +297,7 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
     boss.dalle.setDepth(1.1);
     boss.monticule.setVisible(true).setDepth(1.15).setPosition(pointe.x, pointe.y - 2);
   }
-  // La jambe jaillit du côté des pieds, reste dressée et frémit, puis redescend dans le tombeau.
-  // Sa base est au fond de l’ouverture : on n’en voit que ce qui dépasse.
-  const base = sol - (TOMBEAU.hauteur - TOMBEAU.dessus) * NEKHAROS_ECHELLE - 30;
-  const h = JAMBE.hauteur;
-  let v = 0;
-  if (t < e.retrait) v = Math.min(h, (t - e.pied) / 110 * h);
-  else v = Math.max(0, h - (t - e.retrait) / 380 * h);
-  const frisson = t < e.retrait ? Math.round(Math.sin(t / 40) * 2) : 0;
-  boss.jambe.setVisible(v > 0).setPosition(boss.tombeauX + 125 + frisson, base + (h - v) * NEKHAROS_ECHELLE);
-  boss.jambe.setCrop(0, 0, JAMBE.largeur, Math.round(v));
+  animerCoupDePied(boss, t, sol);
 }
 
 function piedsPourLigne(ligneEcran, ligneCase) {

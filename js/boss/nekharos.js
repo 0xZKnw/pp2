@@ -15,7 +15,7 @@ const NEKHAROS_MAINS = {
 const NEKHAROS_COURSE = { depart: 380, arret: 250, vitesse: [176, 198], pas: 114, avance: 7, profondeur: 4.5 };
 const NEKHAROS_RECUL = { contact: 210, seuil: 2400, distance: 430, impulsion: 220, sol: 780, fin: 980 };
 const NEKHAROS_REPOS = [1100, 800];
-const NEKHAROS_BLOC = { nombre: 4, annonce: 750, lancer: 1000, volMin: 140, volMax: 460, rayon: 72, hauteur: 170, duree: 1150 };
+const NEKHAROS_BLOC = { nombre: 4, annonce: 450, lancer: 1000, volMin: 140, volMax: 460, rayon: 72, hauteur: 170, duree: 1150 };
 const NEKHAROS_BANDE = { vitesse: 1460, portee: 540, prise: 36, armer: 512 };
 const NEKHAROS_PIETINE = { leve: 300, tenu: 650, fin: 1000, rayon: 118 };
 // Rayon du centre du corps du joueur, sans les bras ni son arme.
@@ -49,7 +49,12 @@ function demarrerNekharos(scene) {
   boss.tombeauFace = scene.add.image(x, y, "nekharos-tombeau", 0).setScale(NEKHAROS_ECHELLE).setDepth(1.6).setVisible(false);
   boss.dalle = scene.add.image(x, y, "nekharos-dalle").setScale(NEKHAROS_ECHELLE).setDepth(1.4).setVisible(false);
   boss.monticule = scene.add.image(x, y, "nekharos-monticule").setScale(NEKHAROS_ECHELLE).setDepth(1.45).setVisible(false);
-  boss.jambe = scene.add.image(x, y, "nekharos-jambe").setScale(NEKHAROS_ECHELLE).setOrigin(0.5, 1).setDepth(1.3).setVisible(false);
+  // Les deux morceaux se chevauchent sous le bracelet de cheville.
+  for (const nom of ["jambe", "pied"]) {
+    boss[nom] = scene.add.image(x, y, "nekharos-jambe").setScale(NEKHAROS_ECHELLE)
+      .setOrigin(JAMBE.axeX / JAMBE.largeur, JAMBE.axeY / JAMBE.hauteur).setDepth(1.5).setVisible(false);
+  }
+  boss.pied.setCrop(0, 0, JAMBE.largeur, JAMBE.axeY + 3);
   boss.imageBloc = scene.textures.get("nekharos-bloc").getSourceImage();
   const cle = "nekharos-anime";
   // Conserve un pixel par point du dessin puis applique le même zoom que pour le joueur et son épée.
@@ -89,7 +94,7 @@ function brancherNekharos(scene, boss) {
 function nettoyerNekharos(boss) {
   // Détruit tout ce que terminerBoss ne connaît pas.
   effacerLinNekharos(boss);
-  for (const nom of ["sol", "ventsArriere", "tombeauFond", "tombeauFace", "dalle", "monticule", "jambe", "effets", "epeeVolante"]) {
+  for (const nom of ["sol", "ventsArriere", "tombeauFond", "tombeauFace", "dalle", "monticule", "jambe", "pied", "effets", "epeeVolante"]) {
     if (boss[nom]) {
       boss[nom].destroy();
       boss[nom] = null;
@@ -170,7 +175,8 @@ function choisirAttaqueNekharos(boss, distance) {
   const cycle = boss.phase2 ? ["rayons", "tornades"] : ["bande", "bloc", "bande"];
   const type = cycle[boss.rang % cycle.length];
   boss.rang++;
-  return type;
+  // Un bond peut déjà avoir déclenché une salve en dehors du cycle.
+  return type === "bloc" && boss.derniereAttaque === "bloc" ? "bande" : type;
 }
 
 function lancerAttaqueNekharos(boss, type) {
@@ -178,6 +184,8 @@ function lancerAttaqueNekharos(boss, type) {
   boss.court = false;
   boss.foulee = null;
   boss.attaque = { type, temps: 0, compte: 0, touche: false };
+  if (type !== "recul") boss.derniereAttaque = type;
+  if (type === "bloc") boss.aPietine = false;
   if (type === "pietine") boss.aPietine = true;
 }
 
@@ -321,20 +329,23 @@ function avancerBlocNekharos(scene, boss, attaque, delta) {
   } else {
     boss.geste = "lance";
   }
+  if (!attaque.lance) {
+    // Suit le joueur dès la prise de la pierre et garde le dernier point au lâcher.
+    regarderJoueur(scene, boss);
+    attaque.cible = { x: scene.joueur.x, y: scene.joueur.y };
+  }
   if (t >= 200 && t < NEKHAROS_BLOC.lancer) {
     // Le bloc suit ses mains, du sol jusqu’au-dessus de sa tête.
     const bloc = pointNekharos(boss, squeletteNekharos(boss).blocTenu);
     attaque.blocX = bloc.x;
     attaque.blocY = bloc.y;
   }
-  if (!attaque.cible && t >= NEKHAROS_BLOC.annonce) {
-    attaque.cible = viserNekharos(scene, 140);
-    // Fige la durée avec la cible au sol, sans compter la hauteur des bras.
-    const distance = Math.hypot(attaque.cible.x - boss.x, attaque.cible.y - piedsNekharos(boss) + 40);
+  if (!attaque.lance && t >= NEKHAROS_BLOC.annonce) {
+    const distance = distanceNekharos(scene, boss);
     const b = NEKHAROS_BLOC;
     attaque.vol = b.volMin + (b.volMax - b.volMin) * Math.min(1, distance / 600);
   }
-  if (attaque.cible && t < NEKHAROS_BLOC.lancer) {
+  if (t >= NEKHAROS_BLOC.annonce && t < NEKHAROS_BLOC.lancer) {
     marquerImpactNekharos(boss.dessin, attaque.cible, NEKHAROS_BLOC.rayon, progressionBlocNekharos(t, attaque.vol));
   }
   if (t >= NEKHAROS_BLOC.lancer && !attaque.lance) {
