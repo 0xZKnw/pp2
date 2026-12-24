@@ -48,11 +48,12 @@ function dessinerCristal(scene, cristal) {
 
 function gagnerExperience(scene, points) {
   // Conserve l’excédent et compte tous les niveaux gagnés en un ramassage.
-  scene.xp = Math.round((scene.xp + points) * 10) / 10;
+  // On garde les centièmes : un cristal vaut 1,05 avec Savoir, et arrondir chacun d’eux au dixième fausserait le total.
+  scene.xp = Math.round((scene.xp + points) * 1000) / 1000;
   let gains = 0;
   // Avec 80 XP au niveau 1, on paie 30 puis 50. La barre est vide et il y a deux choix à proposer.
   while (scene.xp >= scene.seuil) {
-    scene.xp = Math.round((scene.xp - scene.seuil) * 10) / 10;
+    scene.xp = Math.round((scene.xp - scene.seuil) * 1000) / 1000;
     scene.niveau++;
     scene.seuil += 20;
     gains++;
