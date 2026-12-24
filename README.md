@@ -59,6 +59,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Spinosaure (démo) | Duel contre le Spinosaure des marais. |
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
 | Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il alterne avec Nekhâros en Antiquité. |
+| Ronce et Cendre (démo) | Combat en trois phases dans le nid de Ronce et Cendre, puis contre la bête qui les traque. Il alterne avec le Spinosaure au Jurassique. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
@@ -89,7 +90,7 @@ Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa ba
 | Où choisir la musique jouée en partie ? | [musiques.js](js/musiques.js) → `choisirMusiquePartie` |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…` |
+| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…`, [predateur.js](js/boss/predateur.js) → `PREDATEUR_PV` et `PREDATEUR_DEGATS` |
 | Qui décide si un coup touche ? | [epee.js](js/armes/epee.js) → `toucherEnnemis`, `avancerTirs`. [combat.js](js/ennemis/combat.js) → `blesserEnnemi` |
 | Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/joueur/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
 | Où régler les nombres de dégâts ? | [degats.js](js/interface/degats.js) → `afficherDegats` et `animerDegats` |
@@ -269,11 +270,11 @@ Un tir ennemi blesse quand son dessin touche le corps du joueur. Dans [combat.js
 | Tireur | 270 | 30 |
 | Standard | 600 | 50 |
 
-**Attaques en pause** — Le joueur cesse d’attaquer pendant l’entrée en scène, la transformation et la défaite de chaque boss, pendant les scènes d’Anubis et pendant toute la poursuite du Sphinx. Le coup déjà lancé se termine, puis il range sa lame dans son dos. Dans [epee.js](js/armes/epee.js), `etatsSansAttaque` donne la liste de ces moments. Les compétences actives restent utilisables quand le joueur garde le contrôle.
+**Attaques en pause** — Le joueur cesse d’attaquer pendant l’entrée en scène, la transformation et la défaite de chaque boss, pendant les scènes d’Anubis et du Prédateur, pendant toute la poursuite du Sphinx et tant qu’un boss lui a arraché ses armes (`boss.desarme`). Le coup déjà lancé se termine, puis il range sa lame dans son dos. Dans [epee.js](js/armes/epee.js), `etatsSansAttaque` donne la liste de ces moments. Les compétences actives restent utilisables quand le joueur garde le contrôle.
 
 [repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
 
-**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, Nekhâros puis Anubis alternent à chaque combat de la partie. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi. Les autres époques n’ont qu’un boss, toujours le même.
+**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, Nekhâros puis Anubis alternent à chaque combat de la partie. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi, comme le Spinosaure puis le Prédateur au Jurassique. Les autres époques n’ont qu’un boss, toujours le même.
 
 | Époque | Mini-boss et boss de fin de monde |
 |---|---|
@@ -281,7 +282,7 @@ Un tir ennemi blesse quand son dessin touche le corps du joueur. Dans [combat.js
 | Préhistoire | Mammouth alpha |
 | Révolution industrielle | Colosse de cuivre puis Foreuse titan, en alternance |
 | Moyen Âge | Chevalier écarlate |
-| Jurassique | Spinosaure des marais |
+| Jurassique | Spinosaure des marais puis Prédateur, en alternance |
 | Antiquité | Nekhâros puis Anubis, en alternance |
 
 **Sons de la Préhistoire** — Les bruitages du mammouth et du spinosaure mêlent synthèse et enregistrements CC0 publiés par craigsmith sur Freesound. Les barrissements proviennent de [R01-34](https://freesound.org/people/craigsmith/sounds/479814/) et [G12-40](https://freesound.org/people/craigsmith/sounds/437973/). Les grondements utilisent deux prises d’alligator, [S27-16](https://freesound.org/people/craigsmith/sounds/675512/) et [G12-01](https://freesound.org/people/craigsmith/sounds/437933/), et un [tigre](https://freesound.org/people/craigsmith/sounds/437978/). Le marais combine les éclaboussures de [R27-12](https://freesound.org/people/craigsmith/sounds/480852/) et [R23-15](https://freesound.org/people/craigsmith/sounds/482852/).
@@ -362,6 +363,38 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
 
 Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. `joueur-dos.png` reprend son sprite de dos pour la cinématique d’entrée : debout, tête levée, puis bras levé, de nuit puis en contre-jour. `anubis-eclot.png` montre Anubis roulé en boule dans le soleil, puis qui se déplie jusqu’à sa lévitation : 4 images de souffle et 16 de dépli. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
+
+**Le Prédateur** — Ce boss majeur se bat dans un nid rond, fermé par des feuillages infranchissables. `boss.etat` suit tout le combat : `arrivee`, `couple`, `rage`, `chasse`, `devoration`, `colosse` puis `agonie`.
+
+| Étape | Ce qu’il fait | Comment répondre |
+|---|---|---|
+| Phase 1 | Ronce et Cendre ont 1 150 PV et une barre chacun. Ils ont sept figures à deux : `COUPLE_CYCLE`. Le premier tour suit cet ordre, les suivants sont mélangés. À la moitié de leur vie, ils crient ensemble et enchaînent plus vite | Quitter les couloirs griffés au sol, puis frapper le raptor qui reprend son souffle. Même en furie, un couloir se dessine pendant au moins 0,64 seconde : `RUEE_MINIMUM`. S’écarter entre deux ruées face à face les fait se percuter : ils restent sonnés 3 secondes. La phase finit dès qu’un des deux meurt |
+| Rage | Ronce et Cendre ne pleurent pas de la même façon : `RAGE_RONCE` et `RAGE_CENDRE`. Puis le survivant arrache les armes du joueur et les jette hors du nid | Scène sans contrôle, qui retire 10 PV |
+| Phase 2 | Il court caché dans les feuilles et traverse le nid, de plus en plus vite. Rien n’est dessiné au sol : `PASSAGES` règle les traversées. Ronce fait parfois demi-tour aussitôt, Cendre change de sens plusieurs fois (`VIRAGES`) : `passagesDeChasse`. Ils sortent toujours là où leurs feuilles se sont arrêtées | Écouter de quel côté viennent les bruits, guetter les feuilles qui bougent, les lucioles qui s’éteignent et les yeux qui s’allument, puis esquiver. Une esquive parfaite retire un passage |
+| Dernier assaut | Une charge impossible à éviter, sans dégâts, projette le joueur près de ses armes | Scène sans contrôle |
+| Phase 3 | Le Prédateur a 4 800 PV et le joueur récupère 30 % de sa vie. Il chasse d’abord en silence, mord le sol, le laboure, balaie avec la queue et charge : `BETE_CYCLES`. Aux deux tiers puis au tiers de sa vie, il perd des crocs, des plaies s’ouvrent et un arbre tombe : `COLOSSE_BLESSURES`. À la moitié de sa vie, il devient intouchable le temps d’un cri, l’orage éclate, puis il enchaîne des attaques plus violentes. `COLOSSE_MORSURE`, `COLOSSE_PATTE` et `COLOSSE_CHARGE` donnent deux durées : la zone suit le joueur (`suit`), puis ne bouge plus (`fige`) | Survivre à la suite, puis frapper quand ses crocs restent plantés ou quand il s’écrase. Ces coups comptent 2,1 fois : `COLOSSE_BLESSURE`. |
+| Mort | Le joueur ouvre un portail sous lui, puis le referme sur son cou et ses mains | Scène sans contrôle, jouée par `predateur-mort-pixel.mp4`. `AGONIE` donne l’heure de chaque moment |
+
+| Fichier | Contenu |
+|---|---|
+| [predateur.js](js/boss/predateur.js) | Nid, feuillages, dégâts, armes perdues, barres de vie et caméra |
+| [predateur-ambiance.js](js/boss/predateur-ambiance.js) | Lumière de chaque étape, lucioles, pluie, foudre et traces gravées dans le sol |
+| [predateur-arene.js](js/boss/predateur-arene.js) | Branches du nid et arbres, que la phase 3 casse peu à peu |
+| [predateur-planches.js](js/boss/predateur-planches.js) | Place de chaque image dans ses planches. Ce fichier est écrit par un outil : ne le modifie pas à la main |
+| [predateur-esquive.js](js/boss/predateur-esquive.js) | Coups à éviter au dash (cercle clair qui se resserre) : `COUP_DASH` règle leur taille et le repos entre deux, plus long que la recharge du dash. Si le dash n’est pas prêt, le même coup s’évite en marchant. Esquive parfaite : quitter une zone avec un dash moins de 0,13 seconde avant le coup (en marchant, cela ne compte pas) ralentit la bête un instant et rend le dash. `ESQUIVE` règle ces durées |
+| [predateur-rochers.js](js/boss/predateur-rochers.js) | Rochers de la phase 3. Un rocher ne l’arrête jamais : il se fend, puis se brise (`fissurerRocher`) |
+| [predateur-titre.js](js/boss/predateur-titre.js) | Les deux cartes de titre : les noms de Ronce et Cendre, en ronces et en braises sur fond noir, puis la griffe qui déchire leur carte |
+| [predateur-cinematique.js](js/boss/predateur-cinematique.js) | Film d’entrée peint par le jeu, puis lecture des vidéos `predateur-….mp4` : la dévoration de Ronce ou de Cendre, et la mort. `DEVORATION` et `AGONIE` suivent la durée des vidéos |
+| [predateur-couple.js](js/boss/predateur-couple.js) | Phase 1 |
+| [predateur-chasse.js](js/boss/predateur-chasse.js) | Rage, phase 2 et dernier assaut |
+| [predateur-colosse.js](js/boss/predateur-colosse.js) | Réglages de la phase 3, blessures, chutes de pierres et zones dessinées au sol |
+| [predateur-gestes.js](js/boss/predateur-gestes.js) | Dessins et durées de chaque geste des raptors et du Prédateur. Ce fichier est écrit par un outil : ne le modifie pas à la main |
+| [predateur-mort.js](js/boss/predateur-mort.js) | Portail et fin |
+| [predateur-bete.js](js/boss/predateur-bete.js) | Gestes de la phase 3. Avant la moitié de sa vie, il chasse sans crier : il repart dans la forêt et revient d’un autre côté (`traquer`), feinte (`feinter`) et mord là où le joueur va (`devance`). À mi-vie, il coupe son attaque, devient intouchable et hurle (`couperAttaque`). Ensuite, il bondit (`bondir`), ouvre le nid en biais avec sa mâchoire (`eventrer`), envoie des troncs dans le vent (`bourrasque`), recrache des pierres (`cracher`) et piétine. `BETE_CYCLES` donne l’ordre des suites, `preparerSuiteBete` leur contenu. Les dégâts restent ceux de `PREDATEUR_DEGATS` |
+| [predateur-orage.js](js/boss/predateur-orage.js) | Orage de la phase 3 : éclairs lointains et foudre annoncée au sol. `forceOrage` le fait monter avec la vie perdue |
+| [predateur-vent.js](js/boss/predateur-vent.js) | Vent de l’orage : rafales, plantes et palmiers courbés, feuilles arrachées. `VENT` règle la durée et la fréquence des rafales. Il ne pousse pas le joueur |
+
+Les [tests du Prédateur](tests/predateur.test.js) vérifient que chaque attaque du Prédateur peut être évitée en marchant, sans dash, et que chaque suite laisse une ouverture. Ses images sont les planches `raptor-….png`, `bete-….png`, `blessee-….png`, `predateur-….png`, `nid-….png` et les plans `cine-….png`. Les images y sont serrées sans leur vide, et `poserImage` les remet à leur place. Chaque raptor est dessiné dans cinq directions, comme le joueur : `RAPTOR_DESSINS` donne les images de chaque geste et `RAPTOR_GESTES` leur durée. `RAPTOR_LIAISONS` glisse un geste entre deux autres, par exemple un freinage entre la course et la garde. `chaufferPlanches` prépare les grandes images pendant les scènes sans contrôle, pour éviter un à-coup en plein combat, puis `rendrePlanches` libère leur mémoire. Le Prédateur est un seul grand dessin de profil : `BETE_GESTES` donne les images et la durée de chaque geste, et `montrerBete` choisit laquelle afficher. Les 30 sons `predateur-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. Les cris viennent d’une gorge simulée : de l’air, deux cordes vocales et une gueule qui s’ouvre. En coop, les films ne s’affichent que chez l’hôte.
 
 #### La Foreuse titan
 
@@ -603,12 +636,15 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 | Antiquité, hors combats d’Anubis, de Stanley et du Chevalier | `musique-desert.m4a` |
 | Anubis, de la carte de titre à sa fausse mort | `musique-anubis-1.m4a` |
 | Anubis, du titre fendu en deux à son exécution | `musique-anubis-2.m4a` |
+| Ronce et Cendre, de leur carte de titre à la mort du premier raptor : « La meute » | `musique-predateur-1.m4a` |
+| Le Prédateur, de sa carte de titre à la moitié de sa vie : le même thème, plus rapide et plus lourd | `musique-predateur-2.m4a` |
+| Le Prédateur, de son cri de mi-vie à sa chute : la tempête. Elle accélère avec sa colère | `musique-predateur-3.m4a` |
 | Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
 | Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |
 | Chevalier écarlate, de son arrivée à la moitié de sa vie | `musique-chevalier-1.m4a` |
 | Chevalier écarlate, de son cri de mi-vie à sa défaite | `musique-chevalier-2.m4a` |
 
-La fausse mort et l’exécution d’Anubis se jouent sans musique, comme l’arrivée des plaques de Stanley, le repli du Chevalier avant son cri et la défaite de ces trois boss. Le curseur **Musique** des paramètres règle aussi ces morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
+La fausse mort et l’exécution d’Anubis se jouent sans musique, comme l’arrivée des plaques de Stanley, le repli du Chevalier avant son cri et la défaite de ces trois boss. La chasse dans les feuilles et la mort du Prédateur sont aussi sans musique : le joueur doit écouter. Le curseur **Musique** des paramètres règle aussi ces morceaux. Ils ont été composés et calculés pour le jeu, sans enregistrement extérieur, et leur longueur tombe juste pour tourner en boucle.
 
 ## Droits et crédits
 
