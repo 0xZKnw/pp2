@@ -40,9 +40,12 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
   to { transform: scale(1.7); opacity: 0; }
 }
 
-/* La carte de titre d’Anubis cache le jeu et ses indicateurs. Ses pixels restent nets quand le navigateur l’agrandit. */
+/* Les films et les cartes de titre d’Anubis et du Prédateur cachent le jeu. Leurs pixels restent nets quand le navigateur les agrandit. */
 #carte-anubis,
-#cine-anubis {
+#cine-anubis,
+#carte-predateur,
+#cine-predateur,
+#film-predateur {
   position: fixed;
   z-index: 4;
   inset: 0;
@@ -50,6 +53,11 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
   height: 100%;
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+#film-predateur {
+  background: #000;
+  object-fit: contain;
 }
 
 /* Le fond reprend la couleur de la vidéo pour cacher les bandes autour de l’image. */

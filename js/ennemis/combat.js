@@ -253,6 +253,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     blesserAnubis(scene, ennemi, degats);
     return false;
   }
+  if (ennemi.predateur) {
+    // Les raptors et le Prédateur ont chacun leur scène de mort.
+    blesserPredateur(scene, ennemi, degats);
+    return false;
+  }
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.
   if ((ennemi.stanley || ennemi.spinosaure || ennemi.nekharos) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);

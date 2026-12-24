@@ -9,6 +9,7 @@ const epoquesDemos = {
   "ouvrir-mammouth-demo": "prehistoire",
   "ouvrir-anubis-demo": "antiquite",
   "ouvrir-nekharos-demo": "antiquite",
+  "ouvrir-predateur-demo": "jurassique",
 };
 const dureePassage = 1350;
 

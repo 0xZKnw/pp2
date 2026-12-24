@@ -102,6 +102,11 @@ function animerDecors(scene, delta) {
   // Le décalage du sol tient déjà compte du joueur, du dash et du cadrage des boss.
   const sol = scene.prairie;
   const decors = scene.decors;
+  if (sol.visible === false) {
+    // L’arène d’un boss cache tout le sol : ses herbes et ses décors ne sont pas dessinés.
+    for (const image of decors.images) image.setVisible(false);
+    return;
+  }
   const epoque = sol.texture.key.replace("sol-", "");
   if (decors.epoque !== epoque) {
     decors.epoque = epoque;

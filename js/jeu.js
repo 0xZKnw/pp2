@@ -37,6 +37,7 @@ function preload() {
     "fleche-archer", "balle", "balleRapide", "balleSniper", "missile", "roquette", "epee-celeste",
     "joueur-genou", "joueur-dos", "anubis-eclot", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
     "nekharos-dalle", "nekharos-bloc", "nekharos-monticule", "nekharos-jambe",
+    "nid-sol", "nid-foret", "cine-jungle", "bete-main", "bete-tranchee", "predateur-croc",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const arme of catalogueArmes) {
@@ -97,6 +98,14 @@ function preload() {
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
   planche("nekharos-tombeau", 216, 92);
+  planche("nid-feuillage", 128, 112);
+  planche("nid-branches", 52, 40);
+  // Ces animations sont rangées sans vide dans plusieurs planches : preparerPlanches y retrouve chaque image.
+  for (const [nom, { planches }] of Object.entries(PREDATEUR_PLANCHES)) {
+    for (let i = 0; i < planches; i++) chargement.image(nom + "-" + i, "assets/images/" + nom + "-" + i + ".png");
+  }
+  planche("predateur-rocher", 72, 60);
+  planche("predateur-debris", 22, 22);
   planche("sphinx-patte", 76, 118);
   planche("sphinx-piques", 20, 30);
   planche("sphinx-tete", 54, 39);
