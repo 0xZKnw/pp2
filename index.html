@@ -46,6 +46,22 @@
   <script defer src="js/boss/nekharos-corps.js"></script>
   <script defer src="js/boss/nekharos-dessin.js"></script>
   <script defer src="js/boss/nekharos-scenes.js"></script>
+  <script defer src="js/boss/predateur.js"></script>
+  <script defer src="js/boss/predateur-planches.js"></script>
+  <script defer src="js/boss/predateur-ambiance.js"></script>
+  <script defer src="js/boss/predateur-esquive.js"></script>
+  <script defer src="js/boss/predateur-rochers.js"></script>
+  <script defer src="js/boss/predateur-titre.js"></script>
+  <script defer src="js/boss/predateur-cinematique.js"></script>
+  <script defer src="js/boss/predateur-couple.js"></script>
+  <script defer src="js/boss/predateur-chasse.js"></script>
+  <script defer src="js/boss/predateur-colosse.js"></script>
+  <script defer src="js/boss/predateur-gestes.js"></script>
+  <script defer src="js/boss/predateur-bete.js"></script>
+  <script defer src="js/boss/predateur-orage.js"></script>
+  <script defer src="js/boss/predateur-vent.js"></script>
+  <script defer src="js/boss/predateur-arene.js"></script>
+  <script defer src="js/boss/predateur-mort.js"></script>
   <script defer src="js/competences/experience.js"></script>
   <script defer src="js/competences/niveau.js"></script>
   <script defer src="js/joueur/deplacements.js"></script>
@@ -95,6 +111,9 @@
   <audio id="musique-desert" src="assets/audio/musique-desert.m4a" preload="auto" loop></audio>
   <audio id="musique-anubis-1" src="assets/audio/musique-anubis-1.m4a" preload="auto" loop></audio>
   <audio id="musique-anubis-2" src="assets/audio/musique-anubis-2.m4a" preload="auto" loop></audio>
+  <audio id="musique-predateur-1" src="assets/audio/musique-predateur-1.m4a" preload="auto" loop></audio>
+  <audio id="musique-predateur-2" src="assets/audio/musique-predateur-2.m4a" preload="auto" loop></audio>
+  <audio id="musique-predateur-3" src="assets/audio/musique-predateur-3.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-1" src="assets/audio/musique-stanley-1.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-2" src="assets/audio/musique-stanley-2.m4a" preload="auto" loop></audio>
   <audio id="musique-chevalier-1" src="assets/audio/musique-chevalier-1.m4a" preload="auto" loop></audio>
@@ -271,6 +290,36 @@
   <audio id="anubis-tranche" src="assets/audio/anubis-tranche.wav" data-combat="anubisTranche" preload="auto"></audio>
   <audio id="anubis-decapite" src="assets/audio/anubis-decapite.wav" data-combat="anubisDecapite" preload="auto"></audio>
   <audio id="anubis-mort" src="assets/audio/anubis-mort.wav" data-combat="anubisMort" preload="auto"></audio>
+  <audio id="predateur-bond" src="assets/audio/predateur-bond.wav" data-combat="predateurBond" preload="auto"></audio>
+  <audio id="predateur-carte" src="assets/audio/predateur-carte.wav" data-combat="predateurCarte" preload="auto"></audio>
+  <audio id="predateur-chair" src="assets/audio/predateur-chair.wav" data-combat="predateurChair" preload="auto"></audio>
+  <audio id="predateur-chute" src="assets/audio/predateur-chute.wav" data-combat="predateurChute" preload="auto"></audio>
+  <audio id="predateur-claque" src="assets/audio/predateur-claque.wav" data-combat="predateurClaque" preload="auto"></audio>
+  <audio id="predateur-coeur" src="assets/audio/predateur-coeur.wav" data-combat="predateurCoeur" preload="auto"></audio>
+  <audio id="predateur-cri" src="assets/audio/predateur-cri.wav" data-combat="predateurCri" preload="auto"></audio>
+  <audio id="predateur-cri-cendre" src="assets/audio/predateur-cri-cendre.wav" data-combat="predateurCriCendre" preload="auto"></audio>
+  <audio id="predateur-desarme" src="assets/audio/predateur-desarme.wav" data-combat="predateurDesarme" preload="auto"></audio>
+  <audio id="predateur-esquive" src="assets/audio/predateur-esquive.wav" data-combat="predateurEsquive" preload="auto"></audio>
+  <audio id="predateur-feuilles-centre" src="assets/audio/predateur-feuilles-centre.wav" data-combat="predateurFeuillesCentre" preload="auto"></audio>
+  <audio id="predateur-feuilles-droite" src="assets/audio/predateur-feuilles-droite.wav" data-combat="predateurFeuillesDroite" preload="auto"></audio>
+  <audio id="predateur-feuilles-gauche" src="assets/audio/predateur-feuilles-gauche.wav" data-combat="predateurFeuillesGauche" preload="auto"></audio>
+  <audio id="predateur-griffe" src="assets/audio/predateur-griffe.wav" data-combat="predateurGriffe" preload="auto"></audio>
+  <audio id="predateur-grogne" src="assets/audio/predateur-grogne.wav" data-combat="predateurGrogne" preload="auto"></audio>
+  <audio id="predateur-heurt" src="assets/audio/predateur-heurt.wav" data-combat="predateurHeurt" preload="auto"></audio>
+  <audio id="predateur-jaillit" src="assets/audio/predateur-jaillit.wav" data-combat="predateurJaillit" preload="auto"></audio>
+  <audio id="predateur-machoire" src="assets/audio/predateur-machoire.wav" data-combat="predateurMachoire" preload="auto"></audio>
+  <audio id="predateur-mord" src="assets/audio/predateur-mord.wav" data-combat="predateurMord" preload="auto"></audio>
+  <audio id="predateur-pas" src="assets/audio/predateur-pas.wav" data-combat="predateurPas" preload="auto"></audio>
+  <audio id="predateur-pas-lourd" src="assets/audio/predateur-pas-lourd.wav" data-combat="predateurPasLourd" preload="auto"></audio>
+  <audio id="predateur-queue" src="assets/audio/predateur-queue.wav" data-combat="predateurQueue" preload="auto"></audio>
+  <audio id="predateur-rage" src="assets/audio/predateur-rage.wav" data-combat="predateurRage" preload="auto"></audio>
+  <audio id="predateur-arbre" src="assets/audio/predateur-arbre.wav" data-combat="predateurArbre" preload="auto"></audio>
+  <audio id="predateur-roche" src="assets/audio/predateur-roche.wav" data-combat="predateurRoche" preload="auto"></audio>
+  <audio id="predateur-rugit" src="assets/audio/predateur-rugit.wav" data-combat="predateurRugit" preload="auto"></audio>
+  <audio id="predateur-rugit-court" src="assets/audio/predateur-rugit-court.wav" data-combat="predateurRugitCourt" preload="auto"></audio>
+  <audio id="predateur-souffle" src="assets/audio/predateur-souffle.wav" data-combat="predateurSouffle" preload="auto"></audio>
+  <audio id="predateur-tonnerre" src="assets/audio/predateur-tonnerre.wav" data-combat="predateurTonnerre" preload="auto"></audio>
+  <audio id="predateur-tranche" src="assets/audio/predateur-tranche.wav" data-combat="predateurTranche" preload="auto"></audio>
   <audio id="chevalier-annonce" src="assets/audio/chevalier-annonce.wav" preload="auto"></audio>
   <audio id="chevalier-estocade" src="assets/audio/chevalier-estocade.wav" preload="auto"></audio>
   <audio id="chevalier-taillade-1" src="assets/audio/chevalier-taillade-1.wav" preload="auto"></audio>
@@ -388,6 +437,7 @@
           <button id="ouvrir-mammouth-demo" disabled>Mammouth alpha</button>
           <button id="ouvrir-anubis-demo" disabled>Anubis</button>
           <button id="ouvrir-nekharos-demo" disabled>Nekhâros</button>
+          <button id="ouvrir-predateur-demo" disabled>Ronce et Cendre</button>
           <button id="retour-tests-boss">Retour</button>
         </div>
       </section>

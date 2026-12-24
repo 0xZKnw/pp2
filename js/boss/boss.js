@@ -3,7 +3,7 @@
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
-  jurassique: ["spinosaure"],
+  jurassique: ["spinosaure", "predateur"],
   antiquite: ["nekharos", "anubis"],
   moderne: ["stanley"],
   prehistoire: ["mammouth"],
@@ -158,6 +158,7 @@ function dessinerBarreBoss(boss) {
   // Redessine le panneau et la jauge : la traînée orange montre les PV perdus récemment.
   if (!boss.hud || !boss.hudFond || !boss.hudBarre) return;
   if (boss.hudAnkhs) return dessinerHudAnubis(boss);
+  if (boss.hudCouple) return dessinerHudCouple(boss);
   const w = boss.hudLargeur;
   const fond = boss.hudFond;
   fond.clear();
@@ -209,7 +210,8 @@ function cadrerBoss(scene, delta) {
     return;
   }
   if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
-  if (boss.anubis) return cadrerAnubis(scene, boss, delta);
+  // Le Prédateur donne lui aussi son cadre à la caméra d’Anubis.
+  if (boss.anubis || boss.predateur) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -239,7 +241,8 @@ function adapterHudBoss(scene) {
   const largeur = scene.scale.width;
   const entete = document.querySelector("#partie header");
   const basEntete = entete ? entete.getBoundingClientRect().bottom : 0;
-  boss.hudLargeur = Math.min(400, Math.max(220, largeur - 64));
+  // Les deux raptors se partagent une barre plus longue.
+  boss.hudLargeur = Math.min(boss.hudCouple ? 620 : 400, Math.max(220, largeur - 64));
   // Sur un écran étroit, elle descend sous la barre d’expérience et l’ultime.
   const haut = largeur <= 620 ? 140 : 88;
   boss.hud.setScale(1).setPosition(largeur / 2, Math.max(haut, basEntete + 36));
@@ -317,7 +320,7 @@ function encaisserCoupBoss(scene, boss, degats) {
   const maintenant = scene.time ? scene.time.now : 0;
   if (maintenant >= boss.prochainSonImpact) {
     boss.prochainSonImpact = maintenant + 70;
-    if (boss.anubis) {
+    if (boss.anubis || boss.predateur) {
       scene.sonCombat?.("impact");
     } else if (boss.chevalier) {
       scene.sonChevalier?.("touche");
@@ -346,7 +349,7 @@ function encaisserCoupBoss(scene, boss, degats) {
   }
   // Le Spinosaure et Nekhâros lancent eux-mêmes leur seconde phase.
   if (boss.spinosaure || boss.nekharos) return;
-  if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
+  if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.predateur && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
 }
@@ -376,6 +379,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
+    if (scene.bossDemo === "ouvrir-predateur-demo") return demarrerPredateur(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
     if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
@@ -388,6 +392,7 @@ function demarrerBoss(scene) {
   if (nom === "stanley") return demarrerStanley(scene);
   if (nom === "nekharos") return demarrerNekharos(scene);
   if (nom === "anubis") return demarrerAnubis(scene);
+  if (nom === "predateur") return demarrerPredateur(scene);
   return demarrerColosse(scene);
 }
 

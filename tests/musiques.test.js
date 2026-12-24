@@ -14,8 +14,8 @@ function creerMusiques() {
     if (!reprendre) son.departs++;
   };
   return runInNewContext(lireScripts("musiques") + `
-    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2 })`,
-  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150 });
+    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2, musiquePredateur1, musiquePredateur2, musiquePredateur3 })`,
+  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150, NID_ENTREE: { carte: 11900 }, CARTE_COUPLE: { forme: 1950 }, CARTE_COLOSSE: { nom: 2550 }, DEVORATION: { carte: 18400 } });
 }
 
 function creerPartie(sol, boss = null) {
@@ -63,6 +63,18 @@ test("la musique du Chevalier s’emballe avec son cri de mi-vie", () => {
     ["enrage", true, 700, deux], ["attaque", true, 1700, deux], ["repos", true, 1700, deux], ["vaincu", true, 1700, null],
   ]) {
     assert.equal(jeu.choisirMusiquePartie(creerPartie("moyen-age", { chevalier: true, etat, phase2, enrageTemps })), attendue, etat);
+  }
+});
+
+test("la musique du Prédateur part avec son nom, puis laisse place à la tempête quand il crie", () => {
+  const jeu = creerMusiques();
+  const { musiquePredateur1: un, musiquePredateur2: deux, musiquePredateur3: trois } = jeu;
+  for (const [etat, etatTemps, finale, tempete, attendue] of [
+    ["couple", 0, false, false, un], ["devoration", 20900, false, false, null], ["devoration", 20960, false, false, deux],
+    ["colosse", 0, false, false, deux], ["colosse", 0, true, false, null], ["colosse", 0, true, true, trois],
+    ["agonie", 0, true, true, null],
+  ]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("jurassique", { predateur: true, etat, etatTemps, finale, tempete })), attendue, etat + etatTemps);
   }
 });
 

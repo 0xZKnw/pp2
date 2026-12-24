@@ -126,6 +126,15 @@ test("chaque palier coûte 20 XP de plus que le précédent", () => {
   }
 });
 
+test("Savoir donne le bon total, même quand les cristaux arrivent un par un", () => {
+  // Les 48 orbes d’un boss valent 56 points. Avec Savoir, le total ne doit rien gagner ni perdre aux arrondis.
+  for (const niveau of [0, 1, 2, 3]) {
+    const scene = { niveau: 1, xp: 0, seuil: 10000 };
+    for (let i = 0; i < 48; i++) gagnerExperience(scene, (i % 6 ? 1 : 2) * (1 + 0.05 * niveau));
+    assert.equal(scene.xp, Math.round(560 * (1 + 0.05 * niveau)) / 10);
+  }
+});
+
 test("un coup non mortel ne donne rien et la mort ne produit qu’un cristal", () => {
   // Applique deux coups puis simule un deuxième signal de mort du même ennemi.
   const ennemis = lireScripts("ennemis/combat");

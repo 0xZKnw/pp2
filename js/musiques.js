@@ -2,12 +2,16 @@
 const musiqueDesert = { son: document.getElementById("musique-desert"), presence: 0 };
 const musiqueAnubis1 = { son: document.getElementById("musique-anubis-1"), presence: 0 };
 const musiqueAnubis2 = { son: document.getElementById("musique-anubis-2"), presence: 0 };
+const musiquePredateur1 = { son: document.getElementById("musique-predateur-1"), presence: 0 };
+const musiquePredateur2 = { son: document.getElementById("musique-predateur-2"), presence: 0 };
+const musiquePredateur3 = { son: document.getElementById("musique-predateur-3"), presence: 0 };
 const musiqueStanley1 = { son: document.getElementById("musique-stanley-1"), presence: 0 };
 const musiqueStanley2 = { son: document.getElementById("musique-stanley-2"), presence: 0 };
 const musiqueChevalier1 = { son: document.getElementById("musique-chevalier-1"), presence: 0 };
 const musiqueChevalier2 = { son: document.getElementById("musique-chevalier-2"), presence: 0 };
 const musiquesPartie = [
   musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2,
+  musiquePredateur1, musiquePredateur2, musiquePredateur3,
 ];
 const DUREE_FONDU_MUSIQUE = 1000;
 
@@ -21,6 +25,15 @@ function choisirMusiquePartie(scene) {
     if (boss.etat === "combat") return musiqueAnubis1;
     if (boss.etat === "fausseMort" && boss.etatTemps < ANUBIS_FAUX.coupe) return null;
     return boss.etat === "execution" ? null : musiqueAnubis2;
+  }
+  if (boss?.predateur) {
+    // La chasse et les deux morts se jouent en silence : le joueur doit écouter les feuilles.
+    if (boss.etat === "arrivee") return boss.etatTemps < NID_ENTREE.carte + CARTE_COUPLE.forme ? null : musiquePredateur1;
+    if (boss.etat === "couple") return musiquePredateur1;
+    if (boss.etat === "devoration" && boss.etatTemps < DEVORATION.carte + CARTE_COLOSSE.nom) return null;
+    // À mi-vie, tout se tait un instant, puis sa musique de tempête éclate avec son cri.
+    if (boss.etat === "colosse" && boss.finale) return boss.tempete ? musiquePredateur3 : null;
+    return boss.etat === "devoration" || boss.etat === "colosse" ? musiquePredateur2 : null;
   }
   if (boss?.stanley) {
     // Elle accompagne ses poses, se tait quand les plaques arrivent, puis change quand l’armure se ferme.
