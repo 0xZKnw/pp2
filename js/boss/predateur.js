@@ -1,10 +1,10 @@
 // Le Prédateur, boss majeur du Jurassique. Ce fichier contient ce qui sert à tout le combat : arène, étapes, dégâts et barres.
 // La suite est dans predateur-cinematique.js, predateur-titre.js, predateur-couple.js (Ronce et Cendre),
-// predateur-chasse.js (phase 2 sans arme), predateur-colosse.js (phase 3) et predateur-mort.js.
+// predateur-chasse.js (phase 2 sans arme), predateur-colosse.js, predateur-bete.js, predateur-corps.js (phase 3) et predateur-mort.js.
 // La lumière et le sol sont dans predateur-ambiance.js, l’esquive parfaite dans predateur-esquive.js, les rochers dans predateur-rochers.js.
 // boss.etat choisit dans PREDATEUR_ETAPES la fonction appelée à chaque image. Les durées sont en millisecondes.
 const PREDATEUR_PV = { raptor: 1150, bete: 4800 };
-const PREDATEUR_DEGATS = { ruee: 11, bond: 15, griffe: 12, chasse: 16, morsure: 22, pied: 18, onde: 10, queue: 18, charge: 22, chute: 12, sillon: 17 };
+const PREDATEUR_DEGATS = { ruee: 11, bond: 15, griffe: 12, chasse: 16, morsure: 22, pied: 18, onde: 10, queue: 18, charge: 22, chute: 12, sillon: 17, proie: 8, croque: 14, devore: 18, poursuite: 14 };
 // Demi-axes du sol praticable, en pixels. Le dessin du nid est affiché à l’échelle 2.
 const NID = { x: 660, y: 490, marge: 38, plantes: 58 };
 const RAPTOR_PIEDS = 48; // Distance entre le centre du corps et le sol.
@@ -259,6 +259,7 @@ function blesserPredateur(scene, cible, degats) {
   // Répartit les coups du joueur. Aucun ne tue directement : chaque mort a sa propre scène.
   const boss = scene.boss;
   if (!boss?.predateur || boss.cinematique || boss.tombe) return;
+  if (cible === boss.pattes) return frapperPattes(scene, boss, cible);
   // Quand la grande bête est à terre, ses plaies sont ouvertes : chaque coup porte davantage.
   if (!cible.raptor) {
     degats = Math.round(degats * COLOSSE_BLESSURE);
@@ -431,6 +432,7 @@ function nettoyerPredateur(scene, boss) {
     raptor.destroy();
   }
   exposer(scene, boss, false);
+  boss.pattes.destroy();
   for (const nom of ["voile", "ecran", "air", "calqueGrains", "calqueLames"]) boss[nom].destroy();
   for (const rocher of boss.colosse.rochers) dissiperEffet(scene, rocher.image, 700);
   boss.colosse.bete.image.destroy();

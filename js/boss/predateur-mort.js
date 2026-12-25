@@ -6,6 +6,7 @@ const AGONIE_RESTES = { tete: [327, 156], mains: [[-126, 136], [-370, 172]], jou
 function commencerAgoniePredateur(scene, boss) {
   // Il n’a plus de vie : tout se fige sur un éclair, et le joueur ne peut plus être blessé.
   exposer(scene, boss, false);
+  exposer(scene, boss.pattes, false);
   changerEtatPredateur(scene, boss, "agonie", true);
   boss.gel = 320;
   boss.eclair = 1;

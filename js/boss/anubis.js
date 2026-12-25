@@ -315,7 +315,8 @@ function tenirMarionnette() {
     if (!this.marionnetteTenue) return;
     corps.setRotation(0);
     ajusterProfondeur(corps, this.marionnetteTenue.profondeur);
-    for (const [arme, visible] of this.marionnetteTenue.armes) if (arme.active) arme.setVisible(visible);
+    // Mort ou à terre, il n’a plus rien en main.
+    for (const [arme, visible] of this.marionnetteTenue.armes) if (arme.active) arme.setVisible(visible && !this.estMort && !this.joueur.aTerre);
     this.marionnetteTenue = null;
     return;
   }

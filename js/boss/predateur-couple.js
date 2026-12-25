@@ -378,6 +378,25 @@ function traverser(scene, boss, raptor, elan = 380) {
   return garderDansNid(boss.arene, scene.joueur.x + Math.cos(angle) * elan, scene.joueur.y + Math.sin(angle) * elan * 0.8, 60);
 }
 
+function placesCiseaux() {
+  // Tire au hasard les trois passages. place vaut -1 si l’on est sûr au-dessus du joueur, 1 en dessous, 0 sur lui.
+  // Jamais deux fois la même place de suite, et une seule fois sur le joueur : rester immobile ne suffit pas.
+  const places = [];
+  while (places.length < 3) {
+    const place = Math.floor(Math.random() * 3) - 1;
+    if (places.some((autre) => autre.place === 0 && place === 0) || places[places.length - 1]?.place === place) continue;
+    places.push({ place, ecart: Math.round(105 + 60 * Math.random()) });
+  }
+  return places;
+}
+
+function milieuCiseaux(arene, y, place, ecart) {
+  // Donne la hauteur du passage sûr. Près des feuilles, il se met toujours du côté du milieu du nid.
+  const milieu = y + place * ecart;
+  if (place && Math.abs(milieu - arene.y) > 240) return y - Math.sign(y - arene.y) * ecart;
+  return Math.max(arene.y - 240, Math.min(arene.y + 240, milieu));
+}
+
 const COUPLE_ATTAQUES = {
   ronde(scene, boss, a, b, rythme) {
     // Ils tournent autour du joueur, face à face. L’un fonce, l’autre continue de tourner, puis ils échangent.
@@ -413,18 +432,21 @@ const COUPLE_ATTAQUES = {
     }
   },
   ciseaux(scene, boss, a, b, rythme) {
-    // Ils balaient le nid côte à côte. Le passage est entre eux, puis leurs lignes changent.
+    // Ils balaient le nid sur deux lignes tirées au hasard, du même côté ou face à face. Le passage sûr change à chaque fois.
     const { arene } = boss;
-    const cote = scene.joueur.x < arene.x ? 1 : -1;
-    // Près des feuilles, leurs deux lignes se rapprocheraient trop : elles restent dans le milieu du nid.
-    const milieu = () => Math.max(arene.y - 240, Math.min(arene.y + 240, scene.joueur.y));
     const bord = (sens, y) => ({ x: arene.x + sens * 0.88 * NID.x * Math.sqrt(1 - Math.min(0.9, (y - arene.y) / NID.y) ** 2), y });
-    const ligne = (sens, ecart) => () => bord(sens, milieu() + ecart);
-    [[cote, 112], [-cote, 165], [cote, 100]].forEach(([sens, ecart], i) => {
-      const place = { type: "rejoindre", duree: (i ? 420 : 1000) * rythme };
-      const passage = { type: "ruer", annonce: annonceRuee(rythme, 60), duree: 900 * rythme, droite: true };
-      a.partition.push({ ...place, vers: ligne(sens, -ecart) }, { ...passage, vers: () => bord(-sens, a.y) });
-      b.partition.push({ ...place, vers: ligne(sens, ecart) }, { ...passage, vers: () => bord(-sens, b.y) });
+    let coteA = scene.joueur.x < arene.x ? 1 : -1;
+    let coteB = Math.random() < 0.5 ? coteA : -coteA;
+    placesCiseaux().forEach(({ place, ecart }, i) => {
+      const passage = {};
+      const milieu = () => passage.milieu ??= milieuCiseaux(arene, scene.joueur.y, place, ecart);
+      const rejoindre = { type: "rejoindre", duree: (i ? 420 : 1000) * rythme };
+      const ruer = { type: "ruer", annonce: annonceRuee(rythme, 60), duree: 900 * rythme, droite: true };
+      const [departA, departB] = [coteA, coteB];
+      a.partition.push({ ...rejoindre, vers: () => bord(departA, milieu() - ecart) }, { ...ruer, vers: () => bord(-departA, a.y) });
+      b.partition.push({ ...rejoindre, vers: () => bord(departB, milieu() + ecart) }, { ...ruer, vers: () => bord(-departB, b.y) });
+      coteA = -coteA;
+      coteB = -coteB;
     });
   },
   catapulte(scene, boss, a, b, rythme) {

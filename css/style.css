@@ -57,7 +57,12 @@ body:not(.au-clavier) :is(button:enabled, a[href], input[type="range"]:enabled) 
 
 #film-predateur {
   background: #000;
-  object-fit: contain;
+  object-fit: cover;
+}
+
+/* Sur un écran plus haut que large, le film reste entier : sinon, ses côtés seraient coupés. */
+@media (max-aspect-ratio: 1/1) {
+  #film-predateur { object-fit: contain; }
 }
 
 /* Le fond reprend la couleur de la vidéo pour cacher les bandes autour de l’image. */
