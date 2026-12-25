@@ -236,6 +236,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     ricocherSurStanley(scene, ennemi);
     return false;
   }
+  if (ennemi.pilon) {
+    // La presse ne perd jamais de vie sous les coups : seul son cœur ouvert compte.
+    frapperPilon(scene, ennemi, degats);
+    return false;
+  }
   const bonus = scene.competences;
   if (impact?.principal) degats = degatsDirects(scene, ennemi, degats, impact);
   else if (!impact?.differe) degats *= multiplicateurJoueur(scene, ennemi);

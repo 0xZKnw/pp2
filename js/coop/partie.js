@@ -42,8 +42,9 @@ function afficherDuo(scene, joueurs, secours) {
 function positionnerReperes(scene, joueurs) {
   // Garde le numéro de l’allié au bord de l’écran s’il sort du champ.
   const centre = scene.centreDuo || scene.joueur;
-  const margeX = Math.max(0, scene.scale.width / 2 - 46);
-  const margeY = Math.max(0, scene.scale.height / 2 - 82);
+  const { zoom } = scene.cameras.main;
+  const margeX = Math.max(0, scene.scale.width / 2 - 46) / zoom;
+  const margeY = Math.max(0, scene.scale.height / 2 - 82) / zoom;
   const voisins = Math.abs(joueurs[0].x - joueurs[1].x) < 70 && Math.abs(joueurs[0].y - joueurs[1].y) < 25;
   for (let i = 0; i < 2; i++) {
     const joueur = joueurs[i];
@@ -192,7 +193,9 @@ function etatDuo(scene) {
     type: "partie", joueurs, images, dangers, secours: scene.secours, sol: scene.prairie.texture.key,
     niveau: scene.niveau, xp: scene.xp, seuil: scene.seuil, vague: scene.indicateurVague.textContent,
     chrono: scene.chronoVague.hidden ? "" : scene.chronoVague.textContent,
-    boss: scene.boss?.hud?.visible ? scene.boss.hudNom.text + " · " + Math.ceil(scene.boss.pv) + " PV" : "",
+    // La vie du Pilon se compte en coups à lui porter.
+    boss: scene.boss?.hud?.visible ? scene.boss.hudNom.text + " · " + Math.ceil(scene.boss.pilon ? PILON_COUPS_MORTELS - scene.boss.coups : scene.boss.pv) + " PV" : "",
+    pilon: scene.boss ? resumerPilon(scene.boss) : undefined,
     dash: Math.max(0, autre.resteDash || 0), vitesse: 240 * (1 + .10 * (scene.competences.Sprint || 0)),
     bloque: autre.bloque || scene.rembobinage, enDash: autre.joueur.enDash,
     envoi: scene.coop.commandes.envoi, age: performance.now() - scene.coop.commandes.date,
@@ -289,8 +292,10 @@ function jouerInvite(temps, delta) {
   const avant = session.commandes;
   if (!avant || dash || avant.x !== x || avant.y !== y || avant.soin !== soin || temps - avant.temps >= 100) {
     const envoi = performance.now();
+    // Une caméra reculée montre plus de terrain : l’hôte doit envoyer les images de toute cette zone.
+    const vue = this.cameras.main.zoom;
     if (!avant || avant.x !== x || avant.y !== y || dash) session.changement = envoi;
-    session.envoyer({ type: "touches", x, y, dash, soin, envoi, largeur: this.scale.width, hauteur: this.scale.height });
+    session.envoyer({ type: "touches", x, y, dash, soin, envoi, largeur: Math.round(this.scale.width / vue), hauteur: Math.round(this.scale.height / vue) });
     session.commandes = { x, y, soin, temps };
   }
   if (session.image) {
@@ -321,10 +326,8 @@ function dessinerPartieDistante(scene, etat) {
   scene.dashInvite = etat.dash;
 
   if (scene.prairie.texture.key !== etat.sol) scene.prairie.setTexture(etat.sol);
-  if (scene.prairie.width !== scene.scale.width || scene.prairie.height !== scene.scale.height) {
-    scene.prairie.setSize(scene.scale.width, scene.scale.height);
-  }
   preparerImagesDuo(scene, etat.images);
+  dessinerPilonInvite(scene, etat.pilon);
   for (const dessin of scene.dangersDuo) dessin.clear();
   for (let i = 0; i < etat.dangers.length; i++) {
     const [x, y, profondeur, commandes] = etat.dangers[i];
@@ -423,6 +426,16 @@ function anticiperPas(scene, x, y, delta, maintenant) {
   position.y += dy * part;
 }
 
+function etendreSolInvite(scene) {
+  // Garde tout l’écran couvert par le sol, même quand la fenêtre change ou que la caméra recule.
+  const { width, height } = scene.scale;
+  const { zoom } = scene.cameras.main;
+  const large = Math.ceil(width / zoom);
+  const haut = Math.ceil(height / zoom);
+  if (scene.prairie.width === large && scene.prairie.height === haut) return;
+  scene.prairie.setSize(large, haut).setPosition((width - large) / 2, (height - haut) / 2);
+}
+
 function animerVueInvite(scene, x, y, delta) {
   // Phaser dessine aussi entre les paquets. Le corps et les armes suivent ensemble la caméra locale.
   const maintenant = performance.now();
@@ -447,6 +460,8 @@ function animerVueInvite(scene, x, y, delta) {
     if (cible) tracerCristalMagnetique(scene, scene.effetsInvite, objet, cible);
     if (objet.enFeu) dessinerBrulure(scene.effetsInvite, objet, maintenant);
   }
+  reculerVueInvite(scene, etat.pilon, delta);
+  etendreSolInvite(scene);
   positionnerPrairie(scene);
   positionnerReperes(scene, etat.joueurs);
   if (scene.flashs.length) animerFlashs(scene, delta);

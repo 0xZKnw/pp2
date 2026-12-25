@@ -135,6 +135,11 @@ function zoneTouchee(cible) {
       largeur = (cible.phase2 ? 97 : 43) * cible.sprite.scaleX;
       hauteur = (cible.phase2 ? 83 : 72) * cible.sprite.scaleY;
     }
+    if (cible.pilon) {
+      // Son image est ancrée au sol. Seul le corps compte, sans les pattes.
+      zone.setTo(cible.x - 100, cible.y - 150 - cible.hauteurSaut, 200, 250);
+      return zone;
+    }
     if (cible.nekharos) {
       // Le pivot est au sol. Seuls le tronc et les jambes comptent, même bras tendus.
       zone.setTo(cible.x - 62, cible.y - 168 - cible.hauteurSaut, 124, 280);

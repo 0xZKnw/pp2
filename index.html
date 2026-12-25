@@ -35,6 +35,10 @@
   <script defer src="js/boss/animation-spinosaure.js"></script>
   <script defer src="js/boss/spinosaure.js"></script>
   <script defer src="js/boss/stanley.js"></script>
+  <script defer src="js/boss/pilon-ondes.js"></script>
+  <script defer src="js/boss/pilon-arene.js"></script>
+  <script defer src="js/boss/pilon.js"></script>
+  <script defer src="js/boss/pilon-coop.js"></script>
   <script defer src="js/boss/anubis-effets.js"></script>
   <script defer src="js/boss/anubis-titre.js"></script>
   <script defer src="js/boss/anubis-cinematique.js"></script>
@@ -116,6 +120,7 @@
   <audio id="musique-predateur-3" src="assets/audio/musique-predateur-3.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-1" src="assets/audio/musique-stanley-1.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-2" src="assets/audio/musique-stanley-2.m4a" preload="auto" loop></audio>
+  <audio id="musique-pilon" src="assets/audio/musique-pilon.m4a" preload="auto" loop></audio>
   <audio id="musique-chevalier-1" src="assets/audio/musique-chevalier-1.m4a" preload="auto" loop></audio>
   <audio id="musique-chevalier-2" src="assets/audio/musique-chevalier-2.m4a" preload="auto" loop></audio>
   <audio id="son-survol" src="assets/audio/survol.wav" preload="auto"></audio>
@@ -211,6 +216,18 @@
   <audio id="foreuse-tir" src="assets/audio/foreuse-tir.wav" data-combat="foreuseTir" preload="auto"></audio>
   <audio id="foreuse-panne" src="assets/audio/foreuse-panne.wav" data-combat="foreusePanne" preload="auto"></audio>
   <audio id="foreuse-plantee" src="assets/audio/foreuse-plantee.wav" data-combat="foreusePlantee" preload="auto"></audio>
+  <audio id="pilon-alarme" src="assets/audio/pilon-alarme.wav" data-combat="pilonAlarme" preload="auto"></audio>
+  <audio id="pilon-choc" src="assets/audio/pilon-choc.wav" data-combat="pilonChoc" preload="auto"></audio>
+  <audio id="pilon-monte" src="assets/audio/pilon-monte.wav" data-combat="pilonMonte" preload="auto"></audio>
+  <audio id="pilon-pilier" src="assets/audio/pilon-pilier.wav" data-combat="pilonPilier" preload="auto"></audio>
+  <audio id="pilon-cloture" src="assets/audio/pilon-cloture.wav" data-combat="pilonCloture" preload="auto"></audio>
+  <audio id="pilon-charge" src="assets/audio/pilon-charge.wav" data-combat="pilonCharge" preload="auto"></audio>
+  <audio id="pilon-foudre" src="assets/audio/pilon-foudre.wav" data-combat="pilonFoudre" preload="auto"></audio>
+  <audio id="pilon-aimant" src="assets/audio/pilon-aimant.wav" data-combat="pilonAimant" preload="auto"></audio>
+  <audio id="pilon-saut" src="assets/audio/pilon-saut.wav" data-combat="pilonSaut" preload="auto"></audio>
+  <audio id="pilon-surchauffe" src="assets/audio/pilon-surchauffe.wav" data-combat="pilonSurchauffe" preload="auto"></audio>
+  <audio id="pilon-coeur" src="assets/audio/pilon-coeur.wav" data-combat="pilonCoeur" preload="auto"></audio>
+  <audio id="pilon-mort" src="assets/audio/pilon-mort.wav" data-combat="pilonMort" preload="auto"></audio>
   <audio id="stanley-reception" src="assets/audio/stanley-reception.wav" data-combat="stanleyReception" preload="auto"></audio>
   <audio id="stanley-muscle" src="assets/audio/stanley-muscle.wav" data-combat="stanleyMuscle" preload="auto"></audio>
   <audio id="stanley-bisou" src="assets/audio/stanley-bisou.wav" data-combat="stanleyBisou" preload="auto"></audio>
@@ -438,6 +455,7 @@
           <button id="ouvrir-anubis-demo" disabled>Anubis</button>
           <button id="ouvrir-nekharos-demo" disabled>Nekhâros</button>
           <button id="ouvrir-predateur-demo" disabled>Ronce et Cendre</button>
+          <button id="ouvrir-pilon-demo" disabled>Le Pilon</button>
           <button id="retour-tests-boss">Retour</button>
         </div>
       </section>

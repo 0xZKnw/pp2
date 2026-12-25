@@ -5,7 +5,7 @@ const codeSalon = document.getElementById("code-salon");
 const codeHote = document.getElementById("code-hote");
 const etatSalon = document.getElementById("etat-salon");
 const retourSalon = document.getElementById("retour-salon");
-const versionDuo = JSON.stringify({ type: "version", version: 5 });
+const versionDuo = JSON.stringify({ type: "version", version: 6 });
 let liaison = null;
 let erreurSalon = "";
 
