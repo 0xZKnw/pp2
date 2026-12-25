@@ -7,11 +7,12 @@ const musiquePredateur2 = { son: document.getElementById("musique-predateur-2"),
 const musiquePredateur3 = { son: document.getElementById("musique-predateur-3"), presence: 0 };
 const musiqueStanley1 = { son: document.getElementById("musique-stanley-1"), presence: 0 };
 const musiqueStanley2 = { son: document.getElementById("musique-stanley-2"), presence: 0 };
+const musiquePilon = { son: document.getElementById("musique-pilon"), presence: 0 };
 const musiqueChevalier1 = { son: document.getElementById("musique-chevalier-1"), presence: 0 };
 const musiqueChevalier2 = { son: document.getElementById("musique-chevalier-2"), presence: 0 };
 const musiquesPartie = [
   musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2,
-  musiquePredateur1, musiquePredateur2, musiquePredateur3,
+  musiquePredateur1, musiquePredateur2, musiquePredateur3, musiquePilon,
 ];
 const DUREE_FONDU_MUSIQUE = 1000;
 
@@ -40,6 +41,11 @@ function choisirMusiquePartie(scene) {
     if (boss.etat === "arrivee" || boss.etat === "combat") return musiqueStanley1;
     if (boss.etat === "vaincu" || boss.blindageTemps < STANLEY_SCELLAGE) return null;
     return musiqueStanley2;
+  }
+  if (boss?.pilon) {
+    // Elle part quand la presse s’écrase au sol et se tait quand son cœur éclate.
+    if (boss.etat === "vaincu" || (boss.etat === "arrivee" && boss.etatTemps < PILON_ARRIVEE.chute)) return null;
+    return musiquePilon;
   }
   if (boss?.chevalier) {
     // Elle se tait quand il se replie à mi-vie, puis s’emballe avec son cri.

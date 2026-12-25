@@ -58,6 +58,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. |
 | Spinosaure (démo) | Duel contre le Spinosaure des marais. |
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
+| Le Pilon (démo) | Épreuve d’endurance contre une presse de l’armée, dans une arène fermée par vingt-six piliers électriques. Il alterne avec Stanley en époque moderne. |
 | Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il alterne avec Nekhâros en Antiquité. |
 | Ronce et Cendre (démo) | Combat en trois phases dans le nid de Ronce et Cendre, puis contre la bête qui les traque. Il alterne avec le Spinosaure au Jurassique. |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
@@ -90,7 +91,7 @@ Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa ba
 | Où choisir la musique jouée en partie ? | [musiques.js](js/musiques.js) → `choisirMusiquePartie` |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…`, [predateur.js](js/boss/predateur.js) → `PREDATEUR_PV` et `PREDATEUR_DEGATS` |
+| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [pilon.js](js/boss/pilon.js) → `PILON_MANCHES` et `PILON_ATTAQUES`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…`, [predateur.js](js/boss/predateur.js) → `PREDATEUR_PV` et `PREDATEUR_DEGATS` |
 | Qui décide si un coup touche ? | [epee.js](js/armes/epee.js) → `toucherEnnemis`, `avancerTirs`. [combat.js](js/ennemis/combat.js) → `blesserEnnemi` |
 | Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/joueur/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
 | Où régler les nombres de dégâts ? | [degats.js](js/interface/degats.js) → `afficherDegats` et `animerDegats` |
@@ -274,11 +275,11 @@ Un tir ennemi blesse quand son dessin touche le corps du joueur. Dans [combat.js
 
 [repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
 
-**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, Nekhâros puis Anubis alternent à chaque combat de la partie. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi, comme le Spinosaure puis le Prédateur au Jurassique. Les autres époques n’ont qu’un boss, toujours le même.
+**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, Nekhâros puis Anubis alternent à chaque combat de la partie. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi, comme le Spinosaure puis le Prédateur au Jurassique et Stanley puis le Pilon en Moderne. Les autres époques n’ont qu’un boss, toujours le même.
 
 | Époque | Mini-boss et boss de fin de monde |
 |---|---|
-| Moderne | Stanley |
+| Moderne | Stanley puis le Pilon, en alternance |
 | Préhistoire | Mammouth alpha |
 | Révolution industrielle | Colosse de cuivre puis Foreuse titan, en alternance |
 | Moyen Âge | Chevalier écarlate |
@@ -363,6 +364,21 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 | [anubis-effets.js](js/boss/anubis-effets.js) | Vagues, rayons, ankhs géants, éclats et effets d’écran |
 
 Les [tests d’Anubis](tests/anubis.test.js) vérifient que les passages restent accessibles en marchant. Ses images sont les planches `anubis-….png` et `sphinx-….png`. `joueur-malmene.png` montre le joueur emporté pendant la charge, qui ne lui retire aucun PV. `joueur-dos.png` reprend son sprite de dos pour la cinématique d’entrée : debout, tête levée, puis bras levé, de nuit puis en contre-jour. `anubis-eclot.png` montre Anubis roulé en boule dans le soleil, puis qui se déplie jusqu’à sa lévitation : 4 images de souffle et 16 de dépli. Ses 25 sons `anubis-….wav` ont été calculés pour le jeu, sans enregistrement extérieur. `anubis.png`, sans suffixe, appartient à un ennemi des vagues ordinaires.
+
+**Le Pilon** — Ce mini-boss est une presse noire de l’armée, montée sur quatre pattes d’araignée. Aucune arme ne la blesse. Ses PV ne dépendent donc pas de la vague, contrairement à ses dégâts. Le joueur survit jusqu’à sa surchauffe, puis frappe son cœur une fois. Au troisième coup, elle est détruite. `boss.etat` passe par `arrivee`, `combat`, `surchauffe`, `touche` puis `vaincu`.
+
+Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe suit le dernier. Les trois manches durent 19, 23 et 26 secondes, le temps de finir l’attaque en cours en plus : `PILON_MANCHES`. Son `rythme` resserre les ondes d’une manche à l’autre. Si personne ne frappe pendant les 6,5 secondes où le cœur est ouvert, l’épreuve reprend à un peu plus de la moitié (`PILON_SURCHAUFFE`).
+
+| Attaque | Comment l’éviter |
+|---|---|
+| Rafale : cinq à huit ondes orange rapides, avec beaucoup de passages | Rejoindre un des quatre passages, déjà visibles au sol quand la presse se lève. Ils tournent un peu à chaque onde, et peuvent changer de sens dans la dernière manche. Se rapprocher de la presse raccourcit le chemin |
+| Ondes lourdes : quatre ondes rouges lentes, avec deux passages opposés, puis un seul en dernière manche | Courir vers le passage suivant dès qu’il s’affiche. Il s’ouvre à environ un quart de tour du précédent, d’un côté ou de l’autre. Rester assez près de la presse, sinon le trajet devient trop long : `PILON_LOURDE` |
+| Onde pleine | Dasher à travers. `pleinePossible` attend que le dash soit prêt, sinon l’onde garde quatre passages |
+| Bonds | Quitter le cercle orange du côté d’un passage : chaque atterrissage lâche une onde brisée |
+| Aimant | Marcher à l’opposé de la presse, puis sortir du cercle avant le choc |
+| Décharges entre deux piliers | Quitter la bande bleue, annoncée une seconde avant |
+
+[pilon.js](js/boss/pilon.js) contient les réglages, l’enchaînement et la caméra, [pilon-ondes.js](js/boss/pilon-ondes.js) les ondes et les décharges, et [pilon-arene.js](js/boss/pilon-arene.js) les piliers et la clôture. En coop, la presse vise chaque joueur à tour de rôle. [pilon-coop.js](js/boss/pilon-coop.js) envoie à l’invité un résumé des ondes et des piliers, qu’il redessine lui-même, et recule aussi sa caméra. `PILON_CHAINE` règle le rythme de leur chute. Les [tests du Pilon](tests/pilon.test.js) vérifient que les passages se rejoignent en marchant. Ses images sont les planches `pilon-….png` : `pilon-0`, `pilon-1` et `pilon-2` montrent la presse de plus en plus abîmée. `PILON_GESTES` donne les images de chaque geste et `PILON_TETES` la place des yeux. Ses 12 sons `pilon-….wav` et sa musique ont été calculés pour le jeu, sans enregistrement extérieur.
 
 **Le Prédateur** — Ce boss majeur se bat dans un nid rond, fermé par des feuillages infranchissables. `boss.etat` suit tout le combat : `arrivee`, `couple`, `rage`, `chasse`, `devoration`, `colosse` puis `agonie`.
 
@@ -583,6 +599,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 - **Boss.** Lancez Foreuse (démo). Attendez la fin de l’arrivée, sortez du couloir de la ruée et vérifiez que la Foreuse vous épargne. Vérifiez qu’elle ne perd aucun point de vie sous terre. Restez à portée pour voir la barre du boss diminuer. À mi-vie, vérifiez que sa mèche chauffe à blanc puis qu’elle attaque plus vite. Après sa défaite, les ennemis ordinaires reviennent.
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
 - **Colonnel Stanley.** Lancez Stanley (démo). Après le V, marchez sans vous arrêter pour éviter les balles. Quand le marqueur clignote, dashez et vérifiez que la roquette explose derrière vous. À mi-vie, vérifiez que vous pouvez encore bouger pendant l’arrivée de l’armure. Tirez ensuite sur la carapace : sa vie ne baisse pas. Frappez-la à l’épée. À sa mort, tous les soldats disparaissent.
+- **Le Pilon.** Lancez Le Pilon (démo). Regardez les piliers tomber en chaîne, puis longez les piliers : vous ne perdez rien. Forcez contre la clôture : elle vous repousse avec une petite décharge. Laissez la presse vous tomber dessus près d’un pilier : elle vous pousse hors de son corps sans vous coincer. Frappez la presse pendant ses attaques : sa vie ne baisse pas. Attendez que ses yeux soient tous allumés, puis frappez le cœur dans sa poitrine : elle perd un tiers de sa barre. Au troisième coup, elle s’écroule et les piliers rentrent dans le sol.
 
 ### Avec les outils déjà disponibles
 
@@ -641,6 +658,7 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 | Le Prédateur, de son cri de mi-vie à sa chute : la tempête. Elle accélère avec sa colère | `musique-predateur-3.m4a` |
 | Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
 | Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |
+| Le Pilon, de sa chute au sol au troisième coup sur son cœur | `musique-pilon.m4a` |
 | Chevalier écarlate, de son arrivée à la moitié de sa vie | `musique-chevalier-1.m4a` |
 | Chevalier écarlate, de son cri de mi-vie à sa défaite | `musique-chevalier-2.m4a` |
 

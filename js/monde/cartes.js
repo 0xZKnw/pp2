@@ -3,6 +3,7 @@ const epoquesCartes = ["moderne", "industrie", "moyen-age", "antiquite", "prehis
 const epoquesDemos = {
   "ouvrir-spinosaure-demo": "jurassique",
   "ouvrir-stanley-demo": "moderne",
+  "ouvrir-pilon-demo": "moderne",
   "ouvrir-chevalier-demo": "moyen-age",
   "ouvrir-boss-demo": "industrie",
   "ouvrir-colosse-demo": "industrie",

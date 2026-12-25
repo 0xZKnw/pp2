@@ -5,7 +5,7 @@ const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure", "predateur"],
   antiquite: ["nekharos", "anubis"],
-  moderne: ["stanley"],
+  moderne: ["stanley", "pilon"],
   prehistoire: ["mammouth"],
   industrie: ["colosse", "foreuse"],
   "moyen-age": ["chevalier"],
@@ -191,10 +191,11 @@ function dessinerBarreBoss(boss) {
     dessin.fillStyle(0xffb15c, 0.9);
     dessin.fillRect(-w / 2 + 2, -h / 2 + 2, largeur, 4);
   }
-  // Quatre repères pour lire la progression du combat.
+  // Des repères pour lire la progression du combat. Le Pilon en a un par coup à lui porter.
+  const parts = boss.hudParts || 4;
   dessin.lineStyle(1, 0x181335, 0.6);
-  for (let i = 1; i < 4; i++) {
-    const x = -w / 2 + (w * i) / 4;
+  for (let i = 1; i < parts; i++) {
+    const x = -w / 2 + (w * i) / parts;
     dessin.lineBetween(x, -h / 2 + 2, x, h / 2 - 2);
   }
   dessin.lineStyle(2, 0xd69a4c, 1);
@@ -210,8 +211,8 @@ function cadrerBoss(scene, delta) {
     return;
   }
   if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
-  // Le Prédateur donne lui aussi son cadre à la caméra d’Anubis.
-  if (boss.anubis || boss.predateur) return cadrerAnubis(scene, boss, delta);
+  // Le Prédateur et le Pilon donnent eux aussi leur cadre à la caméra d’Anubis.
+  if (boss.anubis || boss.predateur || boss.pilon) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -378,6 +379,7 @@ function demarrerBoss(scene) {
     if (scene.chevalierDemo) return demarrerChevalier(scene);
     if (scene.bossDemo === "ouvrir-mammouth-demo") return demarrerAlpha(scene);
     if (scene.bossDemo === "ouvrir-stanley-demo") return demarrerStanley(scene);
+    if (scene.bossDemo === "ouvrir-pilon-demo") return demarrerPilon(scene);
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-predateur-demo") return demarrerPredateur(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
@@ -390,6 +392,7 @@ function demarrerBoss(scene) {
   if (nom === "chevalier") return demarrerChevalier(scene);
   if (nom === "foreuse") return demarrerForeuse(scene);
   if (nom === "stanley") return demarrerStanley(scene);
+  if (nom === "pilon") return demarrerPilon(scene);
   if (nom === "nekharos") return demarrerNekharos(scene);
   if (nom === "anubis") return demarrerAnubis(scene);
   if (nom === "predateur") return demarrerPredateur(scene);
@@ -546,8 +549,8 @@ function demarrerDefaiteBoss(scene, boss) {
     scene.sonCombat?.("cuivre-panne");
     return;
   }
-  // Stanley et Nekhâros jouent leur propre scène de défaite.
-  if (boss.stanley || boss.nekharos) return;
+  // Stanley, Nekhâros et le Pilon jouent leur propre scène de défaite.
+  if (boss.stanley || boss.nekharos || boss.pilon) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }

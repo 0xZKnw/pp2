@@ -18,7 +18,11 @@ test("chaque époque garde son propre compteur de boss", () => {
   assert.equal(choisirBoss(scene), "anubis");
   scene.vague.epoque = "moderne";
   assert.equal(choisirBoss(scene), "stanley");
+  assert.equal(choisirBoss(scene), "pilon");
   assert.equal(choisirBoss(scene), "stanley");
+  scene.vague.epoque = "prehistoire";
+  assert.equal(choisirBoss(scene), "mammouth");
+  assert.equal(choisirBoss(scene), "mammouth");
 });
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {

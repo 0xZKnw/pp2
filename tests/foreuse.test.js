@@ -47,6 +47,7 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     demarrerForeuse = () => "foreuse";
     demarrerColosse = () => "colosse";
     var demarrerStanley = () => "stanley";
+    var demarrerPilon = () => "pilon";
     var demarrerSpinosaure = () => "spinosaure";
     var demarrerChevalier = () => "chevalier";
     var demarrerAlpha = () => "mammouth";
@@ -56,7 +57,7 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
     demarrerBoss`);
   const suites = {
-    moderne: "stanley,stanley,stanley,stanley",
+    moderne: "stanley,pilon,stanley,pilon",
     prehistoire: "mammouth,mammouth,mammouth,mammouth",
     "moyen-age": "chevalier,chevalier,chevalier,chevalier",
     industrie: "colosse,foreuse,colosse,foreuse",

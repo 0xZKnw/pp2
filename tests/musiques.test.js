@@ -14,8 +14,8 @@ function creerMusiques() {
     if (!reprendre) son.departs++;
   };
   return runInNewContext(lireScripts("musiques") + `
-    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2, musiquePredateur1, musiquePredateur2, musiquePredateur3 })`,
-  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150, NID_ENTREE: { carte: 11900 }, CARTE_COUPLE: { forme: 1950 }, CARTE_COLOSSE: { nom: 2550 }, DEVORATION: { carte: 18400 } });
+    ({ choisirMusiquePartie, avancerMusiquesPartie, preparerMusiquesPartie, musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2, musiquePredateur1, musiquePredateur2, musiquePredateur3, musiquePilon })`,
+  { document, jouerSon, volumeMusique: { valueAsNumber: 25 }, ANUBIS_FAUX: { coupe: 6350 }, STANLEY_SCELLAGE: 4150, NID_ENTREE: { carte: 11900 }, CARTE_COUPLE: { forme: 1950 }, CARTE_COLOSSE: { nom: 2550 }, DEVORATION: { carte: 18400 }, PILON_ARRIVEE: { chute: 1100 } });
 }
 
 function creerPartie(sol, boss = null) {
@@ -52,6 +52,16 @@ test("la musique de Stanley change quand son armure se ferme", () => {
     ["arrivee", 0, un], ["combat", 0, un], ["blindage", 4149, null], ["blindage", 4150, deux], ["carapace", 4900, deux], ["vaincu", 4900, null],
   ]) {
     assert.equal(jeu.choisirMusiquePartie(creerPartie("antiquite", { stanley: true, etat, blindageTemps })), attendue, etat);
+  }
+});
+
+test("la musique du Pilon part à son impact et s’arrête quand il est détruit", () => {
+  const jeu = creerMusiques();
+  for (const [etat, etatTemps, attendue] of [
+    ["arrivee", 1099, null], ["arrivee", 1100, jeu.musiquePilon], ["combat", 0, jeu.musiquePilon], ["surchauffe", 0, jeu.musiquePilon],
+    ["touche", 0, jeu.musiquePilon], ["vaincu", 0, null],
+  ]) {
+    assert.equal(jeu.choisirMusiquePartie(creerPartie("moderne", { pilon: true, etat, etatTemps })), attendue, etat);
   }
 });
 
@@ -115,7 +125,7 @@ test("quitter la partie coupe la musique et retire ses écouteurs", () => {
 
 test("les musiques du jeu sont bien fournies", () => {
   for (const nom of ["musique-desert", "musique-anubis-1", "musique-anubis-2", "musique-stanley-1", "musique-stanley-2",
-    "musique-chevalier-1", "musique-chevalier-2"]) {
+    "musique-chevalier-1", "musique-chevalier-2", "musique-pilon"]) {
     assert.ok(existsSync(join(__dirname, "..", "assets", "audio", nom + ".m4a")), nom);
   }
 });

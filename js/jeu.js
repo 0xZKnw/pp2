@@ -84,6 +84,11 @@ function preload() {
   for (const nom of ["stanley", "stanley-combat", "stanley-mitrailleuse", "stanley-rpg", "stanley-tube", "stanley-carapace"]) {
     planche(nom, 128, 117);
   }
+  for (const usure of [0, 1, 2]) planche("pilon-" + usure, 208, 184);
+  planche("pilon-yeux", 80, 28);
+  planche("pilon-pilier", 36, 92);
+  planche("pilon-fissures", 150, 92);
+  planche("pilon-debris", 20, 20);
   planche("stanley-armes", 70, 32);
   planche("stanley-balle", 20, 10);
   planche("stanley-roquette", 32, 16);
@@ -431,7 +436,7 @@ function update(temps, delta) {
     if (this.autre) this.joueur = cibleDuo(this, this.boss);
     degatsBoss = mettreAJourBoss(this, delta, temps);
     this.joueur = joueur;
-    if (!this.autre || this.boss?.nekharos) cadrerBoss(this, delta);
+    if (!this.autre || this.boss?.nekharos || this.boss?.pilon) cadrerBoss(this, delta);
   }
   animerEnnemis(proches, joueur, delta);
   const degatsContact = verifierContactEnnemis(joueur, proches, temps, this);
