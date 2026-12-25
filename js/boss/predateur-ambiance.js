@@ -150,7 +150,7 @@ function animerAmbiance(scene, boss, delta) {
   const suivi = 1 - Math.exp(-delta / 700);
   const viser = (image, but) => image.setAlpha(image.alpha + (but - image.alpha) * suivi);
   viser(arene.rayons, boss.etat === "couple" ? 0.34 + 0.08 * Math.sin(boss.age / 1300) : 0);
-  viser(arene.nuit, chasse ? 0.86 : 0);
+  viser(arene.nuit, chasse ? 0.86 : boss.colosse?.noir ? (boss.colosse.suite[0]?.type === "charger" ? NOIR.charge : NOIR.nuit) : 0);
   arene.nuit.setPosition(scene.joueur.x, scene.joueur.y);
   arene.brumes.forEach((brume, i) => {
     // Tant que la bête guette en silence, la brume reste épaisse.

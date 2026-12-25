@@ -4,13 +4,15 @@ const { existsSync, readFileSync } = require("node:fs");
 const { runInNewContext } = require("node:vm");
 const { lireScripts } = require("./sources.js");
 
-const NOMS = ["predateur", "predateur-planches", "predateur-ambiance", "predateur-esquive", "predateur-rochers", "predateur-titre", "predateur-cinematique", "predateur-couple", "predateur-chasse", "predateur-colosse", "predateur-gestes", "predateur-bete", "predateur-orage", "predateur-vent", "predateur-arene", "predateur-mort"].map((nom) => "boss/" + nom);
+const NOMS = ["predateur", "predateur-planches", "predateur-ambiance", "predateur-esquive", "predateur-rochers", "predateur-titre", "predateur-cinematique", "predateur-couple", "predateur-chasse", "predateur-colosse", "predateur-gestes", "predateur-bete", "predateur-corps", "predateur-orage", "predateur-vent", "predateur-arene", "predateur-mort"].map((nom) => "boss/" + nom);
 const code = lireScripts(...NOMS);
 const outils = `
   function passeInstant(temps, delta, instant) { return temps >= instant && temps - delta < instant; }
   function part(t, debut, fin) { return Math.max(0, Math.min(1, (t - debut) / (fin - debut))); }
   function adoucir(p) { return p * p * (3 - 2 * p); }
   function afficherDegats() {}
+  function infligerDegatsJoueur(joueur, degats) { joueur.pv -= degats; }
+  function degatsBoss(scene, degats) { return degats; }
   function encaisserCoupBoss() {}
   function semerGrains() {}
   function jouerSon() {}
@@ -33,10 +35,11 @@ const jeu = runInNewContext(outils + code + muet + `
   // Le test suit les règles du combat sans dessin ni son.
   ({
     placerSurNid, ecartNid, garderDansNid, sortieDuNid, dansEllipse, blesserPredateur, desarmerJoueur, rearmerJoueur, suivreFilm, PREDATEUR_PLANCHES, RAPTOR_DESSINS,
-    NID, NID_ENTREE, DEVORATION, AGONIE, PASSAGES, COLOSSE_MORSURE, COLOSSE_PATTE, COLOSSE_CHARGE, COLOSSE_QUEUE, annonceColosse, COLOSSE_BLESSURE, RAPTOR_GESTES, RAPTOR_LIAISONS, jouerGeste, detourRaptor,
+    NID, NID_ENTREE, DEVORATION, AGONIE, PASSAGES, BETE_ACTIONS, COLOSSE_MORSURE, COLOSSE_CHARGE, COLOSSE_QUEUE, annonceColosse, COLOSSE_BLESSURE, RAPTOR_GESTES, RAPTOR_LIAISONS, jouerGeste, detourRaptor,
     ESQUIVE, COUP_DASH, exigerDash, surveillerZone, surveillerCourse, jugerEsquive, exposerCouple, ralentirCombat, COLOSSE_SILLON, CATAPULTE, ROCHER, mordreRocher, percuterRochers, passagesDeChasse, COUPLE_CYCLE, COUPLE_ATTAQUES, choisirFigure, degagerCouple, COUPLE_BARRES, placeDeChute, CHUTE_ECART,
     preparerSuiteBete, BETE_CYCLES, BETE_BOND, FOUDRE, forceOrage, devancerJoueur, forceVent, niveauVent, VENT, reculArbre,
     BETE_TRANCHEE, BETE_BOURRASQUE, BETE_QUEUE, couloirsDuVent, couperAttaque, seuilFurie, glisserDansFeuilles,
+    placesCiseaux, milieuCiseaux, RUEE_LARGEUR, BETE_PATTES, PREDATEUR_DEGATS, PROIE, hauteurProie, ASPIRATION, ABATTU, DEVORE, viserBouchee, bruitsDansLeNoir, emporterProie, angleDesFeuilles, NOIR, POURSUITE, tirerVersGueule, dureeBete,
   })`);
 const VITESSE_JOUEUR = 240;
 const arene = { x: 100, y: -50 };
@@ -55,17 +58,16 @@ test("personne ne traverse le mur de feuilles", () => {
 
 test("un joueur qui marche peut éviter chaque attaque du Prédateur sans dash", () => {
   // La zone se fige, le joueur réagit en 200 ms, puis marche vers le bord le plus proche. La furie ne change pas ce temps.
-  const { COLOSSE_MORSURE: morsure, COLOSSE_PATTE: patte, COLOSSE_CHARGE: charge } = jeu;
+  const { COLOSSE_MORSURE: morsure, COLOSSE_CHARGE: charge } = jeu;
   const chemin = (libre) => VITESSE_JOUEUR * (libre - 200) / 1000;
   assert.ok(chemin(morsure.fige + morsure.chute) > morsure.ry, "morsure");
-  assert.ok(chemin(patte.fige) > patte.ry * patte.onde, "pied et son souffle");
   assert.ok(chemin(charge.fige) > charge.demi, "charge");
   assert.ok(chemin(jeu.COLOSSE_SILLON.suite) > jeu.COLOSSE_SILLON.demi, "sillons");
   assert.ok(jeu.COLOSSE_SILLON.ecart - jeu.COLOSSE_SILLON.demi > 120, "un passage reste sûr au centre");
   assert.ok(chemin(jeu.ROCHER.annonce) > jeu.ROCHER.zone[1], "rocher");
   assert.ok(chemin(jeu.CATAPULTE.fige + jeu.CATAPULTE.chute) > jeu.CATAPULTE.rayon, "raptor projeté");
   assert.ok(chemin(jeu.COLOSSE_QUEUE.annonce) > jeu.BETE_QUEUE.demi, "queue");
-  for (const rythme of [1, 0.78]) assert.ok(jeu.annonceColosse(patte, rythme) >= patte.fige, "furie");
+  for (const rythme of [1, 0.78]) assert.ok(jeu.annonceColosse(morsure, rythme) >= morsure.fige, "furie");
 });
 
 test("les coups au dash sont hors de portée d’un marcheur, mais pas d’un dash, et le dash a le temps de revenir", () => {
@@ -262,6 +264,137 @@ test("les attaques de rage laissent toujours une issue en marchant", () => {
     assert.ok(rangs.includes(ici));
     assert.ok([ici - 1, ici + 1].some((rang) => rang >= 0 && rang < vent.couloirs && !rangs.includes(rang)), "un voisin est libre");
   }
+});
+
+test("rester immobile ne suffit plus contre les ruées côte à côte", () => {
+  // Au moins deux passages sur trois visent le joueur, jamais deux fois du même côté, et un passage sûr reste assez large.
+  const vus = new Set();
+  for (let essai = 0; essai < 300; essai++) {
+    const places = jeu.placesCiseaux();
+    const y = -440 + 880 * Math.random();
+    let danger = 0;
+    places.forEach(({ place, ecart }, i) => {
+      const milieu = jeu.milieuCiseaux({ x: 0, y: 0 }, y, place, ecart);
+      if (Math.min(Math.abs(milieu - ecart - y), Math.abs(milieu + ecart - y)) < jeu.RUEE_LARGEUR) danger++;
+      assert.ok(ecart - jeu.RUEE_LARGEUR >= 45, "le passage est assez large");
+      assert.ok(i === 0 || place !== places[i - 1].place, "jamais deux fois la même place");
+    });
+    assert.ok(danger >= 2, "à la hauteur " + y);
+    vus.add(places.map(({ place }) => place).join());
+  }
+  assert.ok(vus.size >= 6);
+});
+
+test("les pattes du Prédateur sentent à peine les coups, avec n’importe quelle arme", () => {
+  // Une arme faible et une arme énorme retirent autant. Des coups très rapides ne comptent pas plus souvent.
+  const { part, repos } = jeu.BETE_PATTES;
+  const perdre = (degats, ecart) => {
+    // Frappe ses pattes pendant dix secondes et donne la vie perdue.
+    const boss = { predateur: true, age: 0, pv: 4800, pvMax: 4800, pattes: { x: 0, y: 0 } };
+    const scene = { boss, ennemis: [boss.pattes] };
+    for (; boss.age < 10000; boss.age += ecart) jeu.blesserPredateur(scene, boss.pattes, degats);
+    return 4800 - boss.pv;
+  };
+  assert.equal(perdre(1, 10), perdre(9000, 10));
+  assert.ok(perdre(9000, 10) <= Math.ceil(10000 / repos + 1) * 4800 * part);
+  assert.ok(perdre(9000, 10) < 4800 * 0.02, "moins de 2 % de sa vie en dix secondes");
+  // Elles ne peuvent ni sauter sa colère, ni l’achever, ni le blesser pendant son cri.
+  const boss = { predateur: true, age: 0, pv: 2400, pvMax: 4800, pattes: { x: 0, y: 0 } };
+  const scene = { boss, ennemis: [] };
+  jeu.blesserPredateur(scene, boss.pattes, 500);
+  assert.equal(boss.pv, jeu.seuilFurie(boss));
+  Object.assign(boss, { finale: true, pv: 1, age: 9000 });
+  jeu.blesserPredateur(scene, boss.pattes, 500);
+  assert.equal(boss.pv, 1);
+  assert.equal(boss.tombe, undefined);
+  Object.assign(boss, { intouchable: true, pv: 900, age: 19000 });
+  jeu.blesserPredateur(scene, boss.pattes, 500);
+  assert.equal(boss.pv, 900);
+  // Un coup sur sa tête garde toute sa force.
+  Object.assign(boss, { intouchable: false, pv: 4000, x: 0, y: 0, arene: null, grains: [] });
+  jeu.blesserPredateur(scene, boss, 100);
+  assert.ok(boss.pv <= 3800);
+});
+
+test("les attaques de tout son corps s’évitent en marchant et ne font pas plus mal que les autres", () => {
+  // 200 ms pour réagir, puis la marche suffit pour sortir de chaque zone.
+  const chemin = (libre) => VITESSE_JOUEUR * (libre - 200) / 1000;
+  const { PROIE: proie, ASPIRATION: air, ABATTU: corps, DEVORE: devore, PREDATEUR_DEGATS: degats } = jeu;
+  assert.ok(chemin(proie.fige) > proie.demi, "bouchée");
+  assert.ok(air.pres < VITESSE_JOUEUR, "on marche plus vite que l’air ne tire");
+  assert.ok(chemin(jeu.dureeBete("dresse", "monte") + 0.78 * corps.suit + jeu.dureeBete("dresse", "tombe")) > corps.ry, "corps entier");
+  assert.ok(degats.proie + degats.croque <= degats.morsure, "attrapé puis croqué");
+  assert.ok(degats.devore <= degats.morsure);
+  assert.ok(chemin(devore.annonce) > devore.ry + 14, "bouchée du sol");
+  // Pendant le vol, il reste du temps entre son dernier pas et le moment où ses crocs se referment.
+  const depart = 600;
+  let p = 0.5;
+  while (jeu.hauteurProie(depart, p) > proie.gueule.y) p += 0.001;
+  assert.ok(chemin(p * proie.vol - proie.pas[2] - proie.foulee) > proie.ry - 20, "sa proie lui échappe");
+});
+
+test("quand il dévore le sol, il avance toujours et vise le joueur sans tordre son cou", () => {
+  const boss = { arene: { x: 0, y: 0 } };
+  for (const sens of [1, -1]) for (const y of [-400, 0, 400]) {
+    const coups = [];
+    for (let i = 0; i < jeu.DEVORE.coups; i++) coups.push({ but: jeu.viserBouchee(boss, { x: 0, y: y - 34 }, coups, sens) });
+    coups.forEach(({ but }, i) => {
+      assert.ok(jeu.ecartNid(boss.arene, but.x, but.y) < 1, "bouchée hors du nid");
+      if (!i) return;
+      assert.ok((but.x - coups[i - 1].but.x) * sens > 0);
+      assert.ok(Math.abs(but.y - coups[i - 1].but.y) <= jeu.DEVORE.cou);
+    });
+    assert.ok(Math.abs(coups[2].but.y - y) < 40, "il vise la hauteur du joueur");
+  }
+});
+
+test("une fois retombé au sol, le joueur peut de nouveau attaquer", () => {
+  const boss = { desarme: null, colosse: { bete: { sens: 1 }, tete: {} } };
+  const geste = { pris: 0, temps: 9000, pose: true, juge: 1500, zone: { x: 0, y: 0 }, hauteur: 600 };
+  jeu.emporterProie({ joueur: { x: 0, y: 0, pv: 50 } }, boss, geste, 16, 9000);
+  assert.equal(boss.desarme, null);
+});
+
+test("il emporte un joueur seul, mais en coop il mord sans emporter", () => {
+  for (const autre of [undefined, {}]) {
+    const bete = { x: -500, y: 44, sens: 1, geste: "happe" };
+    const boss = { arene: { x: 0, y: 0 }, colosse: { bete, rochers: [] }, gel: 0 };
+    const joueur = { x: 0, y: 0, pv: 100, prochainDegat: 0 };
+    const scene = { joueur, autre, boss, cameras: { main: { shake() {} } } };
+    const geste = { type: "happer", rythme: 1, but: { x: 0, y: 34 }, temps: jeu.PROIE.suit + jeu.PROIE.fige };
+    for (let i = 0; i < 14; i++) {
+      geste.temps += 16;
+      if (geste.pris === undefined) jeu.BETE_ACTIONS.happer(scene, boss, geste, 16, geste.temps);
+    }
+    assert.equal(geste.pris !== undefined, !autre);
+    assert.ok(joueur.pv < 100, "le coup blesse dans les deux cas");
+  }
+});
+
+test("dans le noir, il charge du dernier buisson qui a bougé et laisse le temps d’en sortir", () => {
+  for (let essai = 0; essai < 100; essai++) {
+    const bruits = jeu.bruitsDansLeNoir();
+    assert.ok(bruits.length >= 2 && bruits.length <= 3);
+    assert.deepEqual(bruits.map((bruit) => bruit.vise), bruits.map((bruit, i) => i === bruits.length - 1));
+    // Les bruits se suivent sans se mélanger.
+    for (let i = 1; i < bruits.length; i++) assert.ok(bruits[i].debut > bruits[i - 1].debut + jeu.NOIR.bruit);
+    const libre = jeu.NOIR.bruit + bruits[bruits.length - 1].silence;
+    assert.ok(VITESSE_JOUEUR * (libre - 300) / 1000 > jeu.COLOSSE_CHARGE.demi, "le temps de sortir de sa route");
+  }
+  assert.ok(Math.cos(jeu.angleDesFeuilles({ x: 0, y: 0 }, 1, 100)) < 0, "s’il court vers la droite, il sort à gauche");
+  assert.ok(Math.cos(jeu.angleDesFeuilles({ x: 0, y: 0 }, -1, 100)) > 0);
+});
+
+test("pendant la poursuite, un pas de côté dès qu’il ouvre la gueule suffit", () => {
+  // Le joueur court, voit la gueule s’ouvrir, met 200 ms à réagir, puis tourne. Il ne sait pas si la morsure le devance.
+  const { vise, rx, ry } = jeu.POURSUITE;
+  const avant = VITESSE_JOUEUR * 0.2;
+  const cote = VITESSE_JOUEUR * (vise - 200) / 1000;
+  for (const devance of [0, 0.55 * VITESSE_JOUEUR]) {
+    assert.ok(Math.hypot((devance - avant) / rx, cote / ry) > 1, "course de gauche à droite");
+    assert.ok(Math.hypot(cote / rx, (devance - avant) / ry) > 1, "course de haut en bas");
+  }
+  assert.ok(jeu.PREDATEUR_DEGATS.poursuite < jeu.PREDATEUR_DEGATS.morsure);
 });
 
 test("un raptor sort là où ses feuilles se sont arrêtées", () => {

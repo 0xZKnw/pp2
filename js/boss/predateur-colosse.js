@@ -1,6 +1,6 @@
 // Phase 3 du Prédateur : ses réglages, ses blessures, les pierres et les zones dessinées au sol. Ses gestes sont dans predateur-bete.js.
-// Il est hors de portée pendant ses attaques. Chaque suite finit par une chute ou une morsure plantée dans le sol :
-// c’est le seul moment où le joueur peut le blesser.
+// Pendant ses attaques, seules ses pattes sont à portée, et elles sentent à peine les coups. Chaque suite finit par une chute
+// ou une morsure plantée dans le sol : c’est le seul moment où le joueur peut vraiment le blesser.
 const COLOSSE_SOIN = 0.3; // Part de vie rendue au joueur quand il retrouve ses armes.
 const COLOSSE_BLESSURES = [0.66, 0.33]; // Sous ces parts de vie, il perd des crocs et de nouvelles plaies s’ouvrent.
 const COLOSSE_BLESSURE = 2.1; // Ses plaies ouvertes multiplient les dégâts pendant les ouvertures.
@@ -9,7 +9,6 @@ const COLOSSE_BLESSURE = 2.1; // Ses plaies ouvertes multiplient les dégâts pe
 const COLOSSE_MORSURE = { suit: 440, fige: 610, chute: 170, ferme: 260, retour: 420, rx: 200, ry: 115 };
 const COLOSSE_CHARGE = { suit: 500, fige: 1000, demi: 118 };
 const COLOSSE_QUEUE = { annonce: 1200, suite: 1500, duree: 270 }; // Annonce du premier coup, annonce du second, puis durée d’un coup.
-const COLOSSE_PATTE = { suit: 450, fige: 800, rx: 165, ry: 94, onde: 1.18 }; // Zone écrasée par son pied, puis zone touchée par le souffle.
 const COLOSSE_SILLON = { annonce: 1300, suite: 1000, course: 420, demi: 125, ecart: 310 }; // Ses griffes labourent des bandes de haut en bas. Entre elles, le sol est sûr.
 
 function annonceColosse(attaque, rythme) {
@@ -280,7 +279,9 @@ function abimerColosse(scene, boss) {
   const blessure = COLOSSE_BLESSURES.filter((seuil) => boss.pv < boss.pvMax * seuil).length;
   if (blessure <= colosse.blessure) return;
   colosse.blessure = blessure;
-  const { x, y } = boss;
+  // Le sang part de sa tête, même si le dernier coup a touché ses pattes.
+  const { x } = colosse.tete;
+  const y = colosse.bete.y - 160;
   boss.gel = 90;
   abattreArbre(scene, boss, blessure - 1);
   scene.sonCombat?.("predateurTranche");

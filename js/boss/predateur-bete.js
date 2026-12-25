@@ -3,7 +3,7 @@
 // Les distances sont en pixels du jeu, depuis le milieu de ses pieds, quand il regarde vers la droite.
 const BETE = {
   echelle: 2, case: [1120, 558], pieds: [468, 486],
-  gueule: { x: 734, y: -84 }, plantee: { x: 750, y: -30 }, griffe: 440, pied: 266, museau: 800, haut: 930, foret: 1392, // Où tombent ses crocs, ses griffes et son pied, puis la hauteur de sa tête dressée et la demi-largeur de la forêt.
+  gueule: { x: 734, y: -84 }, plantee: { x: 750, y: -30 }, griffe: 440, museau: 800, haut: 930, foret: 1392, // Où tombent ses crocs et ses griffes, puis la hauteur de sa tête dressée et la demi-largeur de la forêt.
   foulee: { marche: 27, course: 76.25, laboure: 76.25 }, // Chemin parcouru pendant un dessin : ses pieds ne glissent pas.
   dehors: 2350, recul: 1080, // Distance du centre du nid où il est caché, puis distance à laquelle il rugit devant le joueur.
 };
@@ -13,11 +13,11 @@ const BETE_AVANCE = 0.55; // Il mord là où le joueur sera dans ce temps, en se
 const BETE_DELAI = 100; // Temps ajouté à cette morsure, en millisecondes.
 const BETE_BOND = { envol: 560, suit: 500, fige: 950, chute: 130, rx: 270, ry: 140, haut: 1900 }; // Durées en millisecondes, zone écrasée et hauteur du bond en pixels.
 // Avant sa furie, il chasse : il guette, feinte et coupe la route du joueur. Ensuite, il frappe sans s’arrêter.
-const BETE_CYCLES = { froid: ["affut", "canopee", "queue", "charge", "etau"], furie: ["eventre", "bonds", "bourrasque", "crache", "lacere", "pietine", "ruee", "carnage", "tempete"] };
+const BETE_CYCLES = { froid: ["proie", "noir", "queue", "aspire", "affut"], furie: ["devore", "bourrasque", "abat", "proie", "eventre", "aspire", "bonds", "ruee"] };
+const BETE_PATTES = { taille: [560, 150], part: 1 / 2400, repos: 450, loin: 1250 }; // Entre ses ouvertures, on peut frapper ses pattes. Chaque coup compté retire la même toute petite part de sa vie, quelle que soit l’arme, et un seul compte toutes les 450 ms.
 const BETE_SURSAUT = 900; // À mi-vie, il s’arrache à son attaque pendant cette durée, puis il hurle.
 const BETE_TRANCHEE = { suit: 350, fige: 800, demi: 105, pente: 0.34, retard: 620, eclat: 72, machoire: 118 }; // Sa gueule ouvre le nid en biais. La tranchée explose après ce retard, sur une bande plus étroite. machoire : distance entre son museau et sa mâchoire plantée.
 const BETE_BOURRASQUE = { debut: 700, vagues: 3, ecart: 1450, annonce: 1000, vol: 460, couloirs: 7, large: 132, demi: 60 }; // Des troncs traversent le nid dans des couloirs annoncés au sol.
-const BETE_CRACHE = { arrache: 760, salves: [1150, 1950, 2750], autour: 5, rayon: 250, fin: 3400 }; // Il mord la terre et recrache des pierres autour du joueur. Entre deux pierres, il y a toujours la place de passer.
 const BETE_QUEUE = { demi: 190, retrait: 200, coup: 140 }; // Demi-hauteur de la bande balayée, place de ses pieds, durée où elle blesse.
 
 function installerBete(scene, boss) {
@@ -28,6 +28,9 @@ function installerBete(scene, boss) {
     bete: { image, x: boss.arene.x - BETE.dehors, y: boss.arene.y + 150, sens: 1, chemin: 0, geste: "fixe", rang: 0, cache: 1, haut: 0, elan: { x: 0, y: 0 } },
     fond: scene.add.graphics().setDepth(-0.56), foudres: [], chutes: [], suite: [], rang: 0, rochers: [], blessure: 0,
   };
+  const [largeur, hauteur] = BETE_PATTES.taille;
+  boss.pattes = scene.add.rectangle(0, 0, largeur, hauteur).setVisible(false);
+  Object.assign(boss.pattes, { predateur: true, estBoss: true, phase2: true, solide: false, etat: "combat", pv: 1, pvMax: 1, prochainSonImpact: 0, prochaineSecousse: 0 });
   planterPalmiers(scene, boss.arene);
   boss.centre.x = scene.joueur.x;
   boss.centre.y = scene.joueur.y;
@@ -160,10 +163,33 @@ function bloquerBete(scene, bete, delta) {
   repousserDeColosse(scene, bete.x + bete.sens * 20, bete.y - 26, 300, 64, 1.2 * delta);
 }
 
+function exposerPattes(scene, boss) {
+  // Met ses pattes à la portée des armes quand il est au sol et bien visible. Quand sa tête est à portée, elle seule compte.
+  const { bete } = boss.colosse;
+  const { pattes, arene } = boss;
+  pattes.setPosition(bete.x + bete.sens * 20, bete.y - 50);
+  const visible = bete.cache < 0.5 && bete.haut < 60 && Math.abs(bete.x - arene.x) < BETE_PATTES.loin;
+  exposer(scene, pattes, visible && !boss.cinematique && !boss.intouchable && !boss.marionnette && !scene.ennemis.includes(boss));
+}
+
+function frapperPattes(scene, boss, pattes) {
+  // Un coup dans les pattes blesse très peu, et ne l’achève jamais : il faut frapper sa tête.
+  if (boss.intouchable || boss.age - (pattes.dernierCoup ?? -9999) < BETE_PATTES.repos) return;
+  const minimum = boss.finale ? 1 : seuilFurie(boss);
+  const degats = Math.min(Math.max(1, Math.round(boss.pvMax * BETE_PATTES.part)), boss.pv - minimum);
+  if (degats <= 0) return;
+  pattes.dernierCoup = boss.age;
+  boss.pv -= degats;
+  if (scene.nombresDegats) afficherDegats(scene, pattes, degats);
+  encaisserCoupBoss(scene, pattes, degats);
+  semerGrains(boss, pattes.x + (Math.random() - 0.5) * 200, pattes.y, 3, { couleurs: PREDATEUR_SANG, force: 160, gravite: 620, duree: 420 });
+}
+
 function avancerBete(scene, boss, delta, temps) {
   // Joue le geste en tête de liste. Quand la suite est finie, prépare la suivante.
   const { colosse } = boss;
-  if (furieColosse(boss) && !boss.finale && !colosse.bete.haut) couperAttaque(scene, boss);
+  // Il ne s’interrompt pas pendant qu’il tient le joueur dans sa gueule.
+  if (furieColosse(boss) && !boss.finale && !colosse.bete.haut && !boss.marionnette) couperAttaque(scene, boss);
   cadrerBete(scene, boss, delta);
   boss.voileCouleur = boss.voileOpacite > 0.35 ? boss.voileCouleur : PREDATEUR_NUIT;
   boss.voileOpacite += ((boss.cinematique ? 0.22 : boss.finale ? 0.2 + 0.14 * (boss.arene.orage || 0) : 0.16) - boss.voileOpacite) * (1 - Math.exp(-delta / 420));
@@ -186,6 +212,7 @@ function avancerBete(scene, boss, delta, temps) {
   avancerFoudres(scene, boss, delta, temps);
   animerRochers(scene, boss);
   dessinerBete(scene, boss, delta);
+  exposerPattes(scene, boss);
 }
 
 function cadrerBete(scene, boss, delta) {
@@ -196,7 +223,7 @@ function cadrerBete(scene, boss, delta) {
   boss.vueBete = (boss.vueBete ?? -bete.sens) + (-bete.sens - (boss.vueBete ?? -bete.sens)) * (1 - Math.exp(-delta / 500));
   boss.cadre.x += 130 * boss.vueBete;
   // Quand il se dresse pour griffer ou rugir, l’image monte un peu et s’élargit : sa tête reste visible.
-  const hauteur = { labourer: 1, rugir: 0.9, entree: 0.9, sursauter: 0.9, bourrasque: 0.9, cracher: 0.9, bondir: 0.5 }[boss.colosse.suite[0]?.type] || 0;
+  const hauteur = { labourer: 1, rugir: 0.9, entree: 0.9, sursauter: 0.9, bourrasque: 0.9, abattre: 1, poursuivre: 0.8, happer: boss.marionnette ? 1 : 0.2, bondir: 0.5 }[boss.colosse.suite[0]?.type] || 0;
   boss.vueGriffes = (boss.vueGriffes || 0) + (hauteur - (boss.vueGriffes || 0)) * (1 - Math.exp(-delta / 350));
   boss.cadre.zoom = Math.max(boss.cadre.zoom * (1 - 0.2 * boss.vueGriffes), Math.min(boss.cadre.zoom, scene.scale.width / 2 / BETE.foret));
   boss.cadre.y -= 120 + 170 * boss.vueGriffes;
@@ -249,7 +276,7 @@ function dessinerBete(scene, boss, delta) {
   // Un rocher planté derrière lui passe derrière son corps.
   for (const rocher of colosse.rochers) rocher.image.setDepth(rocher.y < bete.y - 10 ? -0.53 : 0);
   abimerColosse(scene, boss);
-  if (!boss.cinematique && bete.cache < 0.5 && bete.haut < 60) bloquerBete(scene, bete, delta);
+  if (!boss.cinematique && bete.cache < 0.5 && bete.haut < 60 && !boss.marionnette) bloquerBete(scene, bete, delta);
 }
 
 function placeQueue(boss, y) {
@@ -483,57 +510,6 @@ const BETE_ACTIONS = {
     jouerBete(bete, "morsure", age, "choc", "fin");
     return age > COLOSSE_MORSURE.ferme + COLOSSE_MORSURE.retour * geste.rythme;
   },
-  ecraser(scene, boss, geste, delta, temps) {
-    // Il s’avance, lève la patte bien haut, puis l’abat sur la zone montrée.
-    const { bete } = boss.colosse;
-    const { joueur } = scene;
-    const { onde } = COLOSSE_PATTE;
-    const t = geste.temps;
-    const annonce = annonceColosse(COLOSSE_PATTE, geste.rythme);
-    // Son dernier pas peut demander le dash.
-    const dash = geste.dernier && exigerDash(scene, boss, geste, annonce, temps);
-    const { rx, ry } = agrandirZone(COLOSSE_PATTE, COLOSSE_PATTE.ry * onde, dash);
-    const fige = dash ? COUP_DASH.fige : COLOSSE_PATTE.fige;
-    // Le premier pas se pose loin du joueur : il annonce d’où vient la bête.
-    geste.but ??= geste.premier ? { x: boss.arene.x - bete.sens * 330, y: boss.arene.y + 40 } : garderDansNid(boss.arene, joueur.x, joueur.y + 34, 60);
-    const { but } = geste;
-    const x = but.x - bete.sens * BETE.pied;
-    if (t < annonce) {
-      if (!geste.premier && t < annonce - fige) {
-        const place = garderDansNid(boss.arene, joueur.x, joueur.y + 34, 60);
-        const suivi = 1 - Math.exp(-delta / (dash ? COUP_DASH.suivi : 130));
-        but.x += (place.x - but.x) * suivi;
-        but.y += (place.y - but.y) * suivi;
-      }
-      annoncerEcrasement(boss, but.x, but.y, rx, ry, t / annonce);
-      surveillerZone(scene, boss, geste, dansEllipse(joueur, but.x, but.y, rx * onde, ry * onde));
-      boss.dessin.lineStyle(3, 0xffa07a, 0.5);
-      tracerOvale(boss.dessin, but.x, but.y, 2 * rx * onde, 2 * ry * onde);
-      if (dash) montrerCoupDash(scene, boss, geste, but.x, but.y, rx * onde, ry * onde, annonce - t, delta);
-      const reste = annonce - t;
-      if (reste < 100) {
-        bondirBete(bete, geste, x, but.y, 1 - reste / 100);
-        jouerBete(bete, "ecrasement", 100 - reste, "coup");
-      } else if (reste < 600) armerBete(bete, "ecrasement", 600 - reste);
-      else if (deplacerBete(scene, boss, x - bete.sens * 60, but.y, reste - 600, delta)) patienterBete(boss);
-      return false;
-    }
-    if (passeInstant(t, delta, annonce)) {
-      Object.assign(bete, { x, y: but.y, marche: false });
-      scene.sonCombat?.("predateurPasLourd");
-      soulevement(boss, but.x, but.y, 1.25);
-      marquerNid(boss, "cratere", but.x, but.y, 1.35);
-      casserNid(scene, boss, but.x, but.y, 190, 125);
-      for (const rocher of [...boss.colosse.rochers]) if (dansEllipse({ x: rocher.x, y: rocher.y - 34 }, but.x, but.y, rx, ry)) briserRocher(scene, boss, rocher);
-      // Quand il frappe fort, la canopée lâche des pierres pendant la suite du combat.
-      if (geste.pierres) boss.colosse.canopee = { pierres: geste.pierres, rochers: geste.rochers, temps: 0 };
-      if (dansEllipse(joueur, but.x, but.y, rx, ry)) blesserParPredateur(scene, boss, PREDATEUR_DEGATS.pied, but.x, but.y - 60, temps);
-      else if (dansEllipse(joueur, but.x, but.y, rx * onde, ry * onde)) blesserParPredateur(scene, boss, PREDATEUR_DEGATS.onde, but.x, but.y, temps);
-      else jugerEsquive(scene, boss, geste);
-    }
-    jouerBete(bete, "ecrasement", t - annonce, "choc", "fin");
-    return t - annonce > (geste.dernier ? 820 : 440);
-  },
   labourer(scene, boss, geste, delta, temps) {
     // Ses griffes tombent en haut du nid et ouvrent la terre jusqu’en bas. Il faut se placer entre les bandes.
     const { bete } = boss.colosse;
@@ -726,43 +702,6 @@ const BETE_ACTIONS = {
     }
     return t > debut + (vagues - 1) * ecart + annonce + vol + 120;
   },
-  cracher(scene, boss, geste, delta) {
-    // Il arrache la terre d’un coup de mâchoire, se dresse, et recrache trois volées de pierres.
-    const { bete } = boss.colosse;
-    const { joueur } = scene;
-    const { arrache, salves, autour, rayon, fin } = BETE_CRACHE;
-    const t = geste.temps;
-    if (t < 350) guetterBete(scene, boss, 350 - t, delta);
-    else if (t < arrache) jouerBete(bete, "morsure", 1.2 * (t - 350), "arme", "bond");
-    else if (t < salves[0] - 200) jouerBete(bete, "morsure", t - arrache, "choc");
-    else {
-      const rang = salves.filter((salve) => t >= salve - 200).length - 1;
-      jouerBete(bete, "rugit", t - salves[rang] + 200, "arme", "monte", "fin");
-    }
-    if (passeInstant(t, delta, arrache)) {
-      scene.sonCombat?.("predateurMachoire", 0.8);
-      soulevement(boss, bete.x + bete.sens * BETE.gueule.x, bete.y + 30, 1);
-    }
-    salves.forEach((salve, i) => {
-      if (!passeInstant(t, delta, salve)) return;
-      scene.sonCombat?.("predateurJaillit", 0.8);
-      scene.sonCombat?.("predateurRoche", 1.2);
-      const gueule = { x: bete.x + bete.sens * 640, y: bete.y - 450 };
-      semerGrains(boss, gueule.x, gueule.y, 26, { couleurs: PREDATEUR_TERRES, force: 520, angle: bete.sens > 0 ? 0.3 : Math.PI - 0.3, ouverture: 0.9, gravite: 500, duree: 700, taille: 13 });
-      // Une pierre sur le joueur, les autres en couronne. La couronne tourne à chaque volée.
-      const places = [{ x: joueur.x, y: joueur.y + 34 }];
-      for (let k = 0; k < autour; k++) {
-        const angle = 2 * Math.PI * (k + i / 3) / autour;
-        places.push({ x: joueur.x + rayon * Math.cos(angle), y: joueur.y + 34 + 0.75 * rayon * Math.sin(angle) });
-      }
-      places.forEach(({ x, y }, k) => {
-        if (ecartNid(boss.arene, x, y) > 1) return;
-        const image = scene.add.image(gueule.x, gueule.y, "predateur-debris", k % 8).setScale(5).setDepth(4.4);
-        boss.colosse.chutes.push({ image, x, y, temps: 0, depart: gueule });
-      });
-    });
-    return t > fin;
-  },
   rugir(scene, boss, geste, delta) {
     // Il s’approche, rugit devant le joueur, et des pierres tombent de la canopée. Il attaque sans attendre la dernière.
     const { bete } = boss.colosse;
@@ -810,7 +749,8 @@ const BETE_ACTIONS = {
     const { sens } = geste;
     const { demi } = COLOSSE_CHARGE;
     const t = geste.temps;
-    const annonce = annonceColosse(COLOSSE_CHARGE, geste.rythme);
+    // Dans le noir, rien ne l’annonce : seuls les buissons ont bougé.
+    const annonce = geste.surprise ? 20 : annonceColosse(COLOSSE_CHARGE, geste.rythme);
     const vitesse = 1750 / geste.rythme;
     const depart = -NID.x - 260;
     geste.ligne ??= scene.joueur.y + 34;
@@ -819,7 +759,7 @@ const BETE_ACTIONS = {
     if (t < annonce) {
       // La ligne suit le joueur et se fige sur la fin.
       if (t < annonce - COLOSSE_CHARGE.fige) geste.ligne += (Math.max(arene.y - 90, Math.min(arene.y + 330, scene.joueur.y + 34)) - geste.ligne) * (1 - Math.exp(-delta / 140));
-      annoncerCharge(scene, boss, geste, t / annonce, delta);
+      if (!geste.surprise) annoncerCharge(scene, boss, geste, t / annonce, delta);
       geste.museau = depart - vitesse * (annonce - t) / 1000;
       placerMuseau(boss, geste, sens);
       avancerPattes(scene, bete, "course", vitesse * delta / 1000);
@@ -827,7 +767,7 @@ const BETE_ACTIONS = {
     }
     if (passeInstant(t, delta, annonce)) {
       gronderBete(scene, boss, "predateurRugitCourt", 1.1, "predateurJaillit");
-      traverserFeuilles(scene, boss, sens > 0 ? Math.PI : 0);
+      traverserFeuilles(scene, boss, angleDesFeuilles(arene, sens, geste.ligne));
     }
     geste.museau ??= depart;
     if (!geste.chute) percuterRochers(scene, boss, geste);
@@ -843,7 +783,10 @@ const BETE_ACTIONS = {
     if (!geste.touche && Math.abs(scene.joueur.y + 34 - geste.ligne) < demi && place < 0 && place > -1250) {
       geste.touche = blesserParPredateur(scene, boss, PREDATEUR_DEGATS.charge, devant - sens * 100, geste.ligne - 34, temps);
     }
-    if (geste.tombe && geste.museau > arret - 520) geste.chute = t;
+    if (geste.tombe && geste.museau > arret - 520) {
+      geste.chute = t;
+      colosse.noir = false;
+    }
     if (!geste.tombe && avant < NID.x && geste.museau >= NID.x) traverserFeuilles(scene, boss, sens > 0 ? 0 : Math.PI);
     placerMuseau(boss, geste, sens);
     if (geste.museau < arret || geste.tombe) return false;
@@ -877,6 +820,7 @@ function couperAttaque(scene, boss) {
   const { colosse } = boss;
   exposer(scene, boss, false);
   colosse.canopee = null;
+  colosse.noir = false;
   commencerFurie(boss);
   colosse.suite.unshift({ type: "sursauter", pose: colosse.bete.geste });
   boss.gel = 160;
@@ -899,33 +843,35 @@ function preparerSuiteBete(boss) {
   const charger = (sens, reglage) => ({ type: "charger", rythme, sens, ouverture: 4600, ...reglage });
   const bondir = (reglage) => ({ type: "bondir", rythme, ...reglage });
   const eventrer = (sens, pente) => ({ type: "eventrer", sens, pente });
-  const pas = (reglage) => ({ type: "ecraser", rythme: 0.4, ...reglage });
   const partir = () => ({ type: "partir", duree: 700 });
   const queue = [{ type: "montrerDos" }, { type: "fouetter", rythme, sens: 1 }, { type: "fouetter", rythme, sens: -1, suite: true }, { type: "cacherDos" }];
   const feinter = { type: "feinter", rythme };
+  const happer = () => ({ type: "happer", rythme });
   const suites = furie ? {
+    devore: [partir(), { type: "devorer" }, partir(), { type: "devorer" }, planter({ devance: true })],
+    abat: [bondir(), mordre({ devance: true }), { type: "abattre", rythme, tombe: true, ouverture: 4600 }, { type: "revenir" }],
+    proie: [happer(), labourer(1), labourer(0, { suite: true }), happer(), planter()],
+    aspire: [{ type: "aspirer" }, mordre({ devance: true }), bondir(), planter({ devance: true })],
     bonds: [bondir(), bondir(), bondir({ foudre: 1 }), planter()],
     eventre: [partir(), eventrer(1, 1), eventrer(-1, -1), eventrer(1, 1), { type: "revenir" }, planter({ devance: true })],
     bourrasque: [{ type: "bourrasque" }, bondir(), mordre({ devance: true }), planter()],
-    crache: [{ type: "cracher" }, mordre({ devance: true }), { type: "cracher" }, bondir(), planter({ devance: true })],
-    pietine: [pas(), pas(), pas(), pas({ dernier: true }), mordre({ devance: true }), planter()],
-    tempete: [{ type: "rugir", rythme, pierres: 9, rochers: 2 }, mordre({ devance: true }), mordre({ foudre: 1 }), planter({ devance: true })],
+    poursuite: [{ type: "poursuivre", ouverture: 5200 }],
     ruee: [partir(), charger(-1), charger(1), charger(-1), charger(1, { tombe: true }), { type: "revenir" }],
-    lacere: [labourer(1), labourer(0, { suite: true }), labourer(1, { suite: true }), bondir(), planter()],
-    carnage: [...queue, bondir(), mordre({ devance: true }), mordre({ foudre: 1 }), planter({ devance: true })],
   } : {
-    affut: [colosse.rang ? { type: "traquer", autre: true } : { type: "guetter", duree: 700 }, { ...feinter }, mordre({ devance: true }), planter({ devance: true })],
-    canopee: [{ type: "ecraser", rythme, premier: true, pierres: 7, rochers: 2 }, mordre(), mordre({ devance: true }), planter()],
+    proie: [happer(), { ...feinter }, happer(), planter({ devance: true })],
+    // Dans le noir, chaque charge part du dernier buisson qui a bougé.
+    noir: [partir(), { type: "epier" }, charger(1, { surprise: true }), { type: "epier" }, charger(1, { surprise: true }), { type: "epier" }, charger(1, { surprise: true, tombe: true }), { type: "revenir" }],
     queue: [...queue, { ...feinter }, planter({ devance: true })],
-    charge: [partir(), charger(-1), { type: "traquer" }, { ...feinter }, partir(), charger(1, { tombe: true }), { type: "revenir" }],
-    etau: [labourer(1), mordre(), labourer(0), { type: "traquer" }, mordre({ devance: true }), planter()],
+    aspire: [{ type: "aspirer" }, { ...feinter }, mordre({ devance: true }), planter()],
+    affut: [{ type: "traquer", autre: true }, { ...feinter }, mordre({ devance: true }), planter({ devance: true })],
   };
   colosse.figures ??= {};
   colosse.suite = suites[choisirFigure(BETE_CYCLES[furie ? "furie" : "froid"], colosse.rang, colosse.figures)];
   colosse.rang++;
-  // Presque mort, il hurle une dernière fois et l’orage se déchaîne.
+  // Presque mort, il hurle une dernière fois, l’orage se déchaîne, et il se lance à la poursuite du joueur. Cette attaque n’arrive qu’une fois.
   if (!furie || boss.dechaine || boss.pv > boss.pvMax * 0.2) return;
   boss.dechaine = true;
+  colosse.suite = suites.poursuite;
   colosse.suite.unshift({ type: "rugir", rythme: 1, pierres: 6, rochers: 1, foudre: 2 });
 }
 
