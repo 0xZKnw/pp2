@@ -1,6 +1,6 @@
 // La halle du four principal, en phase 2 : le décor, les quatre vérins à détruire, ce qui se ramasse et se lance, les effets.
 // Son centre est l’origine du monde. x et y sont toujours des positions au sol ; hauteur est la distance au sol.
-const VERIN_PV = 24;
+const VERIN_PV = 28;
 const HALLE_VERINS = [
   { x: -352, y: -176 }, { x: 352, y: -176 }, { x: -742, y: 92 }, { x: 742, y: 92 },
 ];
@@ -61,12 +61,13 @@ function heurterEnVol(scene, boss, corps, degats) {
   const { halle } = boss;
   const angle = Math.atan2(corps.vy, corps.vx);
   for (const ennemi of [...halle.ennemis]) {
-    if (ennemi === corps || ennemi.etat === "porte" || corps.touches.includes(ennemi)) continue;
+    // Relancer deux robots déjà en vol réinitialisait leurs contacts et le gel à chaque image.
+    if (ennemi === corps || ennemi.etat === "vole" || ennemi.etat === "porte" || corps.touches.includes(ennemi)) continue;
     if (Math.abs(ennemi.x - corps.x) > 78 || Math.abs(ennemi.y - corps.y) > 62) continue;
     corps.touches.push(ennemi);
     frapperEnnemi(scene, boss, ennemi, degats, angle, "objet");
-    // Celui qui vient d’être heurté ne doit pas frapper en retour.
-    ennemi.touches.push(corps);
+    // Même si le premier retombe avant le second, on ne compte pas le choc en retour.
+    if (ennemi.etat === "vole") ennemi.touches.push(corps);
     boss.gel = 40;
   }
   for (const verin of halle.verins) {
@@ -250,8 +251,9 @@ function cadreHalle(scene, boss) {
   const { ouvrier } = boss;
   const bordX = Math.max(0, (FONDERIE_SALLE.largeur - width) / 2);
   const bordY = Math.max(0, (FONDERIE_SALLE.hauteur - height) / 2);
-  const x = ouvrier.x + 70 * ouvrier.sens;
-  return { x: Math.max(-bordX, Math.min(bordX, x)), y: Math.max(-bordY, Math.min(bordY, ouvrier.y - 130)), lenteur: 170 };
+  const x = ouvrier.x + 70 * Math.cos(ouvrier.vise);
+  const y = ouvrier.y - 130 + Math.max(0, Math.sin(ouvrier.vise)) * 80;
+  return { x: Math.max(-bordX, Math.min(bordX, x)), y: Math.max(-bordY, Math.min(bordY, y)), lenteur: 170 };
 }
 
 function viderHalle(scene, boss) {

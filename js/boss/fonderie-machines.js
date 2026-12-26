@@ -1,6 +1,6 @@
 // Les machines de la chaîne de production : leviers, presses, scies, pinces, aimant et tapis qui s’emballent.
 // Chaque danger s’annonce au sol avec les couleurs des autres boss : orange quand il se prépare, crème quand il frappe.
-const FONDERIE_LEVIER = { portee: 105, loin: 150, tenue: 13000, alerte: 2600 };
+const FONDERIE_LEVIER = { portee: 125, loin: 150, tenue: 18000, alerte: 3500 };
 const FONDERIE_LEVIERS = [
   { tapis: "haut", x: -300, y: -270 },
   { tapis: "ouest", x: -470, y: 290, retour: true },
@@ -29,6 +29,7 @@ function creerMachinesFonderie(scene, boss) {
   // Installe toutes les machines. Celles des phases suivantes attendent, à l’arrêt, bien visibles.
   const machines = { leviers: [], presses: [], scies: [], pince: null, aimant: null, emballement: { temps: 0, etat: "repos" } };
   boss.machines = machines;
+  machines.repere = scene.add.graphics().setDepth(4.05);
   for (const reglage of FONDERIE_LEVIERS) {
     const levier = creerCibleFonderie(scene, reglage.x, reglage.y - 46, 70, 100, frapperLevier);
     const image = scene.add.image(reglage.x, reglage.y, "fonderie-levier", 2).setOrigin(0.5, 66 / 72).setScale(2);
@@ -55,6 +56,7 @@ function creerMachinesFonderie(scene, boss) {
 function avancerMachinesFonderie(scene, boss, delta, temps) {
   // Fait travailler toutes les machines. Pendant une scène, elles finissent leur geste sans blesser.
   avancerLeviers(scene, boss, delta);
+  indiquerLevier(scene, boss);
   for (const presse of boss.machines.presses) avancerPresse(scene, boss, presse, delta, temps);
   for (const scie of boss.machines.scies) avancerScie(scene, boss, scie, delta, temps);
   avancerPinceFonderie(scene, boss, boss.machines.pince, delta, temps);
@@ -79,7 +81,7 @@ function dessinerZoneFonderie(dessin, x, y, demiX, demiY, progression, actif) {
 function frapperLevier(scene, boss, levier) {
   // Bascule le levier et inverse son tapis. Il faut s’éloigner avant de pouvoir le basculer de nouveau.
   const tapis = boss.salle.tapis[levier.tapis];
-  if (!levier.arme || !tapis.enMarche) return;
+  if (!levier.arme || !tapis.enMarche || levier.reste > 0) return;
   levier.arme = false;
   exposer(scene, levier, false);
   tapis.sens *= -1;
@@ -97,9 +99,10 @@ function avancerLeviers(scene, boss, delta) {
     const tapis = boss.salle.tapis[levier.tapis];
     const distance = Math.hypot(scene.joueur.x - levier.solX, pied - levier.solY);
     if (distance > FONDERIE_LEVIER.loin) levier.arme = true;
-    exposer(scene, levier, levier.arme && tapis.enMarche && distance < FONDERIE_LEVIER.portee && !boss.cinematique);
+    exposer(scene, levier, levier.arme && levier.reste <= 0 && tapis.enMarche && distance < FONDERIE_LEVIER.portee && !boss.cinematique);
     if (levier.reste > 0 && tapis.enMarche) {
-      levier.reste -= delta;
+      // Laisse finir le trajet des barils déjà bien lancés.
+      if (!boss.barils.some((baril) => livraisonEnCours(boss, baril))) levier.reste -= delta;
       if (levier.reste <= 0) {
         // La Fonderie reprend la main sur son tapis.
         tapis.sens *= -1;
@@ -116,6 +119,31 @@ function avancerLeviers(scene, boss, delta) {
   }
 }
 
+function indiquerLevier(scene, boss) {
+  // La flèche mène au levier utile. Une jauge sur le tapis indique le temps de passage restant.
+  const dessin = boss.machines.repere.clear();
+  if (boss.cinematique || !boss.detruits) return;
+  const generateur = boss.salle.generateurs[boss.detruits];
+  const levier = boss.machines.leviers.find((l) => l.tapis === generateur.tapis);
+  if (levier.reste > 0) {
+    const x = generateur.but.x - 48;
+    const y = generateur.but.y + 52;
+    dessin.fillStyle(0x090c16, 1).fillRect(x - 3, y - 3, 102, 14);
+    const couleur = levier.reste < FONDERIE_LEVIER.alerte ? 0xffa328 : 0x8fe8ff;
+    dessin.fillStyle(couleur, 1).fillRect(x, y, Math.ceil(96 * levier.reste / FONDERIE_LEVIER.tenue), 8);
+    return;
+  }
+  const vue = scene.cameras.main.worldView;
+  const x = Math.max(vue.left + 32, Math.min(vue.right - 32, levier.solX));
+  const y = Math.min(vue.bottom - 90, levier.solY - 146);
+  const angle = Math.atan2(levier.solY - y, levier.solX - x);
+  const dx = 18 * Math.cos(angle);
+  const dy = 18 * Math.sin(angle);
+  const points = [{ x: x - dx - dy, y: y - dy + dx }, { x, y }, { x: x - dx + dy, y: y - dy - dx }];
+  dessin.lineStyle(11, 0x090c16, 1).strokePoints(points);
+  dessin.lineStyle(6, 0xffdb62, 1).strokePoints(points);
+}
+
 function machineEveillee(boss, machine) {
   // Une machine travaille à partir de sa phase, et jusqu’à la fin prévue pour elle.
   return boss.detruits >= machine.phase && boss.detruits < (machine.fin ?? 3);
@@ -127,7 +155,10 @@ function avancerPresse(scene, boss, presse, delta, temps) {
   presse.temps += delta;
   let haut = r.hauteur;
   if (presse.etat === "repos") {
-    if (machineEveillee(boss, presse) && presse.temps >= r.repos && !boss.cinematique) {
+    // Le levier inverse le tapis. Seul un baril déjà en route retarde le prochain coup.
+    const passageOuvert = boss.salle.generateurs[boss.detruits]?.tapis === presse.tapis
+      && boss.barils.some((baril) => livraisonEnCours(boss, baril));
+    if (!passageOuvert && machineEveillee(boss, presse) && presse.temps >= r.repos && !boss.cinematique) {
       changerEtatMachine(presse, "alerte");
       scene.sonCombat?.("fonderiePresseMonte");
     }
@@ -356,7 +387,7 @@ function attirerVersAimant(scene, boss, delta) {
   for (const baril of boss.barils) {
     // Un baril posé sur un tapis du gouffre est accroché par ses lattes : il est à l’abri.
     const tapis = tapisSous(boss.salle, baril.solX, baril.solY);
-    if (baril.etat === "chute" || baril.hauteur > 0 || (tapis && tapis.nom !== "haut")) continue;
+    if (baril.etat === "chute" || baril.hauteur > 0 || livraisonEnCours(boss, baril) || (tapis && tapis.nom !== "haut")) continue;
     const pas = tirer(baril.solX, baril.solY, r.baril);
     baril.solX += pas.x;
     baril.solY += pas.y;
@@ -390,6 +421,7 @@ function avancerEmballement(scene, boss, delta) {
 function nettoyerMachinesFonderie(scene, boss) {
   // Retire toutes les machines.
   const { leviers, presses, scies, pince, aimant } = boss.machines;
+  boss.machines.repere.destroy();
   for (const levier of leviers) {
     exposer(scene, levier, false);
     levier.image.destroy();

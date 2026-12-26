@@ -74,7 +74,9 @@ function frapperEnnemi(scene, boss, ennemi, degats, angle, geste) {
     if (ennemi.pv <= 0) detruireEnnemi(scene, boss, ennemi);
     return;
   }
-  const force = { poing: 860, marteau: 620, vapeur: 520, objet: 700 }[geste];
+  // Le poing de base garde le robot à proximité pour enchaîner les coups.
+  if (geste === "poing") return projeter(ennemi, angle, 360, 35);
+  const force = { marteau: 620, vapeur: 520, objet: 700 }[geste];
   projeter(ennemi, angle, force, geste === "marteau" ? 330 : 170);
 }
 
@@ -221,7 +223,7 @@ function frapperOuvrier(scene, boss, ennemi, delta, temps) {
     if (Math.abs(ouvrier.x - ennemi.x) > 88 || Math.abs(ouvrier.y - ennemi.y) > 42) return;
     const effet = blesserOuvrier(scene, boss, FONDERIE_DEGATS[ennemi.degats], ennemi, temps);
     // Contre le bouclier du joueur, c’est lui qui s’envole.
-    if (effet === "pare") projeter(ennemi, ouvrier.sens > 0 ? 0 : Math.PI, 700, 200);
+    if (effet === "pare") projeter(ennemi, ouvrier.vise, 700, 200);
     else ennemi.temps = ennemi.frappe;
   } else {
     const voulus = ennemi.sorte === "tourelle" ? 3 : 1;

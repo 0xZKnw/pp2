@@ -18,20 +18,19 @@ const COEUR_DESSINS = [0, 60, 120, 190, 280, 390, 520, 680]; // Début de chaque
 
 // Rythme de chaque attaque selon le nombre de vannes fermées. Zéro : elle n’existe pas encore.
 const COEUR_RYTHMES = {
-  eruption: [2500, 2300, 2100, 1900], artere: [6800, 5900, 5200, 4600], jet: [0, 3700, 3500, 3300], pulsation: [0, 0, 0, 5600],
+  eruption: [2500, 2300, 2100, 1900], artere: [6800, 5900, 5200, 4600], jet: [0, 3700, 3500, 3300],
 };
 const COEUR_ERUPTION = { alerte: 1050, active: 420, fin: 420, rayon: 78, nombre: [1, 2, 2, 3] };
 const COEUR_ARTERE = { alerte: 1050, frappe: 110, sol: 430, retour: 430, longueur: 392, demiY: 36 };
 const COEUR_JET = { alerte: 950, active: 750, demiX: 36, haut: 292, nombre: 4 };
 const COEUR_JETS = [[-400, -78], [400, -78], [-400, 282], [400, 282], [-400, 522], [400, 522], [-720, 160], [720, 160], [0, 40], [0, 400]];
-const COEUR_PULSATION = { alerte: 1100, vitesse: 430, demi: 24, fin: 1500 };
 const COEUR_EFFONDREMENT = { alerte: 2600, chute: 700 };
 const PUITS_ENTREE = { coeur: 1700, vanne: 3000, fin: 3900 };
 const COEUR_SILENCE = { battement: 1000, alarme: 1900, noir: 3700, fin: 4400 };
 
 function creerPuits(scene, boss) {
   // Construit la salle du Cœur : lac de métal fondu, puits, passerelles et vannes.
-  const coeur = { images: [], tuiles: [], vannes: [], attaques: [], fermees: 0, temps: 0, battement: 0, prochaines: { eruption: 1600, artere: 4200, jet: 1200, pulsation: 1500 }, avant: null, niveau: 0, tourne: 0 };
+  const coeur = { images: [], tuiles: [], vannes: [], attaques: [], fermees: 0, temps: 0, battement: 0, prochaines: { eruption: 1600, artere: 4200, jet: 1200 }, avant: null, niveau: 0, tourne: 0 };
   boss.coeur = coeur;
   const garder = (objet, profondeur) => {
     // Agrandit un dessin deux fois et le retient pour le ménage.
@@ -47,7 +46,7 @@ function creerPuits(scene, boss) {
       const signe = PUITS_PLAN[rang][colonne];
       if (signe === ".") continue;
       const place = placeTuile(colonne, rang);
-      const modele = (colonne * 5 + rang * 3) % 4;
+      const modele = (colonne + rang) % 2 ? 3 : 0;
       const image = garder(scene.add.image(place.x, place.y - PUITS.tuileY / 2, "fonderie-dalles", 3 * modele).setOrigin(0.5, 0), -2.5 + rang / 1000);
       coeur.tuiles.push({ ...place, colonne, rang, groupe: /[a-z]/i.test(signe) ? signe : "", modele, image, etat: "solide", temps: 0 });
       if (/[1-4]/.test(signe)) {
@@ -56,6 +55,13 @@ function creerPuits(scene, boss) {
         dessinerRepereVanne(scene, coeur.vannes.at(-1));
       }
     }
+  }
+  coeur.buses = [];
+  for (const [x, y] of COEUR_JETS) {
+    const dalle = tuileSous(coeur, x, y - 20);
+    if (!dalle) continue;
+    const base = garder(scene.add.image(x, y, "fonderie-jet", 0).setOrigin(0.5, 160 / 170), -2);
+    coeur.buses.push({ x, y, dalle, base });
   }
   coeur.marques = scene.add.graphics().setDepth(4.3);
   scene.prairie.setVisible(false);
@@ -110,6 +116,7 @@ function avancerPuits(scene, boss, delta, temps) {
   coeur.temps += delta;
   animerPuits(scene, boss, delta);
   avancerTuiles(scene, boss, delta);
+  for (const buse of coeur.buses) buse.base.setVisible(buse.dalle.etat !== "vide");
   if (!boss.cinematique) {
     preparerAttaquesCoeur(scene, boss, delta);
     avancerVannes(scene, boss, delta, temps);
@@ -244,7 +251,7 @@ function dessinerRepereVanne(scene, vanne) {
 }
 
 function fermerVanne(scene, boss, vanne) {
-  // Une vanne de moins. Le Cœur réagit : vapeur, effondrements, puis pulsations.
+  // Une vanne de moins. Le Cœur réagit : vapeur et effondrements.
   const { coeur } = boss;
   vanne.fermee = true;
   vanne.image.setFrame(8);
@@ -257,7 +264,6 @@ function fermerVanne(scene, boss, vanne) {
   boss.eclair = 0.35;
   semerGrains(boss, vanne.x, vanne.y - 60, 40, { force: 380, gravite: 300, duree: 800, taille: 7, couleurs: [0xe6f0ee, 0xb8ccd0, 0x8fe8ff] });
   if (coeur.fermees === 2 || coeur.fermees === 3) effondrerPasserelles(scene, boss, 2);
-  if (coeur.fermees === 3) coeur.prochaines.pulsation = 2200;
   if (coeur.fermees < 4) return;
   // La dernière vanne : tout s’arrête net.
   for (const attaque of [...coeur.attaques]) retirerAttaqueCoeur(coeur, attaque);
@@ -276,26 +282,29 @@ function preparerAttaquesCoeur(scene, boss, delta) {
     if (sorte === "eruption") lancerEruptions(scene, coeur);
     else if (sorte === "artere") lancerArtere(scene, coeur);
     else if (sorte === "jet") lancerJets(scene, coeur);
-    else {
-      coeur.attaques.push({ sorte: "pulsation", temps: 0, rayon: 0, touche: false });
-      scene.sonCombat?.("fonderieOeil", 0.7);
-    }
+
   }
 }
 
 function lancerEruptions(scene, coeur) {
-  // Une colonne sous le joueur, les autres sur des passerelles voisines.
+  // Seules les grilles carrées (0) et rondes (3) peuvent cracher de la lave.
   const { joueur } = scene;
   const pied = joueur.y + FONDERIE_SALLE.pied;
-  const places = [{ x: joueur.x, y: pied }];
-  const proches = coeur.tuiles.filter((tuile) => tuile.etat === "solide" && Math.hypot(tuile.x - joueur.x, tuile.y - pied) > 150 && Math.hypot(tuile.x - joueur.x, tuile.y - pied) < 460);
+  const dessous = tuileSous(coeur, joueur.x, pied);
+  const places = [];
+  const proches = [];
+  for (const tuile of coeur.tuiles) {
+    if (tuile.etat !== "solide" || (tuile.modele !== 0 && tuile.modele !== 3)) continue;
+    if (tuile === dessous) places.push(tuile);
+    else if (Math.hypot(tuile.x - joueur.x, tuile.y - pied) < 460) proches.push(tuile);
+  }
   while (places.length < COEUR_ERUPTION.nombre[Math.min(3, coeur.fermees)] && proches.length) {
     const tuile = proches.splice(Math.floor(Math.random() * proches.length), 1)[0];
-    places.push({ x: tuile.x, y: tuile.y });
+    places.push(tuile);
   }
   for (const place of places) {
-    const image = scene.add.image(place.x, place.y, "fonderie-eruption", 0).setOrigin(0.5, 196 / 210).setScale(2);
-    coeur.attaques.push({ sorte: "eruption", temps: 0, ...place, image, touche: false, sonne: false });
+    const image = scene.add.image(place.x, place.y, "fonderie-lave", 0).setOrigin(0.5, 186 / 210).setScale(2);
+    coeur.attaques.push({ sorte: "eruption", temps: 0, x: place.x, y: place.y, ronde: place.modele === 3, image, touche: false, sonne: false });
   }
 }
 
@@ -319,23 +328,23 @@ function lancerArtere(scene, coeur) {
 
 function lancerJets(scene, coeur) {
   // Quelques conduites rougissent, puis crachent leur vapeur toutes ensemble. Une conduite dont le sol est tombé se tait.
-  const libres = COEUR_JETS.filter(([x, y]) => tuileSous(coeur, x, y - 20)?.etat === "solide");
+  const libres = coeur.buses.filter((buse) => buse.dalle.etat === "solide");
   for (let i = 0; i < COEUR_JET.nombre && libres.length; i++) {
-    const [x, y] = libres.splice(Math.floor(Math.random() * libres.length), 1)[0];
-    const image = scene.add.image(x, y, "fonderie-jet", 0).setOrigin(0.5, 160 / 170).setScale(2);
-    coeur.attaques.push({ sorte: "jet", temps: 0, x, y, image, sonne: false });
+    const buse = libres.splice(Math.floor(Math.random() * libres.length), 1)[0];
+    const { x, y } = buse;
+    const image = scene.add.image(x, y - 48, "fonderie-jet", 0).setOrigin(0.5, 160 / 170).setScale(2);
+    coeur.attaques.push({ sorte: "jet", temps: 0, x, y, buse, image, sonne: false });
   }
 }
 
-const ATTAQUES_COEUR = { eruption: avancerEruption, artere: avancerArtere, jet: avancerJet, pulsation: avancerPulsation };
+const ATTAQUES_COEUR = { eruption: avancerEruption, artere: avancerArtere, jet: avancerJet };
 
 function avancerEruption(scene, boss, attaque, delta, temps) {
   // Le sol bouillonne dans le cercle, puis la colonne jaillit. Renvoie vrai quand c’est fini.
   const r = COEUR_ERUPTION;
   const { joueur } = scene;
   const age = attaque.temps;
-  let dessin = Math.floor(age / 130) % 2;
-  attaque.image.setVisible(age > 0.45 * r.alerte);
+  let dessin = Math.floor(8 * age / r.alerte);
   if (age < r.alerte) dessinerCercleDanger(boss.dessin, attaque.x, attaque.y, r.rayon, age / r.alerte, false);
   else if (age < r.alerte + r.active) {
     if (!attaque.sonne) {
@@ -343,13 +352,13 @@ function avancerEruption(scene, boss, attaque, delta, temps) {
       scene.sonCombat?.("fonderieEruption", 0.92 + 0.16 * Math.random());
       scene.cameras.main.shake(150, 0.005);
     }
-    dessin = 2 + Math.min(3, Math.floor((age - r.alerte) / 80));
+    dessin = 8 + Math.floor(5 * (age - r.alerte) / r.active);
     if (age < r.alerte + 160) dessinerCercleDanger(boss.dessin, attaque.x, attaque.y, r.rayon, 1, true);
     if (!attaque.touche && Math.hypot(joueur.x - attaque.x, joueur.y + FONDERIE_SALLE.pied - attaque.y) < r.rayon) {
       attaque.touche = blesserParFonderie(scene, boss, FONDERIE_DEGATS.eruption, attaque.x, attaque.y, temps);
     }
-  } else dessin = age < r.alerte + r.active + r.fin / 2 ? 6 : 7;
-  attaque.image.setFrame(dessin).setDepth(profondeurFonderie(scene, attaque.y));
+  } else dessin = 13 + Math.min(2, Math.floor(3 * (age - r.alerte - r.active) / r.fin));
+  attaque.image.setFrame(dessin + (attaque.ronde ? 16 : 0)).setDepth(profondeurFonderie(scene, attaque.y));
   return age >= r.alerte + r.active + r.fin;
 }
 
@@ -383,6 +392,18 @@ function avancerArtere(scene, boss, attaque, delta, temps) {
   return age >= r.alerte + r.frappe + r.sol + r.retour;
 }
 
+function montrerVapeur(image, age, reglage) {
+  // La bouche reste fixe pendant que la vapeur prend de la hauteur puis se dissipe.
+  const reste = reglage.alerte + reglage.active - age;
+  const pression = Math.min(1, Math.max(0, (age - reglage.alerte + 300) / 300));
+  const force = pression ** 3 * Math.max(0, 1 + reste / 240);
+  const hauteur = Math.min(pression ** 3, force);
+  image.setVisible(hauteur > 0);
+  if (hauteur <= 0) return;
+  image.setFrame(2 + Math.floor(age / 60) % 4).setCrop(0, 0, 72, 136);
+  image.setOrigin(0.5, 136 / 170).setScale(0.6 + 1.4 * hauteur, 2 * hauteur).setAlpha(Math.sqrt(hauteur));
+}
+
 function avancerJet(scene, boss, attaque, delta, temps) {
   // La buse rougit et sa colonne se dessine au sol, puis la vapeur brûle tout ce qui la traverse.
   const r = COEUR_JET;
@@ -390,51 +411,23 @@ function avancerJet(scene, boss, attaque, delta, temps) {
   const age = attaque.temps;
   const milieu = attaque.y - r.haut / 2;
   const actif = age >= r.alerte && age < r.alerte + r.active;
-  let dessin = age < 150 || age >= r.alerte + r.active ? 0 : 1;
+  attaque.buse.base.setFrame(age > 140 && age < r.alerte + r.active ? 1 : 0);
   if (age < r.alerte) dessinerZoneFonderie(boss.dessin, attaque.x, milieu, r.demiX, r.haut / 2, age / r.alerte, false);
   if (actif) {
     if (!attaque.sonne) scene.sonCombat?.("fonderieJet", 0.92 + 0.16 * Math.random());
     attaque.sonne = true;
-    dessin = 2 + Math.floor(age / 60) % 4;
     const pied = joueur.y + FONDERIE_SALLE.pied;
     if (!joueur.enDash && Math.abs(joueur.x - attaque.x) < r.demiX && pied > attaque.y - r.haut && pied < attaque.y + 8) blesserParFonderie(scene, boss, FONDERIE_DEGATS.jet, attaque.x, joueur.y, temps);
   }
-  attaque.image.setFrame(dessin).setDepth(profondeurFonderie(scene, attaque.y));
+  montrerVapeur(attaque.image, age, r);
+  attaque.image.setDepth(profondeurFonderie(scene, attaque.y));
   return age >= r.alerte + r.active + 260;
-}
-
-function avancerPulsation(scene, boss, attaque, delta, temps) {
-  // Le Cœur se gonfle, puis une onde traverse toute la salle. Seul un dash au bon moment la franchit.
-  const r = COEUR_PULSATION;
-  const { joueur } = scene;
-  if (attaque.temps < r.alerte) {
-    const p = attaque.temps / r.alerte;
-    for (let i = 0; i < 3; i++) {
-      boss.dessin.lineStyle(6, i ? 0xffa328 : 0xfff4b4, 0.3 + 0.6 * p);
-      boss.dessin.strokeCircle(0, PUITS.coeurY, 300 * (1 - p) + 60 + 34 * i);
-    }
-    return false;
-  }
-  if (attaque.rayon === 0) {
-    scene.sonCombat?.("fonderieGrandBoum", 1.4);
-    scene.cameras.main.shake(300, 0.012);
-  }
-  attaque.rayon += r.vitesse * delta / 1000;
-  const bandes = [[0, 0xfff4b4, 10], [-14, 0xffa328, 14], [-30, 0xc23a0e, 14]];
-  for (const [ecart, couleur, large] of bandes) {
-    boss.dessin.lineStyle(large, couleur, 0.9);
-    boss.dessin.strokeCircle(0, PUITS.coeurY, Math.max(4, attaque.rayon + ecart));
-  }
-  const distance = Math.hypot(joueur.x, joueur.y + FONDERIE_SALLE.pied - PUITS.coeurY);
-  if (!attaque.touche && !joueur.enDash && Math.abs(distance - attaque.rayon) < r.demi) {
-    attaque.touche = blesserParFonderie(scene, boss, FONDERIE_DEGATS.pulsation, 0, PUITS.coeurY, temps);
-  }
-  return attaque.rayon > r.fin;
 }
 
 function retirerAttaqueCoeur(coeur, attaque) {
   // Oublie une attaque et son dessin.
   coeur.attaques.splice(coeur.attaques.indexOf(attaque), 1);
+  attaque.buse?.base.setFrame(0);
   attaque.image?.destroy();
 }
 

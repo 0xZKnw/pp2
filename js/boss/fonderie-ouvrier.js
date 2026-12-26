@@ -1,10 +1,10 @@
 // L’Ouvrier de Fer : la machine que le joueur pilote en phase 2. Ce fichier règle ses commandes, sa chaleur et son tableau de bord.
-// Il frappe là où pointe la souris. x et y sont la place de ses pieds. Le joueur est dedans : ses points de vie sont ceux du combat.
-const OUVRIER = { vitesse: 205, gauche: -950, droite: 950, haut: -262, bas: 486, epaule: 120, demiX: 60 };
+// Il frappe automatiquement la cible la plus proche à portée. x et y sont la place de ses pieds.
+const OUVRIER = { vitesse: 205, gauche: -950, droite: 950, haut: -262, bas: 486, demiX: 60 };
 
 // Chaque geste : sa durée, l’instant où il porte (en millisecondes), sa chaleur et le premier dessin de sa ligne.
 const OUVRIER_GESTES = {
-  poing: { duree: 470, porte: 190, chaleur: 6, dessins: [24, 25, 26, 27, 28, 29, 30, 31] },
+  poing: { duree: 470, porte: 190, chaleur: 0, dessins: [24, 25, 26, 27, 28, 29, 30, 31] },
   prise: { duree: 330, porte: 130, chaleur: 3, dessins: [40, 41, 41, 42] },
   lancer: { duree: 340, porte: 130, chaleur: 5, dessins: [43, 44, 45, 45] },
   marteau: { duree: 980, porte: 610, chaleur: 22, dessins: [32, 33, 34, 35, 35, 36, 37, 38, 38, 39] },
@@ -19,6 +19,7 @@ function creerOuvrier(scene, boss) {
   // Pose la machine dans la halle et branche ses commandes.
   const image = scene.add.image(0, 0, "fonderie-mecha", 16).setOrigin(104 / 240, 200 / 210).setScale(2).setDepth(1.5);
   boss.ouvrier = {
+    repere: scene.add.graphics().setDepth(4.05),
     image, x: 0, y: 250, sens: 1, vise: 0, geste: null, temps: 0, faitPorter: false, marche: 0, avance: 0, chaleur: 0, calme: 0, surchauffe: 0,
     bouclier: false, choc: 0, charge: null, elanX: 0, elanY: 0, clicGauche: false, clicDroit: false, tableau: null,
   };
@@ -76,7 +77,7 @@ function avancerOuvrier(scene, boss, delta, temps) {
   ouvrier.temps += delta;
   ouvrier.calme += delta;
   ouvrier.choc = Math.max(0, ouvrier.choc - delta);
-  viserOuvrier(scene, ouvrier);
+  viserOuvrier(scene, boss);
   if (boss.cinematique) {
     ouvrier.bouclier = false;
     if (ouvrier.geste) finirGeste(ouvrier);
@@ -88,13 +89,34 @@ function avancerOuvrier(scene, boss, delta, temps) {
   dessinerTableauOuvrier(scene, boss);
 }
 
-function viserOuvrier(scene, ouvrier) {
-  // La machine regarde la souris. Pendant un geste, elle garde sa direction.
+function viserOuvrier(scene, boss, prise = false) {
+  // Comme l’épée du joueur, le poing choisit la cible la plus proche à portée.
+  const { ouvrier, halle } = boss;
   if (ouvrier.geste) return;
-  const { activePointer } = scene.input;
-  const but = scene.cameras.main.getWorldPoint(activePointer.x, activePointer.y);
-  ouvrier.vise = Math.atan2(but.y - ouvrier.y + OUVRIER.epaule, but.x - ouvrier.x);
-  if (Math.abs(but.x - ouvrier.x) > 12) ouvrier.sens = but.x < ouvrier.x ? -1 : 1;
+  const marche = lireDirection(scene.touches);
+  const cibles = prise ? [...halle.ennemis, ...halle.objets, ...halle.tirs] : [...halle.ennemis, ...halle.verins, ...halle.mains];
+  let distance = Infinity;
+  ouvrier.cibleProche = false;
+  if (marche.x || marche.y) ouvrier.vise = Math.atan2(marche.y, marche.x);
+  for (const cible of cibles) {
+    if (cible.pv <= 0 || cible.etat === "porte" || cible.etat === "tombe" || cible.etat === "vole") continue;
+    if (prise && cible.sorte === "tourelle") continue;
+    const main = halle.mains.includes(cible);
+    if (main && cible.etat !== "sol") continue;
+    const dx = cible.x - ouvrier.x;
+    const dy = cible.y - ouvrier.y;
+    const loin = Math.hypot(dx, dy);
+    if (loin >= distance) continue;
+    const vise = Math.atan2(dy / 0.7, dx);
+    const verin = halle.verins.includes(cible);
+    const largeur = prise ? OUVRIER_ZONE.priseX : OUVRIER_ZONE.poingX + (main ? 20 : verin ? -20 : 0);
+    const hauteur = prise ? OUVRIER_ZONE.priseY : OUVRIER_ZONE.poingY + (main ? 20 : verin ? -10 : 0);
+    if (!ouvrier.charge && !dansLaZone({ x: ouvrier.x, y: ouvrier.y, vise }, cible, largeur, hauteur)) continue;
+    distance = loin;
+    ouvrier.vise = vise;
+    ouvrier.cibleProche = true;
+  }
+  if (Math.abs(Math.cos(ouvrier.vise)) > 0.38) ouvrier.sens = Math.sign(Math.cos(ouvrier.vise));
 }
 
 function commanderOuvrier(scene, boss, delta) {
@@ -112,18 +134,26 @@ function commanderOuvrier(scene, boss, delta) {
   const { A, E, SPACE } = boss.touchesOuvrier;
   const marteau = Phaser.Input.Keyboard.JustDown(A);
   const vapeur = Phaser.Input.Keyboard.JustDown(SPACE);
+  // Les commandes du pilote peuvent interrompre un coup automatique.
+  if (ouvrier.geste === "poing" && ouvrier.autoPoing && (vapeur || marteau || clicDroit || E.isDown)) finirGeste(ouvrier);
   if (!ouvrier.geste) {
+    if (clicDroit && !ouvrier.charge) viserOuvrier(scene, boss, true);
     if (vapeur) lancerVapeur(scene, boss);
     else if (marteau && !ouvrier.charge) lancerGeste(scene, boss, "marteau");
     else if (clicDroit) lancerGeste(scene, boss, ouvrier.charge ? "lancer" : "prise");
-    // Garder le clic enfoncé enchaîne les coups. Avec une charge en main, le clic gauche la lance.
-    else if (gauche) lancerGeste(scene, boss, ouvrier.charge ? "lancer" : "poing");
+    else if (gauche && ouvrier.charge) lancerGeste(scene, boss, "lancer");
+    else if (!ouvrier.charge && !E.isDown && (gauche || ouvrier.cibleProche)) {
+      ouvrier.autoPoing = !gauche;
+      lancerGeste(scene, boss, "poing");
+    }
   }
   const voulait = ouvrier.bouclier;
   ouvrier.bouclier = E.isDown && !ouvrier.geste && !ouvrier.charge && ouvrier.surchauffe <= 0;
   if (ouvrier.bouclier && !voulait) scene.sonCombat?.("fonderieBouclier");
   if (ouvrier.bouclier) chaufferOuvrier(scene, boss, OUVRIER_CHALEUR.bouclier * delta / 1000);
-  else if (!ouvrier.geste && ouvrier.calme > OUVRIER_CHALEUR.repos) ouvrier.chaleur = Math.max(0, ouvrier.chaleur - OUVRIER_CHALEUR.perte * delta / 1000);
+  else if ((!ouvrier.geste || ouvrier.geste === "poing") && ouvrier.calme > OUVRIER_CHALEUR.repos) {
+    ouvrier.chaleur = Math.max(0, ouvrier.chaleur - OUVRIER_CHALEUR.perte * delta / 1000);
+  }
 }
 
 function chaufferOuvrier(scene, boss, chaleur) {
@@ -154,7 +184,8 @@ function lancerGeste(scene, boss, nom) {
   ouvrier.geste = nom;
   ouvrier.temps = 0;
   ouvrier.faitPorter = false;
-  chaufferOuvrier(scene, boss, OUVRIER_GESTES[nom].chaleur);
+  const chaleur = OUVRIER_GESTES[nom].chaleur;
+  if (chaleur > 0) chaufferOuvrier(scene, boss, chaleur);
   if (nom === "poing" || nom === "marteau") scene.sonCombat?.("fonderiePoingArme", nom === "marteau" ? 0.6 : 1);
 }
 
@@ -163,8 +194,9 @@ function lancerVapeur(scene, boss) {
   const { ouvrier } = boss;
   const { x, y } = lireDirection(scene.touches);
   const longueur = Math.hypot(x, y);
-  ouvrier.elanX = longueur ? x / longueur : ouvrier.sens;
-  ouvrier.elanY = longueur ? y / longueur : 0;
+  ouvrier.elanX = longueur ? x / longueur : Math.cos(ouvrier.vise);
+  ouvrier.elanY = longueur ? y / longueur : Math.sin(ouvrier.vise);
+  ouvrier.vise = Math.atan2(ouvrier.elanY, ouvrier.elanX);
   if (ouvrier.elanX) ouvrier.sens = Math.sign(ouvrier.elanX);
   lancerGeste(scene, boss, "vapeur");
   for (let i = 0; i < 3; i++) ajouterVapeur(scene, boss, ouvrier.x - ouvrier.elanX * (50 + 40 * i), ouvrier.y - 40 - 40 * i - ouvrier.elanY * 40, 1.8);
@@ -192,19 +224,29 @@ function avancerGeste(scene, boss, delta, temps) {
   if (ouvrier.temps >= geste.duree) finirGeste(ouvrier);
 }
 
+function devantOuvrier(ouvrier, distance) {
+  // Point au sol commun au dessin, à la frappe et au lancer.
+  return {
+    x: ouvrier.x + Math.cos(ouvrier.vise) * distance,
+    y: ouvrier.y + Math.sin(ouvrier.vise) * distance * 0.7,
+  };
+}
+
 function dansLaZone(ouvrier, cible, demiX, demiY) {
-  // Vrai si les pieds de cette cible sont devant la machine, là où elle vise.
-  const milieuX = ouvrier.x + ouvrier.sens * Math.max(0.45, Math.abs(Math.cos(ouvrier.vise))) * OUVRIER_ZONE.poingLoin;
-  const milieuY = ouvrier.y + Math.sin(ouvrier.vise) * 55;
+  // Une cible doit être du bon côté du pilote et à portée de son bras.
+  const milieu = devantOuvrier(ouvrier, OUVRIER_ZONE.poingLoin);
+  const avance = (cible.x - ouvrier.x) * Math.cos(ouvrier.vise) + (cible.y - ouvrier.y) * Math.sin(ouvrier.vise) / 0.7;
+  if (avance < -8) return false;
   const large = demiX + (cible.demiX || 0);
   const haut = demiY + (cible.demiY || 0);
-  return Math.abs(cible.x - milieuX) < large && Math.abs(cible.y - milieuY) < haut;
+  return Math.abs(cible.x - milieu.x) < large && Math.abs(cible.y - milieu.y) < haut;
 }
 
 function donnerPoing(scene, boss) {
   // Tout ce qui est devant le poing part dans la direction visée. Un vérin encaisse.
   const { ouvrier, halle } = boss;
   const { poingX, poingY } = OUVRIER_ZONE;
+  const impact = devantOuvrier(ouvrier, OUVRIER_ZONE.poingLoin);
   let touche = false;
   for (const ennemi of [...halle.ennemis]) {
     if (ennemi.etat === "vole" || !dansLaZone(ouvrier, ennemi, poingX, poingY)) continue;
@@ -218,7 +260,7 @@ function donnerPoing(scene, boss) {
   }
   for (const verin of halle.verins) {
     if (verin.pv <= 0 || !dansLaZone(ouvrier, verin, poingX - 20, poingY - 10)) continue;
-    blesserVerin(scene, boss, verin, 1, ouvrier.x + ouvrier.sens * 130, ouvrier.y - 90);
+    blesserVerin(scene, boss, verin, 1, impact.x, impact.y - 90);
     touche = true;
   }
   for (const main of halle.mains) {
@@ -230,14 +272,13 @@ function donnerPoing(scene, boss) {
   if (!touche) return;
   boss.gel = 55;
   scene.cameras.main.shake(130, 0.007);
-  semerGrains(boss, ouvrier.x + ouvrier.sens * 150, ouvrier.y - 80, 18, { angle: ouvrier.vise, ouverture: 1.6, force: 520, gravite: 600, duree: 380, couleurs: FONDERIE_ACIER });
+  semerGrains(boss, impact.x, impact.y - 80, 18, { angle: ouvrier.vise, ouverture: 1.6, force: 520, gravite: 600, duree: 380, couleurs: FONDERIE_ACIER });
 }
 
 function frapperMarteau(scene, boss) {
   // Les deux bras s’abattent : une couronne de dalles se soulève et balaie tout autour.
   const { ouvrier, halle } = boss;
-  const x = ouvrier.x + ouvrier.sens * 90;
-  const y = ouvrier.y;
+  const { x, y } = devantOuvrier(ouvrier, 90);
   const proche = (cible) => Math.hypot(cible.x - x, (cible.y - y) / 0.62) < OUVRIER_ZONE.marteau + (cible.demiX || 0) * 0.5;
   for (const ennemi of [...halle.ennemis]) {
     if (ennemi.etat !== "vole" && proche(ennemi)) frapperEnnemi(scene, boss, ennemi, 3, Math.atan2(ennemi.y - y, ennemi.x - x), "marteau");
@@ -289,18 +330,21 @@ function porterCharge(ouvrier) {
   // Garde la charge entre les doigts de la pince, au-dessus de la tête.
   const { charge } = ouvrier;
   if (!charge) return;
-  charge.x = ouvrier.x + ouvrier.sens * 46;
-  charge.y = ouvrier.y + 2;
+  const main = devantOuvrier(ouvrier, 46);
+  charge.x = main.x;
+  charge.y = main.y;
   charge.hauteur = 262 + (ouvrier.geste === "prise" ? -180 * (1 - Math.min(1, ouvrier.temps / 300)) : 0);
 }
 
 function lancerCharge(scene, boss) {
-  // Projette la charge vers la souris. Elle fait mal à tout ce qu’elle rencontre.
+  // Projette la charge vers la cible. Elle fait mal à tout ce qu’elle rencontre.
   const { ouvrier } = boss;
   const { charge } = ouvrier;
   ouvrier.charge = null;
   if (!charge) return;
-  charge.x = ouvrier.x + ouvrier.sens * 70;
+  const depart = devantOuvrier(ouvrier, 70);
+  charge.x = depart.x;
+  charge.y = depart.y;
   charge.hauteur = 150;
   charge.lance = true;
   projeter(charge, ouvrier.vise, 1080, 60);
@@ -329,7 +373,8 @@ function deplacerOuvrier(scene, boss, delta) {
   const pas = vitesse * delta / 1000;
   ouvrier.avance = dx || dy ? pas : 0;
   // Reculer face à l’ennemi fait défiler la marche à l’envers.
-  ouvrier.marche += (dx && Math.sign(dx) !== ouvrier.sens ? -1 : 1) * ouvrier.avance;
+  const recul = dx * Math.cos(ouvrier.vise) + dy * Math.sin(ouvrier.vise) < -0.1;
+  ouvrier.marche += (recul ? -1 : 1) * ouvrier.avance;
   ouvrier.x = Math.max(OUVRIER.gauche, Math.min(OUVRIER.droite, ouvrier.x + dx * pas));
   ouvrier.y = Math.max(OUVRIER.haut, Math.min(OUVRIER.bas, ouvrier.y + 0.8 * dy * pas));
   for (const verin of halle.verins) {
@@ -359,13 +404,46 @@ function dessinOuvrier(ouvrier) {
   return avance ? pas : 16 + Math.floor(temps / 190) % 4;
 }
 
+function poseOuvrier(ouvrier) {
+  // Huit directions autour des mêmes pieds. Chaque nouvelle planche contient 52 poses droites puis 52 de trois quarts.
+  const secteur = Math.abs(Math.round(ouvrier.vise * 4 / Math.PI));
+  const dessin = dessinOuvrier(ouvrier);
+  if (secteur === 0 || secteur === 4) {
+    return { cle: "fonderie-mecha", dessin, axe: (ouvrier.sens < 0 ? 136 : 104) / 240, pied: 200 / 210, miroir: ouvrier.sens < 0 };
+  }
+  const cle = ouvrier.vise > 0 ? "fonderie-mecha-face" : "fonderie-mecha-dos";
+  const biais = secteur !== 2;
+  return { cle, dessin: dessin + (biais ? 52 : 0), axe: 0.5, pied: 200 / 264, miroir: biais && ouvrier.sens < 0 };
+}
+
+function dessinerViseeOuvrier(boss) {
+  // La flèche indique la direction du coup. Elle s’allume quand le poing peut toucher une cible.
+  const { ouvrier, halle } = boss;
+  const dessin = ouvrier.repere.clear();
+  if (boss.cinematique || ouvrier.surchauffe || ouvrier.geste === "vapeur") return;
+  const { poingX, poingY } = OUVRIER_ZONE;
+  const pret = halle.verins.some((v) => v.pv > 0 && dansLaZone(ouvrier, v, poingX - 20, poingY - 10))
+    || halle.ennemis.some((e) => e.etat !== "vole" && e.etat !== "porte" && dansLaZone(ouvrier, e, poingX, poingY))
+    || halle.objets.some((o) => o.etat === "pose" && dansLaZone(ouvrier, o, poingX, poingY));
+  const pointe = devantOuvrier(ouvrier, OUVRIER_ZONE.poingLoin);
+  const base = devantOuvrier(ouvrier, OUVRIER_ZONE.poingLoin - 20);
+  // À hauteur du poing, la flèche reste visible au-dessus de la jauge de chaleur.
+  pointe.y -= 80;
+  base.y -= 80;
+  const dx = Math.sin(ouvrier.vise) * 16;
+  const dy = Math.cos(ouvrier.vise) * 12;
+  const points = [{ x: base.x + dx, y: base.y - dy }, pointe, { x: base.x - dx, y: base.y + dy }];
+  dessin.lineStyle(10, 0x090c16, 0.85).strokePoints(points);
+  dessin.lineStyle(5, pret ? 0xffdb62 : 0xb8ccd0, 1).strokePoints(points);
+}
+
 function dessinerOuvrier(scene, boss, delta) {
   // Place l’image, l’ombre et la vapeur de la chaudière. Ses pas font trembler le sol.
   const { ouvrier } = boss;
-  const dessin = dessinOuvrier(ouvrier);
-  ouvrier.image.setPosition(2 * Math.round(ouvrier.x / 2), 2 * Math.round(ouvrier.y / 2)).setFrame(dessin).setFlipX(ouvrier.sens < 0);
-  // Retournée, l’image doit garder ses pieds au même endroit.
-  ouvrier.image.setOrigin((ouvrier.sens < 0 ? 136 : 104) / 240, 200 / 210);
+  const pose = poseOuvrier(ouvrier);
+  ouvrier.image.setPosition(2 * Math.round(ouvrier.x / 2), 2 * Math.round(ouvrier.y / 2));
+  ouvrier.image.setTexture(pose.cle, pose.dessin).setFlipX(pose.miroir).setOrigin(pose.axe, pose.pied);
+  dessinerViseeOuvrier(boss);
   const rouge = ouvrier.surchauffe > 0 && Math.floor(boss.age / 110) % 2 === 0;
   ouvrier.image.setTint(rouge ? 0xff9a78 : 0xffffff);
   boss.ombre.fillStyle(0x05070c, 0.5);
@@ -376,19 +454,23 @@ function dessinerOuvrier(scene, boss, delta) {
     semerGrains(boss, ouvrier.x, ouvrier.y, 4, { angle: -Math.PI / 2, ouverture: 2.4, force: 120, gravite: 300, duree: 260, taille: 5, couleurs: [0x5d7f8a, 0x384048] });
   }
   ouvrier.pied = pied;
-  if (Math.random() < delta / 420) ajouterVapeur(scene, boss, ouvrier.x - ouvrier.sens * 70, ouvrier.y - 262, 1);
+  if (Math.random() < delta / 420) {
+    const cheminee = devantOuvrier(ouvrier, -58);
+    ajouterVapeur(scene, boss, cheminee.x, cheminee.y - 244, 1);
+  }
 }
 
 function blesserOuvrier(scene, boss, degats, source, temps) {
   // Le bouclier arrête ce qui vient de face. En surchauffe, la machine encaisse moitié plus. Renvoie « pare », « touche » ou « rien ».
   const { ouvrier } = boss;
   if (boss.cinematique || ouvrier.geste === "vapeur") return "rien";
-  const deFace = Math.sign(source.x - ouvrier.x || ouvrier.sens) === ouvrier.sens || Math.abs(source.x - ouvrier.x) < 40;
+  const deFace = (source.x - ouvrier.x) * Math.cos(ouvrier.vise) + (source.y - ouvrier.y) * Math.sin(ouvrier.vise) / 0.7 >= -8;
   if (ouvrier.bouclier && deFace) {
     ouvrier.choc = 220;
     chaufferOuvrier(scene, boss, OUVRIER_CHALEUR.pare);
     scene.sonCombat?.("fonderiePare", 0.92 + 0.16 * Math.random());
-    semerGrains(boss, ouvrier.x + ouvrier.sens * 120, ouvrier.y - 130, 14, { angle: ouvrier.sens > 0 ? 0 : Math.PI, ouverture: 2, force: 420, gravite: 500, duree: 340, couleurs: FONDERIE_ACIER });
+    const parade = devantOuvrier(ouvrier, 120);
+    semerGrains(boss, parade.x, parade.y - 130, 14, { angle: ouvrier.vise, ouverture: 2, force: 420, gravite: 500, duree: 340, couleurs: FONDERIE_ACIER });
     return "pare";
   }
   const total = degats * (ouvrier.surchauffe > 0 ? OUVRIER_CHALEUR.faiblesse : 1);
@@ -398,7 +480,8 @@ function blesserOuvrier(scene, boss, degats, source, temps) {
 function mourirEnOuvrier(scene, boss) {
   // La machine tombe en panne et explose. Son pilote apparaît devant l’épave, pour la chute habituelle du jeu.
   const { ouvrier } = boss;
-  ouvrier.image.setFrame(23).setTint(0x4a4f5c).setDepth(0.6);
+  ouvrier.repere.clear();
+  ouvrier.image.setFrame(ouvrier.image.frame.name >= 52 ? 75 : 23).setTint(0x4a4f5c).setDepth(0.6);
   ouvrier.tableau.cadre.setVisible(false);
   boss.dessin.clear();
   for (const effet of boss.halle.effets) effet.image.setVisible(false);
@@ -414,6 +497,7 @@ function quitterOuvrier(scene, boss) {
   boss.aBord = false;
   boss.marionnette = null;
   ouvrier.image.destroy();
+  ouvrier.repere.destroy();
   ouvrier.tableau.cadre.destroy();
   boss.ouvrier = null;
   scene.input.keyboard.removeKey("A");

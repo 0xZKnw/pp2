@@ -86,8 +86,10 @@ function creerPieges(scene, course, reglage) {
   // Un piège par rangée touchée. Les rangées suivantes partent un peu après la première.
   const x = debutTroncon(reglage.troncon) + (reglage.tuile + 0.5) * COURSE.tuile;
   if (reglage.sorte === "jet") {
-    const image = scene.add.image(x, 348, "fonderie-jet", 0).setOrigin(0.5, 160 / 170).setScale(2);
-    course.pieges.push({ sorte: "jet", x, y: 348, image, temps: reglage.retard, retard: 0, etat: "attente" });
+    const base = scene.add.image(x, 348, "fonderie-jet", 0).setOrigin(0.5, 160 / 170).setScale(2).setDepth(-2);
+    course.images.push(base);
+    const image = scene.add.image(x, 300, "fonderie-jet", 0).setVisible(false);
+    course.pieges.push({ sorte: "jet", x, y: 348, image, base, temps: reglage.retard, retard: 0, etat: "attente" });
     return;
   }
   if (reglage.sorte === "coulee") {
@@ -302,11 +304,14 @@ function avancerJetCourse(scene, boss, piege, delta, temps) {
     dessin = 1;
     dessinerZoneFonderie(boss.dessin, piege.x, piege.y - r.haut / 2, r.demiX, r.haut / 2, age / r.alerte, false);
   } else if (age < r.alerte + r.active) {
-    dessin = 2 + Math.floor(age / 60) % 4;
+    dessin = 1;
     if (age - delta < r.alerte && Math.abs(joueur.x - piege.x) < 700) scene.sonCombat?.("fonderieJet", 0.92 + 0.16 * Math.random());
     if (!joueur.enDash && Math.abs(joueur.x - piege.x) < r.demiX) blesserParFonderie(scene, boss, FONDERIE_DEGATS.jet, piege.x, joueur.y, temps);
   }
-  piege.image.setFrame(dessin).setDepth(profondeurFonderie(scene, piege.y));
+  piege.base.setFrame(dessin).setVisible(surLeCouloir(boss.course, piege.x, piege.y));
+  montrerVapeur(piege.image, age, r);
+  piege.image.setDepth(profondeurFonderie(scene, piege.y));
+  if (!piege.base.visible) piege.image.setVisible(false);
 }
 
 function avancerCouleeCourse(scene, boss, piege, delta, temps) {

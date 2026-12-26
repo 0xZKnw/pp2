@@ -1,16 +1,18 @@
 // Les barils de la Fonderie : une pince les dépose, le joueur les frappe, les tapis les emportent, tout ce qui les écrase les fait exploser.
 const FONDERIE_BARIL = {
   portee: 185, // Distance à laquelle l’arme du joueur s’intéresse à un baril.
-  elan: 340, // Distance parcourue après un coup, sans rien viser.
+  elan: 250, // Distance parcourue après un coup, sans rien viser.
   frein: 2.2, // Plus il est grand, plus le baril s’arrête vite.
-  visee: 0.6, // Écart d’angle, en radians, sous lequel un coup se corrige vers le but.
-  viseeLoin: 660,
+  visee: 0.28, // Seul un tir déjà dans l’axe reçoit un peu plus d’élan.
+  viseeLoin: 570,
+  correction: 0.09, // Cinq degrés au maximum.
+  maximum: 515,
   recharge: 420, // Temps avant de pouvoir frapper de nouveau le même baril.
   rayon: 118, // Rayon de l’explosion qui blesse le joueur et allume les barils voisins.
   meche: 11000, // Un baril oublié par terre finit par s’allumer : il ne bloque pas les livraisons.
   allume: 2200, // Durée de l’avertissement avant qu’il explose.
 };
-const FONDERIE_LIVRAISON = { maximum: 4, presse: 900, calme: 3800, descente: 850, lache: 260, montee: 600, hauteur: 560 };
+const FONDERIE_LIVRAISON = { maximum: 4, presse: 450, calme: 2400, descente: 700, lache: 220, montee: 500, hauteur: 560 };
 const FONDERIE_DEPOTS = [[-110, 40], [-190, 90], [-170, 60]]; // Places des livraisons sur le tapis du haut, pour chaque générateur.
 const FONDERIE_BOUM = [0, 40, 80, 130, 190, 260, 335, 420, 520, 635, 765, 910, 1070, 1245, 1430]; // Début de chaque dessin de l’explosion.
 
@@ -26,7 +28,7 @@ function creerBaril(scene, boss, x, y) {
 }
 
 function viserBut(boss, baril, angle) {
-  // Si le coup part à peu près vers le but du moment, il y va tout droit. Renvoie ce but, ou null.
+  // Repère un tir dans l’axe du générateur ou de sa passerelle.
   const generateur = boss.salle.generateurs[boss.detruits];
   if (!generateur) return null;
   const dx = generateur.but.x - baril.solX;
@@ -40,15 +42,22 @@ function angleDuBaril(scene, baril) {
   return Math.atan2(baril.solY - scene.joueur.y - FONDERIE_SALLE.pied, baril.solX - scene.joueur.x);
 }
 
+function angleCorrigeBaril(baril, angle, but) {
+  // Garde la direction donnée par le joueur, avec une petite correction près de l’axe.
+  if (!but) return angle;
+  const ecart = Phaser.Math.Angle.Wrap(Math.atan2(but.y - baril.solY, but.x - baril.solX) - angle);
+  return angle + Math.max(-FONDERIE_BARIL.correction, Math.min(FONDERIE_BARIL.correction, ecart * 0.5));
+}
+
 function frapperBaril(scene, boss, baril) {
   // Propulse le baril. L’élan est calculé pour qu’il s’arrête au bon endroit.
-  if (baril.etat === "chute" || boss.age < baril.prochainCoup) return;
+  if (baril.etat === "chute" || baril.hauteur > 0 || livraisonEnCours(boss, baril) || boss.age < baril.prochainCoup) return;
   let angle = angleDuBaril(scene, baril);
   let distance = FONDERIE_BARIL.elan;
   baril.but = viserBut(boss, baril, angle);
   if (baril.but) {
-    angle = Math.atan2(baril.but.y - baril.solY, baril.but.x - baril.solX);
-    distance = Math.hypot(baril.but.x - baril.solX, baril.but.y - baril.solY);
+    angle = angleCorrigeBaril(baril, angle, baril.but);
+    distance = Math.min(FONDERIE_BARIL.maximum, Math.hypot(baril.but.x - baril.solX, baril.but.y - baril.solY));
   }
   baril.vx = Math.cos(angle) * distance * FONDERIE_BARIL.frein;
   baril.vy = Math.sin(angle) * distance * FONDERIE_BARIL.frein;
@@ -63,11 +72,21 @@ function frapperBaril(scene, boss, baril) {
   scene.sonCombat?.("fonderieFrappe", 0.92 + 0.16 * Math.random());
 }
 
+function livraisonEnCours(boss, baril) {
+  // Une frappe réussie reste acquise jusqu’au générateur ou jusqu’au retour du tapis.
+  const cible = boss.salle.generateurs[boss.detruits];
+  if (!cible || baril.but !== cible.but) return false;
+  if (baril.etat === "lance") return true;
+  const tapis = tapisSous(boss.salle, baril.solX, baril.solY);
+  return tapis?.nom === cible.tapis && tapis.sens === Math.sign(cible.x);
+}
+
 function avancerBarils(scene, boss, delta, temps) {
   // Déplace chaque baril, puis le montre aux armes s’il est à portée du joueur.
   const pied = scene.joueur.y + FONDERIE_SALLE.pied;
   boss.barilProche = false;
   for (const baril of [...boss.barils]) {
+    if (!boss.barils.includes(baril)) continue;
     baril.temps += delta;
     if (baril.etat === "chute") {
       avancerChuteBaril(scene, boss, baril, delta);
@@ -80,9 +99,12 @@ function avancerBarils(scene, boss, delta, temps) {
       continue;
     }
     const distance = Math.hypot(baril.solX - scene.joueur.x, baril.solY - pied);
-    const proche = distance < FONDERIE_BARIL.portee && baril.hauteur === 0;
+    const proche = distance < FONDERIE_BARIL.portee && baril.hauteur === 0 && !livraisonEnCours(boss, baril);
     if (proche) boss.barilProche = true;
-    exposer(scene, baril, proche && !boss.cinematique);
+    // L’arme automatique laisse le temps de contourner un baril sur le tapis de livraison.
+    const surDepart = tapisSous(boss.salle, baril.solX, baril.solY) === boss.salle.tapis.haut;
+    const pret = !surDepart || pied < baril.solY - 18;
+    exposer(scene, baril, proche && pret && !boss.cinematique);
     if (proche && baril.etat === "pose" && !boss.cinematique) dessinerDirection(scene, boss, baril);
     dessinerBaril(scene, boss, baril);
   }
@@ -100,11 +122,20 @@ function brulerMeche(boss, baril, delta) {
   return allume >= FONDERIE_BARIL.allume;
 }
 
+function tapisDuBaril(salle, baril) {
+  // Tant qu’une partie du fond du baril repose sur les lattes, elles l’entraînent.
+  for (const tapis of Object.values(salle.tapis)) {
+    if (!tapis.enMarche) continue;
+    if (baril.solX < tapis.x0 - 26 || baril.solX > tapis.x1 + 26) continue;
+    if (Math.abs(baril.solY - tapis.y) <= FONDERIE_TAPIS_DEMI + 10) return tapis;
+  }
+}
+
 function deplacerBaril(scene, boss, baril, delta, temps) {
   // Le fait glisser après un coup, avancer avec le tapis, rebondir sur les bords ou tomber.
   const { salle } = boss;
   const secondes = delta / 1000;
-  const tapis = tapisSous(salle, baril.solX, baril.solY);
+  const tapis = tapisDuBaril(salle, baril);
   if (baril.etat === "lance") {
     // Un tapis attrape les barils qui arrivent d’ailleurs, mais laisse partir ceux qu’il portait.
     const frein = tapis && tapis !== baril.depart ? 3 * FONDERIE_BARIL.frein : FONDERIE_BARIL.frein;
@@ -156,7 +187,7 @@ function rebondirBaril(scene, baril) {
 
 function bousculerBaril(scene, boss, baril) {
   // En marchant contre un baril, le joueur le pousse doucement devant lui.
-  if (boss.cinematique || baril.etat !== "pose" || scene.joueur.enDash) return;
+  if (boss.cinematique || baril.etat !== "pose" || scene.joueur.enDash || livraisonEnCours(boss, baril)) return;
   const dx = baril.solX - scene.joueur.x;
   const dy = baril.solY - scene.joueur.y - FONDERIE_SALLE.pied;
   const distance = Math.hypot(dx, dy) || 1;
@@ -209,7 +240,16 @@ function dessinerDirection(scene, boss, baril) {
   // Trois chevrons au sol montrent où partira le baril. Ils deviennent dorés quand le coup est bien orienté.
   let angle = angleDuBaril(scene, baril);
   const but = viserBut(boss, baril, angle);
-  if (but) angle = Math.atan2(but.y - baril.solY, but.x - baril.solX);
+  if (scene.joueur.y + FONDERIE_SALLE.pied >= baril.solY - 18 && tapisSous(boss.salle, baril.solX, baril.solY) === boss.salle.tapis.haut) {
+    // Du mauvais côté, indiquer où poser ses pieds pour armer le tir automatique.
+    const cible = boss.salle.generateurs[boss.detruits].but;
+    const axe = Math.atan2(cible.y - baril.solY, cible.x - baril.solX);
+    const x = baril.solX - Math.cos(axe) * 86;
+    const y = baril.solY - Math.sin(axe) * 86;
+    boss.dessin.lineStyle(4, 0x8fe8ff, 0.9).strokeEllipse(x, y, 56, 32);
+    return;
+  }
+  angle = angleCorrigeBaril(baril, angle, but);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   for (let i = 0; i < 3; i++) {
@@ -221,7 +261,7 @@ function dessinerDirection(scene, boss, baril) {
   }
 }
 
-function exploserBaril(scene, boss, baril, temps, generateur = null) {
+function exploserBaril(scene, boss, baril, temps, generateur = null, protegerLivraisons = generateur !== null) {
   // Fait exploser le baril, blesse le joueur trop proche et allume les barils voisins.
   const x = baril.solX;
   const y = baril.solY;
@@ -233,7 +273,11 @@ function exploserBaril(scene, boss, baril, temps, generateur = null) {
   const { joueur } = scene;
   if (Math.hypot(joueur.x - x, joueur.y + FONDERIE_SALLE.pied - y) < FONDERIE_BARIL.rayon) blesserParFonderie(scene, boss, FONDERIE_DEGATS.baril, x, y, temps);
   for (const voisin of [...boss.barils]) {
-    if (voisin.etat !== "chute" && voisin.hauteur === 0 && Math.hypot(voisin.solX - x, voisin.solY - y) < FONDERIE_BARIL.rayon) exploserBaril(scene, boss, voisin, temps);
+    if (!boss.barils.includes(voisin) || voisin.etat === "chute" || voisin.hauteur > 0) continue;
+    if (Math.hypot(voisin.solX - x, voisin.solY - y) >= FONDERIE_BARIL.rayon) continue;
+    // Un baril derrière le premier doit pouvoir finir sa livraison et compter son propre impact.
+    if (protegerLivraisons && (livraisonEnCours(boss, voisin) || toucheGenerateur(boss, voisin))) continue;
+    exploserBaril(scene, boss, voisin, temps, null, protegerLivraisons);
   }
   if (generateur !== null) toucherGenerateur(scene, boss, generateur);
 }

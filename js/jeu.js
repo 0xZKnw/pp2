@@ -106,6 +106,8 @@ function preload() {
   planche("fonderie-boum", 190, 190);
   planche("fonderie-grand-boum", 330, 320);
   planche("fonderie-mecha", 240, 210);
+  planche("fonderie-mecha-face", 240, 264);
+  planche("fonderie-mecha-dos", 240, 264);
   planche("fonderie-commandes", 34, 48);
   planche("fonderie-ouvrier", 112, 84);
   planche("fonderie-garde", 112, 84);
@@ -123,7 +125,7 @@ function preload() {
   planche("fonderie-tourne", 64, 64);
   planche("fonderie-artere", 250, 190);
   planche("fonderie-jet", 72, 170);
-  planche("fonderie-eruption", 110, 210);
+  planche("fonderie-lave", 110, 210);
   planche("fonderie-tuyau", 130, 60);
   planche("fonderie-chiffres", 40, 50);
   planche("stanley-armes", 70, 32);

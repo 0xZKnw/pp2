@@ -5,10 +5,10 @@ const FONDERIE_COUPS = 2; // Barils à faire exploser contre chaque générateur
 const FONDERIE_DEGATS = {
   baril: 16, presse: 28, scie: 18, pince: 18, brulure: 12, // Phase 1.
   scieMain: 10, charge: 14, boulet: 7, main: 20, purge: 12, // Phase 2.
-  eruption: 16, artere: 18, jet: 12, pulsation: 14, // Phase 3.
+  eruption: 16, artere: 18, jet: 12, // Phase 3.
   marteau: 20, tuyau: 14, effondrement: 16, // Course.
 };
-const FONDERIE_FILMS = { noir: 700, intro: 49200, broyeur: 31600, coeur: 22000, alarme: 3900, fin: 52000 }; // En millisecondes. noir : le temps de fermer l’écran avant un film.
+const FONDERIE_FILMS = { noir: 700, intro: 50500, broyeur: 31600, coeur: 22000, alarme: 3900, fin: 52000 }; // En millisecondes. noir : le temps de fermer l’écran avant un film.
 const FONDERIE_REPOS = 0.5; // Part de sa vie que le joueur retrouve au début des phases 2 et 3.
 const FONDERIE_EVEIL = { oeil: 700, joueur: 1700, fin: 2700 };
 const FONDERIE_BASCULE = { regard: 1100, reveil: 1900, retour: 3000, fin: 3700 };
@@ -63,7 +63,8 @@ function demarrerFonderie(scene) {
   boss.voile = scene.add.graphics().setScrollFactor(0).setDepth(4.7);
   boss.ecran = scene.add.graphics().setScrollFactor(0).setDepth(19);
   // Espace ou Entrée passent un film.
-  boss.touchesFilm = scene.input.keyboard.addKeys("SPACE,ENTER");
+  // Laisser au navigateur la validation des boutons après le combat.
+  boss.touchesFilm = scene.input.keyboard.addKeys("SPACE,ENTER", false);
   creerHudBoss(scene, boss);
   if (!FONDERIE_DEPARTS[scene.bossDemo]) preparerFilm(scene, boss, "intro");
 }
@@ -194,8 +195,9 @@ function cadreJoueurFonderie(scene, boss) {
   const but = boss.salle.generateurs[Math.min(boss.detruits, 2)];
   const limite = (valeur, maximum) => Math.max(-maximum, Math.min(maximum, valeur));
   const x = joueur.x + limite(0.3 * (but.x - joueur.x), 0.14 * width);
-  // En hauteur, elle suit à moitié : le tapis des livraisons et le bas de la salle restent visibles ensemble.
-  const y = 50 + 0.5 * joueur.y;
+  // Au départ, dégager la vue sur les barils sous la barre du boss, même sur un petit écran.
+  const decalage = Math.max(0, 430 - height / 2) * Math.max(0, 1 - Math.abs(joueur.y) / 280);
+  const y = Math.max(joueur.y + 110 - height / 2, 0.8 * joueur.y - decalage);
   return {
     x: limite(x, Math.max(0, (FONDERIE_SALLE.largeur - width) / 2)),
     y: limite(y, Math.max(0, (FONDERIE_SALLE.hauteur - height) / 2)), lenteur: 140,
@@ -349,9 +351,71 @@ function entrerDansLaCourse(scene, boss) {
   changerEtatFonderie(scene, boss, "course", false);
 }
 
+function planterEpeeFonderie(boss) {
+  // Sur le gros plan du film, la coque passe devant la lame au fur et à mesure de la poussée.
+  const video = boss.cine?.toile;
+  const t = (video?.currentTime || 0) - 4.875;
+  if (t < 0 || t >= 1.8 || video.readyState < 2) {
+    boss.impactEpee?.remove();
+    boss.impactEpee = null;
+    return;
+  }
+  if (!boss.impactEpee) {
+    const toile = document.createElement("canvas");
+    toile.width = 640;
+    toile.height = 360;
+    toile.setAttribute("aria-hidden", "true");
+    toile.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;image-rendering:pixelated";
+    video.after(toile);
+    boss.impactEpee = toile;
+  }
+  const toile = boss.impactEpee;
+  toile.style.objectFit = getComputedStyle(video).objectFit;
+  const g = toile.getContext("2d");
+  g.clearRect(0, 0, 640, 360);
+  g.imageSmoothingEnabled = false;
+  const entree = 420 - 32 * adoucir(t / 0.42);
+  const x = Math.round(entree);
+  const y = 186;
+  const chaleur = part(t, 0, 0.09) * (1 - part(t, 0.94, 1.48));
+  g.globalAlpha = chaleur;
+  // Prolonger la texture incandescente autour de la pointe, sans masquer la garde.
+  for (let i = -6; i <= 6; i++) {
+    const bord = x + Math.abs(i) * 2 + i % 3;
+    const largeur = 482 - bord - Math.abs(i);
+    const ligne = y + i * 2;
+    const source = i < 0 ? 173 + i : 199 + i;
+    g.drawImage(video, bord * 2, source * 2, largeur * 2, 2, bord, ligne, largeur, 2);
+    g.fillStyle = "#852513";
+    g.fillRect(bord - 2, ligne, 8, 2);
+    g.fillStyle = "#ff9517";
+    g.fillRect(bord, ligne, 6, 2);
+    g.fillStyle = "#fff8a6";
+    g.fillRect(bord, ligne, 3, 2);
+  }
+  // Deux gerbes suivent le premier contact puis l’enfoncement de la garde.
+  for (let i = 0; i < 56; i++) {
+    const age = t - (i % 2 ? 0.36 : 0) - (i % 7) * 0.016;
+    if (age < 0 || age > 0.7) continue;
+    const angle = i * 2.4;
+    const vitesse = 95 + (i * 37) % 205;
+    const dx = Math.cos(angle) * vitesse;
+    const dy = Math.sin(angle) * vitesse - 85;
+    g.globalAlpha = 1 - age / 0.7;
+    for (let j = 0; j < 5; j++) {
+      const a = Math.max(0, age - j * 0.009);
+      g.fillStyle = ["#ffffdc", "#fff698", "#ffba32", "#ff7d16", "#b74713"][j];
+      g.fillRect(2 * Math.round((x + dx * a) / 2), 2 * Math.round((y + dy * a + 340 * a * a) / 2), 3, 3);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
 function avancerFilmFinal(scene, boss, delta) {
   // L’épée plantée dans le Cœur, l’explosion de l’usine, le titre. Puis le jeu revient sur le terrain ordinaire.
-  if (!passerFilmFonderie(scene, boss, FONDERIE_FILMS.fin, delta)) return;
+  const fini = passerFilmFonderie(scene, boss, FONDERIE_FILMS.fin, delta);
+  planterEpeeFonderie(boss);
+  if (!fini) return;
   viderCourse(scene, boss);
   scene.joueur.setPosition(0, 0);
   boss.cadre = { x: 0, y: 0, lenteur: 0 };
@@ -384,6 +448,7 @@ function viderSalleFonderie(scene, boss) {
 
 function nettoyerFonderie(scene, boss) {
   // Libère ce que terminerBoss ne connaît pas et rend la caméra au joueur.
+  boss.impactEpee?.remove();
   for (const nom of ["voile", "ecran", "calqueGrains"]) boss[nom].destroy();
   scene.input.keyboard.removeKey("SPACE");
   scene.input.keyboard.removeKey("ENTER");

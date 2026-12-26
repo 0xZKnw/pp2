@@ -135,6 +135,21 @@ test("Excalibur garde l’angle de la lame quand on l’obtient en plein coup", 
   }
 });
 
+test("la Fonderie laisse frapper les barils mais range les armes aux vannes et pendant la fuite", () => {
+  const scene = sceneDeTest();
+  scene.boss = { fonderie: true, etat: "chaine", x: 0, y: 0 };
+  scene.animer(scene, 100);
+  assert.ok(scene.coups.length > 0);
+  for (const etat of ["vannes", "course"]) {
+    scene.boss.etat = etat;
+    for (let i = 0; i < 60; i++) scene.animer(scene, 16);
+    assert.equal(scene.garde, 1);
+    const coups = scene.coups.length;
+    for (let i = 0; i < 60; i++) scene.animer(scene, 16);
+    assert.equal(scene.coups.length, coups);
+  }
+});
+
 test("le joueur range ses attaques pendant les scènes de boss et la poursuite du Sphinx", () => {
   // Le coup déjà lancé se termine, puis aucun autre ne part avant la reprise du combat.
   const scenes = ["arrivee", "demarrage", "enrage", "rugissement", "blindage", "poursuite", "vaincu"].map(etat => ({ etat }));
