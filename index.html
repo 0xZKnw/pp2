@@ -67,6 +67,15 @@
   <script defer src="js/boss/predateur-vent.js"></script>
   <script defer src="js/boss/predateur-arene.js"></script>
   <script defer src="js/boss/predateur-mort.js"></script>
+  <script defer src="js/boss/fonderie-salle.js"></script>
+  <script defer src="js/boss/fonderie-barils.js"></script>
+  <script defer src="js/boss/fonderie-machines.js"></script>
+  <script defer src="js/boss/fonderie-ennemis.js"></script>
+  <script defer src="js/boss/fonderie-halle.js"></script>
+  <script defer src="js/boss/fonderie-ouvrier.js"></script>
+  <script defer src="js/boss/fonderie-coeur.js"></script>
+  <script defer src="js/boss/fonderie-course.js"></script>
+  <script defer src="js/boss/fonderie.js"></script>
   <script defer src="js/competences/experience.js"></script>
   <script defer src="js/competences/niveau.js"></script>
   <script defer src="js/joueur/deplacements.js"></script>
@@ -122,6 +131,10 @@
   <audio id="musique-stanley-1" src="assets/audio/musique-stanley-1.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-2" src="assets/audio/musique-stanley-2.m4a" preload="auto" loop></audio>
   <audio id="musique-pilon" src="assets/audio/musique-pilon.m4a" preload="auto" loop></audio>
+  <audio id="musique-fonderie-1" src="assets/audio/musique-fonderie-1.m4a" preload="auto" loop></audio>
+  <audio id="musique-fonderie-2" src="assets/audio/musique-fonderie-2.m4a" preload="auto" loop></audio>
+  <audio id="musique-fonderie-3" src="assets/audio/musique-fonderie-3.m4a" preload="auto" loop></audio>
+  <audio id="musique-fonderie-4" src="assets/audio/musique-fonderie-4.m4a" preload="auto" loop></audio>
   <audio id="musique-chevalier-1" src="assets/audio/musique-chevalier-1.m4a" preload="auto" loop></audio>
   <audio id="musique-chevalier-2" src="assets/audio/musique-chevalier-2.m4a" preload="auto" loop></audio>
   <audio id="son-survol" src="assets/audio/survol.wav" preload="auto"></audio>
@@ -229,6 +242,45 @@
   <audio id="pilon-surchauffe" src="assets/audio/pilon-surchauffe.wav" data-combat="pilonSurchauffe" preload="auto"></audio>
   <audio id="pilon-coeur" src="assets/audio/pilon-coeur.wav" data-combat="pilonCoeur" preload="auto"></audio>
   <audio id="pilon-mort" src="assets/audio/pilon-mort.wav" data-combat="pilonMort" preload="auto"></audio>
+  <audio id="fonderie-baril-pose" src="assets/audio/fonderie-baril-pose.wav" data-combat="fonderieBarilPose" preload="auto"></audio>
+  <audio id="fonderie-baril-frappe" src="assets/audio/fonderie-baril-frappe.wav" data-combat="fonderieFrappe" preload="auto"></audio>
+  <audio id="fonderie-boum" src="assets/audio/fonderie-boum.wav" data-combat="fonderieBoum" preload="auto"></audio>
+  <audio id="fonderie-grand-boum" src="assets/audio/fonderie-grand-boum.wav" data-combat="fonderieGrandBoum" preload="auto"></audio>
+  <audio id="fonderie-presse-monte" src="assets/audio/fonderie-presse-monte.wav" data-combat="fonderiePresseMonte" preload="auto"></audio>
+  <audio id="fonderie-presse" src="assets/audio/fonderie-presse.wav" data-combat="fonderiePresse" preload="auto"></audio>
+  <audio id="fonderie-levier" src="assets/audio/fonderie-levier.wav" data-combat="fonderieLevier" preload="auto"></audio>
+  <audio id="fonderie-scie" src="assets/audio/fonderie-scie.wav" data-combat="fonderieScie" preload="auto"></audio>
+  <audio id="fonderie-pince-suit" src="assets/audio/fonderie-pince-suit.wav" data-combat="fonderiePinceSuit" preload="auto"></audio>
+  <audio id="fonderie-pince-serre" src="assets/audio/fonderie-pince-serre.wav" data-combat="fonderiePinceSerre" preload="auto"></audio>
+  <audio id="fonderie-tapis" src="assets/audio/fonderie-tapis.wav" data-combat="fonderieTapis" preload="auto"></audio>
+  <audio id="fonderie-metal" src="assets/audio/fonderie-metal.wav" data-combat="fonderieMetal" preload="auto"></audio>
+  <audio id="fonderie-plouf" src="assets/audio/fonderie-plouf.wav" data-combat="fonderiePlouf" preload="auto"></audio>
+  <audio id="fonderie-oeil" src="assets/audio/fonderie-oeil.wav" data-combat="fonderieOeil" preload="auto"></audio>
+  <audio id="fonderie-poing-arme" src="assets/audio/fonderie-poing-arme.wav" data-combat="fonderiePoingArme" preload="auto"></audio>
+  <audio id="fonderie-poing" src="assets/audio/fonderie-poing.wav" data-combat="fonderiePoing" preload="auto"></audio>
+  <audio id="fonderie-marteau" src="assets/audio/fonderie-marteau.wav" data-combat="fonderieMarteau" preload="auto"></audio>
+  <audio id="fonderie-propulsion" src="assets/audio/fonderie-propulsion.wav" data-combat="fonderiePropulsion" preload="auto"></audio>
+  <audio id="fonderie-bouclier" src="assets/audio/fonderie-bouclier.wav" data-combat="fonderieBouclier" preload="auto"></audio>
+  <audio id="fonderie-pare" src="assets/audio/fonderie-pare.wav" data-combat="fonderiePare" preload="auto"></audio>
+  <audio id="fonderie-surchauffe" src="assets/audio/fonderie-surchauffe.wav" data-combat="fonderieSurchauffe" preload="auto"></audio>
+  <audio id="fonderie-saisie" src="assets/audio/fonderie-saisie.wav" data-combat="fonderieSaisie" preload="auto"></audio>
+  <audio id="fonderie-casse" src="assets/audio/fonderie-casse.wav" data-combat="fonderieCasse" preload="auto"></audio>
+  <audio id="fonderie-tir" src="assets/audio/fonderie-tir.wav" data-combat="fonderieTir" preload="auto"></audio>
+  <audio id="fonderie-main-tombe" src="assets/audio/fonderie-main-tombe.wav" data-combat="fonderieMainTombe" preload="auto"></audio>
+  <audio id="fonderie-battement" src="assets/audio/fonderie-battement.wav" data-combat="fonderieBattement" preload="auto"></audio>
+  <audio id="fonderie-vanne" src="assets/audio/fonderie-vanne.wav" data-combat="fonderieVanne" preload="auto"></audio>
+  <audio id="fonderie-vanne-fermee" src="assets/audio/fonderie-vanne-fermee.wav" data-combat="fonderieVanneFermee" preload="auto"></audio>
+  <audio id="fonderie-jet" src="assets/audio/fonderie-jet.wav" data-combat="fonderieJet" preload="auto"></audio>
+  <audio id="fonderie-eruption" src="assets/audio/fonderie-eruption.wav" data-combat="fonderieEruption" preload="auto"></audio>
+  <audio id="fonderie-artere" src="assets/audio/fonderie-artere.wav" data-combat="fonderieArtere" preload="auto"></audio>
+  <audio id="fonderie-dalle-craque" src="assets/audio/fonderie-dalle-craque.wav" data-combat="fonderieDalleCraque" preload="auto"></audio>
+  <audio id="fonderie-dalle-tombe" src="assets/audio/fonderie-dalle-tombe.wav" data-combat="fonderieDalleTombe" preload="auto"></audio>
+  <audio id="fonderie-alarme" src="assets/audio/fonderie-alarme.wav" data-combat="fonderieAlarme" preload="auto"></audio>
+  <audio id="fonderie-silence" src="assets/audio/fonderie-silence.wav" data-combat="fonderieSilence" preload="auto"></audio>
+  <audio id="fonderie-pas" src="assets/audio/fonderie-pas.wav" data-combat="fonderiePas" preload="auto"></audio>
+  <audio id="fonderie-voix-refroidir" src="assets/audio/fonderie-voix-refroidir.wav" data-combat="fonderieVoixRefroidir" preload="auto"></audio>
+  <audio id="fonderie-voix-arretez" src="assets/audio/fonderie-voix-arretez.wav" data-combat="fonderieVoixArretez" preload="auto"></audio>
+  <audio id="fonderie-voix-mourir" src="assets/audio/fonderie-voix-mourir.wav" data-combat="fonderieVoixMourir" preload="auto"></audio>
   <audio id="stanley-reception" src="assets/audio/stanley-reception.wav" data-combat="stanleyReception" preload="auto"></audio>
   <audio id="stanley-muscle" src="assets/audio/stanley-muscle.wav" data-combat="stanleyMuscle" preload="auto"></audio>
   <audio id="stanley-bisou" src="assets/audio/stanley-bisou.wav" data-combat="stanleyBisou" preload="auto"></audio>
@@ -452,6 +504,10 @@
           <button id="ouvrir-chevalier-demo" disabled>Chevalier</button>
           <button id="ouvrir-boss-demo" disabled>Foreuse</button>
           <button id="ouvrir-colosse-demo" disabled>Colosse</button>
+          <button id="ouvrir-fonderie-demo" disabled>La Fonderie</button>
+          <button id="ouvrir-fonderie-ouvrier-demo" disabled>Fonderie : l’Ouvrier de Fer</button>
+          <button id="ouvrir-fonderie-coeur-demo" disabled>Fonderie : le Cœur</button>
+          <button id="ouvrir-fonderie-course-demo" disabled>Fonderie : la course</button>
           <button id="ouvrir-mammouth-demo" disabled>Mammouth alpha</button>
           <button id="ouvrir-anubis-demo" disabled>Anubis</button>
           <button id="ouvrir-nekharos-demo" disabled>Nekhâros</button>

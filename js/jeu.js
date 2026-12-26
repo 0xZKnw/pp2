@@ -38,6 +38,8 @@ function preload() {
     "joueur-genou", "joueur-dos", "anubis-eclot", "epine-spinosaure", "brume-spinosaure", "anubis-obelisque", "sphinx-corps", "coffre-boss",
     "nekharos-dalle", "nekharos-bloc", "nekharos-monticule", "nekharos-jambe",
     "nid-sol", "nid-foret", "cine-jungle", "bete-main", "bete-tranchee", "predateur-croc",
+    "fonderie-salle", "fonderie-tapis", "fonderie-bati-long", "fonderie-bati-court", "fonderie-portique", "fonderie-portique-bas", "fonderie-chaine",
+    "fonderie-halle", "fonderie-jauge", "fonderie-puits", "fonderie-galerie", "fonderie-compteur", "fonderie-repere", "fonderie-fleche",
   ];
   for (const epoque of epoquesCartes) images.push("sol-" + epoque);
   for (const arme of catalogueArmes) {
@@ -89,6 +91,41 @@ function preload() {
   planche("pilon-pilier", 36, 92);
   planche("pilon-fissures", 150, 92);
   planche("pilon-debris", 20, 20);
+  for (const rang of [1, 2, 3]) planche("fonderie-generateur-" + rang, 176, 200);
+  planche("fonderie-ilots", 150, 230);
+  planche("fonderie-fonte", 128, 128);
+  planche("fonderie-trou", 200, 140);
+  planche("fonderie-coulee", 64, 150);
+  planche("fonderie-oeil", 168, 136);
+  planche("fonderie-baril", 48, 60);
+  planche("fonderie-levier", 64, 72);
+  planche("fonderie-presse", 120, 250);
+  planche("fonderie-scie", 84, 68);
+  planche("fonderie-pince", 100, 104);
+  planche("fonderie-aimant", 132, 124);
+  planche("fonderie-boum", 190, 190);
+  planche("fonderie-grand-boum", 330, 320);
+  planche("fonderie-mecha", 240, 210);
+  planche("fonderie-commandes", 34, 48);
+  planche("fonderie-ouvrier", 112, 84);
+  planche("fonderie-garde", 112, 84);
+  planche("fonderie-drone", 84, 72);
+  planche("fonderie-tourelle", 88, 84);
+  planche("fonderie-bras", 170, 300);
+  planche("fonderie-verin", 150, 230);
+  planche("fonderie-objets", 72, 72);
+  planche("fonderie-vapeur", 72, 72);
+  planche("fonderie-onde", 300, 150);
+  planche("fonderie-boulet", 24, 24);
+  planche("fonderie-coeur", 264, 260);
+  planche("fonderie-dalles", 80, 84);
+  planche("fonderie-vanne", 96, 104);
+  planche("fonderie-tourne", 64, 64);
+  planche("fonderie-artere", 250, 190);
+  planche("fonderie-jet", 72, 170);
+  planche("fonderie-eruption", 110, 210);
+  planche("fonderie-tuyau", 130, 60);
+  planche("fonderie-chiffres", 40, 50);
   planche("stanley-armes", 70, 32);
   planche("stanley-balle", 20, 10);
   planche("stanley-roquette", 32, 16);
@@ -391,7 +428,7 @@ function update(temps, delta) {
   const bossBloque = etatBoss === "arrivee" || etatBoss === "demarrage" || etatBoss === "enrage" || Boolean(this.boss?.cinematique);
   const joueurBloque = bossBloque || this.chuteTemporelle;
   const { x, y } = lireDirection(this.touches);
-  actualiserDash(this, temps, x, y, joueurBloque || this.joueur.pv <= 0 || Boolean(this.ultime && !this.ultime.libre));
+  actualiserDash(this, temps, x, y, joueurBloque || this.boss?.aBord || this.joueur.pv <= 0 || Boolean(this.ultime && !this.ultime.libre));
   if (this.autre) preparerMouvementDuo(this, temps, joueurBloque);
   avancerApparitions(this, delta);
   if (this.vague) afficherChronoVague(this);

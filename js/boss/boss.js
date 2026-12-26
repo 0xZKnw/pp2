@@ -211,8 +211,8 @@ function cadrerBoss(scene, delta) {
     return;
   }
   if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
-  // Le Prédateur et le Pilon donnent eux aussi leur cadre à la caméra d’Anubis.
-  if (boss.anubis || boss.predateur || boss.pilon) return cadrerAnubis(scene, boss, delta);
+  // Le Prédateur, le Pilon et la Fonderie donnent eux aussi leur cadre à la caméra d’Anubis.
+  if (boss.anubis || boss.predateur || boss.pilon || boss.fonderie) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -383,6 +383,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-predateur-demo") return demarrerPredateur(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
+    if (/^ouvrir-fonderie/.test(scene.bossDemo)) return demarrerFonderie(scene);
     if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
   }

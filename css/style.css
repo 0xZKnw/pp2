@@ -264,7 +264,7 @@ kbd {
 #demos button {
   width: 100%;
   margin: 0;
-  padding: .62em 0;
+  padding: .42em 0;
   font-size: min(1em, 3.6vw);
 }
 
@@ -1266,6 +1266,9 @@ body:not(.au-clavier) #choix:not(.tirage) button:hover,
 #actives span:nth-child(2) kbd { top: 0; left: 50%; }
 #actives span:nth-child(3) kbd { left: 100%; }
 #actives .dash kbd { top: 100%; left: 50%; }
+
+/* Aux commandes de l’Ouvrier de Fer, les compétences du joueur sont remplacées par le tableau de bord de la machine. */
+#partie.aux-commandes > :is(#actives, #unique) { visibility: hidden; }
 
 /* Pendant la recharge, un voile sombre descend et laisse l’icône réapparaître par le haut. */
 #actives b {

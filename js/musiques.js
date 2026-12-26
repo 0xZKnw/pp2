@@ -8,11 +8,16 @@ const musiquePredateur3 = { son: document.getElementById("musique-predateur-3"),
 const musiqueStanley1 = { son: document.getElementById("musique-stanley-1"), presence: 0 };
 const musiqueStanley2 = { son: document.getElementById("musique-stanley-2"), presence: 0 };
 const musiquePilon = { son: document.getElementById("musique-pilon"), presence: 0 };
+const musiqueFonderie1 = { son: document.getElementById("musique-fonderie-1"), presence: 0 };
+const musiqueFonderie2 = { son: document.getElementById("musique-fonderie-2"), presence: 0 };
+const musiqueFonderie3 = { son: document.getElementById("musique-fonderie-3"), presence: 0 };
+const musiqueFonderie4 = { son: document.getElementById("musique-fonderie-4"), presence: 0 };
 const musiqueChevalier1 = { son: document.getElementById("musique-chevalier-1"), presence: 0 };
 const musiqueChevalier2 = { son: document.getElementById("musique-chevalier-2"), presence: 0 };
 const musiquesPartie = [
   musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2,
   musiquePredateur1, musiquePredateur2, musiquePredateur3, musiquePilon,
+  musiqueFonderie1, musiqueFonderie2, musiqueFonderie3, musiqueFonderie4,
 ];
 const DUREE_FONDU_MUSIQUE = 1000;
 
@@ -46,6 +51,14 @@ function choisirMusiquePartie(scene) {
     // Elle part quand la presse s’écrase au sol et se tait quand son cœur éclate.
     if (boss.etat === "vaincu" || (boss.etat === "arrivee" && boss.etatTemps < PILON_ARRIVEE.chute)) return null;
     return musiquePilon;
+  }
+  if (boss?.fonderie) {
+    // Ses films ont leur propre musique. La chaîne de production démarre avec l’œil et s’arrête avec le dernier générateur.
+    if (["eveil", "chaine", "bascule"].includes(boss.etat)) return musiqueFonderie1;
+    if (boss.etat === "cabine" || boss.etat === "ouvrier") return musiqueFonderie2;
+    if (boss.etat === "puits" || boss.etat === "vannes") return musiqueFonderie3;
+    // La course a trente secondes, sa musique aussi.
+    return boss.etat === "course" ? musiqueFonderie4 : null;
   }
   if (boss?.chevalier) {
     // Elle se tait quand il se replie à mi-vie, puis s’emballe avec son cri.
