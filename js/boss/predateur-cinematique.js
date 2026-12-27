@@ -269,7 +269,7 @@ function preparerFilm(scene, boss, nom) {
   // Charge une vidéo à l’avance, pour qu’elle parte sans attendre.
   const video = document.createElement("video");
   video.id = "film-predateur";
-  video.src = "assets/videos/predateur-" + nom + "-pixel.mp4";
+  video.src = "assets/videos/" + (boss.fonderie ? "fonderie-" : "predateur-") + nom + "-pixel.mp4";
   video.preload = "auto";
   video.playsInline = true;
   video.setAttribute("aria-hidden", "true");
@@ -310,7 +310,7 @@ function relancerFilm(boss) {
   cine.essais = (cine.essais || 0) + 1;
   cine.attente = 0;
   const { volume, currentTime } = cine.toile;
-  console.warn("Vidéo du Prédateur relancée", cine.nom, cine.toile.error?.message || "bloquée");
+  console.warn("Vidéo du boss relancée", cine.nom, cine.toile.error?.message || "bloquée");
   preparerFilm(null, boss, cine.nom);
   const video = boss.film;
   boss.film = null;

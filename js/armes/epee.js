@@ -59,7 +59,9 @@ function cadreEnMain(arme) {
 function attaquesSuspendues(scene) {
   // Le joueur n’attaque pas pendant les scènes d’un boss, ni pendant la pluie de cristaux qui suit sa défaite, ni sans arme.
   const boss = scene.boss;
-  return Boolean(boss && (boss.cinematique || boss.recompense || boss.desarme || etatsSansAttaque.includes(boss.etat)));
+  // Dans le puits et pendant la fuite, le joueur garde les mains libres pour les vannes et les esquives.
+  if (boss?.fonderie && (boss.etat === "vannes" || boss.etat === "course")) return true;
+  return Boolean(boss && (boss.cinematique || boss.recompense || boss.desarme || boss.aBord || etatsSansAttaque.includes(boss.etat)));
 }
 
 function angleDuCoup(temps, tourComplet) {

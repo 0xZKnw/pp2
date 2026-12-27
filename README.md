@@ -58,6 +58,8 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Chevalier (démo) | Combat difficile contre le Chevalier écarlate. |
 | Spinosaure (démo) | Duel contre le Spinosaure des marais. |
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
+| La Fonderie (démo) | Le boss en entier : l’usine, l’Ouvrier de Fer, le Cœur puis la course. Il n’apparaît pour l’instant que par ces boutons. |
+| Fonderie : l’Ouvrier de Fer, le Cœur, la course | Les mêmes étapes, chacune prise directement à son début pour l’essayer seule. |
 | Le Pilon (démo) | Épreuve d’endurance contre une presse de l’armée, dans une arène fermée par vingt-six piliers électriques. Il alterne avec Stanley en époque moderne. |
 | Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. Il alterne avec Nekhâros en Antiquité. |
 | Ronce et Cendre (démo) | Combat en trois phases dans le nid de Ronce et Cendre, puis contre la bête qui les traque. Il alterne avec le Spinosaure au Jurassique. |
@@ -91,7 +93,7 @@ Pour ajouter un script, placez-le dans le dossier correspondant et ajoutez sa ba
 | Où choisir la musique jouée en partie ? | [musiques.js](js/musiques.js) → `choisirMusiquePartie` |
 | Où changer le volume et les bruitages ? | [sons.js](js/sons.js) → `reglerVolume` et les éléments audio de [index.html](index.html) |
 | Qui déplace le joueur et choisit sa pose ? | [deplacements.js](js/joueur/deplacements.js) → `lireDirection`, `actualiserDash`, `avancerJoueur`, puis [marche.js](js/joueur/marche.js), [corps.js](js/joueur/corps.js) et [lame.js](js/joueur/lame.js) |
-| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [pilon.js](js/boss/pilon.js) → `PILON_MANCHES` et `PILON_ATTAQUES`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…`, [predateur.js](js/boss/predateur.js) → `PREDATEUR_PV` et `PREDATEUR_DEGATS` |
+| Où régler une vague ou une attaque du boss ? | [vagues.js](js/ennemis/vagues.js) → `creerVague`, [colosse.js](js/boss/colosse.js) → `BOSS_DUREES` et `mettreAJourAttaqueBoss`, [foreuse.js](js/boss/foreuse.js) → `FOREUSE_PHASES`, [chevalier-ecarlate.js](js/boss/chevalier-ecarlate.js) → `COUPS_CHEVALIER` et `CHEVALIER_DEGATS`, [stanley.js](js/boss/stanley.js) → les constantes `STANLEY_…`, [pilon.js](js/boss/pilon.js) → `PILON_MANCHES` et `PILON_ATTAQUES`, [fonderie.js](js/boss/fonderie.js) → `FONDERIE_DEGATS`, [anubis.js](js/boss/anubis.js) → les constantes `ANUBIS_…`, [predateur.js](js/boss/predateur.js) → `PREDATEUR_PV` et `PREDATEUR_DEGATS` |
 | Qui décide si un coup touche ? | [epee.js](js/armes/epee.js) → `toucherEnnemis`, `avancerTirs`. [combat.js](js/ennemis/combat.js) → `blesserEnnemi` |
 | Comment le joueur arrive-t-il dans la partie ? | [chute-temporelle.js](js/joueur/chute-temporelle.js) → `lancerChuteTemporelle` et ses trois durées |
 | Où régler les nombres de dégâts ? | [degats.js](js/interface/degats.js) → `afficherDegats` et `animerDegats` |
@@ -380,6 +382,39 @@ Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe s
 
 [pilon.js](js/boss/pilon.js) contient les réglages, l’enchaînement et la caméra, [pilon-ondes.js](js/boss/pilon-ondes.js) les ondes et les décharges, et [pilon-arene.js](js/boss/pilon-arene.js) les piliers et la clôture. En coop, la presse vise chaque joueur à tour de rôle. [pilon-coop.js](js/boss/pilon-coop.js) envoie à l’invité un résumé des ondes et des piliers, qu’il redessine lui-même, et recule aussi sa caméra. `PILON_CHAINE` règle le rythme de leur chute. Les [tests du Pilon](tests/pilon.test.js) vérifient que les passages se rejoignent en marchant. Ses images sont les planches `pilon-….png` : `pilon-0`, `pilon-1` et `pilon-2` montrent la presse de plus en plus abîmée. `PILON_GESTES` donne les images de chaque geste et `PILON_TETES` la place des yeux. Ses 12 sons `pilon-….wav` et sa musique ont été calculés pour le jeu, sans enregistrement extérieur.
 
+**La Fonderie** — Ce boss majeur est une usine vivante. Il ne s’obtient que par ses démos. Aucune arme ne blesse l’usine : chaque phase a sa barre, qui compte ce qu’il reste à détruire ou à fermer. Le joueur retrouve la moitié de sa vie au début des phases 2 et 3 (`FONDERIE_REPOS`). `boss.etat` suit l’ordre du tableau. Entrée ou Espace passe un film.
+
+| Étape | Ce qu’il faut faire | États |
+|---|---|---|
+| La chaîne | Frapper les barils pour les envoyer dans les trois générateurs, deux coups chacun. Un levier inverse le tapis au-dessus du gouffre | `arrivee`, `eveil`, `chaine`, `bascule`, `rupture`, `broyeur` |
+| L’Ouvrier de Fer | Piloter une machine et briser quatre vérins | `cabine`, `ouvrier`, `percee`, `coeur` |
+| Le Cœur | Rester sans bouger devant chacune des quatre vannes, trois secondes en tout. Une vanne quittée garde sa position | `puits`, `vannes`, `silence`, `alarme` |
+| La course | Atteindre le Cœur en trente secondes. À zéro, le joueur perd un tiers de sa vie et repart du début | `course`, `atteint`, `final`, `fin` |
+
+Aux commandes de l’Ouvrier de Fer, les armes, le dash et les compétences du joueur attendent : `boss.aBord`.
+
+| Commande | Effet |
+|---|---|
+| Clic gauche | Coup de poing vers la souris |
+| Clic droit | Attraper un objet ou un ennemi, puis le lancer. Un vérin souffre plus d’un lancer que d’un coup |
+| Espace | Propulsion à la vapeur |
+| A | Marteau, qui renverse tout autour |
+| E (maintenir) | Bouclier, qui renvoie les boulets |
+
+Chaque geste chauffe la machine. À fond, elle s’arrête 2,6 secondes et prend plus de dégâts : `OUVRIER_CHALEUR`.
+
+Dans le puits, les éruptions, les artères et les jets de vapeur s’annoncent au sol. Après la troisième vanne, le Cœur envoie une onde qui se passe au dash, au plus une fois toutes les 5,6 secondes. Les passerelles qui tombent sont choisies par `groupesEffondrables`, qui garde toujours un chemin vers chaque vanne. Dans la course, chaque vide se passe au dash : `COURSE_TRONCONS` règle la distance entre deux vides et `COURSE_PIEGES` la place des pièges.
+
+| Fichier | Rôle |
+|---|---|
+| [fonderie.js](js/boss/fonderie.js) | Enchaînement des étapes, films, barre et dégâts |
+| [fonderie-salle.js](js/boss/fonderie-salle.js), [fonderie-barils.js](js/boss/fonderie-barils.js), [fonderie-machines.js](js/boss/fonderie-machines.js) | La chaîne : tapis et gouffre, barils, puis presses, scies, pince, aimant et leviers |
+| [fonderie-halle.js](js/boss/fonderie-halle.js), [fonderie-ennemis.js](js/boss/fonderie-ennemis.js), [fonderie-ouvrier.js](js/boss/fonderie-ouvrier.js) | La halle et ses vérins, les robots qui la défendent, la machine pilotée |
+| [fonderie-coeur.js](js/boss/fonderie-coeur.js) | Passerelles, vannes et attaques du Cœur |
+| [fonderie-course.js](js/boss/fonderie-course.js) | Le couloir, le compte à rebours et les pièges |
+
+Les [tests de la Fonderie](tests/fonderie.test.js) vérifient que chaque générateur peut être atteint, que les passerelles restent reliées et que la course se gagne en marchant. Ses images sont les planches `fonderie-….png`, ses cinq films les `fonderie-…-pixel.mp4`. Ses sons, ses trois voix et ses musiques ont été calculés pour le jeu, sans enregistrement extérieur.
+
 **Le Prédateur** — Ce boss majeur se bat dans un nid rond, fermé par des feuillages infranchissables. `boss.etat` suit tout le combat : `arrivee`, `couple`, `rage`, `chasse`, `devoration`, `colosse` puis `agonie`.
 
 | Étape | Ce qu’il fait | Comment répondre |
@@ -601,6 +636,7 @@ Les durées sont en millisecondes. La médiane représente le temps d’une imag
 - **Chevalier écarlate.** Lancez Chevalier (démo). Sortez d’une bande rouge et vérifiez que l’estocade vous épargne. À mi-vie, il crie, son armure rougit et la lame géante tourne. Au cinquième de sa vie, l’écran s’assombrit. Attendez l’explosion dans le cercle clair et vérifiez que vous ne perdez pas de vie.
 - **Colonnel Stanley.** Lancez Stanley (démo). Après le V, marchez sans vous arrêter pour éviter les balles. Quand le marqueur clignote, dashez et vérifiez que la roquette explose derrière vous. À mi-vie, vérifiez que vous pouvez encore bouger pendant l’arrivée de l’armure. Tirez ensuite sur la carapace : sa vie ne baisse pas. Frappez-la à l’épée. À sa mort, tous les soldats disparaissent.
 - **Le Pilon.** Lancez Le Pilon (démo). Regardez les piliers tomber en chaîne, puis longez les piliers : vous ne perdez rien. Forcez contre la clôture : elle vous repousse avec une petite décharge. Laissez la presse vous tomber dessus près d’un pilier : elle vous pousse hors de son corps sans vous coincer. Frappez la presse pendant ses attaques : sa vie ne baisse pas. Attendez que ses yeux soient tous allumés, puis frappez le cœur dans sa poitrine : elle perd un tiers de sa barre. Au troisième coup, elle s’écroule et les piliers rentrent dans le sol.
+- **La Fonderie.** Lancez La Fonderie (démo) et passez le film avec Entrée. Frappez un baril vers le générateur allumé : au deuxième baril, il explose. Dans l’Ouvrier de Fer, donnez des coups de poing sans arrêt : la jauge se remplit et la machine s’arrête, puis repart. Attrapez une caisse et lancez-la sur un vérin. Devant une vanne, arrêtez-vous : la roue tourne et les crans s’allument. Partez avant la fin puis revenez : elle reprend où elle en était. Dans la course, attendez zéro : vous perdez un tiers de votre vie et repartez du début.
 
 ### Avec les outils déjà disponibles
 
@@ -660,6 +696,10 @@ Quand l’intro se termine ou que vous la passez, le menu joue [Sardana de Kevin
 | Stanley, de son arrivée à la moitié de sa vie | `musique-stanley-1.m4a` |
 | Stanley, de la fermeture de son armure à sa défaite | `musique-stanley-2.m4a` |
 | Le Pilon, de sa chute au sol au troisième coup sur son cœur | `musique-pilon.m4a` |
+| La Fonderie, de l’éveil de l’usine à la chute du broyeur | `musique-fonderie-1.m4a` |
+| La Fonderie, aux commandes de l’Ouvrier de Fer | `musique-fonderie-2.m4a` |
+| La Fonderie, dans le puits du Cœur | `musique-fonderie-3.m4a` |
+| La Fonderie, pendant la course | `musique-fonderie-4.m4a` |
 | Chevalier écarlate, de son arrivée à la moitié de sa vie | `musique-chevalier-1.m4a` |
 | Chevalier écarlate, de son cri de mi-vie à sa défaite | `musique-chevalier-2.m4a` |
 

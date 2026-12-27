@@ -511,7 +511,7 @@ function dessinerMalmene(scene, pose) {
   // Remplace le corps du joueur par une image de la planche, ou par sa silhouette noire.
   const texture = scene.corpsJoueur.texture;
   const pinceau = texture.getContext();
-  const cadre = scene.textures.getFrame("joueur-malmene", pose.image);
+  const cadre = scene.textures.getFrame(pose.planche || "joueur-malmene", pose.image);
   pinceau.clearRect(0, 0, 64, 64);
   pinceau.drawImage(cadre.source.image, cadre.cutX, cadre.cutY, 64, 64, 0, 0, 64, 64);
   if (pose.silhouette) {

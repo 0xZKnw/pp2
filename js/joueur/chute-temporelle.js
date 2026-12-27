@@ -22,9 +22,12 @@ function lancerChuteTemporelle(scene) {
   scene.secondBras.setVisible(false);
   jouerSon(sonChute);
 
-  const aura = scene.add.rectangle(joueur.x, sol, 110, sol - haut, 0x4bf9e6, 0.12).setOrigin(0.5, 1).setDepth(4);
-  const halo = scene.add.rectangle(joueur.x, sol, 56, sol - haut, 0x93faff, 0.3).setOrigin(0.5, 1).setDepth(4);
-  const coeur = scene.add.rectangle(joueur.x, sol, 14, sol - haut, 0xfffce7, 0.75).setOrigin(0.5, 1).setDepth(4);
+  // Le rayon dépasse le cadre même si le zoom ou le centrage change pendant la chute.
+  const hauteurRayon = () => Math.max(camera.height / camera.zoom, sol - (camera.worldView?.top ?? haut)) + 64;
+  const hauteur = hauteurRayon();
+  const aura = scene.add.rectangle(joueur.x, sol, 160, hauteur, 0x4bf9e6, 0.12).setOrigin(0.5, 1).setDepth(4);
+  const halo = scene.add.rectangle(joueur.x, sol, 84, hauteur, 0x93faff, 0.3).setOrigin(0.5, 1).setDepth(4);
+  const coeur = scene.add.rectangle(joueur.x, sol, 22, hauteur, 0xfffce7, 0.75).setOrigin(0.5, 1).setDepth(4);
   const bandesRayon = [aura, halo, coeur];
   for (const bande of bandesRayon) bande.scaleX = 0;
   scene.tweens.add({ targets: bandesRayon, scaleX: 1, duration: dureeRayon, ease: "Quad.easeOut" });
@@ -35,6 +38,8 @@ function lancerChuteTemporelle(scene) {
     from: 0, to: dureeTotale, duration: dureeTotale,
     onUpdate: animation => {
       // Ouvre le cadran pendant le rayon, puis le referme après l’atterrissage.
+      const taille = hauteurRayon() / hauteur;
+      for (const bande of bandesRayon) bande.scaleY = taille;
       const temps = animation.getValue();
       const ouverture = Math.min(1, temps / dureeRayon);
       const fermeture = Math.max(0, (temps - dureeRayon - dureeChute) / dureeDissipation);

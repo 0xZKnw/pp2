@@ -236,6 +236,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     ricocherSurStanley(scene, ennemi);
     return false;
   }
+  if (ennemi.fonderie) {
+    // Barils, leviers et blindage : aucun ne perd de vie. Une brûlure ou un poison ne les déplace pas.
+    if (degats > 0 && !impact?.differe) frapperFonderie(scene, ennemi);
+    return false;
+  }
   if (ennemi.pilon) {
     // La presse ne perd jamais de vie sous les coups : seul son cœur ouvert compte.
     frapperPilon(scene, ennemi, degats);

@@ -49,7 +49,10 @@ function preparer(animationsReduites) {
     cameras: { main: { height: 720, zoom: 2, shake: () => {}, setZoom: () => {}, zoomTo: () => {} } },
     sonCombat: nom => sons.push(nom),
     add: {
-      rectangle: objetFactice,
+      rectangle(x, y, largeur, hauteur) {
+        // Garde les dimensions des trois couches du rayon.
+        return Object.assign(objetFactice(), { x, y, largeur, hauteur });
+      },
       graphics: objetFactice,
       ellipse: objetFactice,
       image(x, y) {
@@ -96,4 +99,16 @@ test("avec les animations réduites, le joueur apparaît tout de suite", () => {
   assert.equal(scene.corpsJoueur.visible, true);
   assert.equal(animations.length, 0);
   assert.equal(sons.length, 0);
+});
+
+test("le rayon couvre le haut de la caméra après un recul et un décentrage", () => {
+  const { lancer, scene, animations } = preparer(false);
+  lancer(scene);
+  const bandes = animations.find(a => Array.isArray(a.targets)).targets;
+  const cadran = animations.find(a => a.onUpdate);
+  for (const [height, zoom, top] of [[540, 1, -320], [1080, 0.75, -1150], [1440, 1.5, -1070]]) {
+    Object.assign(scene.cameras.main, { height, zoom, worldView: { top } });
+    cadran.onUpdate({ getValue: () => 450 });
+    for (const bande of bandes) assert.ok(bande.y - bande.hauteur * bande.scaleY < top);
+  }
 });

@@ -7,6 +7,7 @@ const epoquesDemos = {
   "ouvrir-chevalier-demo": "moyen-age",
   "ouvrir-boss-demo": "industrie",
   "ouvrir-colosse-demo": "industrie",
+  "ouvrir-fonderie-demo": "industrie",
   "ouvrir-mammouth-demo": "prehistoire",
   "ouvrir-anubis-demo": "antiquite",
   "ouvrir-nekharos-demo": "antiquite",
