@@ -47,6 +47,13 @@ function demarrerNekharos(scene) {
   boss.sol = scene.add.graphics().setDepth(-0.1);
   boss.tombeauFond = scene.add.image(x, y, "nekharos-tombeau", 0).setScale(NEKHAROS_ECHELLE).setDepth(1.2).setVisible(false);
   boss.tombeauFace = scene.add.image(x, y, "nekharos-tombeau", 0).setScale(NEKHAROS_ECHELLE).setDepth(1.6).setVisible(false);
+  // Le bas de la jambe disparaît dans la pénombre avant le bord du sarcophage.
+  boss.ombreCuve = scene.add.graphics().setDepth(1.52).setVisible(false);
+  for (let i = 0; i < 22; i++) {
+    boss.ombreCuve.fillStyle(0x1b1014, Math.min(1, (i / 22) ** 2));
+    boss.ombreCuve.fillRect(-180, -68 + 2 * i, 360, 2);
+  }
+  boss.ombreCuve.fillStyle(0x1b1014, 1).fillRect(-180, -24, 360, 24);
   boss.dalle = scene.add.image(x, y, "nekharos-dalle").setScale(NEKHAROS_ECHELLE).setDepth(1.4).setVisible(false);
   boss.monticule = scene.add.image(x, y, "nekharos-monticule").setScale(NEKHAROS_ECHELLE).setDepth(1.45).setVisible(false);
   // Les deux morceaux se chevauchent sous le bracelet de cheville.
@@ -94,7 +101,7 @@ function brancherNekharos(scene, boss) {
 function nettoyerNekharos(boss) {
   // Détruit tout ce que terminerBoss ne connaît pas.
   effacerLinNekharos(boss);
-  for (const nom of ["sol", "ventsArriere", "tombeauFond", "tombeauFace", "dalle", "monticule", "jambe", "pied", "effets", "epeeVolante"]) {
+  for (const nom of ["sol", "ventsArriere", "tombeauFond", "tombeauFace", "ombreCuve", "dalle", "monticule", "jambe", "pied", "effets", "epeeVolante"]) {
     if (boss[nom]) {
       boss[nom].destroy();
       boss[nom] = null;

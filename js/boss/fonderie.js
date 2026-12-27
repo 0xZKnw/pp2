@@ -38,13 +38,6 @@ const FONDERIE_ETAPES = {
   fin: avancerFinFonderie,
 };
 
-// Les démos par phase sautent le film d’entrée et commencent directement au bon endroit.
-const FONDERIE_DEPARTS = {
-  "ouvrir-fonderie-ouvrier-demo": entrerDansLaHalle,
-  "ouvrir-fonderie-coeur-demo": entrerDansLePuits,
-  "ouvrir-fonderie-course-demo": entrerDansLaCourse,
-};
-
 function demarrerFonderie(scene) {
   // Prépare le combat et charge le film d’entrée. La salle est construite quand l’écran est noir.
   const boss = scene.add.rectangle(0, -400, 40, 40).setVisible(false);
@@ -66,7 +59,7 @@ function demarrerFonderie(scene) {
   // Laisser au navigateur la validation des boutons après le combat.
   boss.touchesFilm = scene.input.keyboard.addKeys("SPACE,ENTER", false);
   creerHudBoss(scene, boss);
-  if (!FONDERIE_DEPARTS[scene.bossDemo]) preparerFilm(scene, boss, "intro");
+  preparerFilm(scene, boss, "intro");
 }
 
 function avancerFonderie(scene, boss, delta, temps) {
@@ -143,12 +136,6 @@ function avancerEntreeFonderie(scene, boss, delta) {
   // L’écran devient noir, le film raconte l’arrivée devant l’usine, puis la salle s’ouvre.
   if (boss.etatTemps < FONDERIE_FILMS.noir) {
     boss.voileOpacite = part(boss.etatTemps, 0, FONDERIE_FILMS.noir - 100);
-    return;
-  }
-  const depart = FONDERIE_DEPARTS[scene.bossDemo];
-  if (depart) {
-    boss.voileOpacite = 0;
-    depart(scene, boss);
     return;
   }
   if (!boss.cine) {

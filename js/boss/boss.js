@@ -383,7 +383,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-anubis-demo") return demarrerAnubis(scene);
     if (scene.bossDemo === "ouvrir-predateur-demo") return demarrerPredateur(scene);
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
-    if (/^ouvrir-fonderie/.test(scene.bossDemo)) return demarrerFonderie(scene);
+    if (scene.bossDemo === "ouvrir-fonderie-demo") return demarrerFonderie(scene);
     if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
     return demarrerForeuse(scene);
   }

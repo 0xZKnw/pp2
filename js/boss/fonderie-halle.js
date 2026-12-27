@@ -14,7 +14,7 @@ const HALLE_GRAVITE = 900;
 
 function creerHalleFonderie(scene, boss) {
   // Construit la salle, ses vérins et les premiers objets, derrière l’écran noir.
-  const halle = { images: [], verins: [], objets: [], ennemis: [], tirs: [], mains: [], effets: [], temps: 0, livraison: 0, renfort: 900, prochaineMain: 4000 };
+  const halle = { images: [], verins: [], objets: [], ennemis: [], tirs: [], mains: [], effets: [], temps: 0, livraison: 0, renfort: 900, prochaineMain: 4000, prochaineAttaque: 0 };
   boss.halle = halle;
   halle.images.push(scene.add.rectangle(0, 0, 6000, 4000, 0x05060b).setDepth(-2.9));
   halle.images.push(scene.add.image(0, 0, "fonderie-halle").setScale(2).setDepth(-2.8));
@@ -167,7 +167,8 @@ function avancerVerins(scene, boss, delta, temps) {
   for (const verin of boss.halle.verins) {
     verin.temps += delta;
     verin.choc = Math.max(0, verin.choc - delta);
-    if (verin.phase === "calme" && verin.colere >= VERIN.colere && !boss.cinematique) {
+    if (verin.phase === "calme" && verin.colere >= VERIN.colere && !boss.cinematique
+      && (niveauHalle(boss) < 2 || voieLibreHalle(boss.halle))) {
       verin.colere = 0;
       verin.phase = "alerte";
       verin.temps = 0;

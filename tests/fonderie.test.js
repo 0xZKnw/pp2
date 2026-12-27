@@ -39,7 +39,7 @@ const jeu = runInNewContext(`
     OUVRIER_CHALEUR, OUVRIER_GESTES, PUITS, PUITS_PLAN, VANNE, COEUR_ERUPTION, COEUR_RYTHMES, COURSE, COURSE_TRONCONS, COURSE_FRONT,
     chaufferOuvrier, refroidirSurchauffe, placeTuile, groupesEffondrables, passerellesReliees, longueurCourse,
     creerCourse, avancerCourse, actualiserDash, avancerJoueur, debutTroncon, COURSE_JET, lancerEruptions,
-    creerRobot, frapperEnnemi, volerCorps, projeter, avancerEnnemisHalle, viserOuvrier, commanderOuvrier, poseOuvrier, donnerPoing, lancerCharge,
+    avancerMains, peutAttaquerHalle, voieLibreHalle, creerRobot, frapperEnnemi, volerCorps, projeter, avancerEnnemisHalle, viserOuvrier, commanderOuvrier, poseOuvrier, donnerPoing, lancerCharge,
   })`);
 const VITESSE_MARCHE = 240;
 const REACTION = 0.2;
@@ -458,6 +458,43 @@ test("les coups de poing automatiques et manuels laissent le robot refroidir", (
   assert.equal(pilote.geste, "poing");
   assert.equal(pilote.surchauffe || 0, 0);
   assert.equal(pilote.calme, 600);
+});
+
+test("la main attend quatre secondes après le deuxième vérin et laisse finir les tirs", () => {
+  const { scene, boss } = creerCombat();
+  const halle = { prochaineMain: 4000, verins: [{ pv: 0 }, { pv: 1 }], mains: [], ennemis: [], tirs: [] };
+  boss.halle = halle;
+  jeu.avancerMains(scene, boss, 60000, 60000);
+  assert.equal(halle.prochaineMain, 4000);
+  halle.verins[1].pv = 0;
+  jeu.avancerMains(scene, boss, 3990, 63990);
+  assert.equal(halle.prochaineMain, 10);
+  halle.tirs.push({ etat: "file", renvoye: false });
+  jeu.avancerMains(scene, boss, 20, 64010);
+  assert.equal(halle.mains.length, 0);
+  assert.equal(jeu.voieLibreHalle(halle), false);
+  halle.tirs[0].renvoye = true;
+  assert.equal(jeu.voieLibreHalle(halle), true);
+});
+
+test("aux deux derniers vérins, les défenseurs laissent esquiver la main et la vapeur", () => {
+  for (const brises of [2, 3]) {
+    const { boss } = creerCombat();
+    const verins = Array.from({ length: 4 }, (_, i) => ({ pv: i < brises ? 0 : 28, phase: "calme" }));
+    const halle = { verins, prochaineMain: 3000, prochaineAttaque: boss.age, ennemis: [], mains: [], tirs: [] };
+    boss.halle = halle;
+    const drone = { degats: "boulet" };
+    assert.equal(jeu.peutAttaquerHalle(boss, drone), true);
+    halle.mains.push({ etat: "verrou" });
+    assert.equal(jeu.peutAttaquerHalle(boss, drone), false);
+    halle.mains.pop();
+    verins[3].phase = "alerte";
+    assert.equal(jeu.peutAttaquerHalle(boss, drone), false);
+    verins[3].phase = "calme";
+    halle.ennemis.push({ etat: "frappe", degats: "boulet" });
+    assert.equal(jeu.peutAttaquerHalle(boss, drone), false);
+    assert.equal(jeu.voieLibreHalle(halle), false);
+  }
 });
 
 test("le poing de base repousse moins loin et moins haut que le marteau", () => {

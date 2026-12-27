@@ -40,10 +40,10 @@ function cadrerNekharos(scene, boss, delta) {
     const vol = progressionNekharos(t, e.pied - 680, e.pied) * (1 - progressionNekharos(t, e.plantee, e.poings + 250));
     const lever = progressionNekharos(t, e.pousse, e.pas);
     const descente = progressionNekharos(t, e.enjambe, e.atterrit + 180);
-    y = solTombeau(boss) - 98 - 220 * vol - 120 * lever + 135 * descente;
+    y = solTombeau(boss) - 98 - 239 * vol - 120 * lever + 135 * descente;
     const dalle = progressionNekharos(t, e.pied - 440, e.plantee) * (1 - progressionNekharos(t, e.poings, e.enjambe));
     x += 87 * dalle;
-    zoom = Math.min(1, width / (530 + 185 * dalle), height / (460 + 300 * vol + 120 * lever));
+    zoom = Math.min(1, width / (530 + 185 * dalle), height / (460 + 346 * vol + 120 * lever));
     poids = 1 - progressionNekharos(t, e.combat - 650, e.combat);
     vitesse = 95;
   } else if (boss.etat === "enrage") {
@@ -231,19 +231,22 @@ function animerCoupDePied(boss, t, sol) {
   const f = progressionNekharos;
   const retrait = f(t, e.retrait - 160, e.poings - 100);
   if (retrait >= 1) {
+    if (boss.ombreCuve.visible) ouvrirTombeau(boss);
+    boss.ombreCuve.setVisible(false);
     boss.jambe.setVisible(false);
     boss.pied.setVisible(false);
     return;
   }
   const extension = 1 - Math.pow(1 - Math.min(1, age / 205), 3);
   const recul = f(age, 205, 500);
-  const hauteur = (54 + 164 * extension - 31 * recul + 10 * f(age, 500, 840)) * (1 - retrait);
+  const hauteur = (54 + 158 * extension - 28 * recul + 10 * f(age, 500, 840)) * (1 - retrait);
   const angle = 0.56 - 0.72 * f(age, 0, 220) + 0.23 * recul - 0.09 * f(age, 500, 880) + 0.65 * retrait;
   const flexion = -0.5 + 0.66 * f(age, 0, 145) - 0.28 * f(age, 145, 370) + 0.1 * recul - 0.45 * retrait;
   // Le genou reste derrière la paroi avant, même lorsque le pied se replie.
   const longueur = hauteur - JAMBE.axeY * NEKHAROS_ECHELLE;
-  const x = Math.round(boss.tombeauX + 90 + Math.sin(angle) * longueur + 40 * (1 - extension + retrait));
+  const x = Math.round(boss.tombeauX + 74 + Math.sin(angle) * longueur + 26 * (1 - extension) - 25 * retrait);
   const rebord = sol - (TOMBEAU.hauteur - TOMBEAU.dessus) * NEKHAROS_ECHELLE;
+  boss.ombreCuve.setPosition(boss.tombeauX, rebord).setVisible(true);
   const y = Math.round(rebord + 5 - Math.cos(angle) * longueur);
   const coupe = JAMBE.axeY - 3;
   const visible = Math.min(JAMBE.hauteur, Math.ceil(hauteur / NEKHAROS_ECHELLE) + 9);
@@ -258,6 +261,8 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   const sol = solTombeau(boss);
   if (passeInstantNekharos(t, delta, e.pied)) {
     ouvrirTombeau(boss);
+    // Pendant le coup de pied, la lèvre dorée reste entièrement devant la jambe.
+    boss.tombeauFace.setCrop(0, 47, TOMBEAU.largeur, TOMBEAU.hauteur - 47);
     scene.cameras.main.shake(260, 0.018);
     scene.sonCombat?.("nekhDalle");
     noteBoss(scene, 70, 0.5, 0.22, 0, "sawtooth", 35);
@@ -276,8 +281,9 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   const distance = TOMBEAU.largeur - profondeur;
   const x = depart.x + (pointe.x + Math.cos(angleFinal) * distance - depart.x) * p;
   const finY = pointe.y + Math.sin(angleFinal) * distance;
-  const y = depart.y + (finY - depart.y) * p - 1010 * p * (1 - p);
-  boss.dalle.setVisible(true).setPosition(Math.round(x), Math.round(y)).setRotation(angle);
+  const y = depart.y + (finY - depart.y) * p - 1110 * p * (1 - p);
+  // Le couvercle masque les orteils au contact, puis se détache de la jambe.
+  boss.dalle.setDepth(1.55).setVisible(true).setPosition(Math.round(x), Math.round(y)).setRotation(angle);
   if (p < 1) {
     boss.ombre.fillStyle(0x1c0c16, 0.2 + 0.14 * p);
     boss.ombre.fillEllipse(x, sol - 35 * p, 180 - 65 * p, 20);

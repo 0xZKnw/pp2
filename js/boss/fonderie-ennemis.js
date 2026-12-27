@@ -9,8 +9,8 @@ const HALLE_SORTES = {
 const HALLE_NIVEAUX = [
   { maximum: 3, renfort: 2300, sortes: ["ouvrier", "ouvrier", "ouvrier", "garde"], main: 0 },
   { maximum: 5, renfort: 2000, sortes: ["ouvrier", "ouvrier", "drone", "garde"], main: 0 },
-  { maximum: 6, renfort: 1800, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 7600 },
-  { maximum: 7, renfort: 1600, sortes: ["ouvrier", "ouvrier", "drone", "drone", "garde", "tourelle"], main: 5600 },
+  { maximum: 5, renfort: 2400, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 9500 },
+  { maximum: 5, renfort: 2100, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 8100 },
 ];
 const HALLE_TOURELLES = [{ x: -880, y: 380 }, { x: 880, y: 380 }, { x: -20, y: -230 }];
 const DRONE_HAUTEUR = 150;
@@ -31,6 +31,10 @@ function appelerRenfort(scene, boss, delta) {
   halle.renfort = niveau.renfort;
   if (halle.ennemis.length >= niveau.maximum) return;
   let sorte = niveau.sortes[Math.floor(Math.random() * niveau.sortes.length)];
+  // Limite les tirs croisés à deux défenseurs à distance, dont une seule tourelle.
+  const tireurs = halle.ennemis.filter((e) => e.degats === "boulet");
+  if (sorte === "tourelle" && tireurs.some((e) => e.sorte === "tourelle")) sorte = "ouvrier";
+  if (HALLE_SORTES[sorte].degats === "boulet" && tireurs.length >= 2 && niveau.main) sorte = "ouvrier";
   const libres = HALLE_TOURELLES.filter((place) => !halle.ennemis.some((ennemi) => ennemi.sorte === "tourelle" && ennemi.x === place.x));
   if (sorte === "tourelle" && !libres.length) sorte = "ouvrier";
   if (sorte === "tourelle") {
@@ -126,6 +130,35 @@ function releverEnnemi(ennemi) {
   ennemi.repos = 700;
 }
 
+function menaceHalle(halle) {
+  // La main et la vapeur réservent un temps d’esquive sans nouvelle attaque.
+  return halle.mains.some((m) => ["suivi", "verrou", "chute"].includes(m.etat))
+    || halle.verins.some((v) => v.phase === "alerte" || v.phase === "purge");
+}
+
+function attaqueEnCours(ennemi) {
+  // Un défenseur mobilise le joueur dès le début de son avertissement.
+  return ennemi.etat === "alerte" || ennemi.etat === "frappe";
+}
+
+function voieLibreHalle(halle) {
+  // Attend la fin des attaques engagées avant de déclencher un danger de zone.
+  return !menaceHalle(halle) && !halle.ennemis.some(attaqueEnCours)
+    && !halle.tirs.some((tir) => tir.etat === "file" && !tir.renvoye);
+}
+
+function peutAttaquerHalle(boss, ennemi) {
+  // Dès le troisième vérin, espace les départs et laisse la priorité aux machines.
+  const { halle } = boss;
+  if (niveauHalle(boss) < 2) return true;
+  if (boss.age < halle.prochaineAttaque || menaceHalle(halle)) return false;
+  if (halle.prochaineMain <= 0 || halle.verins.some((v) => v.phase === "calme" && v.colere >= VERIN.colere)) return false;
+  const actifs = halle.ennemis.filter(attaqueEnCours);
+  if (actifs.length >= 2) return false;
+  return ennemi.degats !== "boulet" || (!actifs.some((e) => e.degats === "boulet")
+    && !halle.tirs.some((tir) => tir.etat === "file" && !tir.renvoye));
+}
+
 function agirEnnemi(scene, boss, ennemi, delta, temps) {
   // Chacun s’approche, prévient, frappe, puis souffle.
   const { ouvrier } = boss;
@@ -138,7 +171,8 @@ function agirEnnemi(scene, boss, ennemi, delta, temps) {
     marcherEnnemi(boss, ennemi, dx, dy, distance, delta);
     // Un robot au corps à corps doit être à la bonne hauteur pour frapper.
     const aligne = ennemi.sorte === "drone" || ennemi.sorte === "tourelle" || Math.abs(dy) < 46;
-    if (distance < ennemi.portee && aligne && ennemi.repos <= 0 && !boss.cinematique) {
+    if (distance < ennemi.portee && aligne && ennemi.repos <= 0 && !boss.cinematique && peutAttaquerHalle(boss, ennemi)) {
+      boss.halle.prochaineAttaque = boss.age + 650;
       changerEtatMachine(ennemi, "alerte");
       ennemi.vise = Math.atan2(dy, dx);
       ennemi.tirs = 0;
@@ -313,8 +347,9 @@ function avancerMains(scene, boss, delta, temps) {
   // Une main géante suit la machine, s’arrête, puis s’écrase. Elle reste un instant au sol : on peut la frapper.
   const { halle, ouvrier } = boss;
   const { main: repos } = HALLE_NIVEAUX[niveauHalle(boss)];
-  halle.prochaineMain -= delta;
-  if (repos && halle.prochaineMain <= 0 && !halle.mains.length && !boss.cinematique) {
+  // Les quatre secondes de répit commencent quand la main devient disponible.
+  if (repos && !boss.cinematique) halle.prochaineMain -= delta;
+  if (repos && halle.prochaineMain <= 0 && !halle.mains.length && !boss.cinematique && voieLibreHalle(halle)) {
     halle.prochaineMain = repos;
     const image = scene.add.image(ouvrier.x, ouvrier.y, "fonderie-bras", 0).setOrigin(92 / 170, 286 / 300).setScale(2);
     halle.mains.push({ image, x: ouvrier.x, y: ouvrier.y, etat: "suivi", temps: 0, demiX: 80, demiY: 40 });
