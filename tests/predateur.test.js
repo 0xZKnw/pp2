@@ -34,7 +34,7 @@ const muet = `
 const jeu = runInNewContext(outils + code + muet + `
   // Le test suit les règles du combat sans dessin ni son.
   ({
-    placerSurNid, ecartNid, garderDansNid, sortieDuNid, dansEllipse, blesserPredateur, desarmerJoueur, rearmerJoueur, suivreFilm, PREDATEUR_PLANCHES, RAPTOR_DESSINS,
+    repousserDeColosse, placerSurNid, ecartNid, garderDansNid, sortieDuNid, dansEllipse, blesserPredateur, desarmerJoueur, rearmerJoueur, suivreFilm, PREDATEUR_PLANCHES, RAPTOR_DESSINS,
     NID, NID_ENTREE, DEVORATION, AGONIE, PASSAGES, BETE_ACTIONS, COLOSSE_MORSURE, COLOSSE_CHARGE, COLOSSE_QUEUE, annonceColosse, COLOSSE_BLESSURE, RAPTOR_GESTES, RAPTOR_LIAISONS, jouerGeste, detourRaptor,
     ESQUIVE, COUP_DASH, exigerDash, surveillerZone, surveillerCourse, jugerEsquive, exposerCouple, ralentirCombat, COLOSSE_SILLON, CATAPULTE, ROCHER, mordreRocher, percuterRochers, passagesDeChasse, COUPLE_CYCLE, COUPLE_ATTAQUES, choisirFigure, degagerCouple, COUPLE_BARRES, placeDeChute, CHUTE_ECART,
     preparerSuiteBete, BETE_CYCLES, BETE_BOND, FOUDRE, forceOrage, devancerJoueur, forceVent, niveauVent, VENT, reculArbre,
@@ -571,5 +571,16 @@ test("les images, les sons et les scripts du Prédateur existent", () => {
     const image = readFileSync("assets/images/" + nom + (nom.endsWith("-") ? "0" : "") + ".png");
     assert.equal(image.readUInt32BE(16) % Number(largeur), 0, nom);
     assert.equal(image.readUInt32BE(20) % Number(hauteur), 0, nom);
+  }
+});
+
+test("le joueur garde une position valide au bord de la tête du colosse quand l’image est figée", () => {
+  // Un coup fige l’image : la poussée permise vaut alors zéro, et le joueur peut déjà être exactement au bord.
+  for (let i = 0; i < 20000; i++) {
+    const angle = i * Math.PI / 10000;
+    const joueur = { active: true, pv: 100, x: 603.5 + Math.cos(angle) * 300, y: -26 + Math.sin(angle) * 64 };
+    const depart = { x: joueur.x, y: joueur.y };
+    jeu.repousserDeColosse({ joueur, joueurs: [joueur] }, 603.5, -26, 300, 64, 0);
+    assert.deepEqual({ x: joueur.x, y: joueur.y }, depart);
   }
 });

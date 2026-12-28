@@ -6,23 +6,32 @@ const { runInNewContext } = require("node:vm");
 const sourceBoss = lireScripts("boss/boss", "boss/colosse");
 const boss = runInNewContext(sourceBoss +
   "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR })");
-const choisirBoss = runInNewContext(sourceBoss + "\ntirerBoss");
 
-test("chaque époque garde son propre compteur de boss", () => {
-  // Alterne deux époques dans la même partie et vérifie les époques à un seul boss.
-  const scene = { vague: { epoque: "antiquite" } };
-  assert.equal(choisirBoss(scene), "nekharos");
-  scene.vague.epoque = "industrie";
-  assert.equal(choisirBoss(scene), "colosse");
-  scene.vague.epoque = "antiquite";
-  assert.equal(choisirBoss(scene), "anubis");
-  scene.vague.epoque = "moderne";
-  assert.equal(choisirBoss(scene), "stanley");
-  assert.equal(choisirBoss(scene), "pilon");
-  assert.equal(choisirBoss(scene), "stanley");
-  scene.vague.epoque = "prehistoire";
-  assert.equal(choisirBoss(scene), "mammouth");
-  assert.equal(choisirBoss(scene), "mammouth");
+test("chaque boss de l’époque a la même chance d’être tiré", () => {
+  // Fait avancer le hasard régulièrement de 0 à 1 et compte les boss obtenus.
+  const compter = epoque => {
+    const hasard = { valeur: 0 };
+    const tirer = runInNewContext(sourceBoss + "\nMath.random = () => hasard.valeur; tirerBoss", { hasard });
+    const comptes = {};
+    for (let i = 0; i < 100; i++) {
+      hasard.valeur = i / 100;
+      const nom = tirer({ vague: { epoque } });
+      comptes[nom] = (comptes[nom] || 0) + 1;
+    }
+    return comptes;
+  };
+  assert.deepEqual(compter("antiquite"), { nekharos: 50, scorpion: 50 });
+  assert.deepEqual(compter("moderne"), { stanley: 50, pilon: 50 });
+  assert.deepEqual(compter("industrie"), { colosse: 50, foreuse: 50 });
+  assert.deepEqual(compter("prehistoire"), { mammouth: 100 });
+  assert.deepEqual(compter("jurassique"), { spinosaure: 100 });
+});
+
+test("un boss majeur frappe aussi fort que la suite des vagues le prévoit", () => {
+  // La vague 25 garde les dégâts qu’elle avait avec un mini-boss.
+  const degatsBoss = runInNewContext(sourceBoss + "\ndegatsBoss");
+  const coups = [5, 15, 20, 25, 30, 50].map(numero => degatsBoss({ vague: { numero, boss: numero % 10 === 0 || numero % 25 === 0 } }, 100));
+  assert.deepEqual(coups, [100, 120, 120, 140, 140, 180]);
 });
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {
@@ -519,21 +528,25 @@ test("La charge du mammouth touche sur les flancs sans élargir la ruée de la F
   assert.equal(jeu.joueurDansRuee({ x: 340, y: 87 }, { angle: 0, departX: 0, departY: 0 }, 200, 400), false);
 });
 
-test("les PV augmentent à chaque duel, même entre deux cycles", () => {
+test("les PV augmentent à chaque duel et suivent l’équipement de mieux en mieux", () => {
   // Les démos conservent leurs valeurs indépendantes.
-  const vieBoss = runInNewContext(sourceBoss + "\nvieBoss");
-  const bases = [1200, 2200, 3400, 4600, 6200];
+  const vieBoss = runInNewContext(sourceBoss + "\nvieBoss", { forceEquipement: scene => scene.force });
   let precedent = 0;
-  for (let cycle = 0; cycle < 4; cycle++) {
-    for (let i = 0; i < bases.length; i++) {
-      const numero = cycle * 25 + (i + 1) * 5;
-      const pv = vieBoss({ vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 } }, 0);
-      const multiplicateur = (100 + 12 * (cycle * bases.length + i)) / 100;
-      assert.equal(pv, Math.round((bases[i] + 5500 * cycle) * multiplicateur));
-      assert.ok(pv > precedent);
-      precedent = pv;
-    }
+  let avantageAvant = Infinity;
+  for (let numero = 5; numero <= 100; numero += 5) {
+    const vague = { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 };
+    const attendus = 60 + 9 * (numero - 5);
+    const pv = vieBoss({ vague, force: attendus }, 0);
+    assert.ok(pv > precedent, "vague " + numero);
+    precedent = pv;
+    // Sans arme connue, le boss garde les PV d’un équipement ordinaire.
+    assert.equal(vieBoss({ vague, force: 0 }, 0), pv);
+    // Un équipement trois fois trop fort raccourcit toujours le duel, mais de moins en moins.
+    const avantage = 3 * pv / vieBoss({ vague, force: 3 * attendus }, 0);
+    assert.ok(avantage > 1.1 && avantage <= avantageAvant + 0.01, "vague " + numero);
+    avantageAvant = avantage;
   }
+  assert.equal(vieBoss({ vague: { numero: 5, miniBoss: true }, force: 60 }, 0), 1200);
   assert.equal(vieBoss({ vague: { numero: 1 } }, 2400), 2400);
 });
 

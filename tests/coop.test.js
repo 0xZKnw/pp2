@@ -5,6 +5,7 @@ const { lireScripts } = require("./sources.js");
 
 const jeu = {
   document: { getElementById: Object, querySelectorAll: Array },
+  forceEquipement: () => 0, // Aucune arme : les boss gardent les PV d’un équipement ordinaire.
 };
 runInNewContext(lireScripts("competences/competences", "ennemis/bestiaire", "ennemis/opti", "ennemis/combat", "boss/boss", "coop/duo", "coop/partie"), jeu);
 
@@ -46,7 +47,7 @@ test("Effets de la coop sur la vie et les dégâts, sans modifier le mode Normal
     scene.vague = { numero: 5, miniBoss: true };
     assert.equal(jeu.vieBoss(scene), coop ? 2400 : 1200);
     scene.vague = { numero: 10, boss: true };
-    assert.equal(jeu.vieBoss(scene), coop ? 4928 : 2464);
+    assert.equal(jeu.vieBoss(scene), coop ? 4726 : 2363);
     jeu.infligerDegatsJoueur(joueur, jeu.degatsBoss(scene, 25), 0, 0, 1000, scene);
     assert.equal(joueur.pv, coop ? 53 : 69);
   }

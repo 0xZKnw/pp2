@@ -145,6 +145,22 @@ function degatsArme(scene, arme) {
   return degatsLame(scene, arme);
 }
 
+function forceEquipement(scene) {
+  // Estime les dégâts par seconde des armes contre un boss. Les compétences actives ne comptent pas.
+  const bonus = scene.competences || {};
+  let force = 0;
+  for (const arme of scene.armesPossedees || []) {
+    let degats = degatsArme(scene, arme) * 1000 / arme.delai;
+    if (arme.famille === "batte") degats *= (2 + forceFinaleBatte) / 3;
+    if (arme.balle) degats *= partTirBoss;
+    if (arme.incendie) degats += 2 * arme.incendie; // Une brûlure agit toutes les 0,5 s.
+    force += degats;
+  }
+  // Momentum est temporaire : seule Agilité accélère durablement les armes.
+  force *= cadenceArmes({ competences: bonus });
+  return force * (1 + 0.025 * (bonus.Précision || 0) + 0.05 * (bonus.Détermination || 0));
+}
+
 function detailsArme(scene, arme, multiplicateur = 1) {
   // L’inventaire affiche les dégâts avec les bonus en cours.
   const degats = degatsArme(scene, arme) * multiplicateur;

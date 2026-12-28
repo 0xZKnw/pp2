@@ -73,8 +73,11 @@ test("les ondes lourdes sont lentes, avec peu de passages très espacés", () =>
 test("on court d’un passage lourd au suivant sans dash", () => {
   const { montee, tenue, choc } = jeu.dureesFrappe(2, 1, 1, true);
   const intervalle = (montee + tenue + choc + jeu.PILON_FRAPPE.chute) / 1000;
-  const trajet = (jeu.PILON_LOURDE.decalage - 2 * jeu.PILON_LOURDE.demi) * 400;
+  const trajet = (jeu.PILON_LOURDE.decalageUnique - 2 * jeu.PILON_LOURDE.demi) * 400;
   assert.ok(trajet / VITESSE_MARCHE + REACTION < intervalle);
+  // Même entré par le bord d’un passage unique, on rejoint le bord du suivant à distance moyenne de la presse.
+  assert.ok(jeu.PILON_LOURDE.decalageUnique * 260 / VITESSE_MARCHE + REACTION < intervalle);
+  assert.ok(intervalle > jeu.dureesFrappe(2, 1, 2, true).montee / 1000 + 1);
   // Le premier passage reste accessible depuis toute l’arène.
   for (let portee = 180; portee <= jeu.PILON_ARENE.x; portee += 20) {
     const premier = (jeu.PILON_LOURDE.premier - jeu.PILON_LOURDE.demi) * portee / VITESSE_MARCHE;

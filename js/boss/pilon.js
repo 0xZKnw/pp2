@@ -55,6 +55,7 @@ const PILON_MANCHES = [
 const PILON_FRAPPE = {
   montee: 360, tenue: 220, chute: 80, choc: 480, reprise: { choc: 120, montee: 260, tenue: 180 },
   lourde: { montee: 640, tenue: 480, choc: 300 },
+  unique: { montee: 890, tenue: 480, choc: 300 }, // Un seul passage laisse plus de temps pour courir.
   pleine: { montee: 460, tenue: 280, choc: 120 }, // Une onde pleine s’annonce toujours plus longtemps.
 };
 const PILON_BOND = { accroupi: 320, envol: 240, poursuite: 850, verrou: 700, chute: 170, choc: 700, reprise: 340, rayon: 150, hauteur: 900, vitesse: 430 };
@@ -226,7 +227,7 @@ function dureesFrappe(manche, numero, passages, lourde = false) {
   // Donne le temps de levée et de retenue d’un coup. Il raccourcit dans une rafale et à chaque manche.
   // Les ondes pleines et lourdes gardent le même rythme du début à la fin.
   if (!passages) return PILON_FRAPPE.pleine;
-  if (lourde) return PILON_FRAPPE.lourde;
+  if (lourde) return passages === 1 ? PILON_FRAPPE.unique : PILON_FRAPPE.lourde;
   const { rythme } = PILON_MANCHES[manche];
   const base = numero ? PILON_FRAPPE.reprise : PILON_FRAPPE;
   return { montee: base.montee * rythme, tenue: base.tenue * rythme, choc: PILON_FRAPPE.reprise.choc };
@@ -248,7 +249,7 @@ function preparerFrappePilon(scene, boss, temps) {
   // Une onde lourde change de côté au hasard. Une rafale ne le fait qu’en dernière manche.
   if (attaque.numero && Math.random() < (lourde ? 0.5 : boss.coups === 2 ? 0.4 : 0)) attaque.sens *= -1;
   if (attaque.numero) {
-    attaque.angle += attaque.sens * (lourde ? PILON_LOURDE.decalage : PILON_ONDE.decalage);
+    attaque.angle += attaque.sens * (!lourde ? PILON_ONDE.decalage : nombre === 1 ? PILON_LOURDE.decalageUnique : PILON_LOURDE.decalage);
   } else if (lourde) {
     // Le premier passage s’ouvre à une distance fixe du joueur, jamais à l’opposé de l’arène.
     const { x, y } = ciblePilon(scene, boss);

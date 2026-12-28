@@ -49,7 +49,7 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 
 | Écran | Comportement |
 | --- | --- |
-| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un mini-boss arrive seul aux vagues 5, 15, 25… Un boss arrive seul aux vagues 10, 20, 30… |
+| Infini → Normal | 30 points de danger au départ, puis +5 par vague jusqu’à la vague 5, +10 jusqu’à la vague 15 et +15 ensuite. Un boss de l’époque arrive seul toutes les cinq vagues. Aux vagues 25, 50, 75…, c’est un boss majeur : Anubis ou le Prédateur. |
 | Infini → Coop | Deux joueurs sur les vagues du mode Normal. Ennemis et boss ont le double de PV et infligent 1,5 fois les dégâts habituels, arrondis avant les réductions. |
 | Infini → Enfer | 100 tentatives d’apparition au départ, puis jusqu’à 10 par seconde, avec 180 ennemis simultanés au maximum. Aucun boss. |
 | Colosse (démo) | Le Colosse de cuivre projette trois boules de vapeur en phase 1 et cinq en phase 2. |
@@ -60,10 +60,10 @@ Pendant un choix de niveau, **I** permet de vérifier ses compétences sans perd
 | Stanley (démo) | Accès direct au combat en deux phases contre le Colonnel Stanley. |
 | La Fonderie (démo) | Le boss en entier : l’usine, l’Ouvrier de Fer, le Cœur puis la course. Il n’apparaît pour l’instant que par ces boutons. |
 | Fonderie : l’Ouvrier de Fer, le Cœur, la course | Les mêmes étapes, chacune prise directement à son début pour l’essayer seule. |
-| Le Pilon (démo) | Épreuve d’endurance contre une presse de l’armée, dans une arène fermée par vingt-six piliers électriques. Il alterne avec Stanley en époque moderne. |
-| Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. C’est le boss de fin de monde en Antiquité. |
-| Serkhât (démo) | Duel en deux phases contre un scorpion géant dont la queue sans fin court sous toute l’arène. Il se partage la place de mini-boss avec Nekhâros en Antiquité. |
-| Ronce et Cendre (démo) | Combat en trois phases dans le nid de Ronce et Cendre, puis contre la bête qui les traque. Il alterne avec le Spinosaure au Jurassique. |
+| Le Pilon (démo) | Épreuve d’endurance contre une presse de l’armée, dans une arène fermée par vingt-six piliers électriques. En époque moderne, il a une chance sur deux d’arriver à la place de Stanley. |
+| Anubis (démo) | Combat en trois phases contre le dieu du désert et son Sphinx. C’est l’un des deux boss majeurs des vagues 25, 50, 75… |
+| Serkhât (démo) | Duel en deux phases contre un scorpion géant dont la queue sans fin court sous toute l’arène. En Antiquité, il a une chance sur deux d’arriver à la place de Nekhâros. |
+| Ronce et Cendre (démo) | Combat en trois phases dans le nid de Ronce et Cendre, puis contre la bête qui les traque. C’est l’autre boss majeur des vagues 25, 50, 75… |
 | Histoire | Une carte de six époques à parcourir avec ← et → ou en cliquant sur les monuments. Les niveaux ne sont pas encore jouables. |
 | Arsenal | Un arbre vertical par famille. Cliquez sur un onglet ou utilisez ← et → pour changer de famille. ↑ et ↓ parcourent les armes, Entrée affiche la comparaison et Échap revient à l’accueil. |
 | Paramètres | Plein écran, volumes, affichage des dégâts et rappel des commandes. Le navigateur conserve les volumes et l’affichage des dégâts si son stockage local est disponible. Réinitialiser revient au mode fenêtré, affiche les dégâts et remet 35 % pour la musique et 45 % pour les bruitages. |
@@ -119,6 +119,8 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 ### Cartes du mode Normal
 
 [cartes.js](js/monde/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
+
+**Le désert de nuit** — L’Antiquité est plongée dans une nuit violette jusqu’à la première rencontre avec Anubis. Quand son soleil éblouit tout l’écran, `eclairerDesert` rend au désert ses couleurs de jour, et il les garde jusqu’à la fin de la partie. Une nouvelle partie ou une démo recommence de nuit. [desert.js](js/monde/desert.js) donne la liste des images concernées : le sol, le sable du tombeau de Nekhâros et celui que soulève Serkhât. Chacune a un fichier de même taille qui se termine par `-nuit.png`, avec les mêmes pixels et d’autres couleurs. Les plantes viennent de `decors-nuit.png`.
 
 Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 6 puis 11. Chaque époque dure cinq vagues. Le mode Enfer et Stanley utilisent la ville moderne. La Foreuse et le Colosse utilisent le sol industriel, le Chevalier le Moyen Âge, le Mammouth la Préhistoire et le Spinosaure le Jurassique.
 
@@ -233,7 +235,7 @@ Le lanceur de pierres vise à 480 pixels pendant 900 ms. Sa pierre mesure 21 pix
 
 En Infini normal, le jeu tire une des six époques à chances égales pour les vagues 1 à 5. Toutes les cinq vagues, il choisit à chances égales parmi les cinq autres époques pour les cinq vagues suivantes. Une partie peut donc enchaîner Moderne → Antiquité → Moderne. Le terminal conserve les époques déjà tirées quand on revient à une vague précédente.
 
-Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss arrive seul. Le décor et les boss dépendent de la même époque que les ennemis. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
+Le jeu choisit ses ennemis parmi les espèces de l’époque en cours. Aux vagues qui se terminent par 5, un mini-boss arrive seul, sauf si c’est le tour d’un boss majeur. Le décor et les boss dépendent de la même époque que les ennemis. En Industrie, tous les points vont au rôle Rapide. En Antiquité, seuls les rôles Rapide et Tireur sont disponibles.
 
 En Normal, `creerVague` commence avec 30 points de danger. Le budget théorique augmente de 5 points par vague jusqu’à la vague 5, puis de 10 points par vague jusqu’à la vague 15. Dès la vague 16, il augmente de 15 points par vague sans plafond. Les vagues de boss et de mini-boss comptent dans la progression sans dépenser ce budget.
 
@@ -254,11 +256,11 @@ En Industrie, la première vague peut par exemple contenir 3 automates, 2 mineur
 
 Le jeu répartit les types d’ennemis au hasard autour du joueur. Les renforts rejoignent les survivants après 22 secondes aux vagues 1 à 4. Ce délai augmente de 5 secondes après chaque mini-boss ou boss et atteint son maximum de 60 secondes à la vague 41. Si le dernier ennemi de la vague actuelle tombe avant, la vague suivante arrive après une pause de 3 secondes, même si des ennemis plus anciens survivent. Avant un mini-boss ou un boss, `pauseApresVague` porte cette pause à 10 secondes pour ramasser les cristaux. La pause ne dépasse jamais le temps qui restait à la vague. Les armes supplémentaires disparaissent à la fin de leur geste et restent équipées. La fonction `dureeVague` dans [vagues.js](js/ennemis/vagues.js) renvoie le délai en millisecondes.
 
-Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le boss de fin de monde, la couleur passe au violet.
+Le décompte orange en haut à gauche indique le temps avant la prochaine vague. À dix secondes de l’arrivée d’un mini-boss, il devient rouge et une alerte apparaît pendant deux secondes. Pour le boss de fin de monde et les boss majeurs, la couleur passe au violet.
 
 Le décompte disparaît pendant les vagues de boss et de mini-boss, qui se jouent sans limite de temps. À leur arrivée, les ennemis et leurs tirs disparaissent sans donner d’élimination ni d’expérience. Les cristaux déjà tombés restent disponibles.
 
-Après la victoire, un cœur tombe sur le personnage et lui rend toute sa vie. À la disparition du boss, 40 cristaux bleus et 8 jaunes jaillissent de sa position, se dispersent autour du joueur puis sont attirés vers lui. Un mini-boss rapporte 28 XP et un boss de fin de monde 56 XP avant le bonus de Savoir. Si le joueur gagne un niveau, il choisit sa compétence avant son arme.
+Après la victoire, un cœur tombe sur le personnage et lui rend toute sa vie. À la disparition du boss, 40 cristaux bleus et 8 jaunes jaillissent de sa position, se dispersent autour du joueur puis sont attirés vers lui. Un mini-boss rapporte 28 XP, un boss de fin de monde ou un boss majeur 56 XP avant le bonus de Savoir. Si le joueur gagne un niveau, il choisit sa compétence avant son arme.
 
 Chaque vague commence par un titre animé et deux notes montantes. Toutes les dix vagues, le titre devient plus grand et doré, et une troisième note retentit.
 
@@ -278,16 +280,18 @@ Un tir ennemi blesse quand son dessin touche le corps du joueur. Dans [combat.js
 
 [repos.js](js/joueur/repos.js) dessine ces moments. `scene.garde` passe de 0, la lame en main, à 1, la lame rangée. Le personnage utilise alors [la course](assets/images/joueur-course.png) et [l’attente](assets/images/joueur-attente.png) avec leurs deux bras. `placesDuDos` règle la position de la lame pour chaque vue : une nouvelle arme reprend ces réglages sans dessin supplémentaire. À l’arrêt, le joueur regarde le point donné par `pointRegarde`, en général le corps du boss. Un boss encore caché peut indiquer l’endroit à suivre dans `boss.pointAction`, comme la Foreuse sous la terre.
 
-**Boss par époque** — `tirerBoss` choisit le prochain boss de l’époque. En Antiquité, un combat sur deux est celui d’Anubis. Entre les deux, Nekhâros et Serkhât tiennent tour à tour la place de mini-boss. En Révolution industrielle, le Colosse de cuivre puis la Foreuse titan alternent aussi, comme le Spinosaure puis le Prédateur au Jurassique et Stanley puis le Pilon en Moderne. Les autres époques n’ont qu’un boss, toujours le même.
+**Boss par époque** — `tirerBoss` tire au hasard un des boss de l’époque, avec la même chance pour chacun. Le même boss peut donc revenir deux fois de suite. La Préhistoire, le Moyen Âge et le Jurassique n’ont qu’un boss, toujours le même.
+
+**Boss majeurs** — Toutes les 25 vagues, `creerVague` remplace ce tirage par un boss majeur, choisi dans `BOSS_MAJEURS` selon l’époque : Anubis en Antiquité, le Prédateur au Jurassique. `epoqueVague` place donc toujours les vagues 21 à 25, 46 à 50, etc. dans l’une de ces deux époques. La Fonderie n’arrive dans aucune vague : elle ne s’obtient que par ses démos.
 
 | Époque | Mini-boss et boss de fin de monde |
 |---|---|
-| Moderne | Stanley puis le Pilon, en alternance |
+| Moderne | Stanley ou le Pilon |
 | Préhistoire | Mammouth alpha |
-| Révolution industrielle | Colosse de cuivre puis Foreuse titan, en alternance |
+| Révolution industrielle | Colosse de cuivre ou Foreuse titan |
 | Moyen Âge | Chevalier écarlate |
-| Jurassique | Spinosaure des marais puis Prédateur, en alternance |
-| Antiquité | Nekhâros, Anubis, Serkhât puis Anubis, en boucle |
+| Jurassique | Spinosaure des marais |
+| Antiquité | Nekhâros ou Serkhât |
 
 **Sons de la Préhistoire** — Les bruitages du mammouth et du spinosaure mêlent synthèse et enregistrements CC0 publiés par craigsmith sur Freesound. Les barrissements proviennent de [R01-34](https://freesound.org/people/craigsmith/sounds/479814/) et [G12-40](https://freesound.org/people/craigsmith/sounds/437973/). Les grondements utilisent deux prises d’alligator, [S27-16](https://freesound.org/people/craigsmith/sounds/675512/) et [G12-01](https://freesound.org/people/craigsmith/sounds/437933/), et un [tigre](https://freesound.org/people/craigsmith/sounds/437978/). Le marais combine les éclaboussures de [R27-12](https://freesound.org/people/craigsmith/sounds/480852/) et [R23-15](https://freesound.org/people/craigsmith/sounds/482852/).
 
@@ -297,7 +301,11 @@ Les cris d’entrée et de rage combinent deux sons sous licence [CC0](https://c
 
 **Mammouth alpha** — Le [Mammouth alpha](js/boss/mammouth-alpha.js) a 2 700 PV dans sa démo. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu reste fixe pendant les 720 ms de préparation. Dès que la glace sort, le jet suit le joueur à 25° par seconde au maximum. Un dash sur le côté permet de sortir du cône. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
-La carte détermine le boss, la vague détermine ses PV. Aux vagues 5, 10, 15, 20 et 25, les boss ont respectivement 1 200, 2 200, 3 400, 4 600 et 6 200 PV. Chaque cycle de 25 vagues ajoute 5 500 PV à ce barème. Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+La carte détermine le boss. La vague et l’équipement du joueur déterminent ses PV. `vieBoss`, dans [boss.js](js/boss/boss.js), part des dégâts par seconde d’un équipement ordinaire : 60 au premier duel, puis 45 de plus par époque. Le duel dure alors de 20 secondes au début à 45 secondes à partir de la vague 55, si tous les coups portent. Avec cet équipement, un boss a 1 200 PV à la vague 5, 3 750 à la vague 15 et 7 200 à la vague 25. `forceEquipement`, dans [progression.js](js/armes/progression.js), mesure ensuite les vraies armes du joueur, avec Puissance, Agilité, Précision et Détermination. Les PV suivent la moitié de l’écart au premier duel (`suivi`), puis 5 % de plus par époque, jusqu’à 90 %. Une arme trop forte écrase donc un peu les premiers boss, puis ils la rattrapent. Une nouvelle arme est prise en compte sans autre réglage.
+
+Les tirs gardent 65 % de leurs dégâts contre un boss (`partTirBoss` dans [combat.js](js/ennemis/combat.js)), car on les lance de loin, sans danger. La Mue du dragon en garde 40 % (`partMueBoss`). Les autres ennemis subissent les dégâts entiers.
+
+Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -346,7 +354,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 
 **Nekhâros** — Les sons du combat sont les fichiers `nekharos-*.wav` de [assets/audio/](assets/audio/). Le cri, l’appel et l’effort utilisent trois montages de [Male Yelling out a War Cry 4](https://freesound.org/people/WelvynZPorterSamples/sounds/621335/) de WelvynZPorterSamples (CC0). Le cri complet accompagne la sortie du tombeau. L’appel, plus court, accompagne la mue et les tornades.
 
-**Anubis** — Ce boss majeur a 2 400 PV, mais les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
+**Anubis** — Ce boss majeur a 2 400 PV dans sa démo et suit ensuite la progression des autres boss : environ 7 200 à la vague 25. Les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
 
 | Étape | Ce qu’il fait | Comment répondre |
 |---|---|---|
@@ -400,7 +408,7 @@ Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe s
 | Attaque | Comment l’éviter |
 |---|---|
 | Rafale : cinq à huit ondes orange rapides, avec beaucoup de passages | Rejoindre un des quatre passages, déjà visibles au sol quand la presse se lève. Ils tournent un peu à chaque onde, et peuvent changer de sens dans la dernière manche. Se rapprocher de la presse raccourcit le chemin |
-| Ondes lourdes : quatre ondes rouges lentes, avec deux passages opposés, puis un seul en dernière manche | Courir vers le passage suivant dès qu’il s’affiche. Il s’ouvre à environ un quart de tour du précédent, d’un côté ou de l’autre. Rester assez près de la presse, sinon le trajet devient trop long : `PILON_LOURDE` |
+| Ondes lourdes : quatre ondes rouges lentes, avec deux passages opposés, puis un seul en dernière manche | Courir vers le passage suivant dès qu’il s’affiche. Il s’ouvre à environ un quart de tour du précédent, d’un côté ou de l’autre. Un passage unique s’ouvre un peu moins loin et laisse un quart de seconde de plus. Rester assez près de la presse, sinon le trajet devient trop long : `PILON_LOURDE` |
 | Onde pleine | Dasher à travers. `pleinePossible` attend que le dash soit prêt, sinon l’onde garde quatre passages |
 | Bonds | Quitter le cercle orange du côté d’un passage : chaque atterrissage lâche une onde brisée |
 | Aimant | Marcher à l’opposé de la presse, puis sortir du cercle avant le choc |
@@ -476,7 +484,7 @@ Les [tests du Prédateur](tests/predateur.test.js) vérifient que chaque attaque
 
 #### La Foreuse titan
 
-[foreuse.js](js/boss/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, le Colosse de cuivre puis la Foreuse titan alternent en Révolution industrielle. Pour lancer une vague de cette époque, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
+[foreuse.js](js/boss/foreuse.js) utilise les mêmes états que le Colosse. Pour la rencontrer, cliquez sur **Foreuse (démo)**. Elle a alors 1 200 PV. En mode Normal, elle a une chance sur deux d’arriver à la place du Colosse de cuivre en Révolution industrielle. Pour lancer une vague de cette époque, ouvrez la console avec **C**, entrez **5** ou **15** dans **Vague**, puis cliquez sur **Aller à la vague**.
 
 **Entrée** — Une traînée de terre tourne autour du joueur pendant que le grondement monte. Tout se tait, des fissures s’ouvrent, puis la machine jaillit à la verticale, fait sonner sa corne et retombe sur ses chenilles. `FOREUSE_ENTREE` règle la durée de chaque moment.
 
@@ -506,7 +514,7 @@ Les [tests de la Foreuse](tests/foreuse.test.js) vérifient les zones de danger,
 
 Après la chute d’arrivée, un coffre propose deux des trois armes de base : épée, batte et pistolet. Le jeu en retire une au hasard (`offrirArmeDepart` dans [progression.js](js/armes/progression.js)). La vague attend le choix. L’épée et la batte sont deux armes de corps à corps : le joueur en tient une seule à la fois, avec ou sans le pistolet. En duo, l’hôte choisit pour les deux joueurs. Les démos de boss sautent le coffre et tirent l’épée ou la batte avec une chance sur deux (`tirerArmeDepart` dans [projectile.js](js/armes/projectile.js)).
 
-Avec le pistolet pour seule arme, le joueur garde les bras libres et ne frappe pas. Le pistolet apparaît à côté de lui à chaque tir, comme quand il complète une lame. L’épée et la batte restent proposées dans chaque tirage tant qu’il n’en a aucune. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’arme de départ est disponible pour le moment. Les niveaux donnent uniquement des compétences.
+Avec le pistolet pour seule arme, le joueur garde les bras libres et ne frappe pas. Le pistolet apparaît à côté de lui à chaque tir, comme quand il complète une lame. L’épée et la batte restent proposées dans chaque tirage tant qu’il n’en a aucune. En Normal, un mini-boss et un boss de fin de monde alternent toutes les cinq vagues, et un boss majeur prend leur place toutes les 25 vagues. Les démos proposent aussi un tirage après la victoire. En Enfer, la horde reste sans boss et seule l’arme de départ est disponible pour le moment. Les niveaux donnent uniquement des compétences.
 
 Une victoire donne un tirage spécial. Chaque tirage propose deux choix (ou un seul s’il ne reste qu’une option) parmi les améliorations des armes équipées et les armes compatibles qui manquent encore : le pistolet pour un joueur qui tient l’épée ou la batte, l’épée et la batte pour un joueur qui n’a que le pistolet. La première carte est toujours une amélioration s’il en existe une. La seconde est une autre amélioration dans 65 % des cas, une nouvelle arme dans 25 % et une arme de remplacement dans 10 % (réglages en haut de [progression.js](js/armes/progression.js)). Une arme de remplacement est l’autre arme de corps à corps : la prendre fait perdre la branche en cours, elle n’est donc jamais la seule proposition. Si une catégorie est vide, une autre prend sa place. Entre deux armes équipées, chacune a la même chance de proposer sa suite, quel que soit son nombre de branches. Un coffre tombe, tremble et change de couleur jusqu’à la rareté de la meilleure arme, puis s’ouvre ([coffre.js](js/armes/coffre.js)). Chaque carte montre seulement le nom de l’arme et son dessin devant un décor animé qui lui est propre ([tableaux.js](js/armes/tableaux.js)). La couleur et le nombre de losanges donnent la rareté. La forme du cadre et l’emblème donnent la famille : pointe et lames croisées pour l’épée, créneaux et marteau pour la batte, arrondi et viseur pour le pistolet. Une amélioration rappelle en petit l’arme remplacée. Quand les deux armes ont atteint leur forme finale, les tirages d’armes s’arrêtent. Attendez que le coffre s’ouvre, puis cliquez sur une carte ou appuyez sur Entrée pour choisir une arme. Une récompense de boss doit obligatoirement être dépensée : Échap ne ferme pas la fenêtre tant que le choix n’est pas fait. Les flèches et Tab parcourent les commandes. Les arbres complets se consultent depuis **Arsenal** dans le menu principal.
 

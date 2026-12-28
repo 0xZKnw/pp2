@@ -6,7 +6,7 @@ const PILON_APLAT = PILON_ARENE.y / PILON_ARENE.x;
 // « decalage » est l’angle entre les passages de deux ondes qui se suivent. « demi » est la moitié de l’ouverture d’un passage, en radians.
 // L’onde pleine avance moins vite que les ondes brisées, pour laisser le temps de préparer son dash.
 const PILON_ONDE = { depart: 110, vitesse: 520, vitessePleine: 400, epaisseur: 14, demi: 0.3, decalage: 0.3 };
-const PILON_LOURDE = { vitesse: 320, demi: 0.36, decalage: 1.45, premier: 1, repos: 750 };
+const PILON_LOURDE = { vitesse: 320, demi: 0.36, decalage: 1.45, decalageUnique: 1.25, premier: 1, repos: 750 };
 const PILON_FOUDRE = { annonce: 1000, active: 240, demi: 24 };
 
 function porteeSol(dx, dy) {

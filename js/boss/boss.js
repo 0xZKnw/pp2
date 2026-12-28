@@ -3,8 +3,8 @@
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
-  jurassique: ["spinosaure", "predateur"],
-  antiquite: ["nekharos", "anubis", "scorpion", "anubis"],
+  jurassique: ["spinosaure"],
+  antiquite: ["nekharos", "scorpion"],
   moderne: ["stanley", "pilon"],
   prehistoire: ["mammouth"],
   industrie: ["colosse", "foreuse"],
@@ -21,14 +21,16 @@ const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
 
 function vieBoss(scene, pvDemo) {
-  // Applique la progression par vague aux PV de base du duel, sans modifier les démos.
+  // Règle les PV sur la vague et sur l’équipement du joueur, sans modifier les démos.
   if (!scene.vague?.boss && !scene.vague?.miniBoss) return pvDemo;
-  const pv = [1200, 2200, 3400, 4600, 6200];
   const duel = scene.vague.numero / 5 - 1;
-  const cycle = Math.floor(duel / pv.length);
-  const base = pv[duel % pv.length] + cycle * 5500;
-  const pourcentage = 100 + 12 * duel;
-  return Math.round(base * pourcentage / 100) * (scene.coop ? 2 : 1);
+  // Dégâts par seconde d’un équipement ordinaire à cette vague, et durée visée du duel en secondes.
+  const attendus = 60 + 45 * duel;
+  const duree = 20 + 2.5 * Math.min(10, duel);
+  // Une arme trop forte écrase un peu les premiers boss, puis les PV la rattrapent au fil des époques.
+  const suivi = Math.min(0.9, 0.5 + 0.05 * duel);
+  const ecart = (forceEquipement(scene) || attendus) / attendus;
+  return Math.round(duree * attendus * ecart ** suivi) * (scene.coop ? 2 : 1);
 }
 
 function initialiserBoss(scene, boss, nom, pv) {
@@ -54,7 +56,7 @@ function initialiserBoss(scene, boss, nom, pv) {
 function degatsBoss(scene, base) {
   // Augmente les dégâts par paliers de dix vagues.
   if (!scene.vague) return base;
-  const premiereVague = scene.vague.miniBoss ? 5 : 10;
+  const premiereVague = scene.vague.numero % 10 === 5 ? 5 : 10;
   const retours = Math.max(0, Math.floor((scene.vague.numero - premiereVague) / 10));
   return Math.round(base * (100 + 20 * retours) / 100);
 }
@@ -359,13 +361,10 @@ function encaisserCoupBoss(scene, boss, degats) {
 }
 
 function tirerBoss(scene) {
-  // Fait tourner les boss de l'époque dans l'ordre de leur liste à chaque combat.
-  const epoque = scene.vague.epoque;
-  const choix = BOSS_PAR_EPOQUE[epoque];
-  if (!scene.bossCompteurs) scene.bossCompteurs = {};
-  const rang = scene.bossCompteurs[epoque] || 0;
-  scene.bossCompteurs[epoque] = rang + 1;
-  return choix[rang % choix.length];
+  // Tire au hasard un des boss de l'époque, avec la même chance pour chacun. Une vague de boss majeur impose le sien.
+  if (scene.vague.majeur) return scene.vague.majeur;
+  const choix = BOSS_PAR_EPOQUE[scene.vague.epoque];
+  return choix[Math.floor(Math.random() * choix.length)];
 }
 
 function demarrerBoss(scene) {

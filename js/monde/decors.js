@@ -88,6 +88,8 @@ function afficherDecor(scene, numero, type, pose, x, y) {
     image.setTexture("herbes", pose).setPosition(solX + x, solY + y).setAlpha(1).setVisible(true);
     return;
   }
+  // Les plantes du désert ont leur propre planche tant qu’il fait nuit.
+  const planche = scene.decors.epoque === "antiquite" && !scene.desertEclaire ? "decors-nuit" : "decors";
   let opacite = 1;
   if (type !== "roue") {
     const dx = x + scene.prairie.tilePositionX - scene.joueur.x;
@@ -95,7 +97,7 @@ function afficherDecor(scene, numero, type, pose, x, y) {
     opacite = Math.min(0.85, Math.max(0, (Math.hypot(dx, dy) - 80) / 110));
     y -= 48; // Les racines se trouvent 48 pixels sous le centre du dessin agrandi.
   }
-  image.setTexture("decors", pose).setPosition(solX + x, solY + y).setAlpha(opacite * decors.apparition).setVisible(true);
+  image.setTexture(planche, pose).setPosition(solX + x, solY + y).setAlpha(opacite * decors.apparition).setVisible(true);
 }
 
 function animerDecors(scene, delta) {

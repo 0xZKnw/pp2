@@ -30,6 +30,8 @@ function carteDeVague(vague) {
 function preparerCartes(scene) {
   // Affiche immédiatement le sol de la première vague ou du boss de démonstration.
   scene.cartes = null;
+  // Chaque partie recommence de nuit, même après une victoire contre Anubis.
+  eclairerDesert(scene, false);
   if (scene.enfer || scene.bossDemo) return;
   const epoque = carteDeVague(scene.vague);
   scene.prairie.setTexture("sol-" + epoque);

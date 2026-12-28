@@ -277,7 +277,7 @@ function avancerCombatNekharos(scene, boss, delta, temps) {
       const pied = pointNekharos(boss, indice % 2 ? pose.arriere : pose.avant);
       scene.sonCombat?.("nekhPas", indice % 2 ? 0.95 : 1.06);
       scene.cameras.main.shake(70, 0.002);
-      semerSable(boss, pied.x, pied.y + 17 * NEKHAROS_ECHELLE, boss.tornades.length ? 7 : 3, 70);
+      semerSable(scene, boss, pied.x, pied.y + 17 * NEKHAROS_ECHELLE, boss.tornades.length ? 7 : 3, 70);
     }
   } else {
     boss.court = false;
@@ -308,12 +308,12 @@ function avancerReculNekharos(scene, boss, attaque, delta) {
   boss.x = attaque.departX + (attaque.arriveeX - attaque.departX) * vol;
   boss.hauteurSaut = 4 * 72 * vol * (1 - vol);
   if (t - delta < r.impulsion && t >= r.impulsion) {
-    semerSable(boss, boss.x, piedsNekharos(boss), 10, 125);
+    semerSable(scene, boss, boss.x, piedsNekharos(boss), 10, 125);
   }
   if (t - delta < r.sol && t >= r.sol) {
     scene.sonCombat?.("nekhPas");
     scene.cameras.main.shake(120, 0.004);
-    semerSable(boss, boss.x, piedsNekharos(boss), 18, 165, true);
+    semerSable(scene, boss, boss.x, piedsNekharos(boss), 18, 165, true);
   }
   if (t < r.fin) return;
   regarderJoueur(scene, boss);
@@ -329,7 +329,7 @@ function avancerBlocNekharos(scene, boss, attaque, delta) {
     if (t - delta < 200 && t >= 200) {
       scene.sonCombat?.("nekhArrache");
       scene.cameras.main.shake(120, 0.005);
-      semerSable(boss, boss.x, piedsNekharos(boss), 14, 150);
+      semerSable(scene, boss, boss.x, piedsNekharos(boss), 14, 150);
     }
   } else if (t < NEKHAROS_BLOC.lancer - 100) {
     boss.geste = "souleve";
@@ -403,7 +403,7 @@ function avancerBlocsLances(scene, boss, delta, temps) {
     }
     scene.cameras.main.shake(160, 0.01);
     scene.sonCombat?.("nekhPierre");
-    semerSable(boss, bloc.cible.x, bloc.cible.y, 18, 190, true);
+    semerSable(scene, boss, bloc.cible.x, bloc.cible.y, 18, 190, true);
     boss.eclats = boss.eclats || [];
     boss.eclats.push({ x: bloc.cible.x, y: bloc.cible.y, temps: 0 });
     bloc.image.destroy();
@@ -618,7 +618,7 @@ function avancerPriseNekharos(scene, boss, attaque, delta, temps) {
     scene.sonCombat?.("nekhPoing");
     noteBoss(scene, 108, 0.24, 0.23, 0, "sine", 34);
     scene.cameras.main.shake(320, 0.022);
-    semerSable(boss, boss.x, piedsNekharos(boss), 16, 160, true);
+    semerSable(scene, boss, boss.x, piedsNekharos(boss), 16, 160, true);
     boss.eclats = boss.eclats || [];
     boss.eclats.push({ x: joueur.x, y: joueur.y, temps: 0 });
     boss.projection = { x: boss.sens, y: -0.06, reste: 560 };
@@ -644,7 +644,7 @@ function avancerPriseNekharos(scene, boss, attaque, delta, temps) {
   if (prise.temps - delta < 1300 && prise.temps >= 1300) {
     scene.sonCombat?.("nekhSol");
     scene.cameras.main.shake(120, 0.007);
-    semerSable(boss, joueur.x, joueur.y + 32, 18, 185, true);
+    semerSable(scene, boss, joueur.x, joueur.y + 32, 18, 185, true);
   }
   if (vol < 0.62) {
     for (let i = -2; i <= 2; i++) {
@@ -702,9 +702,9 @@ function avancerPietineNekharos(scene, boss, attaque, delta, temps) {
     }
     scene.cameras.main.shake(220, 0.016);
     scene.sonCombat?.("nekhSol");
-    semerSable(boss, attaque.pied.x, attaque.pied.y, 22, 230, true);
+    semerSable(scene, boss, attaque.pied.x, attaque.pied.y, 22, 230, true);
   } else if (t < p.tenu + 260) {
-    dessinerEclatsBoss(boss.dessin, attaque.pied.x, attaque.pied.y, (t - p.tenu) / 260, p.rayon, 0xe8b978);
+    dessinerEclatsBoss(boss.dessin, attaque.pied.x, attaque.pied.y, (t - p.tenu) / 260, p.rayon, scene.desertEclaire ? 0xe8b978 : 0x614f90);
   }
   if (t >= p.fin) finirAttaqueNekharos(boss);
 }
@@ -849,14 +849,14 @@ function avancerCriTornades(scene, boss, attaque) {
     attaque.crie = true;
     scene.sonCombat?.("nekhAppel");
     scene.cameras.main.shake(310, 0.006);
-    semerSable(boss, boss.x, piedsNekharos(boss), 22, 185, true);
+    semerSable(scene, boss, boss.x, piedsNekharos(boss), 22, 185, true);
   }
   if (p < 1) {
     for (const vent of attaque.vents) {
       placerTornade(vent);
       marquerImpactNekharos(boss.sol, vent, NEKHAROS_TORNADES.rayon, p);
       tracerVentNekharos(boss.sol, vent, p);
-      dessinerTornade(boss, vent, 0.56 * progressionNekharos(p, 0.25, 1), t - NEKHAROS_TORNADES.cri);
+      dessinerTornade(scene, boss, vent, 0.56 * progressionNekharos(p, 0.25, 1), t - NEKHAROS_TORNADES.cri);
     }
     return;
   }
@@ -915,7 +915,7 @@ function avancerTornades(scene, boss, delta, temps) {
     placerTornade(vent);
     const vie = (0.56 + 0.44 * progressionNekharos(vent.temps, 0, 360)) * progressionNekharos(reste, 0, 440);
     tracerVentNekharos(boss.sol, vent, vie);
-    dessinerTornade(boss, vent, vie, vent.temps);
+    dessinerTornade(scene, boss, vent, vie, vent.temps);
     const rayon = NEKHAROS_TORNADES.rayon * progressionNekharos(reste, 0, 440);
     dessinerCercleDanger(boss.sol, vent.x, vent.y, rayon, 1, true);
     if (Math.hypot(scene.joueur.x - vent.x, scene.joueur.y - vent.y) <= rayon + NEKHAROS_CONTACT_JOUEUR) {
@@ -924,9 +924,16 @@ function avancerTornades(scene, boss, delta, temps) {
   }
 }
 
-function dessinerTornade(boss, vent, vie, temps) {
+// Le sable des tornades suit la lumière du désert. Le cœur vert de la gemme ne change pas.
+const NEKHAROS_SABLE_TORNADE = {
+  jour: { fond: 0x492036, pli: 0x814333, moyen: 0xcf7943, clair: 0xf3b65e, reflet: 0xffedac, bord: 0xffda88, creux: 0x703732, grain: 0xffe6a1 },
+  nuit: { fond: 0x1c1040, pli: 0x46307c, moyen: 0x7a5cc0, clair: 0xa58ae0, reflet: 0xe6dcff, bord: 0xcdbcf6, creux: 0x35245f, grain: 0xd8caff },
+};
+
+function dessinerTornade(scene, boss, vent, vie, temps) {
   // Le sable s’enroule autour d’un cœur vert. La pointe reste sur la zone de contact.
   if (vie <= 0) return;
+  const sable = NEKHAROS_SABLE_TORNADE[scene.desertEclaire ? "jour" : "nuit"];
   // La base du tourbillon détermine sa profondeur, même pendant le cri.
   const dessin = vent.y < vent.centreY ? boss.ventsArriere : boss.effets;
   const phase = temps / 125 + vent.angle;
@@ -938,7 +945,7 @@ function dessinerTornade(boss, vent, vie, temps) {
     const x = Math.round(vent.x + vie * h * (18 * Math.sin(phase * 0.4) + 10 * Math.sin(onde * 0.6)));
     const y = Math.round(vent.y - 156 * h * vie);
     const r = Math.round((9 + 56 * h ** 1.6 + 4 * Math.cos(onde * 2)) * vie);
-    dessin.fillStyle(0x492036, 0.78 * vie);
+    dessin.fillStyle(sable.fond, 0.78 * vie);
     dessin.fillRect(x - r, y - 4, 2 * r, 7);
     dessin.fillStyle(0x199965, 0.85 * vie);
     dessin.fillRect(x - r * 0.45, y - 3, r, 6);
@@ -951,19 +958,19 @@ function dessinerTornade(boss, vent, vie, temps) {
       if (relief < -0.15) continue;
       const bord = Math.round(x + r * 0.78 * Math.cos(a));
       const largeur = Math.round(r * (0.15 + 0.68 * relief));
-      dessin.fillStyle(0x814333, vie);
+      dessin.fillStyle(sable.pli, vie);
       dessin.fillRect(bord - largeur, y - 4, 2 * largeur, 10);
-      dessin.fillStyle(k ? 0xf3b65e : 0xcf7943, vie);
+      dessin.fillStyle(k ? sable.clair : sable.moyen, vie);
       dessin.fillRect(bord - largeur, y - 4, 2 * largeur, 6);
-      dessin.fillStyle(0xffedac, vie);
+      dessin.fillStyle(sable.reflet, vie);
       dessin.fillRect(bord - largeur, y - 4, largeur, 3);
     }
   }
   const sommet = vent.x + vie * (18 * Math.sin(phase * 0.4) + 10 * Math.sin((phase - 10) * 0.6));
   const haut = vent.y - 156 * vie;
-  dessin.fillStyle(0xffda88, vie);
+  dessin.fillStyle(sable.bord, vie);
   dessin.fillEllipse(sommet, haut, 134 * vie, 32 * vie);
-  dessin.fillStyle(0x703732, vie);
+  dessin.fillStyle(sable.creux, vie);
   dessin.fillEllipse(sommet, haut, 111 * vie, 21 * vie);
   dessin.fillStyle(0x73ec94, vie);
   dessin.fillEllipse(sommet, haut + 3, 74 * vie, 11 * vie);
@@ -973,12 +980,12 @@ function dessinerTornade(boss, vent, vie, temps) {
     const a = phase * 1.4 + i * 2.4;
     const x = vent.x + Math.cos(a) * (37 + h * h * 62) * vie;
     const y = vent.y - (h * 175 + Math.sin(a) * 13) * vie;
-    dessin.fillStyle(i % 4 ? 0xffe6a1 : 0x66ff9a, vie * (1 - h ** 5));
+    dessin.fillStyle(i % 4 ? sable.grain : 0x66ff9a, vie * (1 - h ** 5));
     dessin.fillRect(Math.round(x), Math.round(y), i % 3 ? 5 : 10, 4);
   }
 }
 
-function semerSable(boss, x, y, nombre, force, gerbe) {
+function semerSable(scene, boss, x, y, nombre, force, gerbe) {
   // Lance des grains de sable qui retombent au sol.
   for (let i = 0; i < nombre; i++) {
     const angle = gerbe ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (Math.random() - 0.5) * 2;
@@ -986,7 +993,7 @@ function semerSable(boss, x, y, nombre, force, gerbe) {
     boss.grains.push({
       x: x + (Math.random() - 0.5) * 30, y, sol: y + (Math.random() - 0.5) * 24,
       vx: Math.cos(angle) * vitesse, vy: -Math.abs(Math.sin(angle)) * vitesse - force * 0.6,
-      temps: 0, duree: 500 + Math.random() * 400, couleur: [0xc98f4e, 0xe8b978, 0xb07a3e][i % 3],
+      temps: 0, duree: 500 + Math.random() * 400, couleur: (scene.desertEclaire ? [0xc98f4e, 0xe8b978, 0xb07a3e] : [0x463474, 0x614f90, 0x392964])[i % 3],
     });
   }
 }
@@ -1053,7 +1060,7 @@ function avancerNekharos(scene, boss, delta, temps) {
     if (!boss.cinematique) ecarterJoueurDuBoss(scene, boss);
   }
   if (boss.gel <= 0) projeterJoueur(scene, boss, delta);
-  effacerDalle(boss);
+  effacerDalle(scene, boss);
   avancerLambeaux(boss, delta);
   avancerGrainsNekharos(boss, delta);
   avancerEclatsNekharos(boss, delta);

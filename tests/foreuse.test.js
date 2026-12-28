@@ -41,8 +41,9 @@ function rencontre(type, joueurX, joueurY, options = {}) {
   return { scene, joueur, foreuse };
 }
 
-test("chaque combat alterne les boss de son époque ou garde le même s’il est unique", () => {
+test("chaque combat lance le boss tiré parmi ceux de son époque", () => {
   // Remplace les créations de boss pour observer seulement le nom choisi.
+  const hasard = { valeur: 0 };
   const lancer = runInNewContext(source + `
     demarrerForeuse = () => "foreuse";
     demarrerColosse = () => "colosse";
@@ -56,14 +57,15 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     var demarrerScorpion = () => "scorpion";
     var demarrerPredateur = () => "predateur";
     retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
-    demarrerBoss`);
+    Math.random = () => hasard.valeur;
+    demarrerBoss`, { hasard });
   const suites = {
     moderne: "stanley,pilon,stanley,pilon",
     prehistoire: "mammouth,mammouth,mammouth,mammouth",
     "moyen-age": "chevalier,chevalier,chevalier,chevalier",
     industrie: "colosse,foreuse,colosse,foreuse",
-    antiquite: "nekharos,anubis,scorpion,anubis",
-    jurassique: "spinosaure,predateur,spinosaure,predateur",
+    antiquite: "nekharos,scorpion,nekharos,scorpion",
+    jurassique: "spinosaure,spinosaure,spinosaure,spinosaure",
   };
   for (const [epoque, attendu] of Object.entries(suites)) {
     const scene = {};
@@ -71,10 +73,15 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     for (const numero of [5, 10, 15, 20]) {
       scene.vague = { numero, epoque, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 };
       scene.ennemis = ["survivant"];
+      // Le hasard donne tour à tour le premier puis le second boss de la liste.
+      hasard.valeur = numero % 10 === 5 ? 0.49 : 0.5;
       choisis.push(lancer(scene));
       assert.equal(scene.ennemis.length, 0);
     }
     assert.equal(choisis.join(","), attendu);
+  }
+  for (const majeur of ["anubis", "predateur"]) {
+    assert.equal(lancer({ vague: { numero: 25, epoque: "antiquite", boss: true, majeur }, ennemis: [] }), majeur);
   }
 });
 

@@ -696,8 +696,8 @@ async function verifierBossVagues() {
   await verifier("partieTest.ennemis.length > 0");
   // L’arrivée de Stanley retire les survivants, puis sa défaite retire ses soldats.
   await lire("partieTest.invincible = true; window.temoins = partieTest.ennemis.slice(); true");
-  await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 4216, 0]);
+  await lire('partieTest.grilleHorde = null; tirerBoss = () => "stanley"; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); tirerBoss = tirage; true');
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax === vieBoss(partieTest, 0), partieTest.ennemis.length]"), [true, true, 0]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");
@@ -724,7 +724,7 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 6256);
+  assert.ok(await lire("partieTest.boss.pvMax === vieBoss(partieTest, 0) && partieTest.boss.pvMax > 1200"));
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - partieTest.boss.pvMax / 2, partieTest)");
@@ -844,7 +844,9 @@ async function verifierDecors(epoque) {
   await verifier(`partieTest.decors.images.some(image => image.visible && image.alpha > 0
     && image.depth > partieTest.prairie.depth && image.depth < partieTest.trace.depth && !image.body)`);
   await lire("window.posesTest = partieTest.decors.images.map(image => image.frame.name)");
-  const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : "decors";
+  // Le désert garde ses plantes violettes tant qu’Anubis n’a pas ramené le soleil.
+  const desert = epoque === "antiquite" ? "decors-nuit" : "decors";
+  const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : desert;
   await verifier(`partieTest.decors.images.some((image, i) => image.visible
     && image.texture.key === "${texture}" && image.frame.name !== posesTest[i])`);
 }
