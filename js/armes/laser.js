@@ -539,7 +539,7 @@ function placerLamesLancees(scene, pose) {
 
 function rangerLaser(scene) {
   // Cache les lames volantes et les effets, par exemple quand Excalibur arrive en plein lancer.
-  for (const image of scene.lamesLaser) image.setVisible(false);
+  for (const image of scene.lamesLaser || []) image.setVisible(false);
   scene.effetsLaser?.image.setVisible(false);
   if (scene.epee.frame.name === "poignee") scene.epee.setFrame("__BASE");
 }
