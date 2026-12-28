@@ -408,7 +408,7 @@ Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe s
 | Attaque | Comment l’éviter |
 |---|---|
 | Rafale : cinq à huit ondes orange rapides, avec beaucoup de passages | Rejoindre un des quatre passages, déjà visibles au sol quand la presse se lève. Ils tournent un peu à chaque onde, et peuvent changer de sens dans la dernière manche. Se rapprocher de la presse raccourcit le chemin |
-| Ondes lourdes : quatre ondes rouges lentes, avec deux passages opposés, puis un seul en dernière manche | Courir vers le passage suivant dès qu’il s’affiche. Il s’ouvre à environ un quart de tour du précédent, d’un côté ou de l’autre. Rester assez près de la presse, sinon le trajet devient trop long : `PILON_LOURDE` |
+| Ondes lourdes : quatre ondes rouges lentes, avec deux passages opposés, puis un seul en dernière manche | Courir vers le passage suivant dès qu’il s’affiche. Il s’ouvre à environ un quart de tour du précédent, d’un côté ou de l’autre. Un passage unique s’ouvre un peu moins loin et laisse un quart de seconde de plus. Rester assez près de la presse, sinon le trajet devient trop long : `PILON_LOURDE` |
 | Onde pleine | Dasher à travers. `pleinePossible` attend que le dash soit prêt, sinon l’onde garde quatre passages |
 | Bonds | Quitter le cercle orange du côté d’un passage : chaque atterrissage lâche une onde brisée |
 | Aimant | Marcher à l’opposé de la presse, puis sortir du cercle avant le choc |
