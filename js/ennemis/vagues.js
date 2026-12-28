@@ -89,12 +89,18 @@ function dangerVague(numero) {
   return 150 + 15 * (numero - 15);
 }
 
+// Les boss majeurs arrivent toutes les 25 vagues, chacun dans son époque.
+const VAGUES_BOSS_MAJEUR = 25;
+const BOSS_MAJEURS = { antiquite: "anubis", jurassique: "predateur" };
+
 function epoqueVague(numero, mondes, hasard) {
   // Mémorise chaque tranche de cinq vagues, même si le terminal saute des tranches.
   const tranche = Math.floor((numero - 1) / 5);
   while (mondes.length <= tranche) {
     const precedente = mondes.at(-1);
-    const choix = epoquesVagues.filter(epoque => epoque !== precedente);
+    // La tranche qui finit par un boss majeur se passe toujours dans l’époque de l’un d’eux.
+    const majeur = (mondes.length + 1) * 5 % VAGUES_BOSS_MAJEUR === 0;
+    const choix = epoquesVagues.filter(epoque => epoque !== precedente && (!majeur || BOSS_MAJEURS[epoque]));
     mondes.push(choix[Math.floor(hasard() * choix.length)]);
   }
   return mondes[tranche];
@@ -119,6 +125,9 @@ function chanceElite(numero) {
 function creerVague(numero, hasard = Math.random, mondes = [], tireursPresents = 0) {
   // Les combats de boss et de mini-boss remplacent la vague ordinaire.
   const epoque = epoqueVague(numero, mondes, hasard);
+  if (numero % VAGUES_BOSS_MAJEUR === 0) {
+    return { numero, epoque, boss: true, majeur: BOSS_MAJEURS[epoque], danger: 0, total: 1, restants: [] };
+  }
   if (numero % 10 === 0) {
     return { numero, epoque, boss: true, danger: 0, total: 1, restants: [] };
   }
@@ -304,9 +313,9 @@ function ajouterEnnemiEnfer(scene) {
 }
 
 function annoncerVague(scene, numero) {
-  // Réserve la grande annonce dorée aux multiples de dix.
+  // Réserve la grande annonce dorée aux multiples de dix et aux boss majeurs.
   scene.children.getByName("annonce-vague")?.destroy();
-  const palier = numero % 10 === 0;
+  const palier = numero % 10 === 0 || numero % VAGUES_BOSS_MAJEUR === 0;
   if (!scene.cartes || carteDeVague(scene.vague) === scene.cartes.epoque) {
     sonVague(scene.sound.context, palier);
   }
@@ -351,10 +360,10 @@ function afficherChronoVague(scene) {
   chrono.hidden = false;
   chrono.textContent = Math.floor(secondes / 60) + " : " + String(secondes % 60).padStart(2, "0");
 
-  const prochaine = (vague.numero + 1) % 10;
+  const prochaine = vague.numero + 1;
   let danger = "";
-  if (secondes <= 10 && prochaine === 5) danger = "mini-boss";
-  if (secondes <= 10 && prochaine === 0) danger = "boss";
+  if (secondes <= 10 && prochaine % 10 === 5) danger = "mini-boss";
+  if (secondes <= 10 && (prochaine % 10 === 0 || prochaine % VAGUES_BOSS_MAJEUR === 0)) danger = "boss";
   chrono.className = danger;
   alerte.className = danger;
 

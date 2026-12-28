@@ -696,8 +696,8 @@ async function verifierBossVagues() {
   await verifier("partieTest.ennemis.length > 0");
   // L’arrivée de Stanley retire les survivants, puis sa défaite retire ses soldats.
   await lire("partieTest.invincible = true; window.temoins = partieTest.ennemis.slice(); true");
-  await lire('partieTest.grilleHorde = null; tirerBoss = tirage; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); true');
-  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax, partieTest.ennemis.length]"), [true, 4216, 0]);
+  await lire('partieTest.grilleHorde = null; tirerBoss = () => "stanley"; partieTest.mondes[2] = "moderne"; commencerVague(partieTest, 15); tirerBoss = tirage; true');
+  assert.deepEqual(await lire("[partieTest.boss.stanley, partieTest.boss.pvMax === vieBoss(partieTest, 0), partieTest.ennemis.length]"), [true, true, 0]);
   await lire("partieTest.boss.age = 7500");
   await verifier('partieTest.boss.etat === "combat" && partieTest.ennemis.length === 1');
   await lire("blesserEnnemi(partieTest.boss, 100000, partieTest)");

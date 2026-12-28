@@ -59,7 +59,7 @@ function demarrerAnubis(scene) {
   // Une forte secousse découvre le fond au bord de l’écran : il prend la couleur du sable.
   scene.cameras.main.setBackgroundColor("#d99a50");
   const boss = scene.add.rectangle(scene.joueur.x, scene.joueur.y - 210, 96, 200).setVisible(false);
-  initialiserBoss(scene, boss, "Anubis", ANUBIS_PV);
+  initialiserBoss(scene, boss, "Anubis", vieBoss(scene, ANUBIS_PV));
   boss.aube = ANUBIS_CINEMATIQUE ? ANUBIS_AUBE_CINE : ANUBIS_AUBE;
   boss.messageVictoire = "ANUBIS VAINCU !";
   boss.avancer = avancerAnubis;

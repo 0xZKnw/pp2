@@ -3,8 +3,8 @@
 // Les distances sont en pixels et les durées des phases en millisecondes.
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
-  jurassique: ["spinosaure", "predateur"],
-  antiquite: ["nekharos", "anubis", "scorpion", "anubis"],
+  jurassique: ["spinosaure"],
+  antiquite: ["nekharos", "scorpion"],
   moderne: ["stanley", "pilon"],
   prehistoire: ["mammouth"],
   industrie: ["colosse", "foreuse"],
@@ -54,7 +54,7 @@ function initialiserBoss(scene, boss, nom, pv) {
 function degatsBoss(scene, base) {
   // Augmente les dégâts par paliers de dix vagues.
   if (!scene.vague) return base;
-  const premiereVague = scene.vague.miniBoss ? 5 : 10;
+  const premiereVague = scene.vague.numero % 10 === 5 ? 5 : 10;
   const retours = Math.max(0, Math.floor((scene.vague.numero - premiereVague) / 10));
   return Math.round(base * (100 + 20 * retours) / 100);
 }
@@ -359,13 +359,10 @@ function encaisserCoupBoss(scene, boss, degats) {
 }
 
 function tirerBoss(scene) {
-  // Fait tourner les boss de l'époque dans l'ordre de leur liste à chaque combat.
-  const epoque = scene.vague.epoque;
-  const choix = BOSS_PAR_EPOQUE[epoque];
-  if (!scene.bossCompteurs) scene.bossCompteurs = {};
-  const rang = scene.bossCompteurs[epoque] || 0;
-  scene.bossCompteurs[epoque] = rang + 1;
-  return choix[rang % choix.length];
+  // Tire au hasard un des boss de l'époque, avec la même chance pour chacun. Une vague de boss majeur impose le sien.
+  if (scene.vague.majeur) return scene.vague.majeur;
+  const choix = BOSS_PAR_EPOQUE[scene.vague.epoque];
+  return choix[Math.floor(Math.random() * choix.length)];
 }
 
 function demarrerBoss(scene) {

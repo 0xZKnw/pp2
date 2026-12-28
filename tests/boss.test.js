@@ -6,23 +6,32 @@ const { runInNewContext } = require("node:vm");
 const sourceBoss = lireScripts("boss/boss", "boss/colosse");
 const boss = runInNewContext(sourceBoss +
   "\n({ poseBoss, joueurDansCercle, dureesAttaqueBoss, delaiReposBoss, extensionPoingBoss, ecarterJoueurDuBoss, BOSS_LARGEUR, BOSS_HAUTEUR })");
-const choisirBoss = runInNewContext(sourceBoss + "\ntirerBoss");
 
-test("chaque époque garde son propre compteur de boss", () => {
-  // Alterne deux époques dans la même partie et vérifie les époques à un seul boss.
-  const scene = { vague: { epoque: "antiquite" } };
-  assert.equal(choisirBoss(scene), "nekharos");
-  scene.vague.epoque = "industrie";
-  assert.equal(choisirBoss(scene), "colosse");
-  scene.vague.epoque = "antiquite";
-  assert.equal(choisirBoss(scene), "anubis");
-  scene.vague.epoque = "moderne";
-  assert.equal(choisirBoss(scene), "stanley");
-  assert.equal(choisirBoss(scene), "pilon");
-  assert.equal(choisirBoss(scene), "stanley");
-  scene.vague.epoque = "prehistoire";
-  assert.equal(choisirBoss(scene), "mammouth");
-  assert.equal(choisirBoss(scene), "mammouth");
+test("chaque boss de l’époque a la même chance d’être tiré", () => {
+  // Fait avancer le hasard régulièrement de 0 à 1 et compte les boss obtenus.
+  const compter = epoque => {
+    const hasard = { valeur: 0 };
+    const tirer = runInNewContext(sourceBoss + "\nMath.random = () => hasard.valeur; tirerBoss", { hasard });
+    const comptes = {};
+    for (let i = 0; i < 100; i++) {
+      hasard.valeur = i / 100;
+      const nom = tirer({ vague: { epoque } });
+      comptes[nom] = (comptes[nom] || 0) + 1;
+    }
+    return comptes;
+  };
+  assert.deepEqual(compter("antiquite"), { nekharos: 50, scorpion: 50 });
+  assert.deepEqual(compter("moderne"), { stanley: 50, pilon: 50 });
+  assert.deepEqual(compter("industrie"), { colosse: 50, foreuse: 50 });
+  assert.deepEqual(compter("prehistoire"), { mammouth: 100 });
+  assert.deepEqual(compter("jurassique"), { spinosaure: 100 });
+});
+
+test("un boss majeur frappe aussi fort que la suite des vagues le prévoit", () => {
+  // La vague 25 garde les dégâts qu’elle avait avec un mini-boss.
+  const degatsBoss = runInNewContext(sourceBoss + "\ndegatsBoss");
+  const coups = [5, 15, 20, 25, 30, 50].map(numero => degatsBoss({ vague: { numero, boss: numero % 10 === 0 || numero % 25 === 0 } }, 100));
+  assert.deepEqual(coups, [100, 120, 120, 140, 140, 180]);
 });
 
 test("la phase 2 se déclenche à la moitié de la vie du boss", () => {

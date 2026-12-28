@@ -314,6 +314,24 @@ test("Les vagues 1 à 15 peuvent enchaîner les mondes 1, 3 puis 1", () => {
   assert.equal(creerVague(1, () => 0.99, []).epoque, "jurassique");
 });
 
+test("Anubis et le Prédateur n’arrivent qu’aux vagues 25, 50, 75…, chacun dans son époque", () => {
+  // Joue de nombreuses parties de cent vagues avec le vrai hasard et compte les boss majeurs.
+  const comptes = { anubis: 0, predateur: 0 };
+  for (let partie = 0; partie < 200; partie++) {
+    const mondes = [];
+    for (let numero = 5; numero <= 100; numero += 5) {
+      const vague = creerVague(numero, Math.random, mondes);
+      assert.equal(Boolean(vague.majeur), numero % 25 === 0);
+      if (!vague.majeur) continue;
+      assert.ok(vague.boss && !vague.miniBoss && vague.total === 1);
+      assert.equal(vague.majeur, { antiquite: "anubis", jurassique: "predateur" }[vague.epoque]);
+      comptes[vague.majeur]++;
+    }
+    assert.ok(mondes.every((epoque, i) => epoque !== mondes[i - 1]));
+  }
+  assert.ok(comptes.anubis > 300 && comptes.predateur > 300, JSON.stringify(comptes));
+});
+
 test("Chaque monde de départ donne accès aux cinq autres à la vague 6", () => {
   // Parcourt les six départs et les cinq intervalles du second tirage.
   const departs = new Set();
