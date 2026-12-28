@@ -138,3 +138,19 @@ test("un ennemi sous terre n’affiche aucun dégât", () => {
   blesserEnnemi(ennemi, 30, scene);
   assert.equal(scene.nombresDegats.length, 0);
 });
+
+test("les tirs et la Mue du dragon font moins mal aux boss, jamais aux autres ennemis", () => {
+  // Compare le même coup de 100 sur un boss et sur un ennemi ordinaire.
+  const outils = runInNewContext(source + "\n({ blesserEnnemi, partTirBoss, partMueBoss })", { deposerCristal: Object, encaisserCoupBoss: Object });
+  const cas = [[{ tir: {} }, null, outils.partTirBoss], [{ direct: true }, { arme: "langue" }, outils.partMueBoss], [{ direct: true }, { arme: "laser" }, 1], [{ direct: true }, null, 1]];
+  for (const [impact, ultime, part] of cas) {
+    const scene = Object.assign(sceneDeTest(), { ultime });
+    const ennemi = ennemiDeTest(1000);
+    const boss = Object.assign(ennemiDeTest(1000), { estBoss: true, etat: "combat" });
+    scene.ennemis.push(ennemi, boss);
+    outils.blesserEnnemi(ennemi, 100, scene, false, impact);
+    outils.blesserEnnemi(boss, 100, scene, false, impact);
+    assert.equal(ennemi.pv, 900);
+    assert.equal(boss.pv, 1000 - 100 * part);
+  }
+});

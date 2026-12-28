@@ -3,6 +3,9 @@ const espace = 2;
 const corpsJoueur = { largeur: 0.46, hauteur: 0.72 };
 const chargeTank = 1100;
 const rayonExplosion = 72;
+// Part des dégâts gardée contre un boss par les tirs et par la Mue du dragon.
+const partTirBoss = 0.65;
+const partMueBoss = 0.4;
 
 function creerEnnemi(scene, type, x, y) {
   // Crée une espèce précise sans dépendre du tirage ni du numéro de vague.
@@ -226,6 +229,12 @@ function degatsDirects(scene, cible, base, impact) {
   return degats;
 }
 
+function partContreBoss(scene, impact) {
+  // Tirer de loin est sans danger, et la Mue du dragon frappe sans arrêt : les boss y résistent mieux.
+  if (impact?.tir) return partTirBoss;
+  return scene.ultime?.arme === "langue" ? partMueBoss : 1;
+}
+
 function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Seul le coup qui élimine un ennemi encore en jeu dépose un cristal.
   const index = scene.ennemis.indexOf(ennemi);
@@ -251,6 +260,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     frapperPilon(scene, ennemi, degats);
     return false;
   }
+  if (ennemi.estBoss) degats *= partContreBoss(scene, impact);
   const bonus = scene.competences;
   if (impact?.principal) degats = degatsDirects(scene, ennemi, degats, impact);
   else if (!impact?.differe) degats *= multiplicateurJoueur(scene, ennemi);
