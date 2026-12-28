@@ -301,7 +301,11 @@ Les cris d’entrée et de rage combinent deux sons sous licence [CC0](https://c
 
 **Mammouth alpha** — Le [Mammouth alpha](js/boss/mammouth-alpha.js) a 2 700 PV dans sa démo. À mi-vie, il devient invulnérable le temps de son cri, repousse le joueur sans dégâts et appelle quatre mammouths une seule fois par combat. Il bondit et projette un souffle de glace continu. Le cône bleu reste fixe pendant les 720 ms de préparation. Dès que la glace sort, le jet suit le joueur à 25° par seconde au maximum. Un dash sur le côté permet de sortir du cône. Le givre peut blesser à nouveau après 800 ms. À l’atterrissage, cinq ondes partent sans indication de direction. Passez entre elles. À proximité, il frappe avec ses défenses. Au-delà de 500 pixels, sa prochaine attaque est une charge. Sortez du couloir par le côté.
 
-La carte détermine le boss, la vague détermine ses PV. Aux vagues 5, 10, 15, 20 et 25, les boss ont respectivement 1 200, 2 200, 3 400, 4 600 et 6 200 PV. Chaque cycle de 25 vagues ajoute 5 500 PV à ce barème. Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
+La carte détermine le boss. La vague et l’équipement du joueur déterminent ses PV. `vieBoss`, dans [boss.js](js/boss/boss.js), part des dégâts par seconde d’un équipement ordinaire : 60 au premier duel, puis 45 de plus par époque. Le duel dure alors de 20 secondes au début à 45 secondes à partir de la vague 55, si tous les coups portent. Avec cet équipement, un boss a 1 200 PV à la vague 5, 3 750 à la vague 15 et 7 200 à la vague 25. `forceEquipement`, dans [progression.js](js/armes/progression.js), mesure ensuite les vraies armes du joueur, avec Puissance, Agilité, Précision et Détermination. Les PV suivent la moitié de l’écart au premier duel (`suivi`), puis 5 % de plus par époque, jusqu’à 90 %. Une arme trop forte écrase donc un peu les premiers boss, puis ils la rattrapent. Une nouvelle arme est prise en compte sans autre réglage.
+
+Les tirs gardent 65 % de leurs dégâts contre un boss (`partTirBoss` dans [combat.js](js/ennemis/combat.js)), car on les lance de loin, sans danger. La Mue du dragon en garde 40 % (`partMueBoss`). Les autres ennemis subissent les dégâts entiers.
+
+Les dégâts directs d’une compétence active sont limités à 30 % des PV maximum du boss par lancement, tous impacts et bonus compris. Les armes des ombres ont leur propre réduction. Les attaques des boss gagnent par paliers de dix vagues 20 % de leurs dégâts de départ. Bastion divise les dégâts par deux après Carapace, sans plafond, avec un arrondi au point supérieur.
 
 En Enfer, la difficulté dépend du temps. Toutes les 30 secondes, les ennemis autres que les 15 espèces simples gagnent 10 points de vie, y compris ceux déjà présents. Un tireur à 32 sur 40 passe à 42 sur 50. Il lui manque toujours 8 points.
 
@@ -350,7 +354,7 @@ Treize de ces sons sont des voix en charabia. `faireParlerStanley` joue une phra
 
 **Nekhâros** — Les sons du combat sont les fichiers `nekharos-*.wav` de [assets/audio/](assets/audio/). Le cri, l’appel et l’effort utilisent trois montages de [Male Yelling out a War Cry 4](https://freesound.org/people/WelvynZPorterSamples/sounds/621335/) de WelvynZPorterSamples (CC0). Le cri complet accompagne la sortie du tombeau. L’appel, plus court, accompagne la mue et les tornades.
 
-**Anubis** — Ce boss majeur a 2 400 PV, mais les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
+**Anubis** — Ce boss majeur a 2 400 PV dans sa démo et suit ensuite la progression des autres boss : environ 7 200 à la vague 25. Les vider ne suffit pas à le tuer. `boss.etat` suit tout le combat : `arrivee`, `combat`, `fausseMort`, `venueSphinx`, `poursuite`, `effondrement`, `saisie`, `exil`, `jugement`, `expulsion` puis `execution`.
 
 | Étape | Ce qu’il fait | Comment répondre |
 |---|---|---|

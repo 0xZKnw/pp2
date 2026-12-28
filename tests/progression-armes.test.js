@@ -500,3 +500,17 @@ test("Traque accélère la balle du Minigun sans dupliquer les tirs", () => {
   assert.equal(scene.tirsAllies[0].vitesseTraque, 1.75);
   assert.equal(scene.tirsAllies[0].degats, 14);
 });
+
+test("la force de l’équipement suit les armes, les cartes et la réduction des tirs", () => {
+  // Les PV des boss en dépendent : chaque arme ou carte utile doit la faire monter.
+  const force = runInNewContext(source + "forceEquipement", { partTirBoss: 0.65 });
+  const armes = (...noms) => noms.map(nom => jeu.armesParId.get(nom));
+  assert.equal(force({ armesPossedees: [] }), 0);
+  assert.equal(force({ armesPossedees: armes("epee") }), 60);
+  assert.ok(Math.abs(force({ armesPossedees: armes("pistolet") }) - 52) < 0.01);
+  assert.ok(Math.abs(force({ armesPossedees: armes("epee", "pistolet") }) - 112) < 0.01);
+  for (const nom of ["Puissance", "Agilité", "Précision", "Détermination"]) {
+    assert.ok(force({ armesPossedees: armes("chaos"), competences: { [nom]: 1 } }) > force({ armesPossedees: armes("chaos") }), nom);
+  }
+  assert.ok(force({ armesPossedees: armes("langue") }) > force({ armesPossedees: armes("espadon") }));
+});

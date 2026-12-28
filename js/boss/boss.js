@@ -21,14 +21,16 @@ const BOSS_REACTION_DUREE = 150;
 const BOSS_ECLAIR_COUP = 110;
 
 function vieBoss(scene, pvDemo) {
-  // Applique la progression par vague aux PV de base du duel, sans modifier les démos.
+  // Règle les PV sur la vague et sur l’équipement du joueur, sans modifier les démos.
   if (!scene.vague?.boss && !scene.vague?.miniBoss) return pvDemo;
-  const pv = [1200, 2200, 3400, 4600, 6200];
   const duel = scene.vague.numero / 5 - 1;
-  const cycle = Math.floor(duel / pv.length);
-  const base = pv[duel % pv.length] + cycle * 5500;
-  const pourcentage = 100 + 12 * duel;
-  return Math.round(base * pourcentage / 100) * (scene.coop ? 2 : 1);
+  // Dégâts par seconde d’un équipement ordinaire à cette vague, et durée visée du duel en secondes.
+  const attendus = 60 + 45 * duel;
+  const duree = 20 + 2.5 * Math.min(10, duel);
+  // Une arme trop forte écrase un peu les premiers boss, puis les PV la rattrapent au fil des époques.
+  const suivi = Math.min(0.9, 0.5 + 0.05 * duel);
+  const ecart = (forceEquipement(scene) || attendus) / attendus;
+  return Math.round(duree * attendus * ecart ** suivi) * (scene.coop ? 2 : 1);
 }
 
 function initialiserBoss(scene, boss, nom, pv) {

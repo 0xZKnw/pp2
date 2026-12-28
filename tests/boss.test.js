@@ -528,21 +528,25 @@ test("La charge du mammouth touche sur les flancs sans élargir la ruée de la F
   assert.equal(jeu.joueurDansRuee({ x: 340, y: 87 }, { angle: 0, departX: 0, departY: 0 }, 200, 400), false);
 });
 
-test("les PV augmentent à chaque duel, même entre deux cycles", () => {
+test("les PV augmentent à chaque duel et suivent l’équipement de mieux en mieux", () => {
   // Les démos conservent leurs valeurs indépendantes.
-  const vieBoss = runInNewContext(sourceBoss + "\nvieBoss");
-  const bases = [1200, 2200, 3400, 4600, 6200];
+  const vieBoss = runInNewContext(sourceBoss + "\nvieBoss", { forceEquipement: scene => scene.force });
   let precedent = 0;
-  for (let cycle = 0; cycle < 4; cycle++) {
-    for (let i = 0; i < bases.length; i++) {
-      const numero = cycle * 25 + (i + 1) * 5;
-      const pv = vieBoss({ vague: { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 } }, 0);
-      const multiplicateur = (100 + 12 * (cycle * bases.length + i)) / 100;
-      assert.equal(pv, Math.round((bases[i] + 5500 * cycle) * multiplicateur));
-      assert.ok(pv > precedent);
-      precedent = pv;
-    }
+  let avantageAvant = Infinity;
+  for (let numero = 5; numero <= 100; numero += 5) {
+    const vague = { numero, boss: numero % 10 === 0, miniBoss: numero % 10 === 5 };
+    const attendus = 60 + 9 * (numero - 5);
+    const pv = vieBoss({ vague, force: attendus }, 0);
+    assert.ok(pv > precedent, "vague " + numero);
+    precedent = pv;
+    // Sans arme connue, le boss garde les PV d’un équipement ordinaire.
+    assert.equal(vieBoss({ vague, force: 0 }, 0), pv);
+    // Un équipement trois fois trop fort raccourcit toujours le duel, mais de moins en moins.
+    const avantage = 3 * pv / vieBoss({ vague, force: 3 * attendus }, 0);
+    assert.ok(avantage > 1.1 && avantage <= avantageAvant + 0.01, "vague " + numero);
+    avantageAvant = avantage;
   }
+  assert.equal(vieBoss({ vague: { numero: 5, miniBoss: true }, force: 60 }, 0), 1200);
   assert.equal(vieBoss({ vague: { numero: 1 } }, 2400), 2400);
 });
 
