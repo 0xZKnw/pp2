@@ -844,7 +844,9 @@ async function verifierDecors(epoque) {
   await verifier(`partieTest.decors.images.some(image => image.visible && image.alpha > 0
     && image.depth > partieTest.prairie.depth && image.depth < partieTest.trace.depth && !image.body)`);
   await lire("window.posesTest = partieTest.decors.images.map(image => image.frame.name)");
-  const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : "decors";
+  // Le désert garde ses plantes violettes tant qu’Anubis n’a pas ramené le soleil.
+  const desert = epoque === "antiquite" ? "decors-nuit" : "decors";
+  const texture = ["moyen-age", "prehistoire", "jurassique"].includes(epoque) ? "herbes" : desert;
   await verifier(`partieTest.decors.images.some((image, i) => image.visible
     && image.texture.key === "${texture}" && image.frame.name !== posesTest[i])`);
 }

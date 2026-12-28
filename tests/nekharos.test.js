@@ -574,11 +574,11 @@ test("une tornade passe derrière puis devant le sprite selon sa base", () => {
   boss.ventsArriere.fillRect = () => couches.add("fond");
   boss.effets.fillRect = () => couches.add("avant");
   vent.y = 79;
-  jeu.dessinerTornade(boss, vent, 1, 500);
+  jeu.dessinerTornade({ desertEclaire: true }, boss, vent, 1, 500);
   assert.deepEqual([...couches], ["fond"]);
   couches.clear();
   vent.y = 81;
-  jeu.dessinerTornade(boss, vent, 1, 520);
+  jeu.dessinerTornade({ desertEclaire: true }, boss, vent, 1, 520);
   assert.deepEqual([...couches], ["avant"]);
 });
 

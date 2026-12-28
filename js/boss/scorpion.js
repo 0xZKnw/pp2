@@ -517,7 +517,7 @@ function placerScorpion(scene, boss) {
   if (boss.enfoui > 0.6) return;
   const { x: trouX, y: trouY } = racineScorpion(boss);
   if (!geste?.entier || geste.nom === "fronde") trouQueue(scene, boss, trouX, trouY + 14, geste?.entier ? boss.queue.sprite.depth : sprite.depth);
-  boss.ombre.fillStyle(0x2a1410, 0.34 * (1 - boss.enfoui) * sprite.alpha);
+  boss.ombre.fillStyle(scene.desertEclaire ? 0x2a1410 : 0x0c0620, 0.34 * (1 - boss.enfoui) * sprite.alpha);
   boss.ombre.fillEllipse(boss.x + boss.sens * 10, sol + 4, 740, 66);
   boss.ombre.fillEllipse(boss.x + boss.sens * 600, sol + 20, 330, 40);
 }

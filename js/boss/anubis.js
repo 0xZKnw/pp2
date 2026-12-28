@@ -424,6 +424,8 @@ function avancerArriveeAnubis(scene, boss, delta) {
   dessinerLumiereAube(boss, soleil, t, chute, retrait);
   if (passeInstant(t, delta, aube.zenith)) {
     // Le plein jour éclate : une silhouette noire est apparue dans le disque.
+    // La lumière cache tout l’écran, donc le désert peut changer sans que cela se voie. Il reste éclairé ensuite.
+    eclairerDesert(scene, true);
     boss.eclair = 1;
     boss.sprite.setVisible(true);
     scene.cameras.main.shake(420, 0.008);

@@ -195,7 +195,7 @@ function avancerArriveeNekharos(scene, boss, delta) {
   boss.pointAction = { x: boss.tombeauX, y: sol - 60 };
   if (t < e.sortie) {
     scene.cameras.main.shake(60, 0.002);
-    if (Math.random() < delta / 40) semerSable(boss, boss.tombeauX + (Math.random() - 0.5) * 260, sol, 2, 90);
+    if (Math.random() < delta / 40) semerSable(scene, boss, boss.tombeauX + (Math.random() - 0.5) * 260, sol, 2, 90);
     if (passeInstantNekharos(t, delta, 100)) scene.sonCombat?.("nekhTombe");
   } else if (t < e.sorti) {
     // Le tombeau monte et le sable glisse de son couvercle : six étapes de plus en plus propres.
@@ -204,7 +204,7 @@ function avancerArriveeNekharos(scene, boss, delta) {
     scene.cameras.main.shake(60, 0.004);
     if (Math.random() < delta / 25) {
       const cote = Math.random() < 0.5 ? -1 : 1;
-      semerSable(boss, boss.tombeauX + cote * (200 + Math.random() * 30), sol - 20, 3, 120);
+      semerSable(scene, boss, boss.tombeauX + cote * (200 + Math.random() * 30), sol - 20, 3, 120);
     }
     if (passeInstantNekharos(t, delta, (e.sortie + e.sorti) / 2)) scene.sonCombat?.("nekhGravier");
   } else if (t < e.pied) {
@@ -266,8 +266,8 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
     scene.cameras.main.shake(260, 0.018);
     scene.sonCombat?.("nekhDalle");
     noteBoss(scene, 70, 0.5, 0.22, 0, "sawtooth", 35);
-    semerSable(boss, boss.tombeauX + 110, sol - 145, 22, 240, true);
-    semerSable(boss, boss.tombeauX - 145, sol - 130, 9, 125, true);
+    semerSable(scene, boss, boss.tombeauX + 110, sol - 145, 22, 240, true);
+    semerSable(scene, boss, boss.tombeauX - 145, sol - 130, 9, 125, true);
   }
   const depart = { x: boss.tombeauX, y: sol - TOMBEAU.hauteur * NEKHAROS_ECHELLE + 42 };
   // Le bord inférieur est le pivot. Après l’impact il ne peut plus glisser dans le décor.
@@ -296,7 +296,7 @@ function avancerDalleEtJambe(scene, boss, delta, t) {
   if (passeInstantNekharos(t, delta, e.plantee)) {
     scene.cameras.main.shake(200, 0.012);
     scene.sonCombat?.("nekhPierre");
-    semerSable(boss, pointe.x, pointe.y, 20, 200, true);
+    semerSable(scene, boss, pointe.x, pointe.y, 20, 200, true);
   }
   if (t >= e.plantee) {
     // Plantée derrière le tombeau : elle passe sous lui à l’écran.
@@ -331,7 +331,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
     boss.geste = t < e.enjambe ? "appui" : "enjambe";
     if (passeInstantNekharos(t, delta, e.pousse + 80)) scene.sonCombat?.("nekhEffort");
     if (passeInstantNekharos(t, delta, e.enjambe)) {
-      semerSable(boss, boss.x, rebord, 14, 150, true);
+      semerSable(scene, boss, boss.x, rebord, 14, 150, true);
       scene.cameras.main.shake(100, 0.004);
     }
     for (const sens of [-1, 1]) {
@@ -340,7 +340,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
       if (passeInstantNekharos(t, delta, instant)) {
         scene.sonCombat?.("nekhPrise");
         scene.cameras.main.shake(120, 0.008);
-        semerSable(boss, x, rebord, 9, 125, true);
+        semerSable(scene, boss, x, rebord, 9, 125, true);
       }
     }
     if (boss.geste === "appui") {
@@ -369,7 +369,7 @@ function avancerSortieMomie(scene, boss, delta, t) {
   if (passeInstantNekharos(t, delta, e.atterrit)) {
     scene.cameras.main.shake(320, 0.022);
     scene.sonCombat?.("nekhSol");
-    semerSable(boss, boss.x, piedsFinal, 30, 260, true);
+    semerSable(scene, boss, boss.x, piedsFinal, 30, 260, true);
     boss.eclats = boss.eclats || [];
     boss.eclats.push({ x: boss.x, y: piedsFinal, temps: 0 });
   }
@@ -393,13 +393,13 @@ function avancerSortieMomie(scene, boss, delta, t) {
   }
 }
 
-function effacerDalle(boss) {
+function effacerDalle(scene, boss) {
   // La dalle plantée s’efface dans un nuage de sable au début du combat.
   if (boss.dalleDepart === undefined || !boss.dalle?.visible) return;
   const p = (boss.age - boss.dalleDepart) / 700;
   boss.dalle.setAlpha(Math.max(0, 1 - p));
   boss.monticule.setAlpha(Math.max(0, 1 - p));
-  if (Math.random() < 0.3 && p < 1) semerSable(boss, boss.monticule.x + (Math.random() - 0.5) * 80, boss.monticule.y, 1, 60);
+  if (Math.random() < 0.3 && p < 1) semerSable(scene, boss, boss.monticule.x + (Math.random() - 0.5) * 80, boss.monticule.y, 1, 60);
   if (p < 1) return;
   boss.dalle.setVisible(false);
   boss.monticule.setVisible(false);
@@ -689,7 +689,7 @@ function avancerMortNekharos(scene, boss, delta) {
       noteBoss(scene, 82, 0.4, 0.16, 0, "sine", 31);
       scene.sonCombat?.(instant === m.genou ? "nekhPas" : "nekhSol");
       const genou = pointNekharos(boss, genouAuSolNekharos(instant === m.genou ? -1 : 1));
-      semerSable(boss, genou.x, genou.y + 12 * NEKHAROS_ECHELLE, 16, 164, true);
+      semerSable(scene, boss, genou.x, genou.y + 12 * NEKHAROS_ECHELLE, 16, 164, true);
     }
     const gemme = gemmeNekharos(boss);
     if (!boss.epeeVolante) {
@@ -709,13 +709,13 @@ function avancerMortNekharos(scene, boss, delta) {
     }
     if (t >= m.lancer) lancerEpeeDansGemme(scene, boss, mort, gemme, delta);
     if (passeInstantNekharos(t, delta, m.saut)) {
-      semerSable(boss, scene.joueur.x, scene.joueur.y + 42, 12, 150, true);
+      semerSable(scene, boss, scene.joueur.x, scene.joueur.y + 42, 12, 150, true);
       scene.sonCombat?.("nekhJet");
     }
     if (t >= m.explosion) faireExploserNekharos(scene, boss, mort, gemme);
   }
   if (passeInstantNekharos(t, delta, m.reception)) {
-    semerSable(boss, scene.joueur.x, scene.joueur.y + 44, 14, 110, true);
+    semerSable(scene, boss, scene.joueur.x, scene.joueur.y + 44, 14, 110, true);
     scene.sonCombat?.("nekhGravier");
   }
   if (mort.explose) avancerEpeeAuSol(scene, boss, mort);
@@ -1046,7 +1046,7 @@ function faireExploserNekharos(scene, boss, mort, gemme) {
   scene.sonCombat?.("nekhBrise");
   noteBoss(scene, 118, 0.82, 0.27, 0, "sine", 26);
   noteBoss(scene, 73, 1.14, 0.13, 0.14, "triangle", 33);
-  semerSable(boss, boss.x, piedsNekharos(boss), 40, 350, true);
+  semerSable(scene, boss, boss.x, piedsNekharos(boss), 40, 350, true);
 }
 
 function avancerEpeeAuSol(scene, boss, mort) {
@@ -1090,7 +1090,7 @@ function avancerEpeeAuSol(scene, boss, mort) {
     if (p === 1 && !mort.posee) {
       mort.posee = true;
       scene.sonCombat?.("acier");
-      semerSable(boss, x, mort.arrivee.y, 9, 110, true);
+      semerSable(scene, boss, x, mort.arrivee.y, 9, 110, true);
     }
   } else if (!mort.reprise) {
     mort.reprise = true;

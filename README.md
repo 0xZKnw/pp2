@@ -120,6 +120,8 @@ Une **scène** regroupe les objets et les fonctions d’une étape du jeu. Phase
 
 [cartes.js](js/monde/cartes.js) lit `scene.vague.epoque`. Pour imposer le décor, attribuez à ce champ le même identifiant que dans le bestiaire, par exemple `scene.vague.epoque = "antiquite"`. Sans époque reconnue, les vagues parcourent dans l’ordre `moderne`, `industrie`, `moyen-age`, `antiquite`, `prehistoire` et `jurassique`, puis recommencent. Ce choix ne modifie ni les ennemis ni les collisions.
 
+**Le désert de nuit** — L’Antiquité est plongée dans une nuit violette jusqu’à la première rencontre avec Anubis. Quand son soleil éblouit tout l’écran, `eclairerDesert` rend au désert ses couleurs de jour, et il les garde jusqu’à la fin de la partie. Une nouvelle partie ou une démo recommence de nuit. [desert.js](js/monde/desert.js) donne la liste des images concernées : le sol, le sable du tombeau de Nekhâros et celui que soulève Serkhât. Chacune a un fichier de même taille qui se termine par `-nuit.png`, avec les mêmes pixels et d’autres couleurs. Les plantes viennent de `decors-nuit.png`.
+
 Le nouveau sol se dévoile en cercle autour du joueur pendant 1,35 seconde. Le bruitage du passage remplace les notes de vague quand la carte change et suit le volume des effets sonores. Si le système demande moins de mouvement, un fondu de 200 ms remplace le cercle. Pour tester les changements de carte, ouvrez la console avec **C** et passez aux vagues 1, 6 puis 11. Chaque époque dure cinq vagues. Le mode Enfer et Stanley utilisent la ville moderne. La Foreuse et le Colosse utilisent le sol industriel, le Chevalier le Moyen Âge, le Mammouth la Préhistoire et le Spinosaure le Jurassique.
 
 ### Une image de jeu, étape par étape

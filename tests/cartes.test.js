@@ -185,7 +185,15 @@ test("les décors de chaque sol bougent, se figent et libèrent la zone du joueu
     }
     const avecHerbe = ["moyen-age", "prehistoire", "jurassique"].includes(epoque);
     assert.equal(visibles.some(image => image.texture === "herbes"), avecHerbe);
+    // Seules les plantes du désert ont une planche de nuit.
+    assert.equal(visibles.some(image => image.texture === "decors-nuit"), epoque === "antiquite");
   }
+  scene.prairie.texture.key = "sol-antiquite";
+  scene.desertEclaire = true;
+  decors.animerDecors(scene, 350);
+  assert.ok(images.every(image => !image.visible || image.texture === "decors"));
+  scene.prairie.texture.key = "sol-jurassique";
+  decors.animerDecors(scene, 350);
   const arbre = images.find(image => image.visible && image.texture === "decors" && image.pose < 96);
   scene.joueur.x = arbre.x - 600;
   scene.joueur.y = arbre.y + 48 - 360;

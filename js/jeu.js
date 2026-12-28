@@ -51,6 +51,7 @@ function preload() {
   for (const [cle, fichier] of modeles) chargement.image(cle, fichier);
 
   planche("decors", 64, 64);
+  planche("decors-nuit", 64, 64);
   planche("herbes", 32, 32);
   planche("boule-vapeur", 64, 32);
   planche("colosse-surchauffe", 128, 128);
@@ -151,6 +152,7 @@ function preload() {
   planche("scorpion-fissure", 200, 110);
   planche("scorpion-eboulis", 128, 96);
   for (const nom of fichiersQueue()) chargement.image(nom, "assets/images/" + nom + ".png");
+  for (const nom of imagesDesert()) chargement.image(nom + "-nuit", "assets/images/" + nom + "-nuit.png");
   planche("nid-feuillage", 128, 112);
   planche("nid-branches", 52, 40);
   // Ces animations sont rangées sans vide dans plusieurs planches : preparerPlanches y retrouve chaque image.
