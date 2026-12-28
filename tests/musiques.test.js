@@ -125,7 +125,7 @@ test("quitter la partie coupe la musique et retire ses écouteurs", () => {
 
 test("les musiques du jeu sont bien fournies", () => {
   for (const nom of ["musique-desert", "musique-anubis-1", "musique-anubis-2", "musique-stanley-1", "musique-stanley-2",
-    "musique-chevalier-1", "musique-chevalier-2", "musique-pilon"]) {
+    "musique-chevalier-1", "musique-chevalier-2", "musique-pilon", "musique-scorpion-1", "musique-scorpion-2"]) {
     assert.ok(existsSync(join(__dirname, "..", "assets", "audio", nom + ".m4a")), nom);
   }
 });

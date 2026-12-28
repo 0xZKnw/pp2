@@ -61,6 +61,7 @@ function preparerSonsCombat(scene) {
     fonderieFrappe: 60, fonderieBoum: 90, fonderieMetal: 120, fonderiePresse: 120,
     fonderiePoing: 90, fonderieCasse: 90, fonderiePare: 120, fonderieTir: 90, fonderiePas: 180, fonderieBattement: 120, fonderieJet: 120, fonderieEruption: 120, fonderieDalleTombe: 140,
     pilonPilier: 35, pilonFoudre: 90, pilonMonte: 200, pilonChoc: 120,
+    scorpionPas: 110, scorpionFouet: 90, scorpionPique: 90, scorpionPercee: 120, scorpionTouche: 80, scorpionFissure: 150,
     nekhPas: 110, nekhPrise: 140, anubisTranche: 60, anubisPas: 120, anubisSable: 200,
     predateurPas: 90, predateurPasLourd: 150, predateurCoeur: 240, predateurGrogne: 240 };
   scene.arreterSonCombat = nom => {
@@ -71,7 +72,7 @@ function preparerSonsCombat(scene) {
     // Mesure le délai sur l’horloge de la partie, y compris après une pause.
     const son = sonsCombat[nom];
     if (!son.volume || scene.time.now < (prochain[nom] ?? 0)) return;
-    if (nom === "impact" || nom.startsWith("nekh") || nom.startsWith("predateur") || nom.startsWith("pilon") || nom.startsWith("fonderie") || son.hasAttribute?.("data-attaque")) {
+    if (nom === "impact" || nom.startsWith("nekh") || nom.startsWith("predateur") || nom.startsWith("pilon") || nom.startsWith("scorpion") || nom.startsWith("fonderie") || son.hasAttribute?.("data-attaque")) {
       // La hauteur du son suit la vitesse des pas et des impacts.
       son.preservesPitch = false;
       son.playbackRate = vitesse;

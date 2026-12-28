@@ -142,6 +142,11 @@ function zoneTouchee(cible) {
       zone.setTo(cible.x - 100, cible.y - 150 - cible.hauteurSaut, 200, 250);
       return zone;
     }
+    if (cible.scorpion) {
+      // Son image est ancrée au sol. Le corps et la tête comptent, sans les pattes, les bras ni la queue.
+      zone.setTo(cible.x - (cible.sens > 0 ? 340 : 440), cible.y - 230, 780, 300);
+      return zone;
+    }
     if (cible.nekharos) {
       // Le pivot est au sol. Seuls le tronc et les jambes comptent, même bras tendus.
       zone.setTo(cible.x - 62, cible.y - 168 - cible.hauteurSaut, 124, 280);
@@ -579,7 +584,8 @@ function directionEnnemiProche(scene, origine, ignorer) {
       const cible = ennemi.estBoss && ennemi.sprite && !ennemi.anubis ? ennemi.sprite : ennemi;
       const dx = cible.x - origine.x;
       const dy = cible.y - origine.y;
-      const ecart = dx * dx + dy * dy;
+      // Quand la queue de Serkhât est à portée, sa carapace passe en dernier.
+      const ecart = dx * dx + dy * dy + (ennemi.viseeSecondaire ? 1e9 : 0);
       if (ecart < distance) {
         distance = ecart;
         direction = Math.atan2(dy, dx);

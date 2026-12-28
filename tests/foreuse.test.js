@@ -53,6 +53,7 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     var demarrerAlpha = () => "mammouth";
     var demarrerNekharos = () => "nekharos";
     var demarrerAnubis = () => "anubis";
+    var demarrerScorpion = () => "scorpion";
     var demarrerPredateur = () => "predateur";
     retirerEnnemisSansXp = scene => { scene.ennemis.length = 0; };
     demarrerBoss`);
@@ -61,7 +62,7 @@ test("chaque combat alterne les boss de son époque ou garde le même s’il est
     prehistoire: "mammouth,mammouth,mammouth,mammouth",
     "moyen-age": "chevalier,chevalier,chevalier,chevalier",
     industrie: "colosse,foreuse,colosse,foreuse",
-    antiquite: "nekharos,anubis,nekharos,anubis",
+    antiquite: "nekharos,anubis,scorpion,anubis",
     jurassique: "spinosaure,predateur,spinosaure,predateur",
   };
   for (const [epoque, attendu] of Object.entries(suites)) {

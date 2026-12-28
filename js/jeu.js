@@ -142,6 +142,15 @@ function preload() {
   planche("anubis-ankh-geant", 120, 150);
   planche("anubis-membres", 150, 150);
   planche("nekharos-tombeau", 216, 92);
+  for (const numero of [0, 1]) planche("scorpion-" + numero, 932, 510);
+  planche("scorpion-trou", 200, 110);
+  planche("scorpion-gerbe", 160, 150);
+  planche("scorpion-grande-gerbe", 240, 230);
+  planche("scorpion-poussiere", 40, 32);
+  planche("scorpion-motte", 16, 16);
+  planche("scorpion-fissure", 200, 110);
+  planche("scorpion-eboulis", 128, 96);
+  for (const nom of fichiersQueue()) chargement.image(nom, "assets/images/" + nom + ".png");
   planche("nid-feuillage", 128, 112);
   planche("nid-branches", 52, 40);
   // Ces animations sont rangées sans vide dans plusieurs planches : preparerPlanches y retrouve chaque image.

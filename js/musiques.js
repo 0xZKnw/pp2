@@ -8,6 +8,8 @@ const musiquePredateur3 = { son: document.getElementById("musique-predateur-3"),
 const musiqueStanley1 = { son: document.getElementById("musique-stanley-1"), presence: 0 };
 const musiqueStanley2 = { son: document.getElementById("musique-stanley-2"), presence: 0 };
 const musiquePilon = { son: document.getElementById("musique-pilon"), presence: 0 };
+const musiqueScorpion1 = { son: document.getElementById("musique-scorpion-1"), presence: 0 };
+const musiqueScorpion2 = { son: document.getElementById("musique-scorpion-2"), presence: 0 };
 const musiqueFonderie1 = { son: document.getElementById("musique-fonderie-1"), presence: 0 };
 const musiqueFonderie2 = { son: document.getElementById("musique-fonderie-2"), presence: 0 };
 const musiqueFonderie3 = { son: document.getElementById("musique-fonderie-3"), presence: 0 };
@@ -16,7 +18,7 @@ const musiqueChevalier1 = { son: document.getElementById("musique-chevalier-1"),
 const musiqueChevalier2 = { son: document.getElementById("musique-chevalier-2"), presence: 0 };
 const musiquesPartie = [
   musiqueDesert, musiqueAnubis1, musiqueAnubis2, musiqueStanley1, musiqueStanley2, musiqueChevalier1, musiqueChevalier2,
-  musiquePredateur1, musiquePredateur2, musiquePredateur3, musiquePilon,
+  musiquePredateur1, musiquePredateur2, musiquePredateur3, musiquePilon, musiqueScorpion1, musiqueScorpion2,
   musiqueFonderie1, musiqueFonderie2, musiqueFonderie3, musiqueFonderie4,
 ];
 const DUREE_FONDU_MUSIQUE = 1000;
@@ -51,6 +53,12 @@ function choisirMusiquePartie(scene) {
     // Elle part quand la presse s’écrase au sol et se tait quand son cœur éclate.
     if (boss.etat === "vaincu" || (boss.etat === "arrivee" && boss.etatTemps < PILON_ARRIVEE.chute)) return null;
     return musiquePilon;
+  }
+  if (boss?.scorpion) {
+    // Elle part quand il surgit, se coupe à la mue, puis reprend plus vite quand la queue sort du sable.
+    if (boss.etat === "vaincu" || (boss.etat === "arrivee" && boss.etatTemps < SCORPION_ARRIVEE.sortie)) return null;
+    if (boss.etat === "enrage" && !boss.phase2) return null;
+    return boss.phase2 ? musiqueScorpion2 : musiqueScorpion1;
   }
   if (boss?.fonderie) {
     // Ses films ont leur propre musique. La chaîne de production démarre avec l’œil et s’arrête avec le dernier générateur.
