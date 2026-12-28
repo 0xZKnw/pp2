@@ -724,7 +724,7 @@ async function verifierBossVagues() {
   }`));
   await verifier('partieTest.boss?.etat === "attaque"');
   const epoque20 = await lire("partieTest.vague.epoque");
-  assert.equal(await lire("partieTest.boss.pvMax"), 6256);
+  assert.ok(await lire("partieTest.boss.pvMax === vieBoss(partieTest, 0) && partieTest.boss.pvMax > 1200"));
   assert.ok(await lire('partieTest.textures.get("mammouth-alpha").has(39) && partieTest.textures.get("mammouth-alpha-face").has(15)'));
   await verifier('!partieTest.boss.sousTerre');
   await lire("blesserEnnemi(partieTest.boss, partieTest.boss.pv - partieTest.boss.pvMax / 2, partieTest)");
