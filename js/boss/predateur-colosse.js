@@ -80,7 +80,10 @@ function repousserDeColosse(scene, x, y, rx, ry, pas = Infinity) {
       continue;
     }
     const poussee = { x: x + dx / ecart * rx - membre.x, y: y + dy / ecart * ry - membre.y };
-    const frein = Math.min(1, pas / Math.hypot(poussee.x, poussee.y));
+    const longueur = Math.hypot(poussee.x, poussee.y);
+    // Déjà exactement au bord : diviser par zéro ferait perdre sa position au personnage.
+    if (longueur === 0) continue;
+    const frein = Math.min(1, pas / longueur);
     membre.x += poussee.x * frein;
     membre.y += poussee.y * frein;
   }
