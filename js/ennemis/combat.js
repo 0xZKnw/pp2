@@ -241,6 +241,11 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     if (degats > 0 && !impact?.differe) frapperFonderie(scene, ennemi);
     return false;
   }
+  if (ennemi.dard) {
+    // La queue de Serkhât n’a pas de vie à elle : c’est le scorpion qui souffre.
+    blesserQueueScorpion(scene, scene.boss, ennemi, degats, corpsACorps, impact);
+    return false;
+  }
   if (ennemi.pilon) {
     // La presse ne perd jamais de vie sous les coups : seul son cœur ouvert compte.
     frapperPilon(scene, ennemi, degats);
@@ -252,7 +257,7 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
   // Hors de sa première phase, seul Anubis décide de ce que produit un coup.
   const protege = ennemi.anubis && ennemi.etat !== "combat";
   if (degats > 0 && !protege) {
-    if (scene.flashs && ennemi.sprite?.visible) eclairerEnnemi(scene, ennemi.sprite);
+    if (scene.flashs && ennemi.sprite?.visible && !ennemi.scorpion) eclairerEnnemi(scene, ennemi.sprite);
     if (impact && !impact.differe && scene.impacts) {
       const frappe = impact.direct && marquerFrappe(scene, ennemi, impact);
       noterImpact(scene, impact.tir || ennemi, impact.angle, impact.id, undefined, frappe);
@@ -268,14 +273,16 @@ function blesserEnnemi(ennemi, degats, scene, corpsACorps = false, impact) {
     blesserPredateur(scene, ennemi, degats);
     return false;
   }
+  const carapace = ennemi.scorpion && !impact?.queue;
+  if (carapace) degats = ricocherSurCarapace(scene, ennemi, degats);
   ennemi.pv = Math.max(0, ennemi.pv - degats);
   // Même un coup énorme ne saute pas la transformation à mi-vie.
-  if ((ennemi.stanley || ennemi.spinosaure || ennemi.nekharos) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
-  if (scene.nombresDegats) afficherDegats(scene, ennemi, degats);
+  if ((ennemi.stanley || ennemi.spinosaure || ennemi.nekharos || ennemi.scorpion) && !ennemi.phase2) ennemi.pv = Math.max(ennemi.pvMax / 2, ennemi.pv);
+  if (scene.nombresDegats) afficherDegats(scene, impact?.queue || ennemi, degats);
   if (ennemi.estBoss) {
     // Le boss ignore Exécution, les cristaux et le recul : sa défaite a sa propre séquence.
     if (ennemi.pv > 0) {
-      encaisserCoupBoss(scene, ennemi, degats);
+      if (!carapace) encaisserCoupBoss(scene, ennemi, degats);
       return false;
     }
     scene.grilleHorde?.oublier(ennemi);

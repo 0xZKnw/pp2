@@ -105,6 +105,8 @@ function cibleActive(scene, centre, exclus, rayon = Infinity, angle) {
   let distanceProche = rayon;
   for (const ennemi of scene.ennemis) {
     if (exclus.has(ennemi)) continue;
+    // Quand la queue de Serkhât est à portée, sa carapace passe en dernier.
+    if (ennemi.viseeSecondaire) continue;
     const distance = distanceSort(centre, ennemi);
     if (angle !== undefined && distance < distanceDevant && devantLeJoueur(centre, angle, ennemi)) {
       devant = ennemi;

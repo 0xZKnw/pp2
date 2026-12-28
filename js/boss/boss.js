@@ -4,7 +4,7 @@
 const BOSS_PV_MAX = 1200;
 const BOSS_PAR_EPOQUE = {
   jurassique: ["spinosaure", "predateur"],
-  antiquite: ["nekharos", "anubis"],
+  antiquite: ["nekharos", "anubis", "scorpion", "anubis"],
   moderne: ["stanley", "pilon"],
   prehistoire: ["mammouth"],
   industrie: ["colosse", "foreuse"],
@@ -211,8 +211,8 @@ function cadrerBoss(scene, delta) {
     return;
   }
   if (boss.nekharos) return cadrerNekharos(scene, boss, delta);
-  // Le Prédateur, le Pilon et la Fonderie donnent eux aussi leur cadre à la caméra d’Anubis.
-  if (boss.anubis || boss.predateur || boss.pilon || boss.fonderie) return cadrerAnubis(scene, boss, delta);
+  // Le Prédateur, le Pilon, la Fonderie et Serkhât donnent eux aussi leur cadre à la caméra d’Anubis.
+  if (boss.anubis || boss.predateur || boss.pilon || boss.fonderie || boss.scorpion) return cadrerAnubis(scene, boss, delta);
   const ecart = boss.x - scene.joueur.x;
   const demiEcran = scene.scale.width / 2;
   const manque = Math.max(0, Math.abs(ecart) + 145 - demiEcran);
@@ -312,7 +312,8 @@ function encaisserCoupBoss(scene, boss, degats) {
   boss.impactForce = Math.min(1, 0.45 + degats / 90);
   boss.impactX = directionX;
   boss.impactY = directionY;
-  if (boss.sprite?.active) {
+  // Serkhât est si grand qu’un éclair blanc éblouirait : ce sont les marques de sa queue qui s’illuminent.
+  if (boss.sprite?.active && !boss.scorpion) {
     boss.sprite.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
   }
   const impactX = boss.x - directionX * 48 + (Math.random() - 0.5) * 46;
@@ -332,6 +333,8 @@ function encaisserCoupBoss(scene, boss, degats) {
       scene.sonCombat?.("cuivre-impact", degats >= 24 ? 0.8 : 1);
     } else if (boss.spinosaure) {
       scene.sonCombat?.("spino-impact", degats >= 24 ? 0.87 : 1);
+    } else if (boss.scorpion) {
+      scene.sonCombat?.("scorpionTouche", degats >= 24 ? 0.85 : 0.95 + Math.random() * 0.15);
     } else if (!boss.mammouthAlpha) {
       noteBoss(scene, 190 + Math.random() * 40, 0.09, 0.12, 0, "square", 95);
       noteBoss(scene, 760 + Math.random() * 250, 0.07, 0.05, 0.01, "triangle", 320);
@@ -348,8 +351,8 @@ function encaisserCoupBoss(scene, boss, degats) {
     if (!boss.troupeauAppele && boss.pv <= boss.pvMax / 2) crierAlpha(scene, boss);
     return;
   }
-  // Le Spinosaure et Nekhâros lancent eux-mêmes leur seconde phase.
-  if (boss.spinosaure || boss.nekharos) return;
+  // Le Spinosaure, Nekhâros et Serkhât lancent eux-mêmes leur seconde phase.
+  if (boss.spinosaure || boss.nekharos || boss.scorpion) return;
   if (!boss.chevalier && !boss.stanley && !boss.anubis && !boss.predateur && !boss.phase2 && boss.pv <= boss.pvMax / 2) {
     demarrerEnrageBoss(scene, boss);
   }
@@ -385,6 +388,7 @@ function demarrerBoss(scene) {
     if (scene.bossDemo === "ouvrir-colosse-demo") return demarrerColosse(scene);
     if (scene.bossDemo === "ouvrir-fonderie-demo") return demarrerFonderie(scene);
     if (scene.bossDemo === "ouvrir-nekharos-demo") return demarrerNekharos(scene);
+    if (scene.bossDemo === "ouvrir-scorpion-demo") return demarrerScorpion(scene);
     return demarrerForeuse(scene);
   }
   const nom = tirerBoss(scene);
@@ -395,6 +399,7 @@ function demarrerBoss(scene) {
   if (nom === "stanley") return demarrerStanley(scene);
   if (nom === "pilon") return demarrerPilon(scene);
   if (nom === "nekharos") return demarrerNekharos(scene);
+  if (nom === "scorpion") return demarrerScorpion(scene);
   if (nom === "anubis") return demarrerAnubis(scene);
   if (nom === "predateur") return demarrerPredateur(scene);
   return demarrerColosse(scene);
@@ -550,8 +555,8 @@ function demarrerDefaiteBoss(scene, boss) {
     scene.sonCombat?.("cuivre-panne");
     return;
   }
-  // Stanley, Nekhâros et le Pilon jouent leur propre scène de défaite.
-  if (boss.stanley || boss.nekharos || boss.pilon) return;
+  // Stanley, Nekhâros, le Pilon et Serkhât jouent leur propre scène de défaite.
+  if (boss.stanley || boss.nekharos || boss.pilon || boss.scorpion) return;
   noteBoss(scene, 520, 1.1, 0.2, 0, "sawtooth", 90);
   noteBoss(scene, 120, 0.9, 0.22, 0, "square", 55);
 }

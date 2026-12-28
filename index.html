@@ -50,6 +50,12 @@
   <script defer src="js/boss/nekharos-corps.js"></script>
   <script defer src="js/boss/nekharos-dessin.js"></script>
   <script defer src="js/boss/nekharos-scenes.js"></script>
+  <script defer src="js/boss/scorpion-planches.js"></script>
+  <script defer src="js/boss/scorpion-queue.js"></script>
+  <script defer src="js/boss/scorpion-traces.js"></script>
+  <script defer src="js/boss/scorpion.js"></script>
+  <script defer src="js/boss/scorpion-attaques.js"></script>
+  <script defer src="js/boss/scorpion-scenes.js"></script>
   <script defer src="js/boss/predateur.js"></script>
   <script defer src="js/boss/predateur-planches.js"></script>
   <script defer src="js/boss/predateur-ambiance.js"></script>
@@ -131,6 +137,8 @@
   <audio id="musique-stanley-1" src="assets/audio/musique-stanley-1.m4a" preload="auto" loop></audio>
   <audio id="musique-stanley-2" src="assets/audio/musique-stanley-2.m4a" preload="auto" loop></audio>
   <audio id="musique-pilon" src="assets/audio/musique-pilon.m4a" preload="auto" loop></audio>
+  <audio id="musique-scorpion-1" src="assets/audio/musique-scorpion-1.m4a" preload="auto" loop></audio>
+  <audio id="musique-scorpion-2" src="assets/audio/musique-scorpion-2.m4a" preload="auto" loop></audio>
   <audio id="musique-fonderie-1" src="assets/audio/musique-fonderie-1.m4a" preload="auto" loop></audio>
   <audio id="musique-fonderie-2" src="assets/audio/musique-fonderie-2.m4a" preload="auto" loop></audio>
   <audio id="musique-fonderie-3" src="assets/audio/musique-fonderie-3.m4a" preload="auto" loop></audio>
@@ -335,6 +343,22 @@
   <audio id="nekharos-tire" src="assets/audio/nekharos-tire.wav" data-combat="nekhTire" preload="auto"></audio>
   <audio id="nekharos-tombe" src="assets/audio/nekharos-tombe.wav" data-combat="nekhTombe" preload="auto"></audio>
   <audio id="nekharos-vent" src="assets/audio/nekharos-vent.wav" data-combat="nekhVent" preload="auto"></audio>
+  <audio id="scorpion-pas" src="assets/audio/scorpion-pas.wav" data-combat="scorpionPas" preload="auto"></audio>
+  <audio id="scorpion-gronde" src="assets/audio/scorpion-gronde.wav" data-combat="scorpionGronde" preload="auto"></audio>
+  <audio id="scorpion-fissure" src="assets/audio/scorpion-fissure.wav" data-combat="scorpionFissure" preload="auto"></audio>
+  <audio id="scorpion-percee" src="assets/audio/scorpion-percee.wav" data-combat="scorpionPercee" preload="auto"></audio>
+  <audio id="scorpion-fouet" src="assets/audio/scorpion-fouet.wav" data-combat="scorpionFouet" preload="auto"></audio>
+  <audio id="scorpion-pique" src="assets/audio/scorpion-pique.wav" data-combat="scorpionPique" preload="auto"></audio>
+  <audio id="scorpion-tend" src="assets/audio/scorpion-tend.wav" data-combat="scorpionTend" preload="auto"></audio>
+  <audio id="scorpion-claque" src="assets/audio/scorpion-claque.wav" data-combat="scorpionClaque" preload="auto"></audio>
+  <audio id="scorpion-arme" src="assets/audio/scorpion-arme.wav" data-combat="scorpionArme" preload="auto"></audio>
+  <audio id="scorpion-pince" src="assets/audio/scorpion-pince.wav" data-combat="scorpionPince" preload="auto"></audio>
+  <audio id="scorpion-choc" src="assets/audio/scorpion-choc.wav" data-combat="scorpionChoc" preload="auto"></audio>
+  <audio id="scorpion-cri" src="assets/audio/scorpion-cri.wav" data-combat="scorpionCri" preload="auto"></audio>
+  <audio id="scorpion-blesse" src="assets/audio/scorpion-blesse.wav" data-combat="scorpionBlesse" preload="auto"></audio>
+  <audio id="scorpion-surgit" src="assets/audio/scorpion-surgit.wav" data-combat="scorpionSurgit" preload="auto"></audio>
+  <audio id="scorpion-touche" src="assets/audio/scorpion-touche.wav" data-combat="scorpionTouche" preload="auto"></audio>
+  <audio id="scorpion-mort" src="assets/audio/scorpion-mort.wav" data-combat="scorpionMort" preload="auto"></audio>
   <audio id="anubis-aube" src="assets/audio/anubis-aube.wav" data-combat="anubisAube" preload="auto"></audio>
   <audio id="anubis-pose" src="assets/audio/anubis-pose.wav" data-combat="anubisPose" preload="auto"></audio>
   <audio id="anubis-grogne" src="assets/audio/anubis-grogne.wav" data-combat="anubisGrogne" preload="auto"></audio>
@@ -508,6 +532,7 @@
           <button id="ouvrir-mammouth-demo" disabled>Mammouth alpha</button>
           <button id="ouvrir-anubis-demo" disabled>Anubis</button>
           <button id="ouvrir-nekharos-demo" disabled>Nekhâros</button>
+          <button id="ouvrir-scorpion-demo" disabled>Serkhât</button>
           <button id="ouvrir-predateur-demo" disabled>Ronce et Cendre</button>
           <button id="ouvrir-pilon-demo" disabled>Le Pilon</button>
           <button id="retour-tests-boss">Retour</button>
