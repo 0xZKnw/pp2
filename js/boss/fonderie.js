@@ -9,7 +9,6 @@ const FONDERIE_DEGATS = {
   marteau: 20, tuyau: 14, effondrement: 16, // Course.
 };
 const FONDERIE_FILMS = { noir: 700, intro: 50500, broyeur: 31600, coeur: 22000, alarme: 3900, fin: 52000 }; // En millisecondes. noir : le temps de fermer l’écran avant un film.
-const FONDERIE_REPOS = 0.5; // Part de sa vie que le joueur retrouve au début des phases 2 et 3.
 const FONDERIE_EVEIL = { oeil: 700, joueur: 1700, fin: 2700 };
 const FONDERIE_BASCULE = { regard: 1100, reveil: 1900, retour: 3000, fin: 3700 };
 const FONDERIE_RUPTURE = { regard: 500, noir: 2300, fin: 3200 };
@@ -259,7 +258,7 @@ function passerFilmFonderie(scene, boss, duree, delta) {
 function ouvrirPhaseFonderie(scene, boss, nom, points, parts) {
   // Chaque phase a sa propre barre : ce qu’il faut détruire ou fermer. Le joueur reprend son souffle entre deux phases.
   const { joueur } = scene;
-  joueur.pv = Math.min(joueur.pvMax, joueur.pv + Math.ceil(joueur.pvMax * FONDERIE_REPOS));
+  joueur.pv = joueur.pvMax;
   dessinerBarreVie(joueur);
   boss.pvMax = boss.pv = boss.pvAffiche = points;
   boss.hudParts = parts;

@@ -8,6 +8,7 @@ const jeu = runInNewContext(`
   // Le test suit les règles du boss sans dessin ni son.
   const Phaser = { Math: { Angle: { Wrap: (angle) => Math.atan2(Math.sin(angle), Math.cos(angle)) } } };
   Phaser.Input = { Keyboard: { JustDown: () => false } };
+  function dessinerBarreVie() {}
   function exposer() {}
   function brancherMarionnette() {}
   function dessinerCercleDanger() {}
@@ -33,7 +34,7 @@ const jeu = runInNewContext(`
   dessinerBaril = () => {};
   ajouterVapeur = () => {};
   ({
-    avancerPresse, FONDERIE_PRESSES, FONDERIE_SALLE, FONDERIE_TAPIS, FONDERIE_GENERATEURS, FONDERIE_COUPS, FONDERIE_DEPOTS, FONDERIE_BARIL, FONDERIE_PRESSE, FONDERIE_SCIE, FONDERIE_SCIES, FONDERIE_PINCE,
+    ouvrirPhaseFonderie, avancerPresse, FONDERIE_PRESSES, FONDERIE_SALLE, FONDERIE_TAPIS, FONDERIE_GENERATEURS, FONDERIE_COUPS, FONDERIE_DEPOTS, FONDERIE_BARIL, FONDERIE_PRESSE, FONDERIE_SCIE, FONDERIE_SCIES, FONDERIE_PINCE,
     FONDERIE_AIMANT, FONDERIE_LEVIER, FONDERIE_LEVIERS, FONDERIE_TROU, FONDERIE_FILMS, FONDERIE_LIVRAISON, FONDERIE_DEGATS,
     exploserBaril, frapperBaril, avancerBarils, toucherGenerateur, frapperLevier, avancerLeviers, retenirJoueurFonderie, dansLeTrou, placeScie, attirerVersAimant, tapisSous, blesserParFonderie, brulerMeche,
     OUVRIER_CHALEUR, OUVRIER_GESTES, PUITS, PUITS_PLAN, VANNE, COEUR_ERUPTION, COEUR_RYTHMES, COURSE, COURSE_TRONCONS, COURSE_FRONT,
@@ -44,6 +45,17 @@ const jeu = runInNewContext(`
 const VITESSE_MARCHE = 240;
 const REACTION = 0.2;
 const PIED = jeu.FONDERIE_SALLE.pied;
+
+test("le robot puis le pilote commencent chacun avec tous leurs PV", () => {
+  // Simule une arrivée avec peu de vie à chaque transition.
+  const joueur = { pv: 10, pvMax: 150 };
+  const boss = { hudNom: { setText() {} } };
+  jeu.ouvrirPhaseFonderie({ joueur }, boss, "PORTES DU FOUR", 112, 4);
+  assert.equal(joueur.pv, 150);
+  joueur.pv = 1;
+  jeu.ouvrirPhaseFonderie({ joueur }, boss, "LE CŒUR", 4, 4);
+  assert.equal(joueur.pv, 150);
+});
 
 function creerCombat(detruits = 0) {
   // Prépare une salle sans image, au moment voulu du combat.
