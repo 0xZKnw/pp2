@@ -416,7 +416,7 @@ Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe s
 
 [pilon.js](js/boss/pilon.js) contient les réglages, l’enchaînement et la caméra, [pilon-ondes.js](js/boss/pilon-ondes.js) les ondes et les décharges, et [pilon-arene.js](js/boss/pilon-arene.js) les piliers et la clôture. En coop, la presse vise chaque joueur à tour de rôle. [pilon-coop.js](js/boss/pilon-coop.js) envoie à l’invité un résumé des ondes et des piliers, qu’il redessine lui-même, et recule aussi sa caméra. `PILON_CHAINE` règle le rythme de leur chute. Les [tests du Pilon](tests/pilon.test.js) vérifient que les passages se rejoignent en marchant. Ses images sont les planches `pilon-….png` : `pilon-0`, `pilon-1` et `pilon-2` montrent la presse de plus en plus abîmée. `PILON_GESTES` donne les images de chaque geste et `PILON_TETES` la place des yeux. Ses 12 sons `pilon-….wav` et sa musique ont été calculés pour le jeu, sans enregistrement extérieur.
 
-**La Fonderie** — Ce boss majeur est une usine vivante. Il ne s’obtient que par ses démos. Aucune arme ne blesse l’usine : chaque phase a sa barre, qui compte ce qu’il reste à détruire ou à fermer. Le joueur retrouve la moitié de sa vie au début des phases 2 et 3 (`FONDERIE_REPOS`). `boss.etat` suit l’ordre du tableau. Entrée ou Espace passe un film.
+**La Fonderie** — Ce boss majeur est une usine vivante. Il ne s’obtient que par ses démos. Aucune arme ne blesse l’usine : chaque phase a sa barre, qui compte ce qu’il reste à détruire ou à fermer. L’Ouvrier de Fer commence la phase 2 avec tous ses PV. Le joueur récupère tous ses PV au début de la phase 3. `boss.etat` suit l’ordre du tableau. Entrée ou Espace passe un film.
 
 | Étape | Ce qu’il faut faire | États |
 |---|---|---|

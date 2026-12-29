@@ -10,7 +10,7 @@ const HALLE_NIVEAUX = [
   { maximum: 3, renfort: 2300, sortes: ["ouvrier", "ouvrier", "ouvrier", "garde"], main: 0 },
   { maximum: 5, renfort: 2000, sortes: ["ouvrier", "ouvrier", "drone", "garde"], main: 0 },
   { maximum: 5, renfort: 2400, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 9500 },
-  { maximum: 5, renfort: 2100, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 8100 },
+  { maximum: 6, renfort: 1900, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 7000 },
 ];
 const HALLE_TOURELLES = [{ x: -880, y: 380 }, { x: 880, y: 380 }, { x: -20, y: -230 }];
 const DRONE_HAUTEUR = 150;

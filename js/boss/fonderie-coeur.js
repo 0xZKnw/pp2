@@ -18,7 +18,7 @@ const COEUR_DESSINS = [0, 60, 120, 190, 280, 390, 520, 680]; // Début de chaque
 
 // Rythme de chaque attaque selon le nombre de vannes fermées. Zéro : elle n’existe pas encore.
 const COEUR_RYTHMES = {
-  eruption: [2500, 2300, 2100, 1900], artere: [6800, 5900, 5200, 4600], jet: [0, 3700, 3500, 3300],
+  eruption: [2500, 2300, 2100, 1750], artere: [6800, 5900, 5200, 4600], jet: [0, 3700, 3500, 3000],
 };
 const COEUR_ERUPTION = { alerte: 1050, active: 420, fin: 420, rayon: 78, nombre: [1, 2, 2, 3] };
 const COEUR_ARTERE = { alerte: 1050, frappe: 110, sol: 430, retour: 430, longueur: 392, demiY: 36 };
