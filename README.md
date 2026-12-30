@@ -420,10 +420,10 @@ Ses yeux servent de chronomètre : ils s’allument un par un et la surchauffe s
 
 | Étape | Ce qu’il faut faire | États |
 |---|---|---|
-| La chaîne | Frapper les barils pour les envoyer dans les trois générateurs, deux coups chacun. Un levier inverse le tapis au-dessus du gouffre | `arrivee`, `eveil`, `chaine`, `bascule`, `rupture`, `broyeur` |
-| L’Ouvrier de Fer | Piloter une machine et briser quatre vérins | `cabine`, `ouvrier`, `percee`, `coeur` |
-| Le Cœur | Rester sans bouger devant chacune des quatre vannes, trois secondes en tout. Une vanne quittée garde sa position | `puits`, `vannes`, `silence`, `alarme` |
-| La course | Atteindre le Cœur en trente secondes. À zéro, le joueur perd un tiers de sa vie et repart du début | `course`, `atteint`, `final`, `fin` |
+| La chaîne | Frapper les barils pour les envoyer dans les trois générateurs, trois coups chacun. La pince attaque à chaque changement de générateur. Un levier inverse le tapis au-dessus du gouffre | `arrivee`, `eveil`, `chaine`, `bascule`, `rupture`, `broyeur` |
+| L’Ouvrier de Fer | Piloter une machine et briser quatre vérins de 40 PV. Une tourelle apparaît au deuxième vérin détruit, puis revient au hasard après sa destruction. Une seule à la fois. | `cabine`, `ouvrier`, `percee`, `coeur` |
+| Le Cœur | Rester sans bouger devant chacune des quatre vannes, 4 secondes par vanne. Une vanne quittée garde sa position | `puits`, `vannes`, `silence`, `alarme` |
+| La course | Traverser six tronçons et atteindre le Cœur en 36 secondes. À zéro, le joueur perd un tiers de sa vie et repart du début | `course`, `atteint`, `final`, `fin` |
 
 Aux commandes de l’Ouvrier de Fer, les armes, le dash et les compétences du joueur attendent : `boss.aBord`.
 
@@ -437,7 +437,7 @@ Aux commandes de l’Ouvrier de Fer, les armes, le dash et les compétences du j
 
 Chaque geste chauffe la machine. À fond, elle s’arrête 2,6 secondes et prend plus de dégâts : `OUVRIER_CHALEUR`.
 
-Dans le puits, les éruptions, les artères et les jets de vapeur s’annoncent au sol. Après la troisième vanne, le Cœur envoie une onde qui se passe au dash, au plus une fois toutes les 5,6 secondes. Les passerelles qui tombent sont choisies par `groupesEffondrables`, qui garde toujours un chemin vers chaque vanne. Dans la course, chaque vide se passe au dash : `COURSE_TRONCONS` règle la distance entre deux vides et `COURSE_PIEGES` la place des pièges.
+Dans le puits, les éruptions, les artères et les jets de vapeur s’annoncent au sol. Les passerelles qui tombent sont choisies par `groupesEffondrables`, qui garde toujours un chemin vers chaque vanne. Dans la course, chaque vide se passe au dash : `COURSE_TRONCONS` règle la distance entre deux vides et `COURSE_PIEGES` la place des pièges.
 
 | Fichier | Rôle |
 |---|---|

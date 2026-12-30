@@ -210,7 +210,7 @@ function reveillerGenerateur(scene, boss, rang) {
 }
 
 function toucherGenerateur(scene, boss, rang) {
-  // Un baril a explosé contre lui. Au premier coup il s’ouvre, au second il est détruit et la salle change.
+  // Un baril a explosé contre lui. Au premier coup il s’ouvre, au troisième il est détruit et la salle change.
   const { salle } = boss;
   const generateur = salle.generateurs[rang];
   if (!generateur.eveille || generateur.coups >= FONDERIE_COUPS) return;

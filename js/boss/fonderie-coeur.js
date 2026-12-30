@@ -12,7 +12,7 @@ const PUITS_PLAN = [
 ];
 // Durée : temps à passer devant une vanne pour la fermer, en millisecondes.
 // Le rayon reste plus petit que celui d’une éruption : une esquive ne ramène jamais le joueur dans le feu.
-const VANNE = { duree: 3000, rayon: 70, devant: 34 };
+const VANNE = { duree: 4000, rayon: 70, devant: 34 };
 const COEUR_BATTEMENTS = [1150, 980, 820, 660]; // Durée d’un battement selon le nombre de vannes fermées.
 const COEUR_DESSINS = [0, 60, 120, 190, 280, 390, 520, 680]; // Début de chaque dessin du battement.
 

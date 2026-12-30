@@ -1,7 +1,7 @@
 // La Fonderie : l’usine entière est le boss. Ce fichier règle ses étapes, ses films, la caméra et le ménage.
 // Phase 1, « La chaîne de production » : le joueur ne peut pas la blesser, il doit faire exploser ses trois générateurs avec ses propres barils.
 // Phase 2, « L’Ouvrier de Fer » : il pilote une machine et détruit quatre vérins. Phase 3, « La surcharge » : il ferme quatre vannes, puis court vers le Cœur.
-const FONDERIE_COUPS = 2; // Barils à faire exploser contre chaque générateur.
+const FONDERIE_COUPS = 3; // Barils à faire exploser contre chaque générateur.
 const FONDERIE_DEGATS = {
   baril: 16, presse: 28, scie: 18, pince: 18, brulure: 12, // Phase 1.
   scieMain: 10, charge: 14, boulet: 7, main: 20, purge: 12, // Phase 2.
@@ -210,7 +210,11 @@ function avancerBasculeFonderie(scene, boss, delta) {
     reveillerGenerateur(scene, boss, boss.detruits);
     scene.cameras.main.shake(300, 0.005);
   }
-  if (t >= FONDERIE_BASCULE.fin) changerEtatFonderie(scene, boss, "chaine", false);
+  if (t >= FONDERIE_BASCULE.fin) {
+    changerEtatFonderie(scene, boss, "chaine", false);
+    // À la reprise, la pince vise le joueur après une seconde de répit.
+    boss.machines.pince.temps = FONDERIE_PINCE.repos[boss.detruits] - 1000;
+  }
 }
 
 function avancerRuptureFonderie(scene, boss, delta) {
