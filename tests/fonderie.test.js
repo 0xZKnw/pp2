@@ -34,6 +34,7 @@ const jeu = runInNewContext(`
   dessinerBaril = () => {};
   ajouterVapeur = () => {};
   ({
+    VERIN_PV, appelerRenfort, blesserVerin,
     ouvrirPhaseFonderie, avancerPresse, FONDERIE_PRESSES, FONDERIE_SALLE, FONDERIE_TAPIS, FONDERIE_GENERATEURS, FONDERIE_COUPS, FONDERIE_DEPOTS, FONDERIE_BARIL, FONDERIE_PRESSE, FONDERIE_SCIE, FONDERIE_SCIES, FONDERIE_PINCE,
     FONDERIE_AIMANT, FONDERIE_LEVIER, FONDERIE_LEVIERS, FONDERIE_TROU, FONDERIE_FILMS, FONDERIE_LIVRAISON, FONDERIE_DEGATS,
     exploserBaril, frapperBaril, avancerBarils, toucherGenerateur, frapperLevier, avancerLeviers, retenirJoueurFonderie, dansLeTrou, placeScie, attirerVersAimant, tapisSous, blesserParFonderie, brulerMeche,
@@ -50,7 +51,7 @@ test("le robot puis le pilote commencent chacun avec tous leurs PV", () => {
   // Simule une arrivée avec peu de vie à chaque transition.
   const joueur = { pv: 10, pvMax: 150 };
   const boss = { hudNom: { setText() {} } };
-  jeu.ouvrirPhaseFonderie({ joueur }, boss, "PORTES DU FOUR", 112, 4);
+  jeu.ouvrirPhaseFonderie({ joueur }, boss, "PORTES DU FOUR", 4 * jeu.VERIN_PV, 4);
   assert.equal(joueur.pv, 150);
   joueur.pv = 1;
   jeu.ouvrirPhaseFonderie({ joueur }, boss, "LE CŒUR", 4, 4);
@@ -67,7 +68,7 @@ function creerCombat(detruits = 0) {
   tapis[generateurs[detruits].tapis].enMarche = true;
   if (detruits > 1) Object.assign(tapis.ouest, { enMarche: false, coupe: true });
   const graphique = { lineStyle() {}, strokePoints() {}, fillStyle() {}, fillCircle() {}, strokeCircle() {}, fillEllipse() {} };
-  const boss = { detruits, age: 10000, pv: 6 - 2 * detruits, cinematique: false, barils: [], salle: { tapis, generateurs, trou: detruits ? {} : null }, dessin: graphique, ombre: graphique };
+  const boss = { detruits, age: 10000, pv: (generateurs.length - detruits) * jeu.FONDERIE_COUPS, cinematique: false, barils: [], salle: { tapis, generateurs, trou: detruits ? {} : null }, dessin: graphique, ombre: graphique };
   const scene = { boss, tempsSurvie: 0, joueur: { x: 0, y: -400, pv: 100, prochainDegat: 0 }, cameras: { main: { shake() {} } } };
   return { boss, scene };
 }
@@ -126,7 +127,7 @@ test("deux barils envoyés ensemble comptent deux impacts sur chaque générateu
       }
       avancer(scene, boss, 9000);
       assert.equal(cible.coups, 2, "générateur " + (rang + 1) + ", écart " + ecart);
-      assert.equal(boss.detruits, rang + 1);
+      assert.equal(boss.detruits, rang);
       assert.equal(boss.barils.length, 0);
     }
   }
@@ -337,7 +338,57 @@ test("une éruption s’évite en marchant et la vanne ne ramène pas le joueur 
   const { alerte, rayon } = jeu.COEUR_ERUPTION;
   assert.ok(VITESSE_MARCHE * (alerte / 1000 - REACTION) > rayon);
   assert.ok(jeu.VANNE.rayon < rayon);
-  assert.equal(jeu.COEUR_RYTHMES.pulsation, undefined);
+});
+
+test("chaque vanne demande quatre secondes et le Cœur conserve ses trois attaques", () => {
+  assert.equal(jeu.VANNE.duree, 4000);
+  assert.deepEqual(Object.keys(jeu.COEUR_RYTHMES).sort(), ["artere", "eruption", "jet"]);
+});
+
+test("une tourelle au deuxième vérin, puis une seule à la fois au hasard", () => {
+  const { scene, boss } = creerCombat();
+  scene.add = new Proxy({}, { get: () => () => scene.add });
+  const verins = Array.from({ length: 4 }, () => ({ pv: 1, colere: 0 }));
+  boss.halle = { ennemis: [], verins, renfort: 0 };
+  boss.ouvrier = { x: 0 };
+  const ennemis = boss.halle.ennemis;
+  jeu.blesserVerin(scene, boss, verins[3], 1, 0, 0);
+  for (let i = 0; i < 6; i++) jeu.appelerRenfort(scene, boss, 3000, () => 0.6);
+  assert.equal(ennemis.length, 4);
+  assert.equal(ennemis.filter(e => e.sorte === "drone").length, 1);
+  assert.ok(!ennemis.some(e => e.sorte === "tourelle"));
+  jeu.blesserVerin(scene, boss, verins[1], 1, 0, 0);
+  assert.equal(ennemis[4].sorte, "tourelle");
+  ennemis.splice(0, 4);
+  jeu.appelerRenfort(scene, boss, 3000, () => 0.99);
+  assert.equal(ennemis.filter(e => e.sorte === "tourelle").length, 1);
+  ennemis.length = 0;
+  jeu.appelerRenfort(scene, boss, 3000, () => 0);
+  assert.equal(ennemis[0].sorte, "ouvrier");
+  jeu.appelerRenfort(scene, boss, 3000, () => 0.99);
+  assert.equal(ennemis[1].sorte, "tourelle");
+});
+
+test("le robot vise et détruit les quatre vérins au poing même avec un défenseur en vie", () => {
+  const { scene, boss } = creerCombat();
+  scene.add = new Proxy({}, { get: () => () => scene.add });
+  const verins = Array.from({ length: 4 }, (_, i) => ({
+    x: i * 500, y: 0, demiX: 112, demiY: 34, pv: jeu.VERIN_PV, colere: 0,
+  }));
+  boss.halle = { verins, ennemis: [{ x: -800, y: 0, pv: 2 }], objets: [], mains: [] };
+  boss.pv = 4 * jeu.VERIN_PV;
+  scene.touches = { D: {}, Q: {}, Z: {}, S: {}, RIGHT: {}, LEFT: {}, UP: {}, DOWN: {} };
+  for (const verin of verins) {
+    boss.ouvrier = { x: verin.x - 180, y: 0, vise: Math.PI };
+    for (let pv = jeu.VERIN_PV; pv > 0; pv--) {
+      jeu.viserOuvrier(scene, boss);
+      assert.equal(boss.ouvrier.cibleProche, true);
+      jeu.donnerPoing(scene, boss);
+      assert.equal(verin.pv, pv - 1);
+    }
+  }
+  assert.equal(boss.pv, 0);
+  assert.equal(boss.etat, "percee");
 });
 
 test("l’Ouvrier de Fer s’arrête quand il surchauffe, puis repart à froid", () => {
@@ -366,7 +417,7 @@ test("la course se gagne en marchant, avec un dash par vide", () => {
   assert.ok(jeu.COURSE_FRONT.vitesse < VITESSE_MARCHE);
 });
 
-test("les quatre sauts et tous les pièges de la fuite passent sans dégâts avec le dash de base", () => {
+test("les cinq sauts et tous les pièges de la fuite passent sans dégâts avec le dash de base", () => {
   // On reste sur la rangée du bas et on attend une ouverture avant chaque jet.
   for (const delta of [16, 20, 33, 50]) {
     const { scene, boss } = creerCombat();
@@ -409,7 +460,7 @@ test("les quatre sauts et tous les pièges de la fuite passent sans dégâts ave
       jeu.avancerCourse(scene, boss, delta, temps);
       assert.equal(joueur.pv, 100, `pas de ${delta} ms, t=${temps}, x=${joueur.x}`);
     }
-    assert.equal(saut, 5);
+    assert.equal(saut, 6);
     assert.equal(boss.etat, "atteint");
   }
 });

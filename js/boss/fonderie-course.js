@@ -1,7 +1,7 @@
-// La course vers le Cœur, après la dernière vanne : trente secondes, un couloir de passerelles qui s’effondre derrière le joueur.
+// La course vers le Cœur, après la dernière vanne : trente-six secondes, un couloir de passerelles qui s’effondre derrière le joueur.
 // Le couloir va vers la droite. Ses trois rangées sont numérotées de 0 (en haut) à 2 (en bas).
-const COURSE = { temps: 30000, tuile: 160, rang: 120, vide: 84, depart: 90, mur: -500, fond: 5840, marge: 8, arrivee: 70 };
-const COURSE_TRONCONS = [6, 7, 7, 6, 5]; // Nombre de passerelles d’affilée. Entre deux tronçons, un vide se passe au dash.
+const COURSE = { temps: 36000, tuile: 160, rang: 120, vide: 84, depart: 90, mur: -500, fond: 6884, marge: 8, arrivee: 70 };
+const COURSE_TRONCONS = [6, 7, 7, 6, 6, 5]; // Nombre de passerelles d’affilée. Entre deux tronçons, un vide se passe au dash.
 const COURSE_FRONT = { retard: 1700, vitesse: 192, depart: -260, alerte: 380, rejet: 250 };
 
 // Les pièges, placés par tronçon et par passerelle. rangs : rangées touchées.
@@ -20,6 +20,8 @@ const COURSE_PIEGES = [
   { sorte: "tuyau", troncon: 3, tuile: 4, rangs: [2, 0] },
   { sorte: "marteau", troncon: 4, tuile: 1, rangs: [1, 2] },
   { sorte: "jet", troncon: 4, tuile: 3, retard: 300 },
+  { sorte: "marteau", troncon: 5, tuile: 1, rangs: [0, 1] },
+  { sorte: "coulee", troncon: 5, tuile: 3, rangs: [0, 1] },
 ];
 const COURSE_MARTEAU = { vue: 350, alerte: 820, chute: 110, sol: 620, montee: 420, demiX: 104, demiY: 54, hauteur: 360 };
 const COURSE_TUYAU = { vue: 340, alerte: 860, reste: 700, rayon: 68, retard: 260, hauteur: 620 };
@@ -59,7 +61,8 @@ function creerCourse(scene, boss) {
   const longueur = longueurCourse();
   course.lac = garder(scene.add.tileSprite(longueur / 2, 420, longueur / 2 + 1400, 480, "fonderie-fonte", 0), -2.9);
   garder(scene.add.rectangle(longueur / 2, 0, longueur + 3000, 900, 0x05060b).setOrigin(0.5, 1), -2.85);
-  garder(scene.add.image(-160, COURSE.mur, "fonderie-galerie").setOrigin(0), -2.8);
+  const galerie = garder(scene.add.image(-160, COURSE.mur, "fonderie-galerie").setOrigin(0), -2.8);
+  galerie.displayWidth = COURSE.fond + 160;
   course.coeur = garder(scene.add.image(longueur + 230, 20, "fonderie-coeur", 8).setOrigin(0.5, 118 / 260), -2.6);
   for (let troncon = 0; troncon < COURSE_TRONCONS.length; troncon++) {
     for (let i = 0; i < COURSE_TRONCONS[troncon]; i++) {

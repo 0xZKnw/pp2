@@ -1,6 +1,6 @@
 // La halle du four principal, en phase 2 : le décor, les quatre vérins à détruire, ce qui se ramasse et se lance, les effets.
 // Son centre est l’origine du monde. x et y sont toujours des positions au sol ; hauteur est la distance au sol.
-const VERIN_PV = 28;
+const VERIN_PV = 40;
 const HALLE_VERINS = [
   { x: -352, y: -176 }, { x: 352, y: -176 }, { x: -742, y: 92 }, { x: 742, y: 92 },
 ];
@@ -159,6 +159,10 @@ function blesserVerin(scene, boss, verin, degats, x, y) {
   scene.cameras.main.shake(800, 0.02);
   boss.gel = 130;
   boss.eclair = 0.7;
+  if (niveauHalle(boss) === 2) {
+    installerTourelle(scene, boss);
+    boss.halle.renfort = HALLE_NIVEAUX[2].renfort;
+  }
   if (boss.halle.verins.every((autre) => autre.pv <= 0)) changerEtatFonderie(scene, boss, "percee", true);
 }
 

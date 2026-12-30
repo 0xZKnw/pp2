@@ -8,7 +8,8 @@ const HALLE_SORTES = {
 // Un niveau par vérin détruit : combien de défenseurs à la fois, à quel rythme, et lesquels.
 const HALLE_NIVEAUX = [
   { maximum: 3, renfort: 2300, sortes: ["ouvrier", "ouvrier", "ouvrier", "garde"], main: 0 },
-  { maximum: 5, renfort: 2000, sortes: ["ouvrier", "ouvrier", "drone", "garde"], main: 0 },
+  // Après le premier vérin, on réserve la cinquième place à la tourelle.
+  { maximum: 4, renfort: 2000, sortes: ["ouvrier", "ouvrier", "drone", "garde"], main: 0 },
   { maximum: 5, renfort: 2400, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 9500 },
   { maximum: 6, renfort: 1900, sortes: ["ouvrier", "ouvrier", "drone", "garde", "tourelle"], main: 7000 },
 ];
@@ -22,28 +23,31 @@ function niveauHalle(boss) {
   return Math.min(3, boss.halle.verins.filter((verin) => verin.pv <= 0).length);
 }
 
-function appelerRenfort(scene, boss, delta) {
+function installerTourelle(scene, boss) {
+  // La tourelle occupe un emplacement au hasard jusqu’à sa destruction.
+  if (boss.halle.ennemis.some((ennemi) => ennemi.sorte === "tourelle")) return;
+  const place = HALLE_TOURELLES[Math.floor(Math.random() * HALLE_TOURELLES.length)];
+  creerRobot(scene, boss, "tourelle", place.x, place.y);
+  ajouterVapeur(scene, boss, place.x, place.y - 30, 2);
+  scene.sonCombat?.("fonderieLevier", 0.7);
+}
+
+function appelerRenfort(scene, boss, delta, hasard = Math.random) {
   // Fait entrer un défenseur de temps en temps, jamais plus que le niveau ne le permet.
   const { halle } = boss;
-  const niveau = HALLE_NIVEAUX[niveauHalle(boss)];
+  const brises = niveauHalle(boss);
+  const niveau = HALLE_NIVEAUX[brises];
   halle.renfort -= delta;
   if (halle.renfort > 0 || boss.cinematique) return;
   halle.renfort = niveau.renfort;
   if (halle.ennemis.length >= niveau.maximum) return;
-  let sorte = niveau.sortes[Math.floor(Math.random() * niveau.sortes.length)];
+  let sorte = niveau.sortes[Math.floor(hasard() * niveau.sortes.length)];
   // Limite les tirs croisés à deux défenseurs à distance, dont une seule tourelle.
   const tireurs = halle.ennemis.filter((e) => e.degats === "boulet");
   if (sorte === "tourelle" && tireurs.some((e) => e.sorte === "tourelle")) sorte = "ouvrier";
-  if (HALLE_SORTES[sorte].degats === "boulet" && tireurs.length >= 2 && niveau.main) sorte = "ouvrier";
-  const libres = HALLE_TOURELLES.filter((place) => !halle.ennemis.some((ennemi) => ennemi.sorte === "tourelle" && ennemi.x === place.x));
-  if (sorte === "tourelle" && !libres.length) sorte = "ouvrier";
-  if (sorte === "tourelle") {
-    const place = libres[Math.floor(Math.random() * libres.length)];
-    creerRobot(scene, boss, sorte, place.x, place.y);
-    ajouterVapeur(scene, boss, place.x, place.y - 30, 2);
-    scene.sonCombat?.("fonderieLevier", 0.7);
-    return;
-  }
+  const limiteTireurs = brises === 1 ? 1 : 2;
+  if (HALLE_SORTES[sorte].degats === "boulet" && tireurs.length >= limiteTireurs) sorte = "ouvrier";
+  if (sorte === "tourelle") return installerTourelle(scene, boss);
   // Ils entrent par le côté le plus éloigné du joueur, pour qu’on les voie venir.
   const cote = boss.ouvrier.x > 0 ? -1 : 1;
   creerRobot(scene, boss, sorte, cote * (Math.random() < 0.75 ? 985 : -985), 200 + 260 * Math.random());
